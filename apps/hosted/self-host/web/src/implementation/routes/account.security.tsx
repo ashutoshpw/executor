@@ -5,10 +5,12 @@ import { SecurityPending } from "@executor-js/hosted-web/account";
 import { SecurityPage } from "@executor-js/hosted-web/pages/security";
 import { ChangePassword, ChangePasswordPending } from "../components/change-password.tsx";
 import { ConnectSso } from "../components/connect-sso.tsx";
+import { InstanceOwnership } from "../components/instance-ownership.tsx";
 
 /**
  * Self-host signs in with a password (or SSO); the password is changed and SSO connected here. A
- * refused SSO connection returns with its `error` code.
+ * refused SSO connection returns with its `error` code, and the instance owner can transfer
+ * ownership here.
  */
 export const Route = createFileRoute("/account/security")({
   validateSearch: (search: Record<string, unknown>) => ({
@@ -24,6 +26,7 @@ export const Route = createFileRoute("/account/security")({
     <SecurityPage>
       <ChangePassword />
       <ConnectSso refused={Route.useSearch().error} />
+      <InstanceOwnership />
     </SecurityPage>
   ),
 });

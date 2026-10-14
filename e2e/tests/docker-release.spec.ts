@@ -29,6 +29,7 @@ import { connectionsPath } from "../support/app-accounts.ts";
 import { currentClient } from "../support/api.ts";
 import { releaseNetwork } from "../support/release-networks.ts";
 import { stalledPageReport } from "../support/stalled-page.ts";
+import { setupOrganization } from "../support/docker-release-server.ts";
 
 /**
  * `workerd --version` prints the release date of the workerd the checkout pins, which the image
@@ -248,10 +249,12 @@ for (const mode of ["explicit", "local", "railway"] as const)
           .join("; ");
         const organizations = yield* request("/api/auth/organization/list", undefined, cookie);
         expect(organizations.status).toBe(200);
-        const parsed = yield* Schema.decodeUnknownEffect(
-          Schema.NonEmptyArray(Schema.Struct({ id: Schema.String, slug: Schema.String })),
-        )(yield* driver("organization response", () => organizations.json()));
-        const prefix = `/api/organizations/${parsed[0].id}`;
+        const organization = yield* setupOrganization(
+          yield* Schema.decodeUnknownEffect(
+            Schema.Array(Schema.Struct({ id: Schema.String, slug: Schema.String })),
+          )(yield* driver("organization response", () => organizations.json())),
+        );
+        const prefix = `/api/organizations/${organization.id}`;
         const deployed = yield* request(
           `${prefix}/apps/deploy`,
           {
@@ -348,7 +351,7 @@ export default defineApp({ user: { accounts: { service } } }, async ({ user: { a
                   driver("sign-in reaches the intended organization", () =>
                     page.waitForURL(
                       (url) =>
-                        url.origin === origin && url.pathname === `/org/${parsed[0].slug}/apps`,
+                        url.origin === origin && url.pathname === `/org/${organization.slug}/apps`,
                     ),
                   ),
                 );
@@ -1088,9 +1091,11 @@ it.live("released image keeps its collector out of apps' reach with private fetc
         .join("; ");
       const organizations = yield* request("/api/auth/organization/list", undefined, cookie);
       expect(organizations.status).toBe(200);
-      const [organization] = yield* Schema.decodeUnknownEffect(
-        Schema.NonEmptyArray(Schema.Struct({ id: Schema.String })),
-      )(yield* driver("organization response", () => organizations.json()));
+      const organization = yield* setupOrganization(
+        yield* Schema.decodeUnknownEffect(
+          Schema.Array(Schema.Struct({ id: Schema.String, slug: Schema.String })),
+        )(yield* driver("organization response", () => organizations.json())),
+      );
       const prefix = `/api/organizations/${organization.id}`;
       const deployed = yield* request(
         `${prefix}/apps/deploy`,
@@ -1613,9 +1618,11 @@ it.live("released image serves management tools at a tailnet origin with private
         .join("; ");
       const organizations = yield* request("/api/auth/organization/list", undefined, cookie);
       expect(organizations.status).toBe(200);
-      const [organization] = yield* Schema.decodeUnknownEffect(
-        Schema.NonEmptyArray(Schema.Struct({ id: Schema.String })),
-      )(yield* driver("organization response", () => organizations.json()));
+      const organization = yield* setupOrganization(
+        yield* Schema.decodeUnknownEffect(
+          Schema.Array(Schema.Struct({ id: Schema.String, slug: Schema.String })),
+        )(yield* driver("organization response", () => organizations.json())),
+      );
       const prefix = `/api/organizations/${organization.id}`;
       // workerd rejects some fetch redirect modes before sending. Each name selects one registry
       // response, and the catalog must report it without following a redirect. Like a remote
@@ -2035,9 +2042,11 @@ it.live(
               .getSetCookie()
               .map((part) => part.split(";")[0])
               .join("; ");
-            const [organization] = yield* json(
-              Schema.NonEmptyArray(Schema.Struct({ id: Schema.String })),
-              yield* request("/api/auth/organization/list", undefined, cookie),
+            const organization = yield* setupOrganization(
+              yield* json(
+                Schema.Array(Schema.Struct({ id: Schema.String, slug: Schema.String })),
+                yield* request("/api/auth/organization/list", undefined, cookie),
+              ),
             );
             const prefix = `/api/organizations/${organization.id}`;
             // Setup installs the built-in Executor app and links the owner's managed key to it in
@@ -2384,9 +2393,11 @@ it.live(
           .getSetCookie()
           .map((part) => part.split(";")[0])
           .join("; ");
-        const [organization] = yield* json(
-          Schema.NonEmptyArray(Schema.Struct({ id: Schema.String, slug: Schema.String })),
-          "/api/auth/organization/list",
+        const organization = yield* setupOrganization(
+          yield* json(
+            Schema.Array(Schema.Struct({ id: Schema.String, slug: Schema.String })),
+            "/api/auth/organization/list",
+          ),
         );
         const prefix = `/api/organizations/${organization.id}`;
 

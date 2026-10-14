@@ -71,18 +71,28 @@ const signJwt = (key: KeyObject, kid: string, claims: Record<string, unknown>) =
 
 const command = Command.make("sso-idp", {
   directory: Flag.String("directory"),
-  application: Flag.String("application"),
-  // Self-host accepts only an HTTPS discovery URL; the caller trusts this certificate explicitly.
-  certificate: Flag.String("tls-certificate").pipe(Flag.optional),
-  key: Flag.String("tls-key").pipe(Flag.optional),
+  application: Flag.String("application").pipe(Flag.optional),
+  strict: Flag.Boolean("strict").pipe(Flag.withDefault(false)),
+  tlsCertificate: Flag.String("tls-certificate").pipe(Flag.optional),
+  tlsKey: Flag.String("tls-key").pipe(Flag.optional),
 }).pipe(
-  Command.withHandler(({ directory, application, certificate: tlsCertificate, key: tlsKey }) =>
+  Command.withHandler(
+    ({ directory, application: applicationOption, strict, tlsCertificate, tlsKey }) =>
     Effect.scoped(
       Effect.gen(function* () {
         yield* Config.String("NODE_ENV").pipe(
           Effect.flatMap(Schema.decodeUnknownEffect(Schema.Literal("test"))),
         );
         const fs = yield* FileSystem.FileSystem;
+        const application = Option.getOrUndefined(applicationOption);
+        // Cloud opts into Basic client authentication. Any configured application still keeps
+        // exact redirect matching and requires PKCE; self-host without a known port may use a
+        // loopback callback and its HTTPS-only discovery endpoint.
+        const requirePkce = application !== undefined;
+        if (strict && !requirePkce)
+          return yield* Effect.die("Strict SSO requires an exact --application origin");
+        const returnsTo = (url: URL) =>
+          application === undefined ? url.hostname === "127.0.0.1" : url.origin === application;
         const processes = yield* ChildProcessSpawner.ChildProcessSpawner;
         // The browser reaches `address`; Executor's server reaches `issuer`, which is HTTPS when
         // the caller passes a certificate and otherwise the same loopback HTTP origin.
@@ -127,7 +137,7 @@ const command = Command.make("sso-idp", {
           {
             redirect: string;
             nonce: string | undefined;
-            challenge: string;
+            challenge: string | undefined;
             identity: typeof Control.Type;
           }
         >();
@@ -224,14 +234,18 @@ const command = Command.make("sso-idp", {
                     redirect_uri: Schema.String,
                     state: Schema.String,
                     nonce: Schema.optionalKey(Schema.String),
-                    code_challenge: Schema.String,
-                    code_challenge_method: Schema.Literal("S256"),
+                    code_challenge: requirePkce
+                      ? Schema.String
+                      : Schema.optionalKey(Schema.String),
+                    code_challenge_method: requirePkce
+                      ? Schema.Literal("S256")
+                      : Schema.optionalKey(Schema.Literal("S256")),
                     client_id: Schema.Literal("synthetic-sso-client"),
                   }),
                   Object.fromEntries(url.searchParams),
                 );
                 const redirect = new URL(query.redirect_uri);
-                if (redirect.origin !== application)
+                if (!returnsTo(redirect))
                   return HttpServerResponse.empty({ status: 400 });
                 const code = randomUUID();
                 codes.set(code, {
@@ -258,7 +272,7 @@ const command = Command.make("sso-idp", {
                 const input = yield* decode(
                   Schema.Struct({
                     code: Schema.String,
-                    code_verifier: Schema.String,
+                    code_verifier: Schema.optionalKey(Schema.String),
                     redirect_uri: Schema.String,
                     client_id: Schema.optionalKey(Schema.String),
                     client_secret: Schema.optionalKey(Schema.String),
@@ -270,13 +284,18 @@ const command = Command.make("sso-idp", {
                 if (
                   !code ||
                   code.redirect !== input.redirect_uri ||
-                  code.challenge !==
-                    createHash("sha256").update(input.code_verifier).digest("base64url") ||
-                  // client_secret_basic (Cloud's SSO) or client_secret_post (self-host's).
-                  (request.headers.authorization !==
-                    `Basic ${Buffer.from("synthetic-sso-client:synthetic-sso-secret").toString("base64")}` &&
-                    (input.client_id !== "synthetic-sso-client" ||
-                      input.client_secret !== "synthetic-sso-secret"))
+                  ((requirePkce || code.challenge !== undefined) &&
+                    code.challenge !==
+                      createHash("sha256")
+                        .update(input.code_verifier ?? "")
+                        .digest("base64url")) ||
+                  !(
+                    request.headers.authorization ===
+                      `Basic ${Buffer.from("synthetic-sso-client:synthetic-sso-secret").toString("base64")}` ||
+                    (!strict &&
+                      input.client_id === "synthetic-sso-client" &&
+                      input.client_secret === "synthetic-sso-secret")
+                  )
                 )
                   return HttpServerResponse.empty({ status: 401 });
                 const origin = yield* Deferred.await(issuer);
@@ -389,7 +408,7 @@ const command = Command.make("sso-idp", {
                   Schema.NonEmptyString,
                   /<(?:\w+:)?Issuer[^>]*>([^<]+)</.exec(xml)?.[1]?.replaceAll("&amp;", "&"),
                 );
-                if (new URL(acs).origin !== application)
+                if (!returnsTo(new URL(acs)))
                   return HttpServerResponse.empty({ status: 400 });
                 const sp = ServiceProvider({
                   entityID:
@@ -505,13 +524,12 @@ const command = Command.make("sso-idp", {
         yield* Deferred.succeed(issuer, secureOrigin ?? origin);
         yield* fs.writeFileString(
           `${directory}/sso-idp.json`,
-          JSON.stringify({ origin, issuer: secureOrigin ?? origin }),
-          {
-            mode: 0o600,
-          },
+          JSON.stringify({ origin, issuer: secureOrigin ?? origin, plainOrigin: origin }),
+          { mode: 0o600 },
         );
         return yield* Effect.never;
       }),
+    ),
     ),
   ),
 );

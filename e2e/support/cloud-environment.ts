@@ -357,6 +357,7 @@ export const startCloudEnvironment = (input: {
           // SSO returns to the browser origin, where sign-in runs.
           "--application",
           browser,
+          "--strict",
         ],
         {
           env: { PATH: env.PATH, NODE_ENV: "test" },
