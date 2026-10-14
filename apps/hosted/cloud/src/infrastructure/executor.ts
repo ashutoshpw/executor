@@ -7,9 +7,11 @@ import {
   hostedApi,
   hostedApiRevision,
   hostedOAuthClientName,
+  organizationBlobTtl,
 } from "@executor-js/hosted-server";
 import { servesBuiltApiDocument } from "../contracts/browser.ts";
 import api from "../../.generated/executor-api-revision.json" with { type: "json" };
+import { defaultBlobPolicy, makeFileHandleStore } from "@executor-js/sdk/blobs";
 import { hostedResourceLifecycle } from "@executor-js/hosted-server/resource-lifecycle";
 import {
   createExecutor,
@@ -29,7 +31,7 @@ import { cachedVersionSources } from "../implementation/version-source-cache.ts"
 import { organizationPublishers } from "../implementation/publishers.ts";
 import type { AppSources } from "./source.ts";
 import { isolateDeclarations } from "./isolate-memory.ts";
-import { cloudBlobs } from "./blobs.ts";
+import { cloudBlobs, cloudUserContent } from "./blobs.ts";
 import { cloudWorkflows } from "./workflow-runtime.ts";
 import { cloudRuntime } from "./runtime.ts";
 import { durableDeclarations } from "./durable-declarations.ts";
@@ -43,6 +45,9 @@ import { missingFirstPartyGitHubClient } from "./first-party-oauth-settings.ts";
 import { cloudAccountSignIns } from "../implementation/oauth-proxy-settings.ts";
 import { cloudClientMetadata } from "./client-metadata.ts";
 import type { AppDataSupervisor } from "./app-data.ts";
+
+/** The largest file Cloud stores: what a Worker moves in one request. Larger needs presigned uploads. */
+export const cloudMaxFileBytes = 100 * 1024 * 1024;
 
 /**
  * Cloudflare offers no connect hook for global fetch, so this host cannot re-check a resolved
@@ -112,6 +117,7 @@ export const cloudExecutor = Effect.fn(function* (
   const makeRuntime = yield* cloudRuntime(origin, databases);
   const workflows = yield* cloudWorkflows;
   const blobs = yield* cloudBlobs;
+  const userContent = yield* cloudUserContent;
   // App storage, hosted permission checks and Better Auth share the event's client.
   const database = (yield* InvocationDatabase).pipe(Effect.mapError(() => new StorageError()));
   // Work nobody waits for (stale metadata refreshes, tool listings, tool call log writes) runs
@@ -177,6 +183,21 @@ export const cloudExecutor = Effect.fn(function* (
         git: appSources(background),
         markdown,
         blobs: yield* cachedVersionSources(origin, blobs),
+        // Files apps keep by handle: this event's rows, the product's bucket, and Workers' limits.
+        userContent: {
+          store: userContent,
+          handles: makeFileHandleStore({
+            sql: Context.get(services, SqlClient.SqlClient),
+            table: "hosted_file_handles",
+          }),
+          policy: {
+            ...defaultBlobPolicy,
+            maxFileBytes: cloudMaxFileBytes,
+            // R2 takes a stream only with its length up front.
+            requiresSize: true,
+            ttlSeconds: organizationBlobTtl(Context.get(services, SqlClient.SqlClient)),
+          },
+        },
         // The runtime's telemetry forwarder joins the request's telemetry scope only when this
         // executor is the request's own (`ownTelemetryScope`). A nested executor's drain is not a
         // wait of the request's close, so it does not report to the request.
