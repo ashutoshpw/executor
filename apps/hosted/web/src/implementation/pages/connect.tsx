@@ -1,7 +1,7 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Button } from "@executor-js/ui/components/button";
 import { Code } from "@executor-js/ui/dashboard/code";
-import { McpInstallInstructions } from "@executor-js/ui/dashboard/connect";
+import { McpInstallInstructions, mcpServerName } from "@executor-js/ui/dashboard/connect";
 import {
   ScopedConnectionPage,
   ScopedConnectionsPage,
@@ -22,7 +22,7 @@ import {
   saveMcpConnectionAtom,
 } from "../../contracts/mcp-connections.ts";
 import { useDocumentationUrl } from "../documentation.ts";
-import { useResourceOrigins } from "../resource-origin.ts";
+import { organizationMcpUrl, useOrganizationMcp, useResourceOrigins } from "../resource-origin.ts";
 
 /** The inventory and the member's connections, keyed by the URL. */
 export const connectionPageReads: OrganizationPageReads = (organization) => [
@@ -48,9 +48,9 @@ function PersonalTokenSetup({
   const mcp = JSON.stringify(
     {
       mcpServers: {
-        executor: {
+        [mcpServerName({ slug })]: {
           type: "http",
-          url: `${mcpOrigin}/org/${encodeURIComponent(slug)}/mcp`,
+          url: organizationMcpUrl(mcpOrigin, slug),
           headers: { Authorization: "Bearer <YOUR_PAT>" },
         },
       },
@@ -103,6 +103,7 @@ function ConnectionLink({ connection, className, children }: ConnectionLinkProps
 function useConnectionBindings() {
   const origins = useResourceOrigins();
   const { organization } = useOrganizationRoute();
+  const mcp = useOrganizationMcp();
   const docs = useDocumentationUrl();
   return {
     query: resourceInventoryAtom(organization),
@@ -115,12 +116,14 @@ function useConnectionBindings() {
       target.apps === undefined ? (
         <McpInstallInstructions
           endpoint={target.url}
+          organization={mcp.organization}
           docs={docs}
           token={<PersonalTokenSetup apiOrigin={origins.api[0]} mcpOrigin={origins.mcp[0]} />}
         />
       ) : (
         <McpInstallInstructions
           endpoint={target.url}
+          organization={mcp.organization}
           docs={docs}
           next="show me which apps and tools this connection can use"
         />
@@ -132,12 +135,12 @@ function useConnectionBindings() {
 export function ConnectPage() {
   const bindings = useConnectionBindings();
   const { organization } = useOrganizationRoute();
-  const origins = useResourceOrigins();
+  const mcp = useOrganizationMcp();
   return (
     <ScopedConnectionsPage
       key={organization}
       {...bindings}
-      endpoint={`${origins.mcp[0]}/mcp`}
+      endpoint={mcp.endpoint}
       agents={
         <ConnectedAgents
           query={mcpAgentsAtom(organization)}

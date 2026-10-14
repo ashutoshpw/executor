@@ -6,7 +6,7 @@ import {
   MakeYourOwn as SharedMakeYourOwn,
   AddAppMenu as SharedMenu,
 } from "@executor-js/ui/dashboard/add-app";
-import { useMcpOrigin } from "../resource-origin.ts";
+import { useOrganizationMcp } from "../resource-origin.ts";
 import { HostedFailure, useDashboardAtoms } from "./dashboard-bindings.tsx";
 import { useOrganizationRoute } from "./organization.tsx";
 
@@ -26,12 +26,13 @@ export function AddAppBack({ organizationSlug }: { readonly organizationSlug: st
 
 /** Custom MCP imports install into the organization and open the new app. */
 function useAddAppDialogs() {
-  const mcpOrigin = useMcpOrigin();
+  const mcp = useOrganizationMcp();
   const { slug: organizationSlug } = useOrganizationRoute();
   const atoms = useDashboardAtoms();
   const navigate = useNavigate();
   return {
-    endpoint: `${mcpOrigin}/mcp`,
+    endpoint: mcp.endpoint,
+    organization: mcp.organization,
     mutation: atoms.importCustom,
     Failure: HostedFailure,
     onInstalled: (app: DeployedApp) =>
