@@ -2103,6 +2103,25 @@
         }
       ]
     },
+    "accounts": {
+      "_tag": "Objects",
+      "propertySignatures": [
+        {
+          "name": "app",
+          "type": {
+            "$shared": "c6353ac7a8bc4054"
+          },
+          "isOptional": false
+        },
+        {
+          "name": "user",
+          "type": {
+            "$shared": "c6353ac7a8bc4054"
+          },
+          "isOptional": true
+        }
+      ]
+    },
     "sharedCatalog": {
       "_tag": "Objects",
       "propertySignatures": [
@@ -2392,25 +2411,6 @@
             ]
           },
           "isOptional": false
-        }
-      ]
-    },
-    "accounts": {
-      "_tag": "Objects",
-      "propertySignatures": [
-        {
-          "name": "app",
-          "type": {
-            "$shared": "c6353ac7a8bc4054"
-          },
-          "isOptional": false
-        },
-        {
-          "name": "user",
-          "type": {
-            "$shared": "c6353ac7a8bc4054"
-          },
-          "isOptional": true
         }
       ]
     }
