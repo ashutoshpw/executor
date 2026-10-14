@@ -35,7 +35,7 @@ export function SetupPage({
       </div>
       <div className="flex min-h-0 w-full max-w-[600px] flex-1 flex-col">
         <div className="mb-8 flex items-center gap-2 font-mono text-[15px] max-sm:mb-6">
-          <img src="/favicon.png" alt="" width={20} height={20} className="size-5" />
+          <img src="/favicon.png" alt="" width={20} height={20} className="size-5 dark:invert" />
           <span>executor</span>
         </div>
         {children}
