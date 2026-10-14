@@ -260,6 +260,7 @@ export function PagePending({
         <WebhookSetupLoading />
       </WebhookSetupFrame>
     );
+  if (page === undefined) return <PageSkeleton title="Home" />;
   if (page === "apps" && item === "add" && action === undefined)
     return <CatalogPageSkeleton back={<AddAppBack organizationSlug={organizationSlug} />} />;
   if (page === "apps" && item === "add") return <PageSkeleton title="App catalog" />;

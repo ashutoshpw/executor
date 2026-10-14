@@ -2,9 +2,8 @@ import { usePageUrl } from "@executor-js/dashboard-start/page";
 import { useAtomRefresh, useAtomValue } from "@effect/atom-react";
 import { AsyncResult } from "effect/reactivity";
 import { useEffect, useState, type ReactNode } from "react";
-import { InventoryPageSkeleton } from "@executor-js/ui/dashboard/loading";
+import { PageSkeleton } from "@executor-js/ui/dashboard/loading";
 import { McpConsentLoading } from "@executor-js/ui/dashboard/mcp-consent";
-import { Skeleton } from "@executor-js/ui/components/skeleton";
 import { DashboardEntryPending, OrganizationLookupError } from "./entry.tsx";
 import { PagePending } from "./page-pending.tsx";
 import { Spinner } from "@executor-js/ui/components/spinner";
@@ -51,13 +50,8 @@ function ReplaceAfterSignIn({
   return <SignInPending />;
 }
 
-function PendingApps() {
-  return (
-    <InventoryPageSkeleton
-      kind="apps"
-      action={<Skeleton className="h-9 w-22 rounded-md" aria-label="Loading app actions" />}
-    />
-  );
+function PendingHome() {
+  return <PageSkeleton title="Home" />;
 }
 
 /** Opens `page` of the only organization, or the chooser when there are several; `children` waits. */
@@ -67,7 +61,7 @@ function FirstOrganizationDestination({
   children,
 }: {
   readonly verified: boolean;
-  readonly page: "apps" | "setup/accounts";
+  readonly page: "home" | "setup/accounts";
   readonly children: ReactNode;
 }) {
   const organizations = useAtomValue(organizationsAtom);
@@ -80,7 +74,11 @@ function FirstOrganizationDestination({
       return (
         <ReplaceAfterSignIn
           verified={verified}
-          destination={only ? `/org/${encodeURIComponent(only.slug)}/${page}` : "/"}
+          destination={
+            only
+              ? `/org/${encodeURIComponent(only.slug)}${page === "home" ? "" : `/${page}`}`
+              : "/"
+          }
         >
           {children}
         </ReplaceAfterSignIn>
@@ -105,15 +103,12 @@ export function ContinueAfterSignIn({
   if (redirect !== "/") return <ReplaceAfterSignIn verified={verified} destination={redirect} />;
   if (recent !== undefined)
     return (
-      <ReplaceAfterSignIn
-        verified={verified}
-        destination={`/org/${encodeURIComponent(recent)}/apps`}
-      />
+      <ReplaceAfterSignIn verified={verified} destination={`/org/${encodeURIComponent(recent)}`} />
     );
   return (
     <DashboardEntryPending>
-      <FirstOrganizationDestination verified={verified} page="apps">
-        <PendingApps />
+      <FirstOrganizationDestination verified={verified} page="home">
+        <PendingHome />
       </FirstOrganizationDestination>
     </DashboardEntryPending>
   );
