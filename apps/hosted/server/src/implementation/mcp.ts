@@ -93,6 +93,7 @@ export const hostedMcpBackend = Effect.gen(function* () {
     Context.add(GroupDatabase, database),
     Context.add(CurrentUserId, user),
     Context.add(HostedBackground, background),
+    Context.add(CurrentMcpGrant, grant),
   );
   // Discovery reads are traced only; clients repeat them on every session and poll.
   const observe = <A, E, R>(

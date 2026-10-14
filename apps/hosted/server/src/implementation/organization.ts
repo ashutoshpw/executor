@@ -10,6 +10,7 @@ import {
   traceProductRead,
 } from "../contracts/product-analytics.ts";
 import { RequiredAction, CurrentPolicy } from "../contracts/authorization.ts";
+import { CurrentApiKey } from "../contracts/usage.ts";
 import {
   fullAuthority,
   permitsAction,
@@ -175,6 +176,7 @@ export const withOrganizationRequest = <E, R>(
             ? { source: "api-key", sourceId: grant.key.id }
             : { source: "agent", sourceId: grant.grant?.id },
         ),
+        Effect.provideService(CurrentApiKey, grant.key?.id),
       )).pipe(HttpServerResponse.setHeader("cache-control", "no-store"));
     }
     if (
