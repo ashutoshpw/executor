@@ -47,6 +47,7 @@ export const selfHostExecutor = (egress: HostEgress) =>
         ...host,
         blobs,
         userContent,
+        userContentRequiresSize: false,
         // The image installs Git on PATH.
         repositories: nativeRepositories(path.resolve(directory, "repositories"), systemGit),
       };
