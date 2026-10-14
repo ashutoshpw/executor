@@ -4,6 +4,7 @@ export { memoryBlobStore } from "./implementation/memory-blobs.ts";
 /** Streaming helpers for host blob adapters. */
 export {
   bufferedBody,
+  collectBytes,
   pageOf,
   rangeWindow,
   removeEach,

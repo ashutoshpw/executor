@@ -1,4 +1,4 @@
-/** Shared pieces of streamed blob reads, folder listings and removals, for every store adapter. */
+/** Shared pieces of streamed blob reads, writes, folder listings and removals, for every store adapter. */
 import { Effect, Result, Stream } from "effect";
 import { BlobStoreError, type BlobBody, type BlobKey, type BlobRange } from "../contracts/blobs.ts";
 
@@ -56,4 +56,23 @@ export const removeEach = (
         ? Effect.fail(new BlobStoreError({ operation: "remove" }))
         : Effect.void,
     ),
+  );
+
+/** Every byte of a stream in one array. A declared `size` that differs fails, as the contract says. */
+export const collectBytes = <E>(
+  body: Stream.Stream<Uint8Array, E>,
+  size: number | undefined,
+): Effect.Effect<Uint8Array, BlobStoreError | E> =>
+  Stream.runCollect(body).pipe(
+    Effect.flatMap((chunks) => {
+      const bytes = new Uint8Array(chunks.reduce((total, chunk) => total + chunk.byteLength, 0));
+      let at = 0;
+      for (const chunk of chunks) {
+        bytes.set(chunk, at);
+        at += chunk.byteLength;
+      }
+      return size !== undefined && bytes.length !== size
+        ? Effect.fail(new BlobStoreError({ operation: "put" }))
+        : Effect.succeed(bytes);
+    }),
   );
