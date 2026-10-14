@@ -80,7 +80,7 @@ const userLinkPlan = `select l.app, l.requirement, l.subject, l.account, l.linke
 const Run = Schema.Tuple([Schema.Struct({ run: Schema.String })]);
 
 /**
- * Hosted step 12. Caller holds the hosted migration lock. Turns every shared account, including
+ * Hosted step 13. Caller holds the hosted migration lock. Turns every shared account, including
  * one an older server left with the `groups` audience, into one member's personal account:
  *
  * - Its owner is its creator while still a member of its organization, otherwise the
@@ -96,7 +96,7 @@ const Run = Schema.Tuple([Schema.Struct({ run: Schema.String })]);
  * - Its `hosted_account_groups` rows are removed and its revision changes.
  *
  * A pending sign-in saved to create a shared account has its access record removed, so it is
- * refused and its creator starts again, as step 10 did for group-shared ones.
+ * refused and its creator starts again, as step 11 did for group-shared ones.
  *
  * Every change is recorded in `hosted_personal_accounts_backup` under one run ID before it is
  * made, and the changes are made from those records, so nothing changes that is not recorded.

@@ -28,6 +28,7 @@ import { hostedToolHandlers } from "./tools.ts";
 import { hostedAppHandlers } from "./apps.ts";
 import { hostedSkillHandlers } from "./skills.ts";
 import { hostedGroupHandlers } from "./groups.ts";
+import { hostedBlobSettingsHandlers } from "./blob-settings.ts";
 import { hostedMcpConnectionHandlers } from "./mcp-connections.ts";
 import { hostedFeedbackHandlers } from "./feedback.ts";
 import { hostedToolCallHandlers } from "./tool-call-log-reads.ts";
@@ -82,6 +83,7 @@ export const hostedHandlers = Layer.mergeAll(
   apiContext,
   hostedOrganizationHandlers,
   hostedGroupHandlers,
+  hostedBlobSettingsHandlers,
   hostedResourceAccessHandlers,
   hostedOAuthClientHandlers,
   hostedWebhookSetupHandlers,

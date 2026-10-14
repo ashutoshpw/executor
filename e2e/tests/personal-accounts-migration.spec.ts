@@ -1,6 +1,6 @@
 /**
  * Upgrading a hosted instance that has shared accounts. Hosted product step
- * `12_personal_accounts` makes each shared account one member's personal account: its creator's
+ * `13_personal_accounts` makes each shared account one member's personal account: its creator's
  * while they are a member, otherwise the organization's oldest owner's. Its app links keep serving
  * every caller; other members' user links to it are removed, since they cannot use another
  * member's account; its group grants go; and a pending sign-in saved to create a shared account,
@@ -9,7 +9,7 @@
  * The fixture builds the accounts, links, a group and unfinished connections through the product,
  * then rewrites them as an older version stored them: one account shared with everyone, linked by
  * another member and for the app; one shared with the group whose creator is gone; the
- * connections asking for shared accounts; and step 12's ledger row removed so the next start runs
+ * connections asking for shared accounts; and step 13's ledger row removed so the next start runs
  * it. The old columns (`audience`, `destination`, `hosted_account_groups`) still exist.
  *
  * A member's user link to a shared account becomes an app link instead when the app takes accounts
@@ -45,7 +45,7 @@ export default defineApp({ app: { accounts: { team: service } }, user: { account
 /**
  * The account requirements and reads of an app imported with `appLinkedAccounts`
  * (`accountScopes` in packages/app-templates): the accounts linked for everyone in `workspace`,
- * then the caller's own `service` accounts not among them. Step 12 reads only the declaration.
+ * then the caller's own `service` accounts not among them. Step 13 reads only the declaration.
  */
 const importedSource = `import { defineApp, defineProvider, secrets, query, object, string, router } from "apps";
 const provider = defineProvider({ name: "Personal accounts imported", auth: {
@@ -184,7 +184,7 @@ layer(HostedLive, { excludeTestServices: true })("Personal accounts migration", 
               WHERE connection_id = ANY($1::text[]) ORDER BY connection_id`,
             params: [`{${[pendingEveryone, pendingGroup].join(",")}}`],
           },
-          { sql: "SELECT name FROM private_hosted_migrations WHERE migration_id = 12" },
+          { sql: "SELECT name FROM private_hosted_migrations WHERE migration_id = 13" },
           {
             sql: `SELECT run, entry, account_id, outcome, reason, target, new_owner,
                 row ->> 'subject' AS subject, row ->> 'group_id' AS group_id,
@@ -198,9 +198,9 @@ layer(HostedLive, { excludeTestServices: true })("Personal accounts migration", 
           },
         ] as const;
 
-        // The database as an older version left it, with step 12 pending.
+        // The database as an older version left it, with step 13 pending.
         const [removedStep, ...written] = yield* legacyStorage([
-          { sql: "DELETE FROM private_hosted_migrations WHERE migration_id = 12 RETURNING name" },
+          { sql: "DELETE FROM private_hosted_migrations WHERE migration_id = 13 RETURNING name" },
           // The admin's account is shared with everyone. The owner linked it for themselves and
           // for the app.
           {
@@ -240,7 +240,7 @@ layer(HostedLive, { excludeTestServices: true })("Personal accounts migration", 
           },
           ...stored,
         ]);
-        expect(removedStep, "step 12 is pending again").toEqual([{ name: "personal_accounts" }]);
+        expect(removedStep, "step 13 is pending again").toEqual([{ name: "personal_accounts" }]);
         const [before, beforeGroups, beforeLinks, beforePending, , beforeBackup] = written.slice(6);
         yield* evidence.json("before.json", { before, beforeGroups, beforeLinks, beforePending });
         expect(beforeBackup, "nothing is recorded for these rows before the step").toEqual([]);
@@ -411,7 +411,7 @@ layer(HostedLive, { excludeTestServices: true })("Personal accounts migration", 
         yield* serverControl("start");
         expect(kept, "the group itself stays").toEqual([{ id: group.id }]);
 
-        // Step 12 is recorded once; starting again changes nothing.
+        // Step 13 is recorded once; starting again changes nothing.
         yield* serverControl("start");
         yield* upgraded;
       }),
@@ -522,7 +522,7 @@ layer(HostedLive, { excludeTestServices: true })("Personal accounts migration", 
         // Both accounts are shared with everyone. The member linked the admin's account for
         // themselves to both apps, and the admin linked the owner's account for themselves.
         const [removedStep, , , ...written] = yield* legacyStorage([
-          { sql: "DELETE FROM private_hosted_migrations WHERE migration_id = 12 RETURNING name" },
+          { sql: "DELETE FROM private_hosted_migrations WHERE migration_id = 13 RETURNING name" },
           {
             sql: `UPDATE hosted_account_access SET kind = 'shared', personal_user_id = NULL,
               audience = 'everyone' WHERE account_id = ANY($1::text[])`,
@@ -536,7 +536,7 @@ layer(HostedLive, { excludeTestServices: true })("Personal accounts migration", 
           },
           ...stored,
         ]);
-        expect(removedStep, "step 12 is pending again").toEqual([{ name: "personal_accounts" }]);
+        expect(removedStep, "step 13 is pending again").toEqual([{ name: "personal_accounts" }]);
         const [beforeLinks, beforeSources, beforeBackup] = written;
         yield* evidence.json("before.json", { beforeLinks, beforeSources, beforeBackup });
         const userLink = (app: string, subject: string, account: string) => ({
@@ -702,7 +702,7 @@ layer(HostedLive, { excludeTestServices: true })("Personal accounts migration", 
         });
         yield* upgraded;
 
-        // Step 12 is recorded once; starting again changes nothing, its backup included.
+        // Step 13 is recorded once; starting again changes nothing, its backup included.
         yield* serverControl("start");
         yield* upgraded;
       }),

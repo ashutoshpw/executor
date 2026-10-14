@@ -16,6 +16,7 @@ import { queueExecutorAppUpgrades } from "./executor-app-upgrades.ts";
 import { migrateAppAccountLinks } from "./app-account-schema.ts";
 import { migrateToolCallLog } from "./tool-call-log.ts";
 import { migratePersonalAccounts } from "./personal-account-schema.ts";
+import { migrateFileHandles } from "./file-handle-schema.ts";
 
 /**
  * Migration failures stop startup; callers must not log the driver's secret-bearing cause. The
@@ -121,14 +122,17 @@ const hostedProductMigrations = migrateProductSteps("private_hosted_migrations",
   // App and user account links; profiles become user links. Runs after SDK 4.0.13, which keeps
   // the profiles.
   "9_app_account_links": migrateAppAccountLinks,
+  // Preserve this fork's existing journal identity for installs that recorded it. The schema is
+  // additive and older servers do not read these tables.
+  "10_file_handles": migrateFileHandles,
   // Accounts are no longer shared with groups; pending sign-ins for one are refused. The running
   // server already refuses a connection without an access record.
-  "10_group_account_connections": removeGroupAccountConnections,
+  "11_group_account_connections": removeGroupAccountConnections,
   // Additive: the tool call log, two new tables with no backfill; the running server never reads them.
-  "11_tool_call_log": migrateToolCallLog,
+  "12_tool_call_log": migrateToolCallLog,
   // Every shared account becomes one member's personal account; pending sign-ins for one are
   // refused. The running server reads personal accounts as this leaves them.
-  "12_personal_accounts": migratePersonalAccounts,
+  "13_personal_accounts": migratePersonalAccounts,
 });
 
 /**

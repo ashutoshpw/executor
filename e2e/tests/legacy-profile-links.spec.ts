@@ -2,7 +2,7 @@
  * Upgrading a hosted instance whose members used profiles and shared accounts. Hosted product step
  * `9_app_account_links` converts each profile's account selections into the member's user links,
  * each to the requirement the selection named, after the SDK schema steps. Step
- * `12_personal_accounts` then makes each shared account its creator's own, so a member's link to
+ * `13_personal_accounts` then makes each shared account its creator's own, so a member's link to
  * the shared account they created keeps working.
  *
  * The fixture rebuilds the database as step 9 finds it inside the upgrade transaction. The
@@ -64,7 +64,7 @@ const before = [
 /** The two steps this scenario proves. Steps added later run after them and are not named here. */
 const proved = [
   { migration_id: 9, name: "app_account_links" },
-  { migration_id: 12, name: "personal_accounts" },
+  { migration_id: 13, name: "personal_accounts" },
 ];
 
 const AuthSession = Schema.Struct({ user: Schema.Struct({ id: Schema.String }) });
@@ -342,7 +342,7 @@ layer(HostedLive, { excludeTestServices: true })("Legacy profile links", (it) =>
         ]);
         // The current ledger, rolled back to before step 9: steps 9 and later run again on start.
         expect(recorded?.slice(0, before.length), "steps 1 to 8 stay recorded").toEqual(before);
-        expect(recorded, "this build records steps 9 and 12").toEqual(
+        expect(recorded, "this build records steps 9 and 13").toEqual(
           expect.arrayContaining(proved),
         );
         expect(
@@ -374,7 +374,7 @@ layer(HostedLive, { excludeTestServices: true })("Legacy profile links", (it) =>
           expect(sharedDetail.status, JSON.stringify(sharedDetail.body)).toBe(200);
           expect(
             sharedDetail.body,
-            "step 12 made the shared account its creator's own",
+            "step 13 made the shared account its creator's own",
           ).toMatchObject({ account: { id: fixture.shared }, canManage: true });
           expect(
             (yield* api.request(actors.admin, "GET", `${prefix}/accounts/${fixture.shared}`))
