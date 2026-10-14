@@ -4,6 +4,7 @@ import { migrateHostedSchemas } from "@executor-js/hosted-server/migrations";
 import { Effect, Layer, Redacted } from "effect";
 import { AuthDatabase } from "../contracts/database.ts";
 import { makeAuthDatabase } from "./auth-database.ts";
+import { migrateSelfHostInstance } from "./instance-schema.ts";
 /** Acquire one engine and initialize both schemas before exposing services. */
 export const selfHostDatabaseSchema = Layer.effect(
   AuthDatabase,
@@ -16,7 +17,7 @@ export const selfHostDatabaseSchema = Layer.effect(
       ...selfHostAuthOptions(settings, [], null),
       database,
       secret: Redacted.value(settings.secret),
-    });
+    }, migrateSelfHostInstance);
     return database;
   }),
 );
