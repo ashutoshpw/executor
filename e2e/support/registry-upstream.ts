@@ -127,8 +127,16 @@ export const registryUpstream = Effect.gen(function* () {
   const paths = yield* Ref.make<ReadonlyArray<string>>([]);
   const revisions = yield* Ref.make<ReadonlyArray<string | undefined>>([]);
   const catalog = yield* Ref.make<ReadonlyArray<Listing>>(registryCatalog);
-  const list = Effect.map(Ref.get(catalog), (listings) => HttpServerResponse.jsonUnsafe(listings));
   const down = yield* Ref.make(false);
+  // Listings the upstream gains while a scenario runs, beside `registryPublication`.
+  const extra = yield* Ref.make<ReadonlyArray<Listing>>([]);
+  const allListings = Effect.map(
+    Effect.all([Ref.get(catalog), Ref.get(extra)]),
+    ([listings, additions]) => [...listings, ...additions],
+  );
+  const responseForAll = allListings.pipe(
+    Effect.map((listings) => HttpServerResponse.jsonUnsafe(listings)),
+  );
   const routes = Layer.mergeAll(
     HttpRouter.add(
       "GET",
@@ -162,10 +170,10 @@ export const registryUpstream = Effect.gen(function* () {
           case registryFixtureNames.missing:
             return notFound;
           case null:
-            return yield* list;
+            return yield* responseForAll;
           default:
             return HttpServerResponse.jsonUnsafe(
-              (yield* Ref.get(catalog)).filter((listing) => listing.name === name),
+              (yield* allListings).filter((listing) => listing.name === name),
             );
         }
       }),
@@ -177,7 +185,7 @@ export const registryUpstream = Effect.gen(function* () {
         const request = yield* HttpServerRequest.HttpServerRequest;
         const url = new URL(request.url, "http://registry.invalid");
         yield* Ref.update(paths, (all) => [...all, url.pathname + url.search]);
-        const listing = (yield* Ref.get(catalog)).find(
+        const listing = (yield* allListings).find(
           (candidate) => candidate.name === url.searchParams.get("name"),
         );
         if (listing === undefined) return notFound;
@@ -191,7 +199,7 @@ export const registryUpstream = Effect.gen(function* () {
       "/elsewhere",
       Effect.gen(function* () {
         yield* Ref.update(paths, (all) => [...all, "/elsewhere"]);
-        return yield* list;
+        return yield* responseForAll;
       }),
     ),
   );
@@ -216,6 +224,8 @@ export const registryUpstream = Effect.gen(function* () {
     release,
     publish: (listings: ReadonlyArray<Listing>) => Ref.set(catalog, listings),
     outage: (on: boolean) => Ref.set(down, on),
+    /** List another publication, such as a name a server's organization already published. */
+    list: (listing: typeof registryPublication) => Ref.update(extra, (all) => [...all, listing]),
     close: Scope.close(listener, Exit.void),
   };
 });
