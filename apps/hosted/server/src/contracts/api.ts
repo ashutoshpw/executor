@@ -15,6 +15,8 @@ import { RequestRejection } from "@executor-js/sdk/core";
 import { Context, Schema } from "effect";
 import { HostedGroups } from "./groups.ts";
 import { HostedBlobSettings } from "./blob-settings.ts";
+import { HostedTaskInsightsSettings } from "./task-insights-settings.ts";
+import { HostedTasks } from "./tasks.ts";
 import { HostedOrganizationFiles } from "./files.ts";
 import { HostedMcpConnections } from "./mcp-connections.ts";
 import { HttpApi, HttpApiEndpoint, HttpApiGroup, OpenApi } from "effect/http-api";
@@ -199,6 +201,8 @@ export const HostedApi = HttpApi.make("executor-hosted")
     HostedFeedback,
     HostedToolCalls,
     HostedUsage,
+    HostedTasks,
+    HostedTaskInsightsSettings,
   )
   .add(
     HttpApiGroup.make("context").add(

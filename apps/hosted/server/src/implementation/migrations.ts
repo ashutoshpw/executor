@@ -17,6 +17,7 @@ import { migrateAppAccountLinks } from "./app-account-schema.ts";
 import { migrateToolCallLog } from "./tool-call-log.ts";
 import { migratePersonalAccounts } from "./personal-account-schema.ts";
 import { migrateFileHandleListing, migrateFileHandles } from "./file-handle-schema.ts";
+import { migrateTaskInsights } from "./task-insights-schema.ts";
 
 /**
  * Migration failures stop startup; callers must not log the driver's secret-bearing cause. The
@@ -133,8 +134,10 @@ const hostedProductMigrations = migrateProductSteps("private_hosted_migrations",
   // Every shared account becomes one member's personal account; pending sign-ins for one are
   // refused. The running server reads personal accounts as this leaves them.
   "13_personal_accounts": migratePersonalAccounts,
-  // Preserve the fork's applied migration IDs; append the listing index after its existing steps.
+  // Additive: an index for the Files page's newest-first listing; older servers never read it.
   "14_file_handle_listing": migrateFileHandleListing,
+  // Additive: settings and their audit trail; no backfill, and older servers never read them.
+  "15_task_insights": migrateTaskInsights,
 });
 
 /**
