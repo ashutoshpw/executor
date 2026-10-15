@@ -59,19 +59,41 @@ export function useGrantChoices({
   readonly legacy?: LegacyMcpPath | undefined;
   readonly organizations: readonly OrganizationSummary[];
   readonly disabled: boolean;
-}): { readonly rows: ReactNode; readonly decision: GrantDecision; readonly ready: boolean } {
-  const named = target.kind === "mcp" ? target.connection : undefined;
+}): {
+  readonly rows: ReactNode;
+  readonly decision: GrantDecision;
+  readonly ready: boolean;
+  readonly organizationMissing: boolean;
+} {
+  const namedConnection = target.kind === "mcp" ? target.connection : undefined;
+  const namedOrganization = target.kind === "mcp" ? target.organization : undefined;
+  const pinnedOrganization =
+    namedOrganization === undefined
+      ? undefined
+      : organizations.find((item) => item.id === namedOrganization || item.slug === namedOrganization);
+  const organizationMissing = namedOrganization !== undefined && pinnedOrganization === undefined;
   const [chosen, setChosen] = useState<OrganizationId>();
   const [access, setAccess] = useState<GrantAccessChoice>(
-    named === undefined ? { kind: "all" } : { kind: "connection", id: named },
+    namedConnection === undefined
+      ? { kind: "all" }
+      : { kind: "connection", id: namedConnection },
   );
   const [mode, setMode] = useState<ApprovalMode | undefined>(
     target.kind === "mcp" ? preselectedApprovalMode(target.mode) : undefined,
   );
   const [pending, setPending] = useState<PendingConnection>();
   // A named connection fixes the organization; with several, the page looks for it first.
-  const lookup = named !== undefined && organizations.length > 1 && chosen === undefined;
-  const organization = lookup ? undefined : (chosen ?? organizations[0]?.id);
+  const lookup =
+    namedOrganization === undefined &&
+    namedConnection !== undefined &&
+    organizations.length > 1 &&
+    chosen === undefined;
+  const organization =
+    namedOrganization !== undefined
+      ? pinnedOrganization?.id
+      : lookup
+        ? undefined
+        : (chosen ?? organizations[0]?.id);
   const chooseOrganization = (next: OrganizationId) => {
     setChosen(next);
     setPending(undefined);
@@ -89,14 +111,22 @@ export function useGrantChoices({
     setPending({ organization, known });
   };
   const fixedOrganization = legacy?.selector !== undefined;
-  const organizationRow = fixedOrganization ? (
+  const organizationRow = namedOrganization !== undefined ? (
+    <McpConsentRow label="Organization">
+      {pinnedOrganization?.name ?? (
+        <span role="alert" className="text-destructive">
+          You are not a member of the organization this URL names.
+        </span>
+      )}
+    </McpConsentRow>
+  ) : fixedOrganization ? (
     <McpConsentRow label="Organization">The one this Executor v1 URL names</McpConsentRow>
   ) : lookup ? (
     <ConnectionOwner
       request={
         new ConnectionOwnerRequest({
           organizations: organizations.map((item) => item.id),
-          connection: named,
+          connection: namedConnection,
         })
       }
       onFound={(found) => setChosen(found ?? organizations[0]?.id)}
@@ -118,7 +148,9 @@ export function useGrantChoices({
     </McpConsentRow>
   );
   const rows =
-    target.kind === "api" ? (
+    organizationMissing ? (
+      organizationRow
+    ) : target.kind === "api" ? (
       <>
         {organizationRow}
         <McpConsentTargetRows target={target} />
@@ -151,18 +183,24 @@ export function useGrantChoices({
   return {
     rows,
     decision: {
-      organization: fixedOrganization ? undefined : organization,
+      organization: fixedOrganization || namedOrganization !== undefined ? undefined : organization,
       settings:
         target.kind === "api" || mode === undefined
           ? undefined
           : legacy?.toolkit !== undefined
             ? { mode }
-            : fixedOrganization
+              : fixedOrganization
               ? { access: { kind: "all" }, mode }
               : { access, mode },
     },
-    // Without an organization the server takes the named connection's own, or the URL's.
-    ready: fixedOrganization || organization !== undefined || named !== undefined,
+    // A named URL organization is resolved by the server and must also be a membership here.
+    organizationMissing,
+    ready:
+      !organizationMissing &&
+      (fixedOrganization ||
+        namedOrganization !== undefined ||
+        organization !== undefined ||
+        namedConnection !== undefined),
   };
 }
 

@@ -554,6 +554,11 @@ export default Api.make(
       HttpRouter.add("GET", mcpWhoamiPath, mcpWhoami),
       HttpRouter.add("GET", "/.well-known/oauth-protected-resource", mcpProtectedResource),
       HttpRouter.add("GET", "/.well-known/oauth-protected-resource/mcp", mcpProtectedResource),
+      HttpRouter.add(
+        "GET",
+        "/.well-known/oauth-protected-resource/org/:organization/mcp",
+        mcpProtectedResource,
+      ),
     ).pipe(HttpRouter.provideRequest(auth.mcpIdentity));
     // v1's MCP URLs and their discovery, which the edge serves once v1 shuts down
     // (`notes/v1-shutdown.md`): each resolves its v1 organization and toolkit, if it names them,

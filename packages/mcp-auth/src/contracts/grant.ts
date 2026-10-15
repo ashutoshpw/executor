@@ -34,14 +34,20 @@ export const ConnectionId = Schema.String.check(Schema.isPattern(/^[A-Za-z0-9_-]
   Schema.brand("McpConnectionId"),
 );
 export type ConnectionId = typeof ConnectionId.Type;
+/** An organization named in an MCP URL path, as a slug or organization ID. */
+export const OrganizationHandle = Schema.String.check(
+  Schema.isPattern(/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/u),
+).pipe(Schema.brand("McpOrganizationHandle"));
+export type OrganizationHandle = typeof OrganizationHandle.Type;
 /**
- * What an MCP URL names: an approval mode and, optionally, a scoped connection. For a grant this
- * only preselects the choice on the sign-in page; the grant record holds what was chosen. A
- * credential without a record, such as a personal access token, takes its mode from the URL.
+ * What an MCP URL names: an approval mode, an optional scoped connection, and optionally an
+ * organization path. For a grant, mode and connection preselect the consent choices; the grant
+ * record holds what was chosen. A named organization is bound by the resource and grant.
  */
 export const McpAddress = Schema.Struct({
   mode: ApprovalMode,
   connection: Schema.optionalKey(ConnectionId),
+  organization: Schema.optionalKey(OrganizationHandle),
 });
 export type McpAddress = typeof McpAddress.Type;
 /**
@@ -129,12 +135,32 @@ export const recordedTarget = (
   if (consented.kind === "api")
     return mode === undefined && connection === undefined ? consented : undefined;
   if (mode === undefined) return connection === consented.connection ? consented : undefined;
-  return connection === undefined ? { kind: "mcp", mode } : { kind: "mcp", mode, connection };
+  return {
+    kind: "mcp",
+    mode,
+    ...(connection === undefined ? {} : { connection }),
+    ...(consented.organization === undefined ? {} : { organization: consented.organization }),
+  };
 };
 
+const wellKnownPrefix = "/.well-known/oauth-protected-resource";
+/**
+ * The organization an MCP URL's path names: `/org/<handle>/mcp`, or that path under the
+ * protected-resource well-known prefix (RFC 9728). Bare paths name none. A malformed handle is
+ * invalid, never read as the bare URL.
+ */
+const pathOrganization = (pathname: string): OrganizationHandle | null | undefined => {
+  const match = /^(?:\/\.well-known\/oauth-protected-resource)?\/org\/([^/]*)\/mcp$/u.exec(
+    pathname,
+  );
+  if (match === null) return null;
+  const handle = match[1];
+  return Schema.is(OrganizationHandle)(handle) ? handle : undefined;
+};
 /**
  * Missing URL mode retains the original model-mode default. A connection is optional;
- * duplicates and malformed values of either parameter are invalid.
+ * duplicates and malformed values of either parameter are invalid, as is a malformed
+ * organization in an `/org/<handle>/mcp` path.
  */
 export const requestedMcpAddress = (url: URL): McpAddress | undefined => {
   const modes = url.searchParams.getAll("elicitation_mode");
@@ -142,9 +168,12 @@ export const requestedMcpAddress = (url: URL): McpAddress | undefined => {
   if (modes.length > 1 || connections.length > 1) return undefined;
   const mode = modes.length === 0 ? "model" : modes[0];
   if (!Schema.is(ApprovalMode)(mode)) return undefined;
-  if (connections.length === 0) return { mode };
+  const organization = pathOrganization(url.pathname);
+  if (organization === undefined) return undefined;
+  const base = organization === null ? { mode } : { mode, organization };
+  if (connections.length === 0) return base;
   const connection = connections[0];
-  return Schema.is(ConnectionId)(connection) ? { mode, connection } : undefined;
+  return Schema.is(ConnectionId)(connection) ? { ...base, connection } : undefined;
 };
 const mcpQuery = (address: McpAddress) => {
   const query = new URLSearchParams();
@@ -153,9 +182,12 @@ const mcpQuery = (address: McpAddress) => {
   const encoded = query.toString();
   return encoded === "" ? "" : `?${encoded}`;
 };
+/** The MCP URL's path: `/org/<handle>/mcp` when it names an organization, else `/mcp`. */
+const mcpPath = (address: McpAddress) =>
+  address.organization === undefined ? "/mcp" : `/org/${address.organization}/mcp`;
 /** Canonical OAuth audience for each MCP address. Query parameters are valid RFC 8707 resource URIs. */
 export const mcpResource = (resourceOrigin: string, address: McpAddress) =>
-  `${resourceOrigin}/mcp${mcpQuery(address)}`;
+  `${resourceOrigin}${mcpPath(address)}${mcpQuery(address)}`;
 
 /**
  * The origins one kind of resource is served at. The first is canonical: URLs shown to people
@@ -199,6 +231,20 @@ export const mcpOAuthResources = (mcpOrigins: OriginList, connection?: Connectio
     })),
   );
 /**
+ * Every approval mode for one organization's URL at every MCP origin. Organizations are not
+ * fixed at setup, so these are inserted when a client first names the organization.
+ */
+export const mcpOrganizationResources = (
+  mcpOrigins: OriginList,
+  organization: OrganizationHandle,
+) =>
+  mcpOrigins.flatMap((origin) =>
+    ApprovalMode.literals.map((mode) => ({
+      identifier: mcpResource(origin, { mode, organization }),
+      allowedScopes: ["mcp", "offline_access"],
+    })),
+  );
+/**
  * RFC 8707 makes `resource` optional. A request that names none is for the plain MCP URL
  * that discovery advertises, in its original model mode: no approval mode or connection is
  * implied. API authority is never a default; a request for the `executor` scope has none.
@@ -224,9 +270,11 @@ export const grantTarget = (
   if (origins.api.includes(url.origin) && resource === `${url.origin}/api`) return { kind: "api" };
   const legacy = legacyMcpTarget(origins, resource);
   if (legacy !== undefined) return { kind: "mcp", mode: legacy.mode };
-  if (!origins.mcp.includes(url.origin) || url.pathname !== "/mcp") return undefined;
+  if (!origins.mcp.includes(url.origin)) return undefined;
   const address = requestedMcpAddress(url);
-  // Only the canonical spelling is a resource; reordered or extra parameters are not.
+  // An organization's URL is its own resource; a connection is already bound to its organization.
+  if (address?.organization !== undefined && address.connection !== undefined) return undefined;
+  // Only the canonical spelling is a resource; other paths, reordered or extra parameters are not.
   return address !== undefined && mcpResource(url.origin, address) === resource
     ? { kind: "mcp", ...address }
     : undefined;
@@ -306,5 +354,5 @@ export const mcpResourceMetadataUrl = (resourceOrigin: string, address: McpAddre
   const query = new URLSearchParams();
   if (address.connection !== undefined) query.set("connection", address.connection);
   query.set("elicitation_mode", address.mode);
-  return `${resourceOrigin}/.well-known/oauth-protected-resource/mcp?${query.toString()}`;
+  return `${resourceOrigin}${wellKnownPrefix}${mcpPath(address)}?${query.toString()}`;
 };

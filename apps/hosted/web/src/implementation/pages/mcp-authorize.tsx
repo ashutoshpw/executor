@@ -119,7 +119,7 @@ function McpConsent({
         </p>
       }
     >
-      {organizations.length === 0 ? (
+      {organizations.length === 0 && !choices.organizationMissing ? (
         <EmptyState size="compact" title="No organizations">
           Ask an organization admin for an invitation, then return here to connect.
         </EmptyState>

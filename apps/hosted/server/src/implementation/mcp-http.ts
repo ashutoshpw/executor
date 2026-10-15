@@ -7,7 +7,7 @@ import { CurrentUserId, callerSpanAttributes } from "../contracts/auth.ts";
 import { recordAuthFailure } from "./auth-telemetry.ts";
 import {
   restrictMcpBackend,
-  grantRefusal,
+  deliveryRefusal,
   unrecordedRefusal,
   GrantForbidden,
   McpWhoami,
@@ -194,14 +194,8 @@ export const makeHostedMcp = (
   }).pipe(Effect.orDie);
 
 /** An organization-pathed MCP URL names its organization; bare /mcp leaves the choice to the token. */
-export const requestedMcpOrganization = (url: URL): OrganizationReference | undefined => {
-  const match = /^\/org\/([^/]+)\/mcp$/.exec(url.pathname);
-  if (match === null) return undefined;
-  const reference = Schema.decodeUnknownOption(OrganizationReference)(
-    decodeURIComponent(match[1] ?? ""),
-  );
-  return Option.getOrUndefined(reference);
-};
+export const requestedMcpOrganization = (address: McpAddress): OrganizationReference | undefined =>
+  Option.getOrUndefined(Schema.decodeUnknownOption(OrganizationReference)(address.organization));
 
 /**
  * Why `access` cannot serve an MCP request at `address`, or undefined when it can. An OAuth grant
@@ -210,7 +204,7 @@ export const requestedMcpOrganization = (url: URL): OrganizationReference | unde
  * is refused rather than served with the token's full access.
  */
 export const mcpAccessRefusal = (access: McpAccess, address: McpAddress) =>
-  grantRefusal(access.grant) ??
+  deliveryRefusal(access.grant, address) ??
   (Option.isSome(patGrantOf(access.grant.id)) ? unrecordedRefusal(address) : undefined);
 
 /** A session belongs to a user/client/organization grant, never to a browser's active organization. */
@@ -524,7 +518,11 @@ export const authenticatedMcp = <E, R>(
     // The request's tool calls recheck the same token; they reuse its hash (see BearerHashes).
     const hashes = new Map<string, string>();
     const access = yield* Effect.result(
-      auth.authenticate(new Headers(request.headers), address.mode, requestedMcpOrganization(url)),
+      auth.authenticate(
+        new Headers(request.headers),
+        address.mode,
+        requestedMcpOrganization(address),
+      ),
     ).pipe(Effect.provideService(BearerHashes, hashes));
     if (Result.isSuccess(access))
       return yield* handle(access.success, address).pipe(

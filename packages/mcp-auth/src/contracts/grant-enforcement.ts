@@ -18,10 +18,10 @@ import { Match, Schema } from "effect";
 import {
   ApprovalMode,
   ConnectionId,
+  McpAddress,
   type Grant,
   type GrantPolicy,
   type GrantTarget,
-  type McpAddress,
 } from "./grant.ts";
 
 /**
@@ -36,6 +36,11 @@ export const GrantRefusal = Schema.Union([
    * and cannot be limited to the connection the URL names.
    */
   Schema.Struct({ reason: Schema.Literal("connection"), connection: ConnectionId }),
+  /** A grant issued for a named organization's MCP URL cannot serve another organization URL. */
+  Schema.Struct({ reason: Schema.Literal("delivery"), issued: Schema.Struct({
+    kind: Schema.Literal("mcp"),
+    ...McpAddress.fields,
+  }) }),
   /**
    * Its tools need browser approval, which its approval mode cannot ask for. Consent and
    * narrowing refuse this, so only a grant narrowed before narrowing did holds it.
@@ -139,6 +144,19 @@ export const grantEventAccess = (policy: GrantPolicy, app: AppId, event: string)
 export const grantRefusal = (grant: Grant): GrantRefusal | undefined =>
   grant.target.kind !== "mcp" ? { reason: "api" } : approvalRefusal(grant.policy, grant.target);
 /**
+ * Why a grant cannot serve this MCP address. URL mode and connection preselect consent choices;
+ * only an organization explicitly named by the resource binds delivery to that path.
+ */
+export const deliveryRefusal = (grant: Grant, address: McpAddress): GrantRefusal | undefined => {
+  if (grant.target.kind !== "mcp") return { reason: "api" };
+  if (
+    grant.target.organization !== undefined &&
+    grant.target.organization !== address.organization
+  )
+    return { reason: "delivery", issued: grant.target };
+  return approvalRefusal(grant.policy, grant.target);
+};
+/**
  * Why a credential without a grant record cannot serve this MCP URL, or undefined when it can.
  * Personal access tokens and the local administrative key have full access, so a URL that names a
  * connection is refused rather than served with more than that connection allows.
@@ -158,6 +176,18 @@ const notBypassed = "Do not bypass authorization.";
 const refusalPresentation = (refusal: GrantRefusal): ErrorPresentation =>
   Match.value(refusal).pipe(
     Match.discriminatorsExhaustive("reason")({
+      delivery: ({ issued }) => {
+        const organization = issued.organization;
+        const path = organization === undefined ? "/mcp" : `/org/${organization}/mcp`;
+        return {
+          title: "Different organization URL",
+          description: `This credential was issued for the organization MCP URL ending in ${path}.`,
+          recovery: {
+            action: `Connect again at the MCP URL ending in ${path}, then retry.`,
+            instructions: `A credential issued for an organization's MCP URL only serves that organization path. Connect at ${path} to get a credential for that resource, then verify that tools are listed. ${notBypassed}`,
+          },
+        };
+      },
       api: () => ({
         title: "API credential",
         description: "This credential was issued for the Executor API, not for MCP.",

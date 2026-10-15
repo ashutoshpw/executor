@@ -8,6 +8,8 @@ export {
   requestedMcpAddress,
   mcpResource,
   mcpOAuthResources,
+  mcpOrganizationResources,
+  OrganizationHandle,
   type OriginList,
   type ResourceOrigins,
   singleResourceOrigin,
@@ -39,6 +41,7 @@ export {
   GrantForbidden,
   GrantRefusal,
   grantRefusal,
+  deliveryRefusal,
   unrecordedRefusal,
   permitsBrowserApproval,
 } from "./contracts/grant-enforcement.ts";
