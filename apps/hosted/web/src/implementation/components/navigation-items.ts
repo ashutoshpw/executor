@@ -1,6 +1,7 @@
 import {
   Activity01Icon,
   BoxesIcon,
+  File01Icon,
   FingerPrintIcon,
   Home01Icon,
   Key01Icon,
@@ -19,6 +20,7 @@ export const items = [
   { to: "/org/$organizationSlug/connect", label: "Connections", icon: Plug01Icon },
   { to: "/org/$organizationSlug/accounts", label: "Accounts", icon: UserCircleIcon },
   { to: "/org/$organizationSlug/approvals", label: "Approvals", icon: Shield01Icon },
+  { to: "/org/$organizationSlug/files", label: "Files", icon: File01Icon },
   { to: "/org/$organizationSlug/groups", label: "Groups", icon: UserGroupIcon },
   { to: "/org/$organizationSlug/activity", label: "Activity", icon: Activity01Icon },
 ] as const;

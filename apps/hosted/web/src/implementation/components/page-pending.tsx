@@ -65,6 +65,19 @@ export function ActivityFrame({ children }: { readonly children: ReactNode }) {
   );
 }
 
+export const filesTitle = "Files";
+export const filesDescription = "Files your apps keep for this organization.";
+
+/** The files list loads inside the same frame the page fills. */
+export function FilesFrame({ children }: { readonly children: ReactNode }) {
+  return (
+    <PageFrame>
+      <PageHeader title={filesTitle} description={filesDescription} />
+      {children}
+    </PageFrame>
+  );
+}
+
 export const activitySearchPlaceholder = "Search or paste a reference";
 
 /** The button that opens the Filter menu, with how many filters are applied. */
@@ -107,6 +120,18 @@ export function ActivityToolbarPending({ search }: { readonly search: ToolCallSe
         placeholder={activitySearchPlaceholder}
       />
       <ActivityFilterButton count={appliedFilterCount(search)} />
+    </div>
+  );
+}
+
+export function FilesLoading() {
+  return (
+    <div
+      role="status"
+      aria-label="Loading files"
+      className="min-h-48 rounded-lg border bg-muted/30 p-5 text-sm text-muted-foreground"
+    >
+      Loading files…
     </div>
   );
 }
