@@ -41,6 +41,7 @@ import { Route as OrgOrganizationSlugAppsAppIdRouteImport } from './routes/org.$
 import { Route as OrgOrganizationSlugConnectConnectionIdRouteImport } from './routes/org.$organizationSlug.connect_.$connectionId'
 import { Route as OrgOrganizationSlugConnectionsConnectionIdRouteImport } from './routes/org.$organizationSlug.connections.$connectionId'
 import { Route as OrgOrganizationSlugFilesIndexRouteImport } from './routes/org.$organizationSlug.files.index'
+import { Route as OrgOrganizationSlugTasksIndexRouteImport } from './routes/org.$organizationSlug.tasks.index'
 import { Route as OrgOrganizationSlugGroupsIndexRouteImport } from './routes/org.$organizationSlug.groups.index'
 import { Route as OrgOrganizationSlugGroupsGroupIdRouteImport } from './routes/org.$organizationSlug.groups.$groupId'
 import { Route as OrgOrganizationSlugSetupIndexRouteImport } from './routes/org.$organizationSlug_.setup.index'
@@ -225,6 +226,12 @@ const OrgOrganizationSlugFilesIndexRoute =
     path: '/files/',
     getParentRoute: () => OrgOrganizationSlugRoute,
   } as any)
+const OrgOrganizationSlugTasksIndexRoute =
+  OrgOrganizationSlugTasksIndexRouteImport.update({
+    id: '/tasks/',
+    path: '/tasks/',
+    getParentRoute: () => OrgOrganizationSlugRoute,
+  } as any)
 const OrgOrganizationSlugGroupsIndexRoute =
   OrgOrganizationSlugGroupsIndexRouteImport.update({
     id: '/groups/',
@@ -310,6 +317,7 @@ export interface FileRoutesByFullPath {
   '/org/$organizationSlug/approvals/': typeof OrgOrganizationSlugApprovalsIndexRoute
   '/org/$organizationSlug/apps/': typeof OrgOrganizationSlugAppsIndexRoute
   '/org/$organizationSlug/files/': typeof OrgOrganizationSlugFilesIndexRoute
+  '/org/$organizationSlug/tasks/': typeof OrgOrganizationSlugTasksIndexRoute
   '/org/$organizationSlug/groups/': typeof OrgOrganizationSlugGroupsIndexRoute
   '/org/$organizationSlug/setup/': typeof OrgOrganizationSlugSetupIndexRoute
   '/org/$organizationSlug/apps/$appId/setup': typeof OrgOrganizationSlugAppsAppIdSetupRoute
@@ -349,6 +357,7 @@ export interface FileRoutesByTo {
   '/org/$organizationSlug/approvals': typeof OrgOrganizationSlugApprovalsIndexRoute
   '/org/$organizationSlug/apps': typeof OrgOrganizationSlugAppsIndexRoute
   '/org/$organizationSlug/files': typeof OrgOrganizationSlugFilesIndexRoute
+  '/org/$organizationSlug/tasks': typeof OrgOrganizationSlugTasksIndexRoute
   '/org/$organizationSlug/groups': typeof OrgOrganizationSlugGroupsIndexRoute
   '/org/$organizationSlug/setup': typeof OrgOrganizationSlugSetupIndexRoute
   '/org/$organizationSlug/apps/$appId/setup': typeof OrgOrganizationSlugAppsAppIdSetupRoute
@@ -392,6 +401,7 @@ export interface FileRoutesById {
   '/org/$organizationSlug/approvals/': typeof OrgOrganizationSlugApprovalsIndexRoute
   '/org/$organizationSlug/apps/': typeof OrgOrganizationSlugAppsIndexRoute
   '/org/$organizationSlug/files/': typeof OrgOrganizationSlugFilesIndexRoute
+  '/org/$organizationSlug/tasks/': typeof OrgOrganizationSlugTasksIndexRoute
   '/org/$organizationSlug/groups/': typeof OrgOrganizationSlugGroupsIndexRoute
   '/org/$organizationSlug_/setup/': typeof OrgOrganizationSlugSetupIndexRoute
   '/org/$organizationSlug/apps/$appId_/setup': typeof OrgOrganizationSlugAppsAppIdSetupRoute
@@ -436,6 +446,7 @@ export interface FileRouteTypes {
     | '/org/$organizationSlug/approvals/'
     | '/org/$organizationSlug/apps/'
     | '/org/$organizationSlug/files/'
+    | '/org/$organizationSlug/tasks/'
     | '/org/$organizationSlug/groups/'
     | '/org/$organizationSlug/setup/'
     | '/org/$organizationSlug/apps/$appId/setup'
@@ -475,6 +486,7 @@ export interface FileRouteTypes {
     | '/org/$organizationSlug/approvals'
     | '/org/$organizationSlug/apps'
     | '/org/$organizationSlug/files'
+    | '/org/$organizationSlug/tasks'
     | '/org/$organizationSlug/groups'
     | '/org/$organizationSlug/setup'
     | '/org/$organizationSlug/apps/$appId/setup'
@@ -517,6 +529,7 @@ export interface FileRouteTypes {
     | '/org/$organizationSlug/approvals/'
     | '/org/$organizationSlug/apps/'
     | '/org/$organizationSlug/files/'
+    | '/org/$organizationSlug/tasks/'
     | '/org/$organizationSlug/groups/'
     | '/org/$organizationSlug_/setup/'
     | '/org/$organizationSlug/apps/$appId_/setup'
@@ -767,6 +780,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrgOrganizationSlugFilesIndexRouteImport
       parentRoute: typeof OrgOrganizationSlugRoute
     }
+    '/org/$organizationSlug/tasks/': {
+      id: '/org/$organizationSlug/tasks/'
+      path: '/tasks'
+      fullPath: '/org/$organizationSlug/tasks/'
+      preLoaderRoute: typeof OrgOrganizationSlugTasksIndexRouteImport
+      parentRoute: typeof OrgOrganizationSlugRoute
+    }
     '/org/$organizationSlug/groups/': {
       id: '/org/$organizationSlug/groups/'
       path: '/groups'
@@ -859,6 +879,7 @@ interface OrgOrganizationSlugRouteChildren {
   OrgOrganizationSlugApprovalsIndexRoute: typeof OrgOrganizationSlugApprovalsIndexRoute
   OrgOrganizationSlugAppsIndexRoute: typeof OrgOrganizationSlugAppsIndexRoute
   OrgOrganizationSlugFilesIndexRoute: typeof OrgOrganizationSlugFilesIndexRoute
+  OrgOrganizationSlugTasksIndexRoute: typeof OrgOrganizationSlugTasksIndexRoute
   OrgOrganizationSlugGroupsIndexRoute: typeof OrgOrganizationSlugGroupsIndexRoute
   OrgOrganizationSlugAppsAppIdSetupRoute: typeof OrgOrganizationSlugAppsAppIdSetupRoute
   OrgOrganizationSlugWebhooksAppIdSubscriptionIdRoute: typeof OrgOrganizationSlugWebhooksAppIdSubscriptionIdRoute
@@ -885,6 +906,7 @@ const OrgOrganizationSlugRouteChildren: OrgOrganizationSlugRouteChildren = {
     OrgOrganizationSlugApprovalsIndexRoute,
   OrgOrganizationSlugAppsIndexRoute: OrgOrganizationSlugAppsIndexRoute,
   OrgOrganizationSlugFilesIndexRoute: OrgOrganizationSlugFilesIndexRoute,
+  OrgOrganizationSlugTasksIndexRoute: OrgOrganizationSlugTasksIndexRoute,
   OrgOrganizationSlugGroupsIndexRoute: OrgOrganizationSlugGroupsIndexRoute,
   OrgOrganizationSlugAppsAppIdSetupRoute:
     OrgOrganizationSlugAppsAppIdSetupRoute,
