@@ -1,5 +1,5 @@
 /** Apply one grant at every shared MCP operation; hosts retain their existing resource checks. */
-import type { McpBackend } from "@executor-js/mcp";
+import { FileForbidden, type McpBackend } from "@executor-js/mcp";
 import {
   ElicitationFailed,
   invocationAccounts,
@@ -256,7 +256,28 @@ export const restrictMcpBackend = <E extends Error, G extends Error>(
         refuse(permitsApp(policy, app) ? undefined : { reason: "app", app }),
       ),
     );
+  // No file permission exists, and a handle's id alone must not widen a scoped grant: only a grant
+  // that reaches every app, such as an API key or the local administrator, reaches files.
+  const filesAllowed = current.pipe(
+    Effect.flatMap((grant) =>
+      grant.policy.kind === "all" ? Effect.void : Effect.fail(new FileForbidden()),
+    ),
+  );
   return {
+    files: {
+      stat: (input) => filesAllowed.pipe(Effect.andThen(() => backend.files.stat(input))),
+      read: (input) => filesAllowed.pipe(Effect.andThen(() => backend.files.read(input))),
+      organization: backend.files.organization,
+    },
+    eventDefinitions: (input) =>
+      Effect.gen(function* () {
+        const policy = yield* authority;
+        yield* refuse(
+          permitsApp(policy, input.app) ? undefined : { reason: "app", app: input.app },
+        );
+        const definitions = yield* backend.eventDefinitions(input);
+        return definitions.filter((definition) => permitsEvent(policy, input.app, definition.name));
+      }),
     findEventSubscription: (key) => backend.findEventSubscription(key),
     // A selection of several events needs only what it names; each delivery then checks the
     // occurrence's app and event, and drops one the grant does not include.

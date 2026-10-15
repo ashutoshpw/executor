@@ -23,7 +23,13 @@ import {
   requireAppAccess,
 } from "./resource-policy.ts";
 /** Hosted catalog and execution policy for the shared MCP engine; no HTTP transport or credentials. */
-import { CurrentMcpExecution, ToolCallRecorded, type McpBackend } from "@executor-js/mcp";
+import {
+  CurrentMcpExecution,
+  ToolCallRecorded,
+  fileBackend,
+  type McpBackend,
+} from "@executor-js/mcp";
+import { FileTransferHost } from "@executor-js/sdk/blobs";
 import {
   AccountRequired,
   AppNotFound,
@@ -310,7 +316,24 @@ export const hostedMcpBackend = Effect.gen(function* () {
         ? call.pipe(Effect.provideService(InvocationSelection, { app: input.app, owner, accounts }))
         : call;
     });
+  // Files are the organization's, whoever in it made them; links are issued for this user.
+  const files = fileBackend({
+    transfer: Effect.map(sdk, (executor) => executor[FileTransferHost]),
+    owner: organization.owner,
+    organization: organization.organization,
+    subject: user === undefined ? undefined : `user:${user}`,
+  });
   const backend = {
+    files: {
+      organization: files.organization,
+      stat: (input) => observe("statFile", files.stat(input), "read"),
+      read: (input) => observe("readFile", files.read(input)),
+    },
+    eventDefinitions: (input) =>
+      Effect.gen(function* () {
+        yield* eventApp(input.app);
+        return yield* (yield* sdk).events.definitions(input);
+      }).pipe((work) => observe("eventDefinitions", work, "read")),
     findEventSubscription: (key) =>
       Effect.gen(function* () {
         const { principal } = yield* subscriber;

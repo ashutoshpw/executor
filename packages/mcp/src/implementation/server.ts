@@ -29,6 +29,7 @@ import { callTools, describeCatalog, executeProgram, searchCatalog } from "./exe
 import { decodeSkillsInput, skills } from "./skills.ts";
 import { eventsHandler } from "./events.ts";
 import { withOperationSpan } from "./telemetry.ts";
+import { fileResource, toolkitWithFileLinks } from "./file-resources.ts";
 
 // Observe the final protocol value after timeout, admission and resume handling.
 const observeExecution =
@@ -203,9 +204,11 @@ export const makeMcp = (options: McpOptions) =>
           searchCatalog(options.backend, input).pipe(withOperationSpan("mcp.search"));
         const describe = (input: Parameters<typeof describeCatalog>[1]) =>
           describeCatalog(options.backend, input).pipe(withOperationSpan("mcp.describe"));
+        // Tool results that return file handles also carry resource_link blocks.
+        const fileLinked = toolkitWithFileLinks(options.backend);
         const toolkit =
           mode === "native"
-            ? McpServer.toolkit(NativeMcpToolkit).pipe(
+            ? fileLinked(NativeMcpToolkit).pipe(
                 Layer.provide(
                   NativeMcpToolkit.toLayer({
                     execute: ({ code }) =>
@@ -235,7 +238,7 @@ export const makeMcp = (options: McpOptions) =>
                 ),
               )
             : mode === "browser" && delivery !== undefined
-              ? McpServer.toolkit(BrowserMcpToolkit).pipe(
+              ? fileLinked(BrowserMcpToolkit).pipe(
                   Layer.provide(
                     BrowserMcpToolkit.toLayer({
                       execute: ({ code }) =>
@@ -291,7 +294,7 @@ export const makeMcp = (options: McpOptions) =>
                     }),
                   ),
                 )
-              : McpServer.toolkit(McpToolkit).pipe(
+              : fileLinked(McpToolkit).pipe(
                   Layer.provide(
                     McpToolkit.toLayer({
                       execute: ({ code }) =>
@@ -331,9 +334,11 @@ export const makeMcp = (options: McpOptions) =>
                     }),
                   ),
                 );
+        // The file resource template advertises the resources capability on every product.
         return yield* Layer.mergeAll(
           toolkit,
           McpServer.events(eventsHandler(options.backend)),
+          fileResource(options.backend),
         ).pipe(
           Layer.provide(
             McpServer.layerHttp({

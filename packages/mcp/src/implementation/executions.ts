@@ -30,7 +30,12 @@ import {
   Scope,
   Scheduler,
 } from "effect";
-import { CurrentMcpExecution, ToolCallRecorded, type McpBackend } from "../contracts/backend.ts";
+import {
+  CurrentMcpExecution,
+  FilesUnavailable,
+  ToolCallRecorded,
+  type McpBackend,
+} from "../contracts/backend.ts";
 import {
   ApprovalUnavailable,
   defaultMcpRuntimeLimits,
@@ -534,6 +539,7 @@ export const makeExecutions = (
         searchableTools: (input, options) =>
           exchange((backend) => backend.searchableTools(input, options)),
         searchTools: (input) => exchange((backend) => backend.searchTools(input)),
+        eventDefinitions: (input) => exchange((backend) => backend.eventDefinitions(input)),
         findEventSubscription: (key) => exchange((backend) => backend.findEventSubscription(key)),
         subscribeEvent: (input) => exchange((backend) => backend.subscribeEvent(input)),
         unsubscribeEvent: (input) => exchange((backend) => backend.unsubscribeEvent(input)),
@@ -583,6 +589,12 @@ export const makeExecutions = (
             );
           }),
         authorizeElicitation: () => Effect.fail(new ElicitationFailed({ reason: "unavailable" })),
+        // A program holds file handles, never file bytes: only a client's resources/read reads them.
+        files: {
+          stat: () => Effect.fail(new FilesUnavailable()),
+          read: () => Effect.fail(new FilesUnavailable()),
+          organization: Effect.fail(new FilesUnavailable()),
+        },
         // Only the execution manager answers approvals; program code never reaches this.
         resumeInvocation: () => Effect.die("A program cannot resume an approval request"),
       };

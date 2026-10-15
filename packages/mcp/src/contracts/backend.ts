@@ -14,6 +14,7 @@ import type {
   ElicitationFailed,
   AppSkillCatalog,
   AppSkillDocument,
+  AppEventDefinition,
   AppId,
   EventCallbackFailed,
   EventDefinitionChanged,
@@ -25,7 +26,8 @@ import type {
   EventsUnavailable,
   SubscribeEvent,
 } from "@executor-js/sdk/core";
-import { Context, type Effect } from "effect";
+import { Context, Schema, type Effect } from "effect";
+import type { BlobHandle } from "apps/contracts";
 
 /** A subscription key without its principal: the product binds that to the caller. */
 export type McpEventKey = Omit<EventSubscriptionKey, "principal">;
@@ -45,6 +47,47 @@ export type McpEventError =
   | EventSubscriptionInvalid
   | EventCallbackFailed
   | EventsUnavailable;
+
+/** The file is unknown to this caller: missing, expired, another organization's, or forged. */
+export class FileNotFound extends Schema.TaggedError<FileNotFound>()("FileNotFound", {
+  id: Schema.String,
+}) {}
+/** The caller's grant may not reach files. */
+export class FileForbidden extends Schema.TaggedError<FileForbidden>()("FileForbidden", {}) {}
+/** The file is over the bound of one `resources/read`; a signed link or the CLI moves it. */
+export class FileTooLargeForResource extends Schema.TaggedError<FileTooLargeForResource>()(
+  "FileTooLargeForResource",
+  {
+    id: Schema.String,
+    size: Schema.Int,
+    maximum: Schema.Int,
+    sha256: Schema.String,
+    url: Schema.optionalKey(Schema.String),
+    expiresAt: Schema.optionalKey(Schema.String),
+  },
+) {}
+/** This host stores no files, or its store cannot answer right now. */
+export class FilesUnavailable extends Schema.TaggedError<FilesUnavailable>()(
+  "FilesUnavailable",
+  {},
+) {}
+export type McpFileError =
+  | FileNotFound
+  | FileForbidden
+  | FileTooLargeForResource
+  | FilesUnavailable;
+
+/** What a `resource_link` states about a file. */
+export interface McpFileInfo {
+  readonly handle: BlobHandle;
+}
+/** A file's bytes as `resources/read` returns them. */
+export interface McpFileContent {
+  readonly handle: BlobHandle;
+  readonly contents:
+    | { readonly _tag: "text"; readonly text: string }
+    | { readonly _tag: "blob"; readonly bytes: Uint8Array };
+}
 
 /**
  * The catalog and calls available to one authenticated caller. Products own
@@ -109,6 +152,10 @@ export interface McpBackend<E extends Error> {
     input: Parameters<Executor["tools"]["call"]>[0],
     options?: ToolInvocationOptions,
   ) => Effect.Effect<ToolCallResult, E>;
+  /** Authorize the app, then list the events its active version declares. */
+  readonly eventDefinitions: (input: {
+    readonly app: AppId;
+  }) => Effect.Effect<readonly AppEventDefinition[], E>;
   /** This caller's saved subscription with the key, if any. Reveals nothing of other callers. */
   readonly findEventSubscription: (key: McpEventKey) => Effect.Effect<EventSubscription | null, E>;
   /**
@@ -129,6 +176,25 @@ export interface McpBackend<E extends Error> {
     readonly app: AppId | null;
     readonly key: McpEventKey;
   }) => Effect.Effect<void, E>;
+  /**
+   * Files tools return by handle, which `resource_link` and `resources/read` expose. Authorization
+   * is the backend's: another organization's, forged, expired and (for a scoped grant) every
+   * handle reads as not found or forbidden, never as a distinct answer.
+   */
+  readonly files: {
+    /** The facts a link states about the caller's file. Fails `FileNotFound` for anything else. */
+    readonly stat: (input: { readonly id: string }) => Effect.Effect<McpFileInfo, McpFileError | E>;
+    /**
+     * Read the whole file, at most the product's `maxResourceReadBytes`. `organization` is the
+     * advisory segment of the URI; the caller's authentication decides the owner.
+     */
+    readonly read: (input: {
+      readonly organization: string;
+      readonly id: string;
+    }) => Effect.Effect<McpFileContent, McpFileError | E>;
+    /** The URI segment this caller's links name: the organization id, or `local`. */
+    readonly organization: Effect.Effect<string, E>;
+  };
   /** Reauthorize the reviewed app/accounts and current caller before consuming this exact SDK request. */
   readonly resumeInvocation: (
     request: typeof ToolPending.Type,

@@ -67,9 +67,16 @@ import { patGrantOf } from "./mcp-oauth.ts";
 type HostedBackend = Effect.Success<typeof hostedMcpBackend>;
 type RequestError =
   | GrantForbidden
-  | Effect.Error<ReturnType<HostedBackend[keyof HostedBackend]>>
+  | Effect.Error<ReturnType<HostedBackend[Exclude<keyof HostedBackend, "files">]>>
+  | Effect.Error<ReturnType<HostedBackend["files"]["read"]>>
   | Effect.Error<ReturnType<McpAuthentication["Service"]["authenticate"]>>;
 const unavailable = () => Effect.fail(new McpUnauthorized());
+/** The server's own request, which names no caller, reaches no files. */
+const noFiles: McpBackend<RequestError>["files"] = {
+  stat: unavailable,
+  read: unavailable,
+  organization: unavailable(),
+};
 /** Calls one session object remembers the accounts of (CallStateCache); the oldest goes first. */
 const callStateLimit = 256;
 /**
@@ -101,12 +108,14 @@ const RequestBackend = Context.Reference<McpBackend<RequestError>>("hosted/McpRe
     listTools: unavailable,
     searchableTools: unavailable,
     searchTools: unavailable,
+    eventDefinitions: unavailable,
     callTool: unavailable,
     resumeInvocation: unavailable,
     authorizeElicitation: () => Effect.fail(new ElicitationFailed({ reason: "forbidden" })),
     findEventSubscription: unavailable,
     subscribeEvent: unavailable,
     unsubscribeEvent: unavailable,
+    files: noFiles,
   }),
 });
 /** The authenticated request's approval mode; see {@link requestMode}. */
@@ -134,6 +143,8 @@ const requestBackend: McpBackend<RequestError> = {
   searchableTools: (input, options) =>
     Effect.flatMap(RequestBackend, (backend) => backend.searchableTools(input, options)),
   searchTools: (input) => Effect.flatMap(RequestBackend, (backend) => backend.searchTools(input)),
+  eventDefinitions: (input) =>
+    Effect.flatMap(RequestBackend, (backend) => backend.eventDefinitions(input)),
   callTool: (input, options) =>
     Effect.flatMap(RequestBackend, (backend) => backend.callTool(input, options)),
   resumeInvocation: (request, response, options) =>
@@ -146,6 +157,11 @@ const requestBackend: McpBackend<RequestError> = {
     Effect.flatMap(RequestBackend, (backend) => backend.subscribeEvent(input)),
   unsubscribeEvent: (input) =>
     Effect.flatMap(RequestBackend, (backend) => backend.unsubscribeEvent(input)),
+  files: {
+    stat: (input) => Effect.flatMap(RequestBackend, (backend) => backend.files.stat(input)),
+    read: (input) => Effect.flatMap(RequestBackend, (backend) => backend.files.read(input)),
+    organization: Effect.flatMap(RequestBackend, (backend) => backend.files.organization),
+  },
 };
 
 /** Build native MCP protocol state inside its host-owned scope, without a caller identity. */
