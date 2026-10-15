@@ -62,7 +62,6 @@ export const registryMalformedListing = {
  * and {@link registryMalformedListing}.
  */
 export const registryMixedName = "@fixture/mixed";
-
 /** Package names that select each upstream behavior. */
 export const registryFixtureNames = {
   redirect: "@fixture/moved",
@@ -104,7 +103,8 @@ const changed = HttpServerResponse.jsonUnsafe(
  * Start the registry on loopback. `paths` lists every received request. `close` stops the
  * listener early so later reads cannot connect; the case scope otherwise closes it. `hold` keeps
  * later listing responses pending until `release`; `held` waits until one has arrived. `publish`
- * replaces what the registry publishes, as when a listing is replaced or renamed.
+ * replaces the catalog, as when a listing is replaced or renamed; `outage` makes listing reads
+ * answer 503 until cleared.
  */
 export const registryUpstream = Effect.gen(function* () {
   const listener = yield* Scope.make();
@@ -128,6 +128,7 @@ export const registryUpstream = Effect.gen(function* () {
   const revisions = yield* Ref.make<ReadonlyArray<string | undefined>>([]);
   const catalog = yield* Ref.make<ReadonlyArray<Listing>>(registryCatalog);
   const list = Effect.map(Ref.get(catalog), (listings) => HttpServerResponse.jsonUnsafe(listings));
+  const down = yield* Ref.make(false);
   const routes = Layer.mergeAll(
     HttpRouter.add(
       "GET",
@@ -142,6 +143,7 @@ export const registryUpstream = Effect.gen(function* () {
           yield* Deferred.succeed(held.value.arrived, undefined);
           yield* Deferred.await(held.value.open);
         }
+        if (yield* Ref.get(down)) return HttpServerResponse.text("unavailable", { status: 503 });
         const name = url.searchParams.get("name");
         switch (name) {
           case registryFixtureNames.redirect:
@@ -213,6 +215,7 @@ export const registryUpstream = Effect.gen(function* () {
     }),
     release,
     publish: (listings: ReadonlyArray<Listing>) => Ref.set(catalog, listings),
+    outage: (on: boolean) => Ref.set(down, on),
     close: Scope.close(listener, Exit.void),
   };
 });
