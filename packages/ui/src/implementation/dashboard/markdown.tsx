@@ -26,9 +26,9 @@ export function MarkdownCodeBlock({ node }: ExtraProps) {
 }
 
 const components: Components = {
-  // Only https links open; any other address renders as its text.
+  // Only external HTTP(S) links open; any other address renders as its text.
   a: ({ href, children }) => {
-    const safeHref = href !== undefined && /^https:\/\//i.test(href) ? href : undefined;
+    const safeHref = href !== undefined && /^https?:\/\//i.test(href) ? href : undefined;
     return safeHref === undefined ? (
       <span>{children}</span>
     ) : (
@@ -46,10 +46,39 @@ const components: Components = {
   ),
 };
 
-/** Render app-authored Markdown without raw HTML, images or links other than https. */
-export function ToolMarkdown({ children }: { readonly children: string }) {
+/**
+ * Images in external Markdown do not load automatically; they show alt text linked to the image.
+ */
+const withoutRemoteImages: Components = {
+  ...components,
+  img: ({ src, alt }) => {
+    const label = alt !== undefined && alt !== "" ? alt : "image";
+    const safeSrc = typeof src === "string" && /^https?:\/\//i.test(src) ? src : undefined;
+    return safeSrc === undefined ? (
+      <span className="text-muted-foreground">[{label}]</span>
+    ) : (
+      <a href={safeSrc} target="_blank" rel="noopener noreferrer">
+        [{label}]
+      </a>
+    );
+  },
+};
+
+/** Render Markdown without raw HTML or automatic image loads. */
+export function ToolMarkdown({
+  children,
+  blockRemoteImages = false,
+}: {
+  readonly children: string;
+  /** Show external images as linked alt text; use for content loaded from outside the host. */
+  readonly blockRemoteImages?: boolean;
+}) {
   return (
-    <Markdown remarkPlugins={[remarkGfm]} skipHtml components={components}>
+    <Markdown
+      remarkPlugins={[remarkGfm]}
+      skipHtml
+      components={blockRemoteImages ? withoutRemoteImages : components}
+    >
       {children}
     </Markdown>
   );
