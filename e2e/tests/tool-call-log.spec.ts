@@ -1615,14 +1615,16 @@ catch (error) { return { caught: { message: error.message, reference: typeof err
             "ToolApprovalRequired",
             "ToolKindMismatch",
           ],
-          "422": ["AccountSelectionInvalid", "InputInvalid", "ToolElicitationFailed"],
-          "500": ["CredentialsError", "StorageError", "ToolPolicyFailed"],
-          "502": [
+          "422": [
+            "AccountSelectionInvalid",
             "AppEvaluationFailed",
             "AppProviderFailed",
-            "OAuthRenewalFailed",
+            "InputInvalid",
             "ToolCallFailed",
+            "ToolElicitationFailed",
           ],
+          "500": ["CredentialsError", "StorageError", "ToolPolicyFailed"],
+          "502": ["OAuthRenewalFailed"],
           "503": ["AuthenticationUnavailable"],
           "504": ["ToolListingTimedOut"],
         };
@@ -1667,7 +1669,7 @@ catch (error) { return { caught: { message: error.message, reference: typeof err
           readonly [string, string, object, number, string, Record<string, string>?]
         > = [
           ["call", path, { tool: "missing", input: {} }, 404, "ToolNotFound"],
-          ["call", path, { tool: "explode", input: { text: "x" } }, 502, "ToolCallFailed"],
+          ["call", path, { tool: "explode", input: { text: "x" } }, 422, "ToolCallFailed"],
           ["call", path, { tool: "explode", input: {} }, 422, "InputInvalid"],
           ["call", path, { tool: "review", input: { text: "x" } }, 409, "ToolApprovalRequired"],
           [

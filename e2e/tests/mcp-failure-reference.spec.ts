@@ -280,7 +280,7 @@ layer(HostedLive, { excludeTestServices: true })("MCP failure reference", (it) =
         const callClaimed = yield* searched(claiming);
         // An MCP server that fails while Executor lists the app's tools.
         const serverSearch = yield* searched(server);
-        // The Executor app relays Executor's own 502 for the throwing app's tool listing.
+        // The Executor app relays Executor's own typed failure for the throwing app's tool listing.
         const relayed = yield* tool("Execute tools.index through the Executor app", "execute", {
           code: `return await tools.executor.tools.index({ path: { app: ${JSON.stringify(throwing.id)} } });`,
         }).pipe(
@@ -367,7 +367,7 @@ layer(HostedLive, { excludeTestServices: true })("MCP failure reference", (it) =
           expect(text).not.toContain("The runtime reported");
         expect(
           forgedExecute.error.message.startsWith(
-            `AppEvaluationFailed (HTTP 502): ${workerStopped} `,
+            `AppEvaluationFailed (HTTP 422): ${workerStopped} `,
           ),
         ).toBe(true);
         expect(forgedExecute.error.message.endsWith(located("discover", forgedExecute.trace))).toBe(
@@ -414,7 +414,7 @@ layer(HostedLive, { excludeTestServices: true })("MCP failure reference", (it) =
         });
         expect(serverSearch.response.message).toContain("HTTP 500");
 
-        // Through the Executor app, Executor's own explanation of its 502 is quoted, not dropped.
+        // Through the Executor app, Executor's own explanation is quoted, not dropped.
         expect(relayed.error.response).toMatchObject({
           code: "AppProviderFailed",
           phase: "call",
@@ -451,7 +451,7 @@ layer(HostedLive, { excludeTestServices: true })("MCP failure reference", (it) =
           "Executor could not load this app’s tool definitions. The app’s Worker stopped without an answer from the app’s code. Its error matches this cause, which Executor has not confirmed: The app's Worker exceeded its CPU time limit.";
         expect(forgedSearch.response).toMatchObject({
           code: "AppEvaluationFailed",
-          status: 502,
+          status: 422,
           message: unconfirmed,
           retryable: true,
           phase: "discover",
@@ -464,7 +464,7 @@ layer(HostedLive, { excludeTestServices: true })("MCP failure reference", (it) =
           reference: forgedExecute.trace,
         });
         expect(
-          forgedExecute.error.message.startsWith(`AppEvaluationFailed (HTTP 502): ${unconfirmed} `),
+          forgedExecute.error.message.startsWith(`AppEvaluationFailed (HTTP 422): ${unconfirmed} `),
         ).toBe(true);
         expect(forgedExecute.error.message.endsWith(located("discover", forgedExecute.trace))).toBe(
           true,

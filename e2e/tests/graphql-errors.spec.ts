@@ -305,7 +305,7 @@ layer(HostedLive, { excludeTestServices: true })("GraphQL errors", (it) => {
         yield* upstream.answer("introspection");
         const listing = yield* api.request(actors.owner, "GET", `${path}/tools`);
         yield* evidence.json("graphql-discovery-failure.json", listing.body);
-        expect(listing.status, JSON.stringify(listing.body)).toBe(502);
+        expect(listing.status, JSON.stringify(listing.body)).toBe(422);
         expect(yield* body(ServiceFailure, listing)).toMatchObject({
           _tag: "AppEvaluationFailed",
           failure: {
@@ -331,7 +331,7 @@ layer(HostedLive, { excludeTestServices: true })("GraphQL errors", (it) => {
               input: input("d".repeat(300)),
             });
             yield* evidence.json(`graphql-${mode}-failure.json`, response.body);
-            expect(response.status, JSON.stringify(response.body)).toBe(502);
+            expect(response.status, JSON.stringify(response.body)).toBe(422);
             const failure = yield* body(ServiceFailure, response);
             expect(failure._tag).toBe("ToolCallFailed");
             expect(failure.reason).toBe(`The app's API call failed: ${failure.failure.message}`);
@@ -446,7 +446,7 @@ layer(HostedLive, { excludeTestServices: true })("GraphQL errors", (it) => {
         const elapsed = (yield* Clock.currentTimeMillis) - started;
         yield* evidence.json("graphql-deadline-failure.json", { elapsed, body: deadline.body });
         expect(elapsed).toBeLessThan(10_000);
-        expect(deadline.status, JSON.stringify(deadline.body)).toBe(502);
+        expect(deadline.status, JSON.stringify(deadline.body)).toBe(422);
         expect((yield* body(ServiceFailure, deadline)).failure).toMatchObject({
           code: "request",
           message: incomplete,
@@ -484,7 +484,7 @@ layer(HostedLive, { excludeTestServices: true })("GraphQL errors", (it) => {
         );
         expect(failure.message).not.toContain("thrown without a message");
         expect(failure.message).toBe(
-          `ToolCallFailed (HTTP 502): ${failure.response.message} Recovery: ${failure.response.recovery?.action} Retryable (unchanged call): no. Phase: call. Reference: ${failure.response.reference}.`,
+          `ToolCallFailed (HTTP 422): ${failure.response.message} Recovery: ${failure.response.recovery?.action} Retryable (unchanged call): no. Phase: call. Reference: ${failure.response.reference}.`,
         );
       }).pipe(Effect.provide(Layer.mergeAll(McpOAuth.layer, McpClient.layer))),
     ),

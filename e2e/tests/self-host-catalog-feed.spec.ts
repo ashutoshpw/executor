@@ -280,7 +280,7 @@ layer(TestLive, { excludeTestServices: true })("Self-host catalog feed", (it) =>
             // words quoted, the next step included. The app adds its own retry advice for any 5xx.
             const agent = yield* answered(
               Schema.Struct({ _tag: Schema.Literal("AppProviderFailed"), message: Schema.String }),
-              502,
+              422,
               yield* request(
                 `/api/organizations/${organization.id}/apps/${executor.id}/tools/call`,
                 {

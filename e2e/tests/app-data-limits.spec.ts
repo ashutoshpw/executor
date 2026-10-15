@@ -145,7 +145,7 @@ const appData = Effect.gen(function* () {
   ) =>
     Effect.gen(function* () {
       const response = yield* call(id, tool, input);
-      expect(response.status, JSON.stringify(response.body)).toBe(502);
+      expect(response.status, JSON.stringify(response.body)).toBe(422);
       return (yield* body(CallFailed, response)).reason;
     });
   const active = (id: string) =>

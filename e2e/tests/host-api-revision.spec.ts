@@ -203,7 +203,7 @@ layer(HostedLive, { excludeTestServices: true })("Host API revision", (it) => {
           kind: "query",
           input: {},
         });
-        expect(call.status, JSON.stringify(call.body)).toBe(502);
+        expect(call.status, JSON.stringify(call.body)).toBe(422);
         expect(yield* body(CallFailure, call)).toEqual({
           _tag: "AppEvaluationFailed",
           failure: { code: "EXECUTOR_API_CHANGING" },

@@ -395,7 +395,7 @@ layer(HostedLive, { excludeTestServices: true })("Dashboard read batches", (it) 
         expect(found).toBe(200);
         expect(missing).toBeGreaterThanOrEqual(400);
         expect(missing).toBeLessThan(500);
-        expect(failed).toBe(502);
+        expect(failed).toBe(422);
 
         // The batch answered 200, but each read's span records the status it answered itself. A
         // refusal is the endpoint's answer; only a server error fails the span.
