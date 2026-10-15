@@ -63,6 +63,7 @@ import {
   OrganizationRole,
   RequireOrganization,
   organizationOwner,
+  PublishingDomain,
   publishingScope,
 } from "../contracts/organization.ts";
 
@@ -142,6 +143,7 @@ export const withOrganizationRequest = <E, R>(
     const api = yield* BearerAuthentication;
     const request = yield* HttpServerRequest.HttpServerRequest;
     const headers = new Headers(request.headers);
+    const domain = yield* PublishingDomain;
     const params = yield* HttpRouter.params;
     const reference = yield* Schema.decodeUnknownEffect(OrganizationReference)(
       params.organization,
@@ -170,8 +172,11 @@ export const withOrganizationRequest = <E, R>(
           return yield* refuse("insufficient_scope", new OrganizationForbidden());
       }
       if (grant.key !== undefined)
-        yield* Effect.annotateCurrentSpan("executor.api_key.id", grant.key.id);
-      const scope = Effect.succeed(publishingScope(grant.organizationSlug));
+        yield* Effect.annotateCurrentSpan({
+          "executor.api_key.id": grant.key.id,
+          "executor.user.id": grant.userId,
+        });
+      const scope = Effect.succeed(publishingScope(grant.organizationSlug, domain));
       return (yield* response(scope).pipe(
         Effect.tapCause(ErrorReporter.report),
         Effect.provideService(CurrentPolicy, grant.policy),
@@ -219,7 +224,9 @@ export const withOrganizationRequest = <E, R>(
       owner: organizationOwner(organization),
       role: membership.role,
     };
-    const scope = auth.organizationSlug(headers, organization).pipe(Effect.map(publishingScope));
+    const scope = auth
+      .organizationSlug(headers, organization)
+      .pipe(Effect.map((slug) => publishingScope(slug, domain)));
     return (yield* response(scope).pipe(
       Effect.tapCause(ErrorReporter.report),
       Effect.provideService(CurrentOrganization, access),
@@ -239,6 +246,7 @@ export const requireOrganizationLive = Layer.effect(
     const auth = yield* SessionAuthentication;
     const api = yield* BearerAuthentication;
     const tombstones = yield* OrganizationTombstones;
+    const domain = yield* PublishingDomain;
     return (response, { endpoint, group }) =>
       withOrganizationRequest(
         () => {
@@ -260,6 +268,7 @@ export const requireOrganizationLive = Layer.effect(
         Effect.provideService(SessionAuthentication, auth),
         Effect.provideService(BearerAuthentication, api),
         Effect.provideService(OrganizationTombstones, tombstones),
+        Effect.provideService(PublishingDomain, domain),
       );
   }),
 );

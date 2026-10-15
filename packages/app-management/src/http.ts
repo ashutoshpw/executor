@@ -109,6 +109,11 @@ const writeIdentity = AppIdentity.pipe(
   ),
 );
 type ManagementHost = Effect.Success<Context.Service.Shape<typeof AppManagementHost>>;
+/** The discovery list includes upstream entries; source reads still use the host's registry view. */
+const catalogRegistry = (executor: Executor): Executor["registry"] => ({
+  ...executor.registry,
+  list: executor.publications.catalog,
+});
 const capabilitiesOf = (
   host: ManagementHost,
   apps: ReadonlyArray<App>,
@@ -315,7 +320,7 @@ export const appManagementHandlers = <I extends HttpApiMiddleware.AnyId, S, Id e
               : {
                   ...payload.from,
                   package: yield* packageNameFromRevision(
-                    host.executor.registry,
+                    catalogRegistry(host.executor),
                     yield* clientRevision,
                     payload.from.package,
                   ),
@@ -378,9 +383,8 @@ export const appManagementHandlers = <I extends HttpApiMiddleware.AnyId, S, Id e
       .handle("catalog", ({ query }) =>
         Effect.gen(function* () {
           const host = yield* Effect.flatten(AppManagementHost);
-          return yield* registryForRevision(host.executor.registry, yield* clientRevision).list(
-            query,
-          );
+          return yield* registryForRevision(catalogRegistry(host.executor), yield* clientRevision)
+            .list(query);
         }),
       )
       .handle("published", () =>
