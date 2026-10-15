@@ -8,6 +8,7 @@ import {
   LocalServerUnavailable,
   renderAppFailure,
 } from "@executor-js/app-management/cli";
+import { filesCommand } from "@executor-js/app-management/files/cli";
 import { toolCommands } from "@executor-js/app-management/tools-cli";
 /** CLI composition root. Platform dependencies and raw process arguments stop here. */
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
@@ -102,6 +103,7 @@ const cli = executorCommand.pipe(
   ),
   Command.withSubcommands([
     appsCommand(process.platform, localServer),
+    filesCommand(localServer),
     ...toolCommands(process.platform, localServer),
     serveCommand.pipe(
       Command.withHandler(({ service, stdio }) =>

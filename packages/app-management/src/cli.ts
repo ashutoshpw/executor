@@ -25,9 +25,14 @@ import { isPlatformError } from "effect/PlatformError";
 import {
   AppId,
   AppName,
+  AppSkillCatalog,
+  AppSkillDocument,
+  AppSkillName,
   CommittedSource,
+  ExecutorApi,
   SourceCommit,
   SourceError,
+  SourceFilePath,
   inlineBytes,
   PackageName,
   hostedExecutorOrigin,
@@ -36,6 +41,7 @@ import {
   sourceLimits,
   wireRevision,
   wireRevisionHeader,
+  type App,
 } from "@executor-js/sdk/core";
 import { GitPushRefused, readCommitBlobs } from "@executor-js/app-source/git-client";
 import {
@@ -52,6 +58,7 @@ import {
 import { UserFacingError } from "@executor-js/utils/user-facing-error";
 import {
   AppClientError,
+  FilesFailed,
   HostRecovery,
   HostRequestFailed,
   LoginFailed,
@@ -79,13 +86,18 @@ import {
   sessionRefreshMarginMs,
 } from "./implementation/node-auth.ts";
 
+/** Skill lookups report the host's failure tag or the missing option; never a response body. */
+class SkillLookupFailed extends Schema.TaggedError<SkillLookupFailed>()("SkillLookupFailed", {
+  reason: Schema.String,
+}) {}
+
 const organization = Flag.String("organization").pipe(
   Flag.withDescription(
     "Hosted organization. Required with EXECUTOR_ACCESS_TOKEN; after executor apps login it defaults to the signed-in organization",
   ),
   Flag.optional,
 );
-const connection = { host: hostFlag, organization };
+export const connection = { host: hostFlag, organization };
 const app = Flag.String("app").pipe(
   Flag.withSchema(AppId),
   Flag.withDescription("App ID, such as app_…; executor apps list prints each app's id"),
@@ -125,12 +137,15 @@ export class LocalServerUnavailable extends Schema.TaggedError<LocalServerUnavai
  * token its resolver supplied. A named host resolves its credential for each request, as a hosted
  * session can refresh during a long command.
  */
-interface Host {
+export interface Host {
   readonly origin: string;
   readonly local?: Redacted.Redacted<string>;
 }
 /** Resolve the credential and, for hosted Executor, the organization every request targets. */
-const access = ({ origin: host, local: localToken }: Host, organization: Option.Option<string>) =>
+export const access = (
+  { origin: host, local: localToken }: Host,
+  organization: Option.Option<string>,
+) =>
   Effect.gen(function* () {
     if (localToken !== undefined) {
       // The local server has no organizations; a hosted one must be named with --host.
@@ -160,7 +175,11 @@ const access = ({ origin: host, local: localToken }: Host, organization: Option.
     return { token: Redacted.make(session.accessToken), organization: session.organization };
   });
 /** Authenticated requests to the host; redirects are refused so credentials never follow them. */
-const transport = (host: string, token: Redacted.Redacted<string>, path = (url: string) => url) =>
+export const transport = (
+  host: string,
+  token: Redacted.Redacted<string>,
+  path = (url: string) => url,
+) =>
   Effect.map(HttpClient.HttpClient, (client) =>
     client.pipe(
       HttpClient.mapRequest((request) =>
@@ -203,7 +222,7 @@ const hostAnswer = (response: HttpClientResponse.HttpClientResponse) =>
  * error the body states, so the command can say what the host answered. Credentials and other
  * response text are never kept.
  */
-const hostFailure = (error: HttpClientError.HttpClientError | Schema.SchemaError) =>
+export const hostFailure = (error: HttpClientError.HttpClientError | Schema.SchemaError) =>
   Effect.gen(function* () {
     if (!HttpClientError.isHttpClientError(error))
       return new HostRequestFailed({ reason: "response" });
@@ -246,13 +265,87 @@ const connect = (host: Host, organization: Option.Option<string>) =>
       const framework: Framework = (yield* HttpApiClient.makeWith(localFrameworkApi, {
         httpClient,
       })).framework;
-      return { management, framework, tenant: {} };
+      return {
+        management,
+        framework,
+        tenant: {},
+        skills: yield* HttpApiClient.group(ExecutorApi, { group: "skills", httpClient }),
+      };
     }
+    const prefix = `/api/organizations/${encodeURIComponent(target.organization)}`;
+    const sdkClient = yield* transport(host.origin, target.token, (url) =>
+      url.replace(/^\/v1\//, `${prefix}/`),
+    );
     const client = yield* HttpApiClient.makeWith(hostedManagementApi, { httpClient });
     const management: Management = client.appManagement;
     const framework: Framework = (yield* HttpApiClient.makeWith(hostedFrameworkApi, { httpClient }))
       .framework;
-    return { management, framework, tenant: { organization: target.organization } };
+    return {
+      management,
+      framework,
+      tenant: { organization: target.organization },
+      skills: yield* HttpApiClient.group(ExecutorApi, { group: "skills", httpClient: sdkClient }),
+    };
+  });
+/** Skill lookups print the host's result for all deployed apps, one catalog, or one document. */
+const SkillListing = Schema.Struct({
+  catalogs: Schema.Array(AppSkillCatalog),
+  unavailable: Schema.Array(Schema.String),
+});
+/** A skill read the host rejects keeps the host's typed error; other answers keep their status. */
+const skillRead = <A, E>(
+  effect: Effect.Effect<A, E | HttpClientError.HttpClientError | Schema.SchemaError>,
+) => effect.pipe(Effect.catchIf(isTransportFailure, hostFailure));
+/** Skills come from each app's version on the host; the CLI bundles no guidance. */
+const readSkills = (
+  host: Host,
+  args: {
+    readonly organization: Option.Option<string>;
+    readonly app: Option.Option<string>;
+    readonly name: Option.Option<typeof AppSkillName.Type>;
+    readonly file: Option.Option<typeof SourceFilePath.Type>;
+  },
+) =>
+  Effect.gen(function* () {
+    if (Option.isNone(args.name) && Option.isSome(args.file))
+      return yield* new SkillLookupFailed({ reason: "Pass --name with --file." });
+    if (Option.isNone(args.app) && Option.isSome(args.name))
+      return yield* new SkillLookupFailed({ reason: "Pass --app with --name." });
+    const { management, tenant, skills } = yield* connect(host, args.organization);
+    const apps = yield* management
+      .list({ params: tenant })
+      .pipe(Effect.catchIf(isTransportFailure, hostFailure));
+    // The host resolves the accounts you linked to each app, as the MCP skills tool does.
+    const catalog = (app: App) => skillRead(skills.list({ params: { app: app.id }, query: {} }));
+    if (Option.isNone(args.app)) {
+      const results = yield* Effect.forEach(
+        apps.filter((app) => app.activeVersion !== null),
+        (app) =>
+          catalog(app).pipe(
+            Effect.map((found) => ({ app: app.slug, catalogs: [found] })),
+            Effect.catch(() => Effect.succeed({ app: app.slug, catalogs: undefined })),
+          ),
+        { concurrency: 4 },
+      );
+      return yield* print(SkillListing)({
+        catalogs: results.flatMap((entry) => entry.catalogs ?? []),
+        unavailable: results.flatMap((entry) => (entry.catalogs === undefined ? [entry.app] : [])),
+      });
+    }
+    const slug = args.app.value;
+    const selected = apps.find((app) => app.slug === slug || app.id === slug);
+    if (selected === undefined)
+      return yield* new SkillLookupFailed({
+        reason: `No visible app has slug or ID ${slug}. Run executor apps list to see apps.`,
+      });
+    if (Option.isNone(args.name))
+      return yield* catalog(selected).pipe(Effect.flatMap(print(AppSkillCatalog)));
+    return yield* skillRead(
+      skills.read({
+        params: { app: selected.id, name: args.name.value },
+        query: { file: Option.getOrUndefined(args.file) },
+      }),
+    ).pipe(Effect.flatMap(print(AppSkillDocument)));
   });
 /** Run one app management operation; contract errors stay typed for command diagnostics. */
 const manage = <A, E>(
@@ -354,6 +447,17 @@ const loginFailure = (reason: LoginFailed["reason"], command: string): string =>
     storage:
       "Signed in, but the session could not be saved in the system credential store or in ~/.local/state/executor/auth. Check that this directory is writable.",
   })[reason];
+
+/** What a files command says when it refuses, by reason. */
+const filesFailure: Record<FilesFailed["reason"], string> = {
+  terminal:
+    "Not writing a file's bytes to a terminal. Pass --output <path> to save it, or pipe stdout to a file.",
+  exists:
+    "The output file already exists. Pass --resume to continue a partial download, or choose another --output.",
+  "not-a-file": "That path is not a regular file.",
+  checksum:
+    "The downloaded bytes do not match the file's checksum. The download is incomplete or corrupt; delete the output and download again.",
+};
 
 /**
  * A failed command, as agents read it: the error code, the HTTP status when the host answered, the
@@ -498,6 +602,14 @@ export const describeAppFailure = (error: unknown): AppCommandFailure | undefine
           message: `Pushing the source with Git failed: ${error.detail}. The app's working source is unchanged.`,
           details: { reason: error.reason },
         };
+  if (Schema.is(SkillLookupFailed)(error))
+    return { code: "SkillLookupFailed", message: error.reason };
+  if (Schema.is(FilesFailed)(error))
+    return {
+      code: "FilesFailed",
+      message: filesFailure[error.reason],
+      details: { reason: error.reason },
+    };
   if (Schema.is(LoginFailed)(error))
     return {
       code: "LoginFailed",
@@ -577,6 +689,20 @@ export const renderAppFailure = (failure: AppCommandFailure): string =>
 export const encodeAppFailure = (failure: AppCommandFailure): string =>
   JSON.stringify({ error: Schema.encodeSync(AppCommandFailure)(failure) }, null, 2);
 
+/** Resolve the same named, remembered, or local host for every client-facing CLI command. */
+export const resolveHost = <A, E2, R2, E = never, R = never>(
+  flag: Option.Option<string>,
+  localServer: Effect.Effect<LocalServer, E, R> | undefined,
+  run: (host: Host) => Effect.Effect<A, E2, R2>,
+) =>
+  Effect.gen(function* () {
+    const named = yield* namedHost(flag);
+    if (Option.isSome(named)) return yield* run({ origin: named.value });
+    if (localServer === undefined) return yield* new AppClientError({ reason: "authentication" });
+    const { url, token } = yield* localServer;
+    return yield* run({ origin: url, local: token });
+  });
+
 /**
  * The executable supplies one platform layer and owns process lifetime. `localServer` resolves the
  * local Executor that commands use when neither --host nor EXECUTOR_HOST names a host; without it,
@@ -590,14 +716,7 @@ export const appsCommand = <E = never, R = never>(
   const withHost = <A, E2, R2>(
     flag: Option.Option<string>,
     run: (host: Host) => Effect.Effect<A, E2, R2>,
-  ) =>
-    Effect.gen(function* () {
-      const named = yield* namedHost(flag);
-      if (Option.isSome(named)) return yield* run({ origin: named.value });
-      if (localServer === undefined) return yield* new AppClientError({ reason: "authentication" });
-      const { url, token } = yield* localServer;
-      return yield* run({ origin: url, local: token });
-    });
+  ) => resolveHost(flag, localServer, run);
   return Command.make("apps").pipe(
     Command.withDescription(
       `Create, edit, deploy, share, and install apps. Output is JSON on stdout. A failure exits 1 and prints the error's message, code, HTTP status and recovery on stderr; when stdout is not a terminal it also prints them as {"error": {"code", "status", "message", "recovery", "details", "update"}} on stdout; "update" says when a newer CLI release exists. Commands use --host, then EXECUTOR_HOST, then the host you signed in to last, then the local background Executor; --organization defaults to the one you signed in to`,
@@ -612,7 +731,7 @@ export const appsCommand = <E = never, R = never>(
         description: "List apps on the host you signed in to",
       },
       {
-        command: "executor skills --app executor --name app-authoring --file deploy.md",
+        command: "executor apps skills --app executor --name app-authoring --file deploy.md",
         description: "Read how to write and deploy an app",
       },
     ]),
@@ -1030,6 +1149,30 @@ export const appsCommand = <E = never, R = never>(
                 .pipe(Effect.flatMap(printResponse)),
             ),
           ),
+        ),
+      ),
+      Command.make("skills", {
+        ...connection,
+        app: Flag.String("app").pipe(
+          Flag.withDescription("App slug or ID. Omit to list skills from every deployed app"),
+          Flag.optional,
+        ),
+        name: Flag.String("name").pipe(
+          Flag.withSchema(AppSkillName),
+          Flag.withDescription("Skill name to read, for example executor. Requires --app"),
+          Flag.optional,
+        ),
+        file: Flag.String("file").pipe(
+          Flag.withSchema(SourceFilePath),
+          Flag.withDescription("File within the skill to read instead of SKILL.md. Requires --name"),
+          Flag.optional,
+        ),
+      }).pipe(
+        Command.withDescription(
+          "List or read app skills served by the host. Start with --app executor --name executor, then read its app-authoring skill before writing an app",
+        ),
+        Command.withHandler((args) =>
+          withHost(args.host, (host) => readSkills(host, args)),
         ),
       ),
       Command.make("credential", {

@@ -9,6 +9,7 @@
     "./cli": "./src/cli.ts",
     "./tools-cli": "./src/tools-cli.ts",
     "./files": "./src/implementation/files.ts",
+    "./files/cli": "./src/files-cli.ts",
     "./contracts": "./src/contracts/api.ts",
     "./data-steps": "./src/data-steps.ts",
     "./source-display": "./src/implementation/source-display.ts",
