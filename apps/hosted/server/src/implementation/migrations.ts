@@ -17,7 +17,7 @@ import { migrateAppAccountLinks } from "./app-account-schema.ts";
 import { migrateToolCallLog } from "./tool-call-log.ts";
 import { migratePersonalAccounts } from "./personal-account-schema.ts";
 import { migrateFileHandleListing, migrateFileHandles } from "./file-handle-schema.ts";
-import { migrateTaskInsights } from "./task-insights-schema.ts";
+import { migrateTaskInsights, migrateTaskInsightsResponses } from "./task-insights-schema.ts";
 
 /**
  * Migration failures stop startup; callers must not log the driver's secret-bearing cause. The
@@ -138,6 +138,8 @@ const hostedProductMigrations = migrateProductSteps("private_hosted_migrations",
   "14_file_handle_listing": migrateFileHandleListing,
   // Additive: settings and their audit trail; no backfill, and older servers never read them.
   "15_task_insights": migrateTaskInsights,
+  // Additive: whether tool-call responses are recorded; the running server never reads it.
+  "16_task_insights_responses": migrateTaskInsightsResponses,
 });
 
 /**
