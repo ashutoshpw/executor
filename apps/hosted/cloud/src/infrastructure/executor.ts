@@ -12,6 +12,7 @@ import {
 import { servesBuiltApiDocument } from "../contracts/browser.ts";
 import api from "../../.generated/executor-api-revision.json" with { type: "json" };
 import { defaultBlobPolicy, makeFileHandleStore } from "@executor-js/sdk/blobs";
+import { digestStreamSha256 } from "@executor-js/sdk/file-transfer";
 import { hostedResourceLifecycle } from "@executor-js/hosted-server/resource-lifecycle";
 import {
   createExecutor,
@@ -190,6 +191,7 @@ export const cloudExecutor = Effect.fn(function* (
             sql: Context.get(services, SqlClient.SqlClient),
             table: "hosted_file_handles",
           }),
+          hasher: digestStreamSha256,
           policy: {
             ...defaultBlobPolicy,
             maxFileBytes: cloudMaxFileBytes,

@@ -8,6 +8,7 @@
     "./http": "./src/http.ts",
     "./cli": "./src/cli.ts",
     "./tools-cli": "./src/tools-cli.ts",
+    "./files": "./src/implementation/files.ts",
     "./contracts": "./src/contracts/api.ts",
     "./data-steps": "./src/data-steps.ts",
     "./source-display": "./src/implementation/source-display.ts",
