@@ -17,7 +17,11 @@ import { migrateAppAccountLinks } from "./app-account-schema.ts";
 import { migrateToolCallLog } from "./tool-call-log.ts";
 import { migratePersonalAccounts } from "./personal-account-schema.ts";
 import { migrateFileHandleListing, migrateFileHandles } from "./file-handle-schema.ts";
-import { migrateTaskInsights, migrateTaskInsightsResponses } from "./task-insights-schema.ts";
+import {
+  migrateTaskInsights,
+  migrateTaskInsightsDefaultOn,
+  migrateTaskInsightsResponses,
+} from "./task-insights-schema.ts";
 
 /**
  * Migration failures stop startup; callers must not log the driver's secret-bearing cause. The
@@ -140,6 +144,9 @@ const hostedProductMigrations = migrateProductSteps("private_hosted_migrations",
   "15_task_insights": migrateTaskInsights,
   // Additive: whether tool-call responses are recorded; the running server never reads it.
   "16_task_insights_responses": migrateTaskInsightsResponses,
+  // Recording is on by default: new column defaults, and organizations that opted into arguments
+  // before responses existed record responses too. The running server writes every column.
+  "17_task_insights_default_on": migrateTaskInsightsDefaultOn,
 });
 
 /**
