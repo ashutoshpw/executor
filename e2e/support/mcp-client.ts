@@ -27,13 +27,14 @@ const make = Effect.gen(function* () {
         readonly whileApproving?: Effect.Effect<void, unknown>;
         /** Another origin that serves the product's MCP endpoint, such as a Cloud role host. */
         readonly origin?: string;
-        /** Another MCP path than `/mcp`, such as one of Executor v1's URLs Cloud's edge serves. */
+        /** The MCP URL path, such as `/org/<slug>/mcp` or a v1 URL Cloud's edge serves. */
         readonly path?: string;
         /** The client name sent when the connection initializes. */
         readonly clientName?: string;
       } = {},
     ) =>
       Effect.gen(function* () {
+        const mcpPath = options.path ?? "/mcp";
         const requests: { method: string; protocol: string | null; status: number }[] = [];
         /** When each response's body ended, or the client stopped reading it, after its request. */
         const bodies: Array<{
@@ -88,7 +89,7 @@ const make = Effect.gen(function* () {
                       Effect.flatMap(Schema.decodeUnknownEffect(Schema.fromJsonString(Rpc))),
                     )
                   : {};
-              yield* evidence.sending({ method: request.method, path: "/mcp", traceId, spanId });
+              yield* evidence.sending({ method: request.method, path: mcpPath, traceId, spanId });
               const response = yield* driver("MCP HTTP request", (signal) =>
                 fetch(request, {
                   signal: AbortSignal.any([signal, request.signal]),
@@ -104,7 +105,7 @@ const make = Effect.gen(function* () {
               yield* evidence.request(
                 {
                   method: request.method,
-                  path: "/mcp",
+                  path: mcpPath,
                   status: response.status,
                   durationMs: ended - started,
                   traceId,
@@ -146,7 +147,7 @@ const make = Effect.gen(function* () {
             }),
           );
         const endpoint = new URL(
-          `${options.origin ?? target.metadata.origin}${options.path ?? "/mcp"}`,
+          `${options.origin ?? target.metadata.origin}${mcpPath}`,
         );
         if (options.connection !== undefined)
           endpoint.searchParams.set("connection", options.connection);

@@ -11,7 +11,7 @@ import { Browser } from "./browser.ts";
 import { Evidence } from "./evidence.ts";
 import { Target, driver } from "./platform.ts";
 import { targetHosts } from "./role-hosts.ts";
-import { chooseConsent, chooseConsentOrganization, consentValue } from "./consent-page.ts";
+import { chooseConsent, chooseConsentOrganization, consentMenu, consentValue } from "./consent-page.ts";
 import { heldValue, reveal, secret } from "./failure-text.ts";
 
 const Tokens = Schema.Struct({
@@ -396,14 +396,17 @@ const make = Effect.gen(function* () {
     resourceOrigin: string = origin,
     /** Replaces the default review of the consent page; it runs just before Connect. */
     review?: Effect.Effect<void, E, R>,
+    organizationSlug?: string,
   ) =>
     Effect.gen(function* () {
-      // A scoped connection has its own MCP URL, OAuth resource and discovery document.
+      // A scoped connection has its own MCP URL, OAuth resource and discovery document, as does
+      // an organization's `/org/<slug>/mcp`.
       const query = connection === undefined ? "" : `?connection=${encodeURIComponent(connection)}`;
-      const resourceUrl = `${resourceOrigin}/${kind}${query}`;
+      const path = organizationSlug === undefined ? `/${kind}` : `/org/${organizationSlug}/mcp`;
+      const resourceUrl = `${resourceOrigin}${path}${query}`;
       // Playwright network traces contain cookies and authorization codes. Keep the video only.
       yield* browser.omitNetworkTrace;
-      const discoveryPath = `/.well-known/oauth-protected-resource/${kind}${query}`;
+      const discoveryPath = `/.well-known/oauth-protected-resource${path}${query}`;
       const resource = yield* discoverAt(resourceOrigin, discoveryPath);
       yield* ok("resource discovery", resource.status);
       const metadata = yield* body(
@@ -519,7 +522,7 @@ const make = Effect.gen(function* () {
           status: organizations.status,
         });
       if (review !== undefined) yield* review;
-      else if (connection === undefined) {
+      else if (connection === undefined && organizationSlug === undefined) {
         yield* browser.use("Approve for the intended organization", (page) =>
           chooseConsentOrganization(page, organization.name),
         );
@@ -528,6 +531,18 @@ const make = Effect.gen(function* () {
             consentValue(page, "Access"),
           ),
         ).toBe(kind === "api" ? "Executor API" : "All apps");
+      } else if (organizationSlug !== undefined) {
+        // The URL fixes its organization: consent shows it and offers no other choice.
+        const shown = yield* browser.use("Consent preselects the URL organization", (page) =>
+          Promise.all([consentValue(page, "Organization"), consentValue(page, "Access")]),
+        );
+        expect(shown).toEqual([organization.name, "All apps"]);
+        if (
+          (yield* browser.use("No organization choice", (page) =>
+            consentMenu(page, "Organization").count(),
+          )) !== 0
+        )
+          return yield* new OAuthFailed({ operation: "URL organization choice", status: 0 });
       } else {
         // The connection's URL preselects it, in the organization that holds it.
         const listed = yield* api.request(
@@ -632,8 +647,17 @@ const make = Effect.gen(function* () {
     client: ClientOptions = e2eClient,
     resourceOrigin: string = origin,
     review?: Effect.Effect<void, E, R>,
+    organizationSlug?: string,
   ) =>
-    authorizeClient(kind, connection, resourceParameter, client, resourceOrigin, review).pipe(
+    authorizeClient(
+      kind,
+      connection,
+      resourceParameter,
+      client,
+      resourceOrigin,
+      review,
+      organizationSlug,
+    ).pipe(
       Effect.flatMap(({ authorized, exchanged }) =>
         tokensOf(Tokens, exchanged).pipe(
           Effect.map((tokens): Grant => ({ ...authorized, tokens })),
@@ -653,6 +677,9 @@ const make = Effect.gen(function* () {
      */
     authorizeReviewing: <E, R>(review: Effect.Effect<void, E, R>, connection?: string) =>
       authorize("mcp", connection, "sent", e2eClient, origin, review),
+    /** Authorize an organization's own MCP URL, `/org/<slug>/mcp`, through the same consent. */
+    authorizeOrganization: (slug: string, resourceOrigin: string = origin) =>
+      authorize("mcp", undefined, "sent", e2eClient, resourceOrigin, undefined, slug),
     /** Authorize the MCP or API resource a client discovered at another origin. */
     authorizeAt: (kind: "mcp" | "api", resourceOrigin: string) =>
       authorize(kind, undefined, "sent", e2eClient, resourceOrigin),
