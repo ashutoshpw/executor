@@ -16,7 +16,7 @@ import { queueExecutorAppUpgrades } from "./executor-app-upgrades.ts";
 import { migrateAppAccountLinks } from "./app-account-schema.ts";
 import { migrateToolCallLog } from "./tool-call-log.ts";
 import { migratePersonalAccounts } from "./personal-account-schema.ts";
-import { migrateFileHandles } from "./file-handle-schema.ts";
+import { migrateFileHandleListing, migrateFileHandles } from "./file-handle-schema.ts";
 
 /**
  * Migration failures stop startup; callers must not log the driver's secret-bearing cause. The
@@ -128,11 +128,13 @@ const hostedProductMigrations = migrateProductSteps("private_hosted_migrations",
   // Accounts are no longer shared with groups; pending sign-ins for one are refused. The running
   // server already refuses a connection without an access record.
   "11_group_account_connections": removeGroupAccountConnections,
-  // Additive: the tool call log, two new tables with no backfill; the running server never reads them.
+  // Additive: two tool-call tables, no backfill; the running server never reads them.
   "12_tool_call_log": migrateToolCallLog,
   // Every shared account becomes one member's personal account; pending sign-ins for one are
   // refused. The running server reads personal accounts as this leaves them.
   "13_personal_accounts": migratePersonalAccounts,
+  // Preserve the fork's applied migration IDs; append the listing index after its existing steps.
+  "14_file_handle_listing": migrateFileHandleListing,
 });
 
 /**

@@ -8,9 +8,11 @@
  * The fixture rebuilds the database as step 9 finds it inside the upgrade transaction. The
  * product's migration ledger is per step: SDK schema versions in FumaDB's settings and hosted
  * steps in `private_hosted_migrations`, which runs every step above its latest recorded one. The
- * fixture removes the ledger rows of step 9 and every later step and the table step 9 creates, turns one
- * account back into the shared account an older version created, and writes the profiles an
- * older version left in `executor_installations`. SDK 4.0.13 and 4.0.14 stay applied because, in
+ * fixture removes step 9's ledger row and every later row, drops the table step 9 creates, restores
+ * one account to its legacy shared state, and writes the profiles an older version left in
+ * `executor_installations`. Steps 10, 12 and 14 create missing objects, step 11 repeats a delete,
+ * and step 13 migrates the restored shared account, so this fixture can replay the full suffix.
+ * SDK 4.0.13 and 4.0.14 stay applied because, in
  * a real upgrade, they have already run when step 9 starts, and 4.0.13 keeps
  * `executor_installations` unchanged for step 9. Step 9 reads only that table, apps, deployments,
  * accounts and users, so it sees the same input as in a real upgrade. What 4.0.13 converts for
@@ -50,8 +52,8 @@ export default defineApp({ user: { accounts: { primary: service, extras: service
   }),
 }));`;
 
-/** The hosted steps before step 9, which stay recorded through the fixture, in order. */
-const before = [
+/** The hosted product migration ledger, in immutable order for existing fork installs. */
+const ledger = [
   "baseline",
   "api_key_memberships",
   "upgrade_executor_apps",
@@ -60,12 +62,13 @@ const before = [
   "upgrade_pinned_executor_apps",
   "require_connection_targets",
   "oauth_client_access",
+  "app_account_links",
+  "file_handles",
+  "group_account_connections",
+  "tool_call_log",
+  "personal_accounts",
+  "file_handle_listing",
 ].map((name, index) => ({ migration_id: index + 1, name }));
-/** The two steps this scenario proves. Steps added later run after them and are not named here. */
-const proved = [
-  { migration_id: 9, name: "app_account_links" },
-  { migration_id: 13, name: "personal_accounts" },
-];
 
 const AuthSession = Schema.Struct({ user: Schema.Struct({ id: Schema.String }) });
 const Tokens = Schema.Struct({ primary: Schema.String, extras: Schema.Array(Schema.String) });
@@ -232,8 +235,7 @@ layer(HostedLive, { excludeTestServices: true })("Legacy profile links", (it) =>
         );
         yield* evidence.json("fixture.json", fixture);
 
-        // The database as step 9 finds it: profiles, a shared account, no links, ledger through
-        // step 8.
+        // Rebuild the database as step 9 finds it: profiles, a shared account, and no links.
         const [recorded, rolledBack, , sharedBack] = yield* legacyStorage([
           { sql: "SELECT migration_id, name FROM private_hosted_migrations ORDER BY migration_id" },
           {
@@ -340,15 +342,12 @@ layer(HostedLive, { excludeTestServices: true })("Legacy profile links", (it) =>
             createdAt: "2026-01-08 00:00:00",
           }),
         ]);
-        // The current ledger, rolled back to before step 9: steps 9 and later run again on start.
-        expect(recorded?.slice(0, before.length), "steps 1 to 8 stay recorded").toEqual(before);
-        expect(recorded, "this build records steps 9 and 13").toEqual(
-          expect.arrayContaining(proved),
-        );
+        // Steps 9 onward are pending again and will run on startup.
+        expect(recorded, "current hosted ledger").toEqual(ledger);
         expect(
-          rolledBack?.map((row) => Number(row.migration_id)).toSorted((a, b) => a - b),
-          "step 9 and every later step are pending again",
-        ).toEqual(recorded?.slice(before.length).map((row) => row.migration_id));
+          (rolledBack ?? []).map((row) => Number(row.migration_id)).toSorted((a, b) => a - b),
+          "steps 9 and later are pending again",
+        ).toEqual(ledger.slice(8).map((row) => row.migration_id));
         expect(sharedBack, "the member's account is shared again").toEqual([
           { account_id: fixture.shared },
         ]);
