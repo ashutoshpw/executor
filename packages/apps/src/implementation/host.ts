@@ -22,6 +22,7 @@ import type { AccountSlots, BoundAccounts, ScopedSlots } from "../contracts/app.
 import type { AppIcons } from "../contracts/icons.ts";
 import {
   DeclaredProvider,
+  sentProvider,
   DeclaredRequirements,
   type DeclaredAccountSlots,
   InvocationDeadline,
@@ -318,7 +319,7 @@ function bindScope(
         ids.add(account.id);
         if (
           canonical(comparable(account.provider)) !==
-            canonical(comparable(requirement.definition)) ||
+            canonical(comparable(sentProvider(requirement.definition))) ||
           !Object.hasOwn(provider.auth, account.method)
         )
           return yield* Effect.fail(new HostAccountsInvalid());

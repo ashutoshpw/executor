@@ -412,14 +412,14 @@
               {
                 "name": "app",
                 "type": {
-                  "$shared": "6a7c54b880211a59"
+                  "$shared": "8973d416b8e54ccc"
                 },
                 "isOptional": false
               },
               {
                 "name": "user",
                 "type": {
-                  "$shared": "6a7c54b880211a59"
+                  "$shared": "8973d416b8e54ccc"
                 },
                 "isOptional": false
               }
@@ -1335,36 +1335,226 @@
       },
       "isOptional": false
     },
-    "1aeb6460b73a0de1": {
+    "170f2fff80222241": {
+      "_tag": "Union",
+      "types": [
+        {
+          "$shared": "e8644c38bd7a5d31"
+        },
+        {
+          "$shared": "24303971fc45ad9c"
+        },
+        {
+          "$shared": "cbda9dac6e6f3a24"
+        },
+        {
+          "$shared": "bdb650b73e07a5e1"
+        },
+        {
+          "$shared": "7ed8e66c05334e80"
+        },
+        {
+          "$shared": "1ba95b0e29d8055d"
+        }
+      ]
+    },
+    "1ba95b0e29d8055d": {
       "_tag": "Objects",
       "propertySignatures": [
         {
-          "$shared": "886147c8b4038b62"
+          "name": "type",
+          "type": {
+            "_tag": "Literal",
+            "literal": "oauth2"
+          },
+          "isOptional": false
         },
         {
-          "name": "cardinality",
+          "name": "grant",
           "type": {
-            "_tag": "Union",
-            "types": [
+            "_tag": "Literal",
+            "literal": "jwt_bearer"
+          },
+          "isOptional": false
+        },
+        {
+          "name": "tokenUrl",
+          "type": {
+            "_tag": "String",
+            "checks": [
               {
-                "_tag": "Literal",
-                "literal": "one"
-              },
-              {
-                "_tag": "Literal",
-                "literal": "many"
+                "_tag": "Filter"
               }
             ]
           },
           "isOptional": false
         },
         {
-          "name": "health",
+          "name": "scopes",
           "type": {
-            "_tag": "Literal",
-            "literal": true
+            "_tag": "Arrays",
+            "rest": [
+              {
+                "_tag": "String"
+              }
+            ]
+          },
+          "isOptional": false
+        },
+        {
+          "name": "subject",
+          "type": {
+            "_tag": "Union",
+            "types": [
+              {
+                "_tag": "Literal",
+                "literal": "optional"
+              },
+              {
+                "_tag": "Literal",
+                "literal": "required"
+              }
+            ]
           },
           "isOptional": true
+        },
+        {
+          "name": "scopeSeparator",
+          "type": {
+            "_tag": "String",
+            "checks": [
+              {
+                "_tag": "Filter",
+                "representation": {
+                  "id": "effect/schema/isMinLength",
+                  "payload": {
+                    "minLength": 1
+                  }
+                }
+              }
+            ]
+          },
+          "isOptional": true
+        },
+        {
+          "name": "authorizationUrl",
+          "type": {
+            "_tag": "Never"
+          },
+          "isOptional": true
+        },
+        {
+          "name": "discover",
+          "type": {
+            "_tag": "Never"
+          },
+          "isOptional": true
+        },
+        {
+          "name": "authorizationServerMetadataUrl",
+          "type": {
+            "_tag": "Never"
+          },
+          "isOptional": true
+        },
+        {
+          "name": "revocationUrl",
+          "type": {
+            "_tag": "Never"
+          },
+          "isOptional": true
+        },
+        {
+          "name": "resource",
+          "type": {
+            "_tag": "Never"
+          },
+          "isOptional": true
+        },
+        {
+          "name": "tokenEndpointAuthMethod",
+          "type": {
+            "_tag": "Never"
+          },
+          "isOptional": true
+        },
+        {
+          "name": "tokenRequestFormat",
+          "type": {
+            "_tag": "Never"
+          },
+          "isOptional": true
+        },
+        {
+          "name": "response",
+          "type": {
+            "_tag": "Objects",
+            "propertySignatures": [],
+            "indexSignatures": [
+              {
+                "parameter": {
+                  "_tag": "String"
+                },
+                "type": {
+                  "_tag": "Declaration",
+                  "representation": {
+                    "id": "effect/schema/Json",
+                    "payload": null
+                  }
+                }
+              }
+            ]
+          },
+          "isOptional": false
+        },
+        {
+          "name": "plain",
+          "type": {
+            "_tag": "Arrays",
+            "rest": [
+              {
+                "_tag": "String",
+                "checks": [
+                  {
+                    "_tag": "Filter",
+                    "representation": {
+                      "id": "effect/schema/isMinLength",
+                      "payload": {
+                        "minLength": 1
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "isOptional": true
+        },
+        {
+          "name": "raw",
+          "type": {
+            "_tag": "Arrays",
+            "rest": [
+              {
+                "_tag": "String",
+                "checks": [
+                  {
+                    "_tag": "Filter",
+                    "representation": {
+                      "id": "effect/schema/isMinLength",
+                      "payload": {
+                        "minLength": 1
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "isOptional": true
+        },
+        {
+          "$shared": "7fa3e0fa96a362fd"
         }
       ]
     },
@@ -1658,6 +1848,25 @@
         }
       ]
     },
+    "2e2e6100af2ca91a": {
+      "parameter": {
+        "_tag": "String",
+        "checks": [
+          {
+            "_tag": "Filter",
+            "representation": {
+              "id": "effect/schema/isMinLength",
+              "payload": {
+                "minLength": 1
+              }
+            }
+          }
+        ]
+      },
+      "type": {
+        "$shared": "170f2fff80222241"
+      }
+    },
     "35750fcf0fdbdf55": {
       "_tag": "Union",
       "types": [
@@ -1815,6 +2024,13 @@
         }
       ]
     },
+    "3a759baa561d1795": {
+      "name": "definition",
+      "type": {
+        "$shared": "f064af3d5d63181f"
+      },
+      "isOptional": false
+    },
     "4ded759dcdba2403": {
       "_tag": "Arrays",
       "rest": [
@@ -1831,25 +2047,6 @@
           "$shared": "61625abfe10d1ccf"
         }
       ]
-    },
-    "5d5ace296568a88a": {
-      "parameter": {
-        "_tag": "String",
-        "checks": [
-          {
-            "_tag": "Filter",
-            "representation": {
-              "id": "effect/schema/isMinLength",
-              "payload": {
-                "minLength": 1
-              }
-            }
-          }
-        ]
-      },
-      "type": {
-        "$shared": "1aeb6460b73a0de1"
-      }
     },
     "5e57cc565536ebba": {
       "name": "auth",
@@ -1968,14 +2165,24 @@
         }
       ]
     },
-    "6a7c54b880211a59": {
-      "_tag": "Objects",
-      "propertySignatures": [],
-      "indexSignatures": [
-        {
-          "$shared": "5d5ace296568a88a"
-        }
-      ]
+    "6250ee9ab446406b": {
+      "parameter": {
+        "_tag": "String",
+        "checks": [
+          {
+            "_tag": "Filter",
+            "representation": {
+              "id": "effect/schema/isMinLength",
+              "payload": {
+                "minLength": 1
+              }
+            }
+          }
+        ]
+      },
+      "type": {
+        "$shared": "975e2930b8cb0254"
+      }
     },
     "6fe43caea1192cbc": {
       "_tag": "Objects",
@@ -2382,12 +2589,14 @@
         }
       ]
     },
-    "886147c8b4038b62": {
-      "name": "definition",
-      "type": {
-        "$shared": "a404e4e6d6c1b68e"
-      },
-      "isOptional": false
+    "8973d416b8e54ccc": {
+      "_tag": "Objects",
+      "propertySignatures": [],
+      "indexSignatures": [
+        {
+          "$shared": "6250ee9ab446406b"
+        }
+      ]
     },
     "8a2d57e2fc31e064": {
       "_tag": "Objects",
@@ -2415,6 +2624,39 @@
         },
         {
           "$shared": "7ed8e66c05334e80"
+        }
+      ]
+    },
+    "975e2930b8cb0254": {
+      "_tag": "Objects",
+      "propertySignatures": [
+        {
+          "$shared": "3a759baa561d1795"
+        },
+        {
+          "name": "cardinality",
+          "type": {
+            "_tag": "Union",
+            "types": [
+              {
+                "_tag": "Literal",
+                "literal": "one"
+              },
+              {
+                "_tag": "Literal",
+                "literal": "many"
+              }
+            ]
+          },
+          "isOptional": false
+        },
+        {
+          "name": "health",
+          "type": {
+            "_tag": "Literal",
+            "literal": true
+          },
+          "isOptional": true
         }
       ]
     },
@@ -2485,6 +2727,15 @@
             ]
           },
           "isOptional": true
+        }
+      ]
+    },
+    "b62d963646296805": {
+      "_tag": "Objects",
+      "propertySignatures": [],
+      "indexSignatures": [
+        {
+          "$shared": "2e2e6100af2ca91a"
         }
       ]
     },
@@ -3027,6 +3278,13 @@
         }
       ]
     },
+    "e5fddceddbaf6613": {
+      "name": "auth",
+      "type": {
+        "$shared": "b62d963646296805"
+      },
+      "isOptional": false
+    },
     "e8644c38bd7a5d31": {
       "_tag": "Objects",
       "propertySignatures": [
@@ -3122,6 +3380,76 @@
         },
         {
           "$shared": "7fa3e0fa96a362fd"
+        }
+      ]
+    },
+    "f064af3d5d63181f": {
+      "_tag": "Objects",
+      "propertySignatures": [
+        {
+          "name": "name",
+          "type": {
+            "_tag": "String",
+            "checks": [
+              {
+                "_tag": "Filter",
+                "representation": {
+                  "id": "effect/schema/isMinLength",
+                  "payload": {
+                    "minLength": 1
+                  }
+                }
+              }
+            ]
+          },
+          "isOptional": false
+        },
+        {
+          "$shared": "e5fddceddbaf6613"
+        },
+        {
+          "name": "hosts",
+          "type": {
+            "_tag": "Arrays",
+            "rest": [
+              {
+                "_tag": "Union",
+                "types": [
+                  {
+                    "_tag": "String",
+                    "checks": [
+                      {
+                        "_tag": "Filter",
+                        "representation": {
+                          "id": "effect/schema/isPattern",
+                          "payload": {
+                            "source": "^(\\*\\.)?[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*(?::[0-9]{1,5})?$",
+                            "flags": ""
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "_tag": "String",
+                    "checks": [
+                      {
+                        "_tag": "Filter",
+                        "representation": {
+                          "id": "effect/schema/isPattern",
+                          "payload": {
+                            "source": "^(\\*\\.)?[a-z0-9_](?:[a-z0-9_-]{0,61}[a-z0-9_])?(?:\\.[a-z0-9_](?:[a-z0-9_-]{0,61}[a-z0-9_])?)*(?::[0-9]{1,5})?$",
+                            "flags": ""
+                          }
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "isOptional": true
         }
       ]
     }
