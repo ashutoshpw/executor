@@ -11,12 +11,13 @@ import {
   protocol1,
   protocol2,
   protocol3,
+  type DeclaredProvider,
+  type HostAccount,
   type HostAccounts,
   type HostInvocation,
   type HostRequest,
   type ResolvedAccount,
   type ResolvedAccounts,
-  type ResolvedAccountSlots,
   type WorkflowExecution,
 } from "apps/contracts";
 import type { SourceTextFile as SourceFile } from "../contracts/source.ts";
@@ -90,35 +91,75 @@ const withoutUnderscoredHosts = (account: ResolvedAccount): ResolvedAccount => {
     : account;
 };
 
-const slotsWithoutUnderscoredHosts = (slots: ResolvedAccountSlots): ResolvedAccountSlots =>
+/**
+ * A bundle reads an account's fields and placements, never how the host signs in. Bundles of
+ * protocol 13 and earlier cannot declare an OAuth method that signs in with a service account key
+ * (`jwt_bearer`), so the host sends it to them as the `secrets` method it behaves as: the same
+ * fields, exposure and placements.
+ */
+const bundleProvider = (provider: DeclaredProvider): DeclaredProvider => ({
+  ...provider,
+  auth: Object.fromEntries(
+    Object.entries(provider.auth).map(([name, method]): [string, typeof method] => [
+      name,
+      method.type === "oauth2" && method.grant === "jwt_bearer"
+        ? {
+            type: "secrets",
+            label: "Service account",
+            fields: method.response,
+            ...(method.plain === undefined ? {} : { plain: method.plain }),
+            ...(method.raw === undefined ? {} : { raw: method.raw }),
+            ...(method.request === undefined ? {} : { request: method.request }),
+          }
+        : method,
+    ]),
+  ),
+});
+
+const bundleSlots = (slots: NonNullable<HostAccounts["user"]>): NonNullable<HostAccounts["user"]> =>
   Object.fromEntries(
-    Object.entries(slots).map(([slot, selected]) => [
+    Object.entries(slots).map(([slot, selection]) => [
       slot,
-      "provider" in selected
-        ? withoutUnderscoredHosts(selected)
-        : selected.map(withoutUnderscoredHosts),
+      Array.isArray(selection)
+        ? selection.map(bundleAccount)
+        : bundleAccount(selection as HostAccount),
     ]),
   );
 
+const bundleAccount = (account: HostAccount): HostAccount =>
+  withoutUnderscoredHosts({ ...account, provider: bundleProvider(account.provider) });
+
+/** An invocation's accounts as bundles of protocol 13 and earlier read them. */
+const bundleAccounts = (accounts: HostAccounts): HostAccounts => ({
+  app: bundleSlots(accounts.app),
+  ...(accounts.user === undefined ? {} : { user: bundleSlots(accounts.user) }),
+});
+
+/** The workflow steps a bundle of protocol 13 or earlier invokes, with accounts it can read. */
+const bundleWorkflow = (execution: WorkflowExecution): WorkflowExecution => ({
+  ...execution,
+  resolve: () =>
+    execution.resolve().pipe(
+      Effect.map((context) => ({
+        ...context,
+        accounts: Redacted.make(bundleAccounts(Redacted.value(context.accounts))),
+      })),
+    ),
+});
+
 /**
- * Protocol 13 is protocol 14 with credential hosts that never hold an underscore. An account its
- * bundle uses can still carry one: connected through a later app that declared it, and granted by
- * this app's wildcard. Its bundles read each account's hosts but never decide from them where a
- * credential goes: a sealed handle carries the hosts it was sealed for and the outbound network
- * checks those. So such a bundle receives each account without its underscored hosts, which it
- * would otherwise reject with the whole invocation. Every other message and reply is unchanged.
+ * Protocol 13 is protocol 14 without the `jwt_bearer` OAuth method, and its bundles reject
+ * credential hosts containing underscores. The adapter sends service accounts as secrets and
+ * strips only those rejected host patterns; their sealed handles still enforce the actual allowed
+ * destinations.
  */
 const protocol13: AppProtocol = {
   ...protocol14,
   version: 13,
   nodeEntry: nodeAppEntry(13),
-  accounts: (accounts) =>
-    accounts.user === undefined
-      ? { app: slotsWithoutUnderscoredHosts(accounts.app) }
-      : {
-          app: slotsWithoutUnderscoredHosts(accounts.app),
-          user: slotsWithoutUnderscoredHosts(accounts.user),
-        },
+  invocation: (input) => JSON.stringify({ ...input, accounts: bundleAccounts(input.accounts) }),
+  workflow: bundleWorkflow,
+  accounts: bundleAccounts,
 };
 
 /**
@@ -126,10 +167,7 @@ const protocol13: AppProtocol = {
  * declare no app requirements, so they have no app accounts: the host sends them the invocation's
  * user accounts, and none for work without a caller.
  */
-const unscopedAccounts = <Slots>(accounts: {
-  readonly app: Slots;
-  readonly user?: Slots;
-}): Slots | Record<string, never> => accounts.user ?? {};
+const unscopedAccounts = (accounts: HostAccounts) => bundleAccounts(accounts).user ?? {};
 
 const RequirementsReply = Schema.Struct({
   ok: Schema.Literal(true),

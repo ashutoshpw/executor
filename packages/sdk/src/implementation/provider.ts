@@ -3,7 +3,7 @@ import { Effect, JsonSchema, Redacted, Schema, SchemaRepresentation } from "effe
 import type { HostCrypto } from "./host-crypto.ts";
 import { Digest } from "effect/crypto";
 import { Hex } from "effect/encoding";
-import { sentProvider, type HostAccount, withoutHelp } from "apps/contracts";
+import { type HostAccount, withoutHelp } from "apps/contracts";
 import { AccountFieldsInvalid } from "../contracts/account.ts";
 import type {
   FirstPartyOAuthClient,
@@ -156,13 +156,11 @@ export const invocationAccount = (
   if (credential.firstParty === undefined)
     return {
       ...bound,
-      provider: sentProvider(grantedDefinition(definition, account.allowedHosts)),
+      provider: grantedDefinition(definition, account.allowedHosts),
     };
   return {
     ...bound,
-    provider: sentProvider(
-      managedDefinition(definition, account, clients.get(credential.firstParty)),
-    ),
+    provider: managedDefinition(definition, account, clients.get(credential.firstParty)),
     managed: true,
   };
 };
