@@ -10,6 +10,7 @@ import {
 import { UserFacingError } from "@executor-js/utils/user-facing-error";
 import { InteractionId, PendingInteraction, ElicitationResponseInvalid } from "./interactions.ts";
 import { ToolCallReference } from "./call-log.ts";
+export { fileResourceUri } from "./file-uri.ts";
 export {
   InteractionId,
   PendingInteraction,
