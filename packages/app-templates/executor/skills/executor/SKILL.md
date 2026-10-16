@@ -26,7 +26,7 @@ Read `code-mode` for images, audio and files. When a call pauses for approval or
 request to the user and resume; never repeat the call or rerun the program.
 
 Read a `resource_link` with `resources/read`, its signed URL if oversized, or `executor files get <id>`;
-never ask a tool for file bytes.
+never ask a tool for file bytes. To provide one, upload it with `tools.executor.files.uploadUrl` and an HTTP PUT (or `executor files put`), then pass its handle; approval requests cap at 100,000 bytes.
 
 ## Build an app
 
