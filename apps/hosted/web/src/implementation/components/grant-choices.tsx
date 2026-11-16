@@ -70,13 +70,13 @@ export function useGrantChoices({
   const pinnedOrganization =
     namedOrganization === undefined
       ? undefined
-      : organizations.find((item) => item.id === namedOrganization || item.slug === namedOrganization);
+      : organizations.find(
+          (item) => String(item.id) === namedOrganization || item.slug === namedOrganization,
+        );
   const organizationMissing = namedOrganization !== undefined && pinnedOrganization === undefined;
   const [chosen, setChosen] = useState<OrganizationId>();
   const [access, setAccess] = useState<GrantAccessChoice>(
-    namedConnection === undefined
-      ? { kind: "all" }
-      : { kind: "connection", id: namedConnection },
+    namedConnection === undefined ? { kind: "all" } : { kind: "connection", id: namedConnection },
   );
   const [mode, setMode] = useState<ApprovalMode | undefined>(
     target.kind === "mcp" ? preselectedApprovalMode(target.mode) : undefined,
@@ -111,75 +111,75 @@ export function useGrantChoices({
     setPending({ organization, known });
   };
   const fixedOrganization = legacy?.selector !== undefined;
-  const organizationRow = namedOrganization !== undefined ? (
-    <McpConsentRow label="Organization">
-      {pinnedOrganization?.name ?? (
-        <span role="alert" className="text-destructive">
-          You are not a member of the organization this URL names.
-        </span>
-      )}
-    </McpConsentRow>
-  ) : fixedOrganization ? (
-    <McpConsentRow label="Organization">The one this Executor v1 URL names</McpConsentRow>
-  ) : lookup ? (
-    <ConnectionOwner
-      request={
-        new ConnectionOwnerRequest({
-          organizations: organizations.map((item) => item.id),
-          connection: namedConnection,
-        })
-      }
-      onFound={(found) => setChosen(found ?? organizations[0]?.id)}
-    />
-  ) : organizations.length === 1 ? (
-    <McpConsentRow label="Organization">{organizations[0]?.name}</McpConsentRow>
-  ) : (
-    <McpConsentRow label="Organization" htmlFor="mcp-organization">
-      <McpConsentSelect
-        id="mcp-organization"
-        value={organization ?? ""}
-        options={organizations.map((item) => ({ value: item.id, label: item.name }))}
-        onChange={(value) => {
-          const next = organizations.find((item) => item.id === value);
-          if (next !== undefined) chooseOrganization(next.id);
-        }}
-        disabled={disabled}
+  const organizationRow =
+    namedOrganization !== undefined ? (
+      <McpConsentRow label="Organization">
+        {pinnedOrganization?.name ?? (
+          <span role="alert" className="text-destructive">
+            You are not a member of the organization this URL names.
+          </span>
+        )}
+      </McpConsentRow>
+    ) : fixedOrganization ? (
+      <McpConsentRow label="Organization">The one this Executor v1 URL names</McpConsentRow>
+    ) : lookup ? (
+      <ConnectionOwner
+        request={
+          new ConnectionOwnerRequest({
+            organizations: organizations.map((item) => item.id),
+            connection: namedConnection,
+          })
+        }
+        onFound={(found) => setChosen(found ?? organizations[0]?.id)}
       />
-    </McpConsentRow>
-  );
-  const rows =
-    organizationMissing ? (
-      organizationRow
-    ) : target.kind === "api" ? (
-      <>
-        {organizationRow}
-        <McpConsentTargetRows target={target} />
-      </>
+    ) : organizations.length === 1 ? (
+      <McpConsentRow label="Organization">{organizations[0]?.name}</McpConsentRow>
     ) : (
-      <>
-        {organizationRow}
-        {legacy?.toolkit !== undefined ? (
-          <McpConsentRow label="Access">Your copy of the toolkit {legacy.toolkit}</McpConsentRow>
-        ) : fixedOrganization ? (
-          <McpConsentRow label="Access">All apps</McpConsentRow>
-        ) : organization === undefined ? (
-          // Until its organization is found, the named connection is the access.
-          <McpConsentRow label="Access">One of your connections</McpConsentRow>
-        ) : (
-          <ConnectionChoice
-            organization={organization}
-            value={access}
-            onChange={choose}
-            pending={pending?.organization === organization ? pending : undefined}
-            onNewConnection={openEditor}
-            disabled={disabled}
-          />
-        )}
-        {mode !== undefined && (
-          <McpConsentApprovals mode={mode} onMode={setMode} disabled={disabled} />
-        )}
-      </>
+      <McpConsentRow label="Organization" htmlFor="mcp-organization">
+        <McpConsentSelect
+          id="mcp-organization"
+          value={organization ?? ""}
+          options={organizations.map((item) => ({ value: item.id, label: item.name }))}
+          onChange={(value) => {
+            const next = organizations.find((item) => item.id === value);
+            if (next !== undefined) chooseOrganization(next.id);
+          }}
+          disabled={disabled}
+        />
+      </McpConsentRow>
     );
+  const rows = organizationMissing ? (
+    organizationRow
+  ) : target.kind === "api" ? (
+    <>
+      {organizationRow}
+      <McpConsentTargetRows target={target} />
+    </>
+  ) : (
+    <>
+      {organizationRow}
+      {legacy?.toolkit !== undefined ? (
+        <McpConsentRow label="Access">Your copy of the toolkit {legacy.toolkit}</McpConsentRow>
+      ) : fixedOrganization ? (
+        <McpConsentRow label="Access">All apps</McpConsentRow>
+      ) : organization === undefined ? (
+        // Until its organization is found, the named connection is the access.
+        <McpConsentRow label="Access">One of your connections</McpConsentRow>
+      ) : (
+        <ConnectionChoice
+          organization={organization}
+          value={access}
+          onChange={choose}
+          pending={pending?.organization === organization ? pending : undefined}
+          onNewConnection={openEditor}
+          disabled={disabled}
+        />
+      )}
+      {mode !== undefined && (
+        <McpConsentApprovals mode={mode} onMode={setMode} disabled={disabled} />
+      )}
+    </>
+  );
   return {
     rows,
     decision: {
@@ -189,7 +189,7 @@ export function useGrantChoices({
           ? undefined
           : legacy?.toolkit !== undefined
             ? { mode }
-              : fixedOrganization
+            : fixedOrganization
               ? { access: { kind: "all" }, mode }
               : { access, mode },
     },

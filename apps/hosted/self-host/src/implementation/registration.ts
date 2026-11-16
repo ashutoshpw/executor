@@ -88,9 +88,7 @@ const isSsoCallback = (ctx: GenericEndpointContext) =>
 
 const instanceNotReady = (ctx: GenericEndpointContext) => {
   const message = "This instance is not set up. Contact its administrator.";
-  return isSsoCallback(ctx)
-    ? refuseSso(SsoRefusal.instanceNotReady, message)
-    : deny(message);
+  return isSsoCallback(ctx) ? refuseSso(SsoRefusal.instanceNotReady, message) : deny(message);
 };
 
 const memberPage = 500;

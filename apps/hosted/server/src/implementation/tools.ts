@@ -317,10 +317,7 @@ export const hostedToolHandlers = HttpApiBuilder.group(HostedApi, "tools", (hand
               tool_name: invocation.tool,
             }),
           );
-        const logged = yield* loggedToolResume(
-          params.requestId,
-          resumed,
-        );
+        const logged = yield* loggedToolResume(params.requestId, resumed);
         const result = yield* logged.exit;
         // A call that did not succeed carries its reference; one that succeeded needs none.
         const succeeded = result.status === "completed" && result.toolError !== true;

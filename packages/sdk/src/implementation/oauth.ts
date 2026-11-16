@@ -752,7 +752,7 @@ export const makeOAuth = (
   const grantClientKind = (grant: OAuthGrant): OAuthClientKind =>
     isFirstPartyGrant(grant)
       ? { kind: "first_party", id: grant.firstParty }
-      : grant.grant !== "client_credentials" && grant.oauthClient !== undefined
+      : grant.grant === "authorization_code" && grant.oauthClient !== undefined
         ? { kind: "stored" }
         : { kind: "entered" };
 
@@ -1235,6 +1235,7 @@ export const makeOAuth = (
           scopes: discovered.scopes,
           grant: "jwt_bearer",
           subject: discovered.subject,
+          resource: { value: null, source: "none" },
         } satisfies OAuthClientSetup;
       const resolved: Resolved = { ...resolution, discovered };
       // A registered client the caller is refused still counts, as a start finds it too.
@@ -1245,12 +1246,12 @@ export const makeOAuth = (
         existing === undefined && firstParty === undefined && registration === "manual"
           ? ("client-required" as const)
           : ("automatic" as const);
-      const resource =
+      const selectedResource =
         firstParty !== undefined
           ? sentResource(firstParty.client.server.resource, "operator")
           : sentResource(discovered.resource, discovered.resourceSource);
       // Discovery records a source with every resource it chooses, or with its absence.
-      if (resource === undefined)
+      if (selectedResource === undefined)
         return yield* Effect.die(new Error("OAuth discovery recorded no resource source"));
       if (method.grant === "client_credentials")
         return {
@@ -1258,7 +1259,7 @@ export const makeOAuth = (
           scopes: discovered.scopes,
           grant: method.grant,
           tokenEndpointAuthMethod: method.tokenEndpointAuthMethod,
-          resource,
+          resource: selectedResource,
         } satisfies OAuthClientSetup;
       const operator =
         firstParty === undefined ? {} : { firstParty: { label: firstParty.client.label } };
@@ -1283,7 +1284,7 @@ export const makeOAuth = (
           ? {}
           : { tokenEndpointAuthMethod: discovered.tokenEndpointAuthMethod }),
         ...(user.length === 0 ? {} : { userScopes: user }),
-        resource,
+        resource: selectedResource,
       } satisfies OAuthClientSetup;
     }).pipe(Effect.withSpan("oauth.setup"));
 
@@ -3415,203 +3416,6 @@ export const makeOAuth = (
             : ("manual" as const),
       };
     }).pipe(Effect.withSpan("oauth.revocation"));
-
-  /**
-   * The operator's client an imported grant was issued to, checked as a sign-in with it would be:
-   * it is offered here, the provider's method signs in with it (an unlisted client counts, as for
-   * a reconnect of its own account), the scopes renewals ask for are ones it allows, and its
-   * tokens reach every host the account's app declares. A host they never reach would refuse the
-   * app's calls there, so an account imported for it would only seem to work.
-   */
-  const importedFirstParty = (
-    id: FirstPartyOAuthClientId,
-    scopes: readonly string[],
-    hosts: readonly string[],
-    discovered: Parameters<typeof firstPartyClient>[0],
-  ) =>
-    Effect.gen(function* () {
-      const client = firstPartyClients.get(id);
-      if (client === undefined)
-        return yield* new OAuthGrantNotImportable({ reason: "unavailable" });
-      if (firstPartyClient(discovered, id)?.client.id !== id)
-        return yield* new OAuthGrantNotImportable({ reason: "method" });
-      const allowed = allowedScopes(client);
-      if (!scopes.every((scope) => allowed.includes(scope)))
-        return yield* new OAuthGrantNotImportable({ reason: "scopes" });
-      // A host is reached when a placement host allows every host it does, as a narrower pattern.
-      const unreachable = hosts.filter(
-        (host) =>
-          !intersectCredentialHosts([host], client.placement.hosts).includes(host.toLowerCase()),
-      );
-      if (hosts.length === 0 || unreachable.length > 0)
-        return yield* new OAuthGrantNotImportable({ reason: "hosts", unreachable });
-      return client;
-    });
-
-  /**
-   * Save an account whose grant another product issued (`OAuthGrantImport`). A grant to a client
-   * the product registered keeps that client and renews as that product did
-   * (`ImportOAuthGrant.renewal`), whatever the provider's method declares; an authorization-code
-   * client also becomes a stored client of the owner, as an entered client a sign-in keeps does,
-   * so a reconnect can name it. A grant to one of the operator's clients is saved as a sign-in
-   * with it saves one: it keeps only the client's ID, and no client is stored for the owner.
-   */
-  const importGrant = (input: ImportOAuthGrant) =>
-    Effect.gen(function* () {
-      const { method, discovered, issuer } = yield* resolveSetup({
-        provider: input.provider,
-        method: input.method,
-        redirectUri: input.redirectUri,
-      });
-      // Another product's grants are never service account keys.
-      if (discovered.grant === "jwt_bearer")
-        return yield* new OAuthSetupFailed({ reason: "unsupported" });
-      const { renewal } = input;
-      const firstParty =
-        "firstParty" in input
-          ? yield* importedFirstParty(input.firstParty, renewal.scopes, input.hosts, discovered)
-          : undefined;
-      const fields = yield* project(method.response, {
-        access_token: Redacted.value(input.accessToken),
-        token_type: "Bearer",
-      }).pipe(Effect.mapError(() => new OAuthSetupFailed({ reason: "unsupported" })));
-      const expires = input.expiresAt === undefined ? {} : { expiresAt: input.expiresAt };
-      const refresh =
-        input.refreshToken === undefined
-          ? {}
-          : { refreshToken: Redacted.value(input.refreshToken) };
-      const scopes = renewal.scopes.length === 0 ? {} : { scopes: renewal.scopes };
-      const createdAt = yield* Clock.currentTimeMillis;
-      const account = yield* decode(Account, {
-        id: AccountId.make(`acc_${yield* nextId}`),
-        provider: input.provider,
-        owner: input.owner,
-        label: input.label,
-        description: null,
-        method: input.method,
-        createdAt: new Date(createdAt),
-      });
-      const registered =
-        "client" in input
-          ? yield* Effect.gen(function* () {
-              const client = Redacted.value(input.client);
-              // Renewals send the issuing product's token endpoint, held to the same policy as a
-              // declared one.
-              const tokenEndpoint =
-                options === undefined
-                  ? undefined
-                  : parseEndpoint(input.renewal.tokenEndpoint, options.urlPolicy);
-              if (tokenEndpoint === undefined)
-                return yield* new OAuthSetupFailed({ reason: "discovery_blocked" });
-              const server = { ...discovered.server, token_endpoint: tokenEndpoint.href };
-              const resource =
-                input.renewal.resource === undefined ? {} : { resource: input.renewal.resource };
-              const stored =
-                discovered.grant === "client_credentials"
-                  ? undefined
-                  : yield* Effect.gen(function* () {
-                      const id = OAuthClientId.make(`oac_${yield* nextId}`);
-                      const details = registrationCredentials(client);
-                      return {
-                        row: {
-                          id,
-                          owner: input.owner,
-                          provider: null,
-                          issuer,
-                          clientId: client.client_id,
-                          source: "manual" as const,
-                          hasSecret: client.token_endpoint_auth_method !== "none",
-                          automaticKey: null,
-                          confirmed: true,
-                          createdAt: new Date(createdAt),
-                          encrypted: yield* encrypt(id, details),
-                        },
-                        digest: yield* digestOf({ owner: input.owner, issuer }, details),
-                      };
-                    });
-              const grantOf = (oauthClient: OAuthClientId | undefined) =>
-                discovered.grant === "client_credentials"
-                  ? {
-                      ...Struct.omit(discovered, ["resource"]),
-                      server,
-                      scopes: input.renewal.scopes,
-                      ...resource,
-                      client,
-                      fields,
-                      response: method.response,
-                      generation: 0,
-                      ...expires,
-                    }
-                  : {
-                      server,
-                      client,
-                      ...(oauthClient === undefined ? {} : { oauthClient }),
-                      response: method.response,
-                      ...scopes,
-                      ...resource,
-                      ...(discovered.tokenRequestFormat === undefined
-                        ? {}
-                        : { tokenRequestFormat: discovered.tokenRequestFormat }),
-                      ...(discovered.tokenResponse === undefined
-                        ? {}
-                        : { tokenResponse: discovered.tokenResponse }),
-                      fields,
-                      ...refresh,
-                      generation: 0,
-                      ...expires,
-                    };
-              return { stored, grantOf };
-            })
-          : undefined;
-      const encryptGrant = (grant: unknown) =>
-        decode(OAuthGrant, grant).pipe(
-          Effect.mapError(() => new OAuthSetupFailed({ reason: "invalid_client" })),
-          Effect.flatMap((decoded) => encrypt(account.id, decoded)),
-        );
-      const encryptedCredentials = yield* encrypt(account.id, fields);
-      const ready = `ready_${yield* nextId}`;
-      yield* transaction(db, (tx) =>
-        Effect.gen(function* () {
-          // Credentials another stored client holds are that client; nothing is stored twice.
-          const saved =
-            registered?.stored === undefined
-              ? undefined
-              : yield* createStoredClient(tx, registered.stored.row, registered.stored.digest);
-          const oauthClient =
-            saved === undefined ? undefined : saved.stored ? saved.client.id : saved.holder;
-          yield* query(() =>
-            tx.create("accounts", { ...account, encryptedCredentials, credentialGeneration: 0 }),
-          );
-          if (lifecycle) yield* lifecycle.accountCreated(account);
-          const state = {
-            encrypted: yield* encryptGrant(
-              registered === undefined
-                ? {
-                    grant: "authorization_code",
-                    firstParty: firstParty?.id,
-                    response: method.response,
-                    fields,
-                    ...refresh,
-                    ...scopes,
-                    generation: 0,
-                    ...expires,
-                  }
-                : registered.grantOf(oauthClient),
-            ),
-            status: ready,
-            updatedAt: new Date(createdAt),
-          };
-          yield* query(() =>
-            tx.upsert("oauthGrants", {
-              where: (b) => b("id", "=", account.id),
-              create: { id: account.id, ...state },
-              update: state,
-            }),
-          );
-        }),
-      );
-      return account;
-    }).pipe(Effect.withSpan("oauth.importGrant"));
 
   return {
     revocation,

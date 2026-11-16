@@ -19,10 +19,7 @@ export const newAppPrompt = (
   ].join("\n");
 
 /** Services Executor cannot add without guessing are set up by the user's agent. */
-export const agentSetupPrompt = (
-  endpoint?: string,
-  organization?: PromptOrganization,
-) =>
+export const agentSetupPrompt = (endpoint?: string, organization?: PromptOrganization) =>
   [
     "Help me add a service to Executor as an app. Ask me which service I want to connect.",
     "",

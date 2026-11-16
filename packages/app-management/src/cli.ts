@@ -1166,16 +1166,16 @@ export const appsCommand = <E = never, R = never>(
         ),
         file: Flag.String("file").pipe(
           Flag.withSchema(SourceFilePath),
-          Flag.withDescription("File within the skill to read instead of SKILL.md. Requires --name"),
+          Flag.withDescription(
+            "File within the skill to read instead of SKILL.md. Requires --name",
+          ),
           Flag.optional,
         ),
       }).pipe(
         Command.withDescription(
           "List or read app skills served by the host. Start with --app executor --name executor, then read its app-authoring skill before writing an app",
         ),
-        Command.withHandler((args) =>
-          withHost(args.host, (host) => readSkills(host, args)),
-        ),
+        Command.withHandler((args) => withHost(args.host, (host) => readSkills(host, args))),
       ),
       Command.make("credential", {
         action: Argument.Literals("action", ["get", "store", "erase"]).pipe(

@@ -12,6 +12,7 @@ import { NativeElicitationFailed } from "./elicitation.ts";
 import { CallLog, ToolCallReference } from "./call-log.ts";
 export * from "./call-log.ts";
 import { TaskIdArgument } from "./task.ts";
+import { ToolName } from "@executor-js/sdk/core";
 
 /** Fixed interpreter input, live-program capacity and discovery fan-out and time bounds. */
 export const McpRuntimeLimits = Schema.Struct({

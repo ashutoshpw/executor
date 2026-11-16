@@ -1,6 +1,6 @@
 /** Self-host storage configuration shared by the database, retained builds and diagnostics. */
 import { AppUiBaseUrl } from "@executor-js/hosted-server/app-ui/contracts";
-import { publishingDomain as defaultPublishingDomain } from "@executor-js/hosted-server/organization";
+import { publishingDomain as defaultPublishingDomain } from "@executor-js/sdk/core";
 import { Config, Effect, Option, Schema } from "effect";
 
 /** One persistent root; Docker supplies /app/data and source development uses .local/hosted. */

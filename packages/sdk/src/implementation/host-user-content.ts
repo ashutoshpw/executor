@@ -90,6 +90,10 @@ export const hostUserContentStore = (host: HostFetcher): BlobStorage => {
       );
     },
     remove: (key) => send("remove", key, [204, 404], { method: "DELETE" }).pipe(Effect.asVoid),
+    removeAll: (keys) =>
+      Effect.forEach(keys, (key) => send("remove", key, [204, 404], { method: "DELETE" })).pipe(
+        Effect.asVoid,
+      ),
     // The runner never lists user content; the sweep walks the product's rows instead.
     list: () => Effect.fail(new BlobStoreError({ operation: "list" })),
     stream: (key, range) =>

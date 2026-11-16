@@ -17,6 +17,7 @@ import {
   makeDeclarationCache,
   declarationConfig,
   hostedExecutorOrigin,
+  publishingDomain as defaultPublishingDomain,
   remoteRegistry,
   httpEventSender,
   type DurableDeclarations,
@@ -49,7 +50,6 @@ import {
   pruneToolCallLog,
   organizationBlobTtl,
   PublishingDomain,
-  publishingDomain as defaultPublishingDomain,
   taskArgumentRetention,
 } from "@executor-js/hosted-server";
 import {

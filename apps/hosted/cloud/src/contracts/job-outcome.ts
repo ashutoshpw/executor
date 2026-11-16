@@ -11,6 +11,7 @@ import { Cause, Effect, Predicate, Schema } from "effect";
  */
 const JobErrorTag = Schema.Literals([
   "BillingUnavailable",
+  "BlobUnavailable",
   "DataStepUnavailable",
   "EmailDeliveryFailed",
   "GrantExpiryUnavailable",

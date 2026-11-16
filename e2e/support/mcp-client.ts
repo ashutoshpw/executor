@@ -146,9 +146,7 @@ const make = Effect.gen(function* () {
               );
             }),
           );
-        const endpoint = new URL(
-          `${options.origin ?? target.metadata.origin}${mcpPath}`,
-        );
+        const endpoint = new URL(`${options.origin ?? target.metadata.origin}${mcpPath}`);
         if (options.connection !== undefined)
           endpoint.searchParams.set("connection", options.connection);
         if (options.mode !== undefined) endpoint.searchParams.set("elicitation_mode", options.mode);

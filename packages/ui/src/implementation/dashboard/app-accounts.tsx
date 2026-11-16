@@ -36,7 +36,6 @@ import {
 import { AppProviderIcon, ProviderIcon } from "./common.tsx";
 import { AccountAvatar, AccountCheckResult } from "./account-health.tsx";
 import { CopyButton } from "./code.tsx";
-import { EmptyState } from "./empty-state.tsx";
 import { Alert, AlertDescription } from "../components/alert.tsx";
 import { Button } from "../components/button.tsx";
 import { Checkbox } from "../components/checkbox.tsx";

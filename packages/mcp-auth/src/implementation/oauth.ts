@@ -1221,7 +1221,9 @@ export const grantOAuthPlugins = (settings: GrantOAuthOptions) => {
         connection.resource !== boundOrganization
       )
         return yield* Effect.fail(
-          new APIError("FORBIDDEN", { message: "This connection belongs to another organization." }),
+          new APIError("FORBIDDEN", {
+            message: "This connection belongs to another organization.",
+          }),
         );
       const organization = yield* settings.selectResource(
         ctx,

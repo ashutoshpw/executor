@@ -116,8 +116,8 @@ export function ProviderIcon({
               loading="lazy"
               src={own.light}
               alt=""
-              width={size}
-              height={size}
+              width={fetchSize}
+              height={fetchSize}
               referrerPolicy="no-referrer"
               data-icon="app"
               onError={fail(own.light)}
@@ -127,8 +127,8 @@ export function ProviderIcon({
               loading="lazy"
               src={own.dark}
               alt=""
-              width={size}
-              height={size}
+              width={fetchSize}
+              height={fetchSize}
               referrerPolicy="no-referrer"
               data-icon="app"
               onError={fail(own.dark)}

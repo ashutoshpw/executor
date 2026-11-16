@@ -828,7 +828,7 @@ export const makeAppRunner = (host: AppRunnerHost) => {
           : blobTransfer({
               control: capabilities.blobs,
               store,
-              outbound: host.outbound(invocation.app),
+              outbound: host.outbound(invocation.app, invocation.hostApi),
               signal: (yield* Effect.acquireRelease(
                 Effect.sync(() => new AbortController()),
                 (controller) => Effect.sync(() => controller.abort()),

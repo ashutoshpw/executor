@@ -11,7 +11,12 @@ import { Browser } from "./browser.ts";
 import { Evidence } from "./evidence.ts";
 import { Target, driver } from "./platform.ts";
 import { targetHosts } from "./role-hosts.ts";
-import { chooseConsent, chooseConsentOrganization, consentMenu, consentValue } from "./consent-page.ts";
+import {
+  chooseConsent,
+  chooseConsentOrganization,
+  consentMenu,
+  consentValue,
+} from "./consent-page.ts";
 import { heldValue, reveal, secret } from "./failure-text.ts";
 
 const Tokens = Schema.Struct({

@@ -35,9 +35,9 @@ layer(HostedLive, { excludeTestServices: true })("Organization MCP URLs", (it) =
 
         yield* browser.login(actors.owner);
         yield* browser.use("Open the Add app menu", (page) =>
-          page.goto(`/org/${slug}/apps`).then(() =>
-            page.getByRole("button", { name: "Add app", exact: true }).first().click(),
-          ),
+          page
+            .goto(`/org/${slug}/apps`)
+            .then(() => page.getByRole("button", { name: "Add app", exact: true }).first().click()),
         );
         yield* browser.use("Choose an MCP server", (page) =>
           page.getByRole("menuitem", { name: /From an MCP server/ }).click(),

@@ -290,8 +290,7 @@ export function CatalogPage<E, IE, P>({
         <CatalogFeedNotice feed={feed} retry={retry} retrying={AsyncResult.isWaiting(result)} />
       )}
       {failure && conflict === undefined && <InstallFailure cause={failure} />}
-      {!entries.length &&
-      (AsyncResult.isInitial(result) || AsyncResult.isInitial(publicResult)) ? (
+      {!entries.length && (AsyncResult.isInitial(result) || AsyncResult.isInitial(publicResult)) ? (
         <CatalogRowsSkeleton />
       ) : !entries.length &&
         (AsyncResult.isFailure(result) ||

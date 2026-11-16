@@ -25,9 +25,9 @@ export function CustomAppForm<E>({
 }: MutationProps<CustomAppInput, DeployedApp, E> & {
   readonly onInstalled: (app: DeployedApp) => void | Promise<void>;
   /** This installation's MCP URL, included so an unconnected agent can connect first. */
-  readonly endpoint?: string;
+  readonly endpoint?: string | undefined;
   /** The organization `endpoint` is bound to, named in the prompt so the agent uses it. */
-  readonly organization?: PromptOrganization;
+  readonly organization?: PromptOrganization | undefined;
 }) {
   const result = useAtomValue(mutation);
   const add = useAtomSet(mutation, { mode: "promiseExit" });

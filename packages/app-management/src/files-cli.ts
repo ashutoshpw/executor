@@ -72,134 +72,136 @@ const output = Flag.String("output").pipe(
 
 const get = <E, R>(localServer?: Effect.Effect<LocalServer, E, R>) =>
   Command.make("get", {
-  ...connection,
-  handle: Argument.String("handle").pipe(
-    Argument.withDescription("The file handle id an app returned, such as from ctx.blobs"),
-  ),
-  output,
-  resume: Flag.Boolean("resume").pipe(
-    Flag.withDescription(
-      "Continue a partial --output file with a byte range instead of starting again",
+    ...connection,
+    handle: Argument.String("handle").pipe(
+      Argument.withDescription("The file handle id an app returned, such as from ctx.blobs"),
     ),
-    Flag.withDefault(false),
-  ),
-}).pipe(
-  Command.withDescription(
-    "Download a file's bytes and verify them against the file's SHA-256. With --output, prints the saved file as JSON {id, path, size, sha256}",
-  ),
-  Command.withExamples([
-    {
-      command: "executor files get <handle> --output report.pdf",
-      description: "Save a file, verified",
-    },
-    {
-      command: "executor files get <handle> --output big.bin --resume",
-      description: "Finish an interrupted download",
-    },
-  ]),
-  Command.withHandler((args) =>
-    resolveHost(args.host, localServer, (host) =>
-      Effect.gen(function* () {
-        const fs = yield* FileSystem.FileSystem;
-        const stdio = yield* Stdio.Stdio;
-        const { client, files } = yield* target(host, args.organization);
-        const url = `${files}/${encodeURIComponent(args.handle)}`;
-        if (Option.isNone(args.output)) {
-          if (process.stdout.isTTY) return yield* new FilesFailed({ reason: "terminal" });
-          const response = yield* client
-            .execute(HttpClientRequest.get(url))
-            .pipe(Effect.flatMap(HttpClientResponse.filterStatusOk));
-          const hash = createHash("sha256");
-          yield* response.stream.pipe(
-            Stream.tap((chunk) => Effect.sync(() => hash.update(chunk))),
-            Stream.run(stdio.stdout({ endOnDone: false })),
-          );
-          const expected = checksumOf(response.headers.etag);
-          if (expected !== undefined && expected !== hash.digest("hex"))
-            return yield* new FilesFailed({ reason: "checksum" });
-          return;
-        }
-        const path = args.output.value;
-        // Keep the validator beside partial bytes so `If-Range` only resumes an unchanged file.
-        const validatorPath = `${path}.etag`;
-        const exists = yield* fs.exists(path);
-        if (exists && !args.resume) return yield* new FilesFailed({ reason: "exists" });
-        const download = (
-          offset: number,
-        ): Effect.Effect<
-          HttpClientResponse.HttpClientResponse,
-          HttpClientError.HttpClientError | PlatformError,
-          FileSystem.FileSystem
-        > =>
-          Effect.gen(function* () {
-            const validator =
-              offset > 0 && (yield* fs.exists(validatorPath))
-                ? (yield* fs.readFileString(validatorPath)).trim()
-                : "";
-            const response = yield* client.execute(
-              offset === 0
-                ? HttpClientRequest.get(url)
-                : HttpClientRequest.get(url, {
-                    headers:
-                      validator === ""
-                        ? { range: `bytes=${offset}-` }
-                        : { range: `bytes=${offset}-`, "if-range": validator },
-                  }),
+    output,
+    resume: Flag.Boolean("resume").pipe(
+      Flag.withDescription(
+        "Continue a partial --output file with a byte range instead of starting again",
+      ),
+      Flag.withDefault(false),
+    ),
+  }).pipe(
+    Command.withDescription(
+      "Download a file's bytes and verify them against the file's SHA-256. With --output, prints the saved file as JSON {id, path, size, sha256}",
+    ),
+    Command.withExamples([
+      {
+        command: "executor files get <handle> --output report.pdf",
+        description: "Save a file, verified",
+      },
+      {
+        command: "executor files get <handle> --output big.bin --resume",
+        description: "Finish an interrupted download",
+      },
+    ]),
+    Command.withHandler((args) =>
+      resolveHost(args.host, localServer, (host) =>
+        Effect.gen(function* () {
+          const fs = yield* FileSystem.FileSystem;
+          const stdio = yield* Stdio.Stdio;
+          const { client, files } = yield* target(host, args.organization);
+          const url = `${files}/${encodeURIComponent(args.handle)}`;
+          if (Option.isNone(args.output)) {
+            if (process.stdout.isTTY) return yield* new FilesFailed({ reason: "terminal" });
+            const response = yield* client
+              .execute(HttpClientRequest.get(url))
+              .pipe(Effect.flatMap(HttpClientResponse.filterStatusOk));
+            const hash = createHash("sha256");
+            yield* response.stream.pipe(
+              Stream.tap((chunk) => Effect.sync(() => hash.update(chunk))),
+              Stream.run(stdio.stdout({ endOnDone: false })),
             );
-            if (response.status === 416 && offset > 0) {
-              // The partial file is as long as the file, or longer: the first means it is complete.
-              const size = /^bytes \*\/(\d+)$/u.exec(response.headers["content-range"] ?? "")?.[1];
-              if (size !== undefined && Number(size) === offset) return response;
-              yield* fs.remove(path);
-              yield* fs.remove(validatorPath, { force: true });
-              return yield* download(0);
-            }
-            const ok = yield* HttpClientResponse.filterStatusOk(response);
-            // A host that ignored Range, or whose file changed since the partial began, sent the whole file.
-            const resumed = ok.status === 206 && offset > 0;
-            if (ok.headers.etag !== undefined)
-              yield* fs.writeFileString(validatorPath, ok.headers.etag);
-            yield* ok.stream.pipe(Stream.run(fs.sink(path, { flag: resumed ? "a" : "w" })));
-            return ok;
-          });
-        const response = yield* download(exists ? yield* existingSize(path) : 0);
-        const sha256 = yield* fileSha256(path);
-        yield* fs.remove(validatorPath, { force: true });
-        const expected = checksumOf(response.headers.etag);
-        if (expected !== undefined && expected !== sha256)
-          return yield* new FilesFailed({ reason: "checksum" });
-        yield* Console.log(
-          JSON.stringify(
-            { id: args.handle, path, size: Number((yield* fs.stat(path)).size), sha256 },
-            null,
-            2,
-          ),
-        );
-      }).pipe(Effect.catchIf(HttpClientError.isHttpClientError, hostFailure)),
+            const expected = checksumOf(response.headers.etag);
+            if (expected !== undefined && expected !== hash.digest("hex"))
+              return yield* new FilesFailed({ reason: "checksum" });
+            return;
+          }
+          const path = args.output.value;
+          // Keep the validator beside partial bytes so `If-Range` only resumes an unchanged file.
+          const validatorPath = `${path}.etag`;
+          const exists = yield* fs.exists(path);
+          if (exists && !args.resume) return yield* new FilesFailed({ reason: "exists" });
+          const download = (
+            offset: number,
+          ): Effect.Effect<
+            HttpClientResponse.HttpClientResponse,
+            HttpClientError.HttpClientError | PlatformError,
+            FileSystem.FileSystem
+          > =>
+            Effect.gen(function* () {
+              const validator =
+                offset > 0 && (yield* fs.exists(validatorPath))
+                  ? (yield* fs.readFileString(validatorPath)).trim()
+                  : "";
+              const response = yield* client.execute(
+                offset === 0
+                  ? HttpClientRequest.get(url)
+                  : HttpClientRequest.get(url, {
+                      headers:
+                        validator === ""
+                          ? { range: `bytes=${offset}-` }
+                          : { range: `bytes=${offset}-`, "if-range": validator },
+                    }),
+              );
+              if (response.status === 416 && offset > 0) {
+                // The partial file is as long as the file, or longer: the first means it is complete.
+                const size = /^bytes \*\/(\d+)$/u.exec(
+                  response.headers["content-range"] ?? "",
+                )?.[1];
+                if (size !== undefined && Number(size) === offset) return response;
+                yield* fs.remove(path);
+                yield* fs.remove(validatorPath, { force: true });
+                return yield* download(0);
+              }
+              const ok = yield* HttpClientResponse.filterStatusOk(response);
+              // A host that ignored Range, or whose file changed since the partial began, sent the whole file.
+              const resumed = ok.status === 206 && offset > 0;
+              if (ok.headers.etag !== undefined)
+                yield* fs.writeFileString(validatorPath, ok.headers.etag);
+              yield* ok.stream.pipe(Stream.run(fs.sink(path, { flag: resumed ? "a" : "w" })));
+              return ok;
+            });
+          const response = yield* download(exists ? yield* existingSize(path) : 0);
+          const sha256 = yield* fileSha256(path);
+          yield* fs.remove(validatorPath, { force: true });
+          const expected = checksumOf(response.headers.etag);
+          if (expected !== undefined && expected !== sha256)
+            return yield* new FilesFailed({ reason: "checksum" });
+          yield* Console.log(
+            JSON.stringify(
+              { id: args.handle, path, size: Number((yield* fs.stat(path)).size), sha256 },
+              null,
+              2,
+            ),
+          );
+        }).pipe(Effect.catchIf(HttpClientError.isHttpClientError, hostFailure)),
+      ),
     ),
-  ),
-);
+  );
 
 const put = <E, R>(localServer?: Effect.Effect<LocalServer, E, R>) =>
   Command.make("put", {
-  ...connection,
-  path: Argument.Path("path", { pathType: "file", mustExist: true }).pipe(
-    Argument.withDescription("The file to upload"),
-  ),
-  contentType: Flag.String("content-type").pipe(
-    Flag.withDescription("The file's content type; defaults to application/octet-stream"),
-    Flag.withDefault("application/octet-stream"),
-  ),
-}).pipe(
-  Command.withDescription(
-    "Upload a file and print its handle as JSON {id, sha256, size, contentType, expiresAt}. Uploading bytes the organization already holds returns that file's handle",
-  ),
-  Command.withExamples([
-    {
-      command: "executor files put ./report.pdf --content-type application/pdf",
-      description: "Store a file and print its handle",
-    },
-  ]),
+    ...connection,
+    path: Argument.Path("path", { pathType: "file", mustExist: true }).pipe(
+      Argument.withDescription("The file to upload"),
+    ),
+    contentType: Flag.String("content-type").pipe(
+      Flag.withDescription("The file's content type; defaults to application/octet-stream"),
+      Flag.withDefault("application/octet-stream"),
+    ),
+  }).pipe(
+    Command.withDescription(
+      "Upload a file and print its handle as JSON {id, sha256, size, contentType, expiresAt}. Uploading bytes the organization already holds returns that file's handle",
+    ),
+    Command.withExamples([
+      {
+        command: "executor files put ./report.pdf --content-type application/pdf",
+        description: "Store a file and print its handle",
+      },
+    ]),
     Command.withHandler((args) =>
       resolveHost(args.host, localServer, (host) =>
         Effect.gen(function* () {

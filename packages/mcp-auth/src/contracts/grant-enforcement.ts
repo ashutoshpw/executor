@@ -37,10 +37,13 @@ export const GrantRefusal = Schema.Union([
    */
   Schema.Struct({ reason: Schema.Literal("connection"), connection: ConnectionId }),
   /** A grant issued for a named organization's MCP URL cannot serve another organization URL. */
-  Schema.Struct({ reason: Schema.Literal("delivery"), issued: Schema.Struct({
-    kind: Schema.Literal("mcp"),
-    ...McpAddress.fields,
-  }) }),
+  Schema.Struct({
+    reason: Schema.Literal("delivery"),
+    issued: Schema.Struct({
+      kind: Schema.Literal("mcp"),
+      ...McpAddress.fields,
+    }),
+  }),
   /**
    * Its tools need browser approval, which its approval mode cannot ask for. Consent and
    * narrowing refuse this, so only a grant narrowed before narrowing did holds it.
@@ -149,10 +152,7 @@ export const grantRefusal = (grant: Grant): GrantRefusal | undefined =>
  */
 export const deliveryRefusal = (grant: Grant, address: McpAddress): GrantRefusal | undefined => {
   if (grant.target.kind !== "mcp") return { reason: "api" };
-  if (
-    grant.target.organization !== undefined &&
-    grant.target.organization !== address.organization
-  )
+  if (grant.target.organization !== undefined && grant.target.organization !== address.organization)
     return { reason: "delivery", issued: grant.target };
   return approvalRefusal(grant.policy, grant.target);
 };

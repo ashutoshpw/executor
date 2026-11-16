@@ -383,8 +383,10 @@ export const appManagementHandlers = <I extends HttpApiMiddleware.AnyId, S, Id e
       .handle("catalog", ({ query }) =>
         Effect.gen(function* () {
           const host = yield* Effect.flatten(AppManagementHost);
-          return yield* registryForRevision(catalogRegistry(host.executor), yield* clientRevision)
-            .list(query);
+          return yield* registryForRevision(
+            catalogRegistry(host.executor),
+            yield* clientRevision,
+          ).list(query);
         }),
       )
       .handle("published", () =>

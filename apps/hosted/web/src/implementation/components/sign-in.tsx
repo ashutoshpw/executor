@@ -75,9 +75,7 @@ function FirstOrganizationDestination({
         <ReplaceAfterSignIn
           verified={verified}
           destination={
-            only
-              ? `/org/${encodeURIComponent(only.slug)}${page === "home" ? "" : `/${page}`}`
-              : "/"
+            only ? `/org/${encodeURIComponent(only.slug)}${page === "home" ? "" : `/${page}`}` : "/"
           }
         >
           {children}

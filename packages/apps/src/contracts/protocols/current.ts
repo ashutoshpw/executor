@@ -175,6 +175,7 @@ export const DeclaredAuthMethod = Schema.Union([
   Schema.Struct({
     type: Schema.Literal("oauth2"),
     ...OAuth2Config.members[4].fields,
+    ...clientGuide,
     response: JsonObject,
     ...exposure,
   }),
