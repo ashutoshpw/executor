@@ -49,6 +49,12 @@ layer(HostedLive, { excludeTestServices: true })("Organization MCP URLs", (it) =
         expect(prompt).toContain("connection is for a different organization");
 
         yield* browser.use("Open Connect", (page) => page.goto(`/org/${slug}/connect`));
+        yield* browser.use("Open full-access install instructions", (page) =>
+          page
+            .getByRole("listitem", { name: "Full access", exact: true })
+            .getByRole("button", { name: "Connect", exact: true })
+            .click(),
+        );
         yield* browser.use("Open the prompt tab", (page) =>
           page.getByRole("tab", { name: "Prompt", exact: true }).click(),
         );

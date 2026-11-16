@@ -3,7 +3,7 @@ import { expect, layer } from "@effect/vitest";
 import { Effect, Exit, Layer, Schema } from "effect";
 import { HttpClient, HttpClientRequest } from "effect/http";
 import { randomUUID } from "node:crypto";
-import { Api, SessionClients, body, type Session } from "../support/api.ts";
+import { Api, SessionClients, body, currentClient, type Session } from "../support/api.ts";
 import { password } from "../support/actors.ts";
 import { TestLive, withCase } from "../support/case.ts";
 import { App, Organization, Resource } from "../support/contracts.ts";
@@ -100,12 +100,14 @@ const freshServer = (environment: Readonly<Record<string, string>>) =>
       api
         .request(owner, "GET", `/api/organizations/${organizationId}/apps/${app}/workspace/display`)
         .pipe(Effect.flatMap((response) => body(Readiness, response)));
-    /** A request with no credentials, as another server or the CLI makes it. */
+    /** A current client with no credentials, as a public registry reader makes it. */
     const anonymous = (path: string) =>
       Effect.scoped(
         Effect.gen(function* () {
           const client = yield* HttpClient.HttpClient;
-          const response = yield* client.execute(HttpClientRequest.get(new URL(path, origin)));
+          const response = yield* client.execute(
+            HttpClientRequest.get(new URL(path, origin), { headers: currentClient }),
+          );
           return {
             status: response.status,
             headers: response.headers,
@@ -137,7 +139,10 @@ layer(TestLive, { excludeTestServices: true })("Self-host publishing", (it) => {
           const registry = yield* registryUpstream;
           // Keep this scenario's upstream catalog small; registry-failures owns the full fixture.
           yield* registry.publish([registryPublication]);
-          const server = yield* freshServer({ EXECUTOR_REGISTRY_URL: registry.origin });
+          const server = yield* freshServer({
+            EXECUTOR_PUBLISHING_DOMAIN: "executor.invalid",
+            EXECUTOR_REGISTRY_URL: registry.origin,
+          });
           const { api, owner, origin, organization } = server;
           const suffix = randomUUID().slice(0, 8);
           const prefix = `/api/organizations/${organization.id}`;
