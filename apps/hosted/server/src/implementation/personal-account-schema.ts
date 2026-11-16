@@ -80,51 +80,13 @@ const userLinkPlan = `select l.app, l.requirement, l.subject, l.account, l.linke
 const Run = Schema.Tuple([Schema.Struct({ run: Schema.String })]);
 
 /**
- * Hosted step 13. Caller holds the hosted migration lock. Turns every shared account, including
- * one an older server left with the `groups` audience, into one member's personal account:
- *
- * - Its owner is its creator while still a member of its organization, otherwise the
- *   organization's oldest owner (then admin, then member), so an account whose creator left keeps
- *   serving its app links.
- * - Its app links are unchanged. They keep serving every caller while the owner is a member.
- * - Its owner's user links are unchanged. Every other member's user link to it is removed: they
- *   cannot use another member's account. Where the app's active version takes accounts of that
- *   provider for everyone (see {@link userLinkPlan}), the account is linked to that requirement
- *   for everyone first, so the member's calls keep it, as they keep the app's own links. A webhook
- *   source running as such a member moves to the new app link, as `appLink` moves it; otherwise it
- *   stops at its next resolution, as when a member loses access.
- * - Its `hosted_account_groups` rows are removed and its revision changes.
- *
- * A pending sign-in saved to create a shared account has its access record removed, so it is
- * refused and its creator starts again, as step 11 did for group-shared ones.
- *
- * Every change is recorded in `hosted_personal_accounts_backup` under one run ID before it is
- * made, and the changes are made from those records, so nothing changes that is not recorded.
- *
- * Fails and changes nothing while a shared account belongs to an organization with no member.
- *
- * The previous server keeps serving until the new one deploys, and reads personal accounts as
- * this step leaves them. A shared account it creates in those seconds stays shared, and the new
- * server lets nobody use it. The `shared` kind, `audience`, `destination` and
- * `hosted_account_groups` stay until a later release, once no running server reads them.
+ * Hosted step 15. Installs a write-through bridge before the shared-account conversion. Its
+ * trigger DDL commits separately, so its table locks end before the bulk backfill starts.
  */
-export const migratePersonalAccounts = Effect.gen(function* () {
+export const migratePersonalAccountCompatibility = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient;
-  const orphans = yield* sql`select count(*)::int as accounts
-    from (${sql.literal(newOwners)}) chosen where chosen.owner is null`;
-  const [{ accounts }] = yield* Schema.decodeUnknownEffect(
-    Schema.Tuple([Schema.Struct({ accounts: Schema.Number })]),
-  )(orphans);
-  if (accounts > 0) {
-    const error = new SharedAccountsWithoutMember({ accounts });
-    // The migration failure keeps only error tags, so log the count here.
-    yield* Effect.logError(error.message);
-    return yield* error;
-  }
-  // One-off record of what this step changed, so it can be audited and undone without a database
-  // restore: one row per changed row, `row` holding it as it was before the step (an inserted app
-  // link or webhook source as inserted). Never read by the server. See notes/storage.md for the
-  // restore and for when the table is dropped. A rerun on a database that ran it adds a new run.
+
+  // The bridge records every late write in the same append-only backup table as the backfill.
   yield* sql`create table if not exists hosted_personal_accounts_backup (
     id bigint generated always as identity primary key,
     run text not null,
@@ -140,6 +102,216 @@ export const migratePersonalAccounts = Effect.gen(function* () {
   )`;
   yield* sql`create index if not exists hosted_personal_accounts_backup_run
     on hosted_personal_accounts_backup (run, entry)`;
+  yield* sql`create or replace function executor_hosted_personal_account_compatibility()
+    returns trigger language plpgsql as $executor$
+    declare
+      selected_owner text;
+      backup_run text;
+      current_access hosted_account_access%rowtype;
+      converted_link hosted_app_account_links%rowtype;
+      original_access jsonb;
+      account_provider text;
+      account_owner text;
+      app_owner text;
+      requirements jsonb;
+      link_reason text;
+      link_target text;
+      app_requirements integer;
+      many_requirements integer;
+      link_outcome text;
+    begin
+      if tg_table_name = 'hosted_connection_access' then
+        if new.destination ->> 'kind' = 'shared' then
+          insert into hosted_personal_accounts_backup (run, entry, outcome, row)
+          values (gen_random_uuid()::text, 'connection_access', 'converted', to_jsonb(new));
+          new.destination := '{"kind":"personal"}'::jsonb;
+        end if;
+        return new;
+      end if;
+
+      if tg_table_name = 'hosted_app_account_links' then
+        if new.subject is null then return new; end if;
+        select b.run, b.new_owner, b.row into backup_run, selected_owner, original_access
+          from hosted_personal_accounts_backup b
+          where b.entry = 'account' and b.outcome = 'personal'
+            and b.account_id = new.account
+          order by b.id desc limit 1;
+        if not found or new.subject = selected_owner then return new; end if;
+
+        select a.provider, a.owner, app.owner,
+          case when jsonb_typeof(d.requirements::jsonb -> 'accounts') = 'object'
+            then d.requirements::jsonb -> 'accounts' end
+          into account_provider, account_owner, app_owner, requirements
+          from executor_accounts a
+          left join executor_apps app on app.id = new.app
+          left join executor_deployments d on d.id = app.active_deployment
+          where a.id = new.account;
+
+        if original_access ->> 'kind' is distinct from 'shared'
+          or original_access ->> 'audience' is distinct from 'everyone'
+          or account_owner is distinct from ('organization:' || (original_access ->> 'organization_id'))
+          or app_owner is distinct from ('organization:' || (original_access ->> 'organization_id'))
+          or not exists (select 1 from member m
+            where m."organizationId" = original_access ->> 'organization_id'
+              and m."userId" = new.subject) then
+          link_reason := 'unusable';
+        elsif requirements is null then
+          link_reason := 'no_version';
+        elsif jsonb_typeof(requirements -> new.requirement) is distinct from 'object'
+          or coalesce(requirements -> new.requirement ->> 'scope', 'user') <> 'user'
+          or requirements -> new.requirement ->> 'provider' is distinct from account_provider then
+          link_reason := 'not_required';
+        else
+          select count(*)::int,
+            count(*) filter (where r.value ->> 'cardinality' = 'many')::int,
+            min(r.key) filter (where r.value ->> 'cardinality' = 'many')
+            into app_requirements, many_requirements, link_target
+            from jsonb_each(coalesce(requirements, '{}'::jsonb)) r
+            where jsonb_typeof(r.value) = 'object'
+              and r.value ->> 'scope' = 'app'
+              and r.value ->> 'provider' = account_provider;
+          if app_requirements = 0 then link_reason := 'no_app_requirement';
+          elsif many_requirements = 0 then link_reason := 'plain_app_requirement';
+          elsif many_requirements > 1 then link_reason := 'ambiguous';
+          end if;
+        end if;
+
+        if link_reason is null then
+          insert into hosted_app_account_links
+            (app, requirement, subject, account, linked_by, created_at)
+          values (new.app, link_target, null, new.account, new.linked_by, clock_timestamp())
+          on conflict (app, requirement, account) where subject is null do nothing
+          returning * into converted_link;
+          link_outcome := case when found then 'converted' else 'covered' end;
+        else
+          link_outcome := 'deleted';
+        end if;
+        insert into hosted_personal_accounts_backup
+          (run, entry, account_id, outcome, reason, target, row)
+        values (backup_run, 'user_link', new.account, link_outcome, link_reason,
+          case when link_reason is null then link_target end, to_jsonb(new));
+        if link_reason is not null or link_outcome = 'covered' then return null; end if;
+
+        insert into hosted_personal_accounts_backup (run, entry, account_id, outcome, target, row)
+        values (backup_run, 'app_link', new.account, 'inserted', link_target,
+          to_jsonb(converted_link));
+        insert into hosted_personal_accounts_backup (run, entry, account_id, outcome, row)
+        select backup_run, 'webhook_source', s.account, 'relinked', jsonb_build_object(
+          'id', s.id, 'app', s.app, 'account', s.account, 'actor', s.actor,
+          'status', s.status, 'revision', s.revision)
+          from executor_webhook_sources s where s.app = new.app and s.account = new.account;
+        update executor_webhook_sources s
+          set actor = null, accounts = '{}', status = 'pending', failure = null, retries = 0,
+            revision = s.revision + 1
+          where s.app = new.app and s.account = new.account;
+        with created as (
+          insert into executor_webhook_sources (id, app, owner, account, actor, accounts, config,
+            revision, status, failure, reconciled_deployment, lease, lease_until, created_at, retries)
+          select 'src_' || gen_random_uuid()::text, new.app, app.owner, new.account, null, '{}',
+            '{}', 1, 'pending', null, null, null, to_timestamp(0), now(), 0
+            from executor_apps app where app.id = new.app
+          on conflict (app, account) do nothing
+          returning id, app, account
+        )
+        insert into hosted_personal_accounts_backup (run, entry, account_id, outcome, row)
+        select backup_run, 'webhook_source', c.account, 'created',
+          jsonb_build_object('id', c.id, 'app', c.app, 'account', c.account)
+          from created c;
+        return null;
+      end if;
+
+      if tg_table_name = 'hosted_account_groups' then
+        select b.run into backup_run
+          from hosted_personal_accounts_backup b
+          where b.entry = 'account' and b.outcome = 'personal'
+            and b.account_id = new.account_id
+          order by b.id desc limit 1;
+        if backup_run is not null then
+          insert into hosted_personal_accounts_backup
+            (run, entry, account_id, outcome, row)
+          values (backup_run, 'account_group', new.account_id, 'deleted', to_jsonb(new));
+          return null;
+        end if;
+        return new;
+      end if;
+
+      if new.kind is distinct from 'shared' then return new; end if;
+      select p.* into current_access from hosted_account_access p
+        where p.account_id = new.account_id;
+      if not found then return new; end if;
+      select coalesce(
+        (select m."userId" from member m
+          where m."organizationId" = current_access.organization_id
+            and m."userId" = current_access.creator_id),
+        (select m."userId" from member m
+          where m."organizationId" = current_access.organization_id
+          order by m.role = 'owner' desc, m.role = 'admin' desc, m."createdAt", m.id limit 1)
+      ) into selected_owner;
+      if selected_owner is null then
+        raise exception 'A shared account has no organization member who can own it'
+          using errcode = '23514';
+      end if;
+
+      backup_run := gen_random_uuid()::text;
+      insert into hosted_personal_accounts_backup
+        (run, entry, account_id, outcome, new_owner, row)
+      values
+        (backup_run, 'account', current_access.account_id, 'personal', selected_owner,
+          to_jsonb(current_access));
+      insert into hosted_personal_accounts_backup
+        (run, entry, account_id, outcome, row)
+      select backup_run, 'account_group', g.account_id, 'deleted', to_jsonb(g)
+        from hosted_account_groups g where g.account_id = current_access.account_id;
+      delete from hosted_account_groups where account_id = current_access.account_id;
+      update hosted_account_access set kind = 'personal', personal_user_id = selected_owner,
+        audience = null, revision = gen_random_uuid()::text
+        where account_id = current_access.account_id and kind = 'shared';
+      return new;
+    end;
+    $executor$`;
+  yield* sql`drop trigger if exists executor_hosted_personal_account_compatibility
+    on hosted_account_access`;
+  yield* sql`create trigger executor_hosted_personal_account_compatibility
+    after insert or update of kind on hosted_account_access
+    for each row execute function executor_hosted_personal_account_compatibility()`;
+  yield* sql`drop trigger if exists executor_hosted_personal_group_compatibility
+    on hosted_account_groups`;
+  yield* sql`create trigger executor_hosted_personal_group_compatibility
+    before insert on hosted_account_groups
+    for each row execute function executor_hosted_personal_account_compatibility()`;
+  yield* sql`drop trigger if exists executor_hosted_personal_connection_compatibility
+    on hosted_connection_access`;
+  yield* sql`create trigger executor_hosted_personal_connection_compatibility
+    before insert or update of destination on hosted_connection_access
+    for each row execute function executor_hosted_personal_account_compatibility()`;
+  yield* sql`drop trigger if exists executor_hosted_personal_link_compatibility
+    on hosted_app_account_links`;
+  yield* sql`create trigger executor_hosted_personal_link_compatibility
+    before insert or update of app, requirement, subject, account on hosted_app_account_links
+    for each row execute function executor_hosted_personal_account_compatibility()`;
+});
+
+/**
+ * Hosted step 18. Caller holds the hosted migration lock. Turns every shared account into one
+ * member's personal account, preserving its owner, usable app links and audit backup. Step 15's
+ * compatibility triggers remain active during this one-time backfill and after it commits, so the
+ * old server can keep writing through cutover without a repeated global scan.
+ */
+export const migratePersonalAccounts = Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient;
+  const orphans = yield* sql`select count(*)::int as accounts
+    from (${sql.literal(newOwners)}) chosen where chosen.owner is null`;
+  const [{ accounts }] = yield* Schema.decodeUnknownEffect(
+    Schema.Tuple([Schema.Struct({ accounts: Schema.Number })]),
+  )(orphans);
+  if (accounts > 0) {
+    const error = new SharedAccountsWithoutMember({ accounts });
+    // The migration failure keeps only error tags, so log the count here.
+    yield* Effect.logError(error.message);
+    return yield* error;
+  }
+  // One-off record of what this step changed, so it can be audited and undone without a database
+  // restore. The compatibility triggers add their later rows to the same table.
   const [{ run }] = yield* Schema.decodeUnknownEffect(Run)(
     yield* sql`select gen_random_uuid()::text as run`,
   );

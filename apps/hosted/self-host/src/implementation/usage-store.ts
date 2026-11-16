@@ -61,6 +61,17 @@ export const selfHostUsageStore = Effect.gen(function* () {
   const reader = yield* Effect.tryPromise(() => instance.connect());
   const writerLock = Semaphore.makeUnsafe(1);
   const readerLock = Semaphore.makeUnsafe(1);
+  // Each self-host process owns this DuckDB file. Keep payload admission ordered with an
+  // organization's settings save and scrub inside that process.
+  const recordingLocks = new Map<string, typeof writerLock>();
+  const withRecordingLock = <A, E, R>(organization: string, effect: Effect.Effect<A, E, R>) => {
+    let lock = recordingLocks.get(organization);
+    if (lock === undefined) {
+      lock = Semaphore.makeUnsafe(1);
+      recordingLocks.set(organization, lock);
+    }
+    return lock.withPermits(1)(effect);
+  };
   const timestamp = (date: Date) => new duckdb.DuckDBTimestampValue(BigInt(date.getTime()) * 1000n);
 
   yield* Effect.tryPromise(async () => {
@@ -411,12 +422,12 @@ export const selfHostUsageStore = Effect.gen(function* () {
           }),
         ),
       ),
-      Effect.catch(() => Effect.logWarning("Usage argument retention could not run")),
     );
   };
 
   const store: typeof UsageStore.Service = {
     available: true,
+    withRecordingLock,
     record: (call) => {
       buffer.push(call);
       if (buffer.length > bufferLimit) buffer.splice(0, buffer.length - bufferLimit);

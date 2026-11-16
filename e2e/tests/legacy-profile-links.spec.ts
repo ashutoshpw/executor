@@ -2,7 +2,7 @@
  * Upgrading a hosted instance whose members used profiles and shared accounts. Hosted product step
  * `9_app_account_links` converts each profile's account selections into the member's user links,
  * each to the requirement the selection named, after the SDK schema steps. Step
- * `13_personal_accounts` then makes each shared account its creator's own, so a member's link to
+ * `18_personal_accounts` then makes each shared account its creator's own, so a member's link to
  * the shared account they created keeps working.
  *
  * The fixture rebuilds the database as step 9 finds it inside the upgrade transaction. The
@@ -10,8 +10,9 @@
  * steps in `private_hosted_migrations`, which runs every step above its latest recorded one. The
  * fixture removes step 9's ledger row and every later row, drops the table step 9 creates, restores
  * one account to its legacy shared state, and writes the profiles an older version left in
- * `executor_installations`. Steps 10, 12 and 14 create missing objects, step 11 repeats a delete,
- * and step 13 migrates the restored shared account, so this fixture can replay the full suffix.
+ * `executor_installations`. The original fork's steps 11-14 remain immutable. Step 15 installs the
+ * compatibility bridge, then incoming steps 16-18 append after it. This fixture replays the full
+ * suffix from step 9.
  * SDK 4.0.13 and 4.0.14 stay applied because, in
  * a real upgrade, they have already run when step 9 starts, and 4.0.13 keeps
  * `executor_installations` unchanged for step 9. Step 9 reads only that table, apps, deployments,
@@ -64,10 +65,14 @@ const ledger = [
   "oauth_client_access",
   "app_account_links",
   "file_handles",
+  "file_handle_listing",
+  "task_insights",
+  "task_insights_responses",
+  "task_insights_default_on",
+  "personal_account_compatibility",
   "group_account_connections",
   "tool_call_log",
   "personal_accounts",
-  "file_handle_listing",
 ].map((name, index) => ({ migration_id: index + 1, name }));
 
 const AuthSession = Schema.Struct({ user: Schema.Struct({ id: Schema.String }) });
@@ -236,10 +241,22 @@ layer(HostedLive, { excludeTestServices: true })("Legacy profile links", (it) =>
         yield* evidence.json("fixture.json", fixture);
 
         // Rebuild the database as step 9 finds it: profiles, a shared account, and no links.
-        const [recorded, rolledBack, , sharedBack] = yield* legacyStorage([
+        const [recorded, rolledBack, , , , , , sharedBack] = yield* legacyStorage([
           { sql: "SELECT migration_id, name FROM private_hosted_migrations ORDER BY migration_id" },
           {
             sql: "DELETE FROM private_hosted_migrations WHERE migration_id >= 9 RETURNING migration_id",
+          },
+          {
+            sql: "DROP TRIGGER IF EXISTS executor_hosted_personal_account_compatibility ON hosted_account_access",
+          },
+          {
+            sql: "DROP TRIGGER IF EXISTS executor_hosted_personal_group_compatibility ON hosted_account_groups",
+          },
+          {
+            sql: "DROP TRIGGER IF EXISTS executor_hosted_personal_connection_compatibility ON hosted_connection_access",
+          },
+          {
+            sql: "DROP TRIGGER IF EXISTS executor_hosted_personal_link_compatibility ON hosted_app_account_links",
           },
           { sql: "DROP TABLE hosted_app_account_links" },
           // The member created a shared account that everyone may use.
@@ -373,7 +390,7 @@ layer(HostedLive, { excludeTestServices: true })("Legacy profile links", (it) =>
           expect(sharedDetail.status, JSON.stringify(sharedDetail.body)).toBe(200);
           expect(
             sharedDetail.body,
-            "step 13 made the shared account its creator's own",
+            "step 18 made the shared account its creator's own",
           ).toMatchObject({ account: { id: fixture.shared }, canManage: true });
           expect(
             (yield* api.request(actors.admin, "GET", `${prefix}/accounts/${fixture.shared}`))
@@ -437,7 +454,7 @@ layer(HostedLive, { excludeTestServices: true })("Legacy profile links", (it) =>
           }),
         );
 
-        // Step 9 is recorded once. Restarts must not replay it over the profiles that remain.
+        // Steps 9-17 are recorded once. Restarts must not replay the profile conversion.
         yield* unlinkAccount(
           actors.owner,
           `${prefix}/apps/${fixture.app}`,

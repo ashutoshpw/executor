@@ -192,6 +192,11 @@ export interface UsageQuery {
 export const UsageStore = Context.Reference<{
   readonly available: boolean;
   readonly record: (call: UsageToolCall) => void;
+  /** Serialize one organization's payload admission with its settings update and scrub. */
+  readonly withRecordingLock: <A, E, R>(
+    organization: string,
+    effect: Effect.Effect<A, E, R>,
+  ) => Effect.Effect<A, E, R>;
   readonly query: (query: UsageQuery) => Effect.Effect<UsageAggregates>;
   /** Tasks newest first, one more than `limit` when more follow. Empty when it cannot read. */
   readonly tasks: (query: TaskListQuery) => Effect.Effect<ReadonlyArray<TaskSummary>>;
@@ -204,11 +209,12 @@ export const UsageStore = Context.Reference<{
   readonly scrubArguments: (
     retention: ArgumentRetention,
     fields?: ScrubFields,
-  ) => Effect.Effect<void>;
+  ) => Effect.Effect<void, unknown>;
 }>("hosted/UsageStore", {
   defaultValue: () => ({
     available: false,
     record: () => {},
+    withRecordingLock: (_organization, effect) => effect,
     query: () => Effect.succeed(emptyUsage),
     tasks: () => Effect.succeed([]),
     taskCalls: () => Effect.succeed([]),

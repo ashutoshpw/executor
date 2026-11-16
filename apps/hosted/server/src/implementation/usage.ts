@@ -73,18 +73,9 @@ export const recordToolCall = (call: {
                 : fallback,
             ];
     const task = yield* CurrentTask;
-    // Only MCP tool calls are recorded with arguments or responses. The setting is read only for
-    // a call that has some, and a failed read means not recorded.
-    const settings =
-      (call.arguments === undefined && call.response === undefined) || task === undefined
-        ? undefined
-        : yield* recordingSettings(organization.value.organization);
-    const kept =
-      settings?.recordArguments === true
-        ? storedArguments(call.arguments, settings.extraMaskedKeys)
-        : undefined;
     const organizationId = organization.value.organization;
-    const record = (response: string | undefined, args: string | undefined = kept) =>
+    const response = call.response;
+    const record = (storedResponse: string | undefined, args: string | undefined) =>
       // A record that cannot be kept never reaches the tool call.
       Effect.try(() =>
         store.record({
@@ -103,13 +94,31 @@ export const recordToolCall = (call: {
           ...(task?.sessionId == null ? {} : { mcpSessionId: task.sessionId }),
           ...(task === undefined ? {} : { runId: task.runId }),
           ...(args === undefined ? {} : { arguments: args }),
-          ...(response === undefined ? {} : { response }),
+          ...(storedResponse === undefined ? {} : { response: storedResponse }),
         }),
       ).pipe(Effect.ignore);
-    if (settings?.recordResponses !== true || call.response === undefined)
-      return yield* record(undefined);
-    // Saving media needs the request's file storage, so it is looked up before anything is
-    // detached from the request.
+
+    // Task payload recording and setting updates share an organization gate. Calls without a task
+    // keep the metadata-only usage record, and calls without payload do not need the setting.
+    if (task === undefined || (call.arguments === undefined && response === undefined))
+      return yield* record(undefined, undefined);
+    const initialSettings = yield* store.withRecordingLock(
+      organizationId,
+      Effect.gen(function* () {
+        const settings = yield* recordingSettings(organizationId);
+        if (response !== undefined && settings.recordResponses) return settings;
+        const args =
+          settings.recordArguments === true
+            ? storedArguments(call.arguments, settings.extraMaskedKeys)
+            : undefined;
+        yield* record(undefined, args);
+        return undefined;
+      }),
+    );
+    if (initialSettings === undefined || response === undefined) return;
+
+    // Resolve file storage outside the admission gate. The eventual append re-reads and applies
+    // current settings under the gate, since this save can take longer than an opt-out request.
     const executor = yield* Effect.serviceOption(HostedExecutor);
     const transfer = Option.isNone(executor)
       ? undefined
@@ -117,21 +126,64 @@ export const recordToolCall = (call: {
           Effect.map((found) => found[FileTransferHost]),
           Effect.orElseSucceed(() => undefined),
         );
+    const limit = transfer?.userContent.policy.maxFileBytes ?? 0;
     const prepared = yield* Effect.try(() =>
-      prepareResponse(call.response?.value, {
+      prepareResponse(response.value, {
         organization: organizationId,
-        extraKeys: settings.extraMaskedKeys,
-        limit: transfer === undefined ? 0 : transfer.userContent.policy.maxFileBytes,
+        extraKeys: initialSettings.extraMaskedKeys,
+        limit,
       }),
     ).pipe(Effect.option);
-    // A response that cannot be prepared is not recorded.
-    if (Option.isNone(prepared)) return yield* record(undefined);
-    const { media, finish } = prepared.value;
-    // Without media the record is made now, as arguments are.
+    const writeWithCurrentSettings = (replacements?: ReadonlyArray<string>) =>
+      store.withRecordingLock(
+        organizationId,
+        Effect.gen(function* () {
+          const current = yield* recordingSettings(organizationId);
+          const args =
+            current.recordArguments === true
+              ? storedArguments(call.arguments, current.extraMaskedKeys)
+              : undefined;
+          let storedResponse: string | undefined;
+          if (current.recordResponses) {
+            const latest = yield* Effect.try(() =>
+              prepareResponse(response.value, {
+                organization: organizationId,
+                extraKeys: current.extraMaskedKeys,
+                limit,
+              }),
+            ).pipe(Effect.option);
+            if (Option.isSome(latest)) {
+              const currentMedia = latest.value.media;
+              const savedMedia = Option.isSome(prepared) ? prepared.value.media : [];
+              const matchingSaves =
+                replacements !== undefined &&
+                currentMedia.length === savedMedia.length &&
+                currentMedia.every(
+                  (item, index) =>
+                    item.base64 === savedMedia[index]?.base64 &&
+                    item.contentType === savedMedia[index]?.contentType &&
+                    item.size === savedMedia[index]?.size,
+                );
+              const mediaValues = matchingSaves
+                ? replacements
+                : currentMedia.map((item) => unsavedMedia(item.contentType, item.size));
+              storedResponse = latest.value.finish(mediaValues);
+            }
+          }
+          yield* record(storedResponse, args);
+        }),
+      );
+
+    // A malformed response is omitted, but arguments are admitted under the latest policy.
+    if (Option.isNone(prepared)) return yield* writeWithCurrentSettings();
+    const { media } = prepared.value;
+    // Without media, or without storage, finish the response under the latest policy.
     if (media.length === 0 || transfer === undefined)
-      return yield* record(finish(media.map((item) => unsavedMedia(item.contentType, item.size))));
+      return yield* writeWithCurrentSettings(
+        media.map((item) => unsavedMedia(item.contentType, item.size)),
+      );
     const owner = organization.value.owner;
-    // The tool call must not wait for files to be stored, so the save and the record run on their own.
+    // The tool call must not wait for files to be stored, so the save and final admission run detached.
     yield* saveResponseMedia({
       transfer,
       organization: organizationId,
@@ -139,20 +191,7 @@ export const recordToolCall = (call: {
       appId,
       media,
     }).pipe(
-      Effect.flatMap((replacements) =>
-        // Saving can take a while, so the choice is read again: an administrator who turned
-        // recording off meanwhile must not get this call recorded. Files already saved stay;
-        // they expire with the organization's file lifetime. A setting that cannot be read
-        // counts as off.
-        recordingSettings(organizationId).pipe(
-          Effect.flatMap((current) =>
-            record(
-              current.recordResponses ? finish(replacements) : undefined,
-              current.recordArguments ? kept : undefined,
-            ),
-          ),
-        ),
-      ),
+      Effect.flatMap(writeWithCurrentSettings),
       Effect.catchCause(() => Effect.logWarning("A tool response could not be recorded")),
       Effect.forkDetach,
     );

@@ -61,6 +61,17 @@ export const migrateResourceAccess = Effect.gen(function* () {
  */
 export const removeGroupAccountConnections = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient;
-  yield* sql`delete from hosted_connection_access
-    where destination ->> 'kind' = 'shared' and destination -> 'audience' ->> 'kind' = 'groups'`;
+  // Keep the legacy request in the personal-account audit before refusing it. Step 15 installs
+  // this table before the incoming migrations, and the enclosing migration transaction makes the
+  // deletion and its audit entry one repeatable step.
+  yield* sql`with removed as (
+      delete from hosted_connection_access
+      where destination ->> 'kind' = 'shared' and destination -> 'audience' ->> 'kind' = 'groups'
+      returning *
+    ), migration_run as materialized (
+      select gen_random_uuid()::text as id
+    )
+    insert into hosted_personal_accounts_backup (run, entry, outcome, row)
+    select migration_run.id, 'connection_access', 'deleted', to_jsonb(removed)
+    from removed cross join migration_run`;
 });

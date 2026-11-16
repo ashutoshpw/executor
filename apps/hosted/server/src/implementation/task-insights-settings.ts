@@ -123,11 +123,14 @@ export const readableRecordingSettings = (organizationId: string) =>
             Effect.flatMap((sql) => readTaskInsightsSettings(sql, organizationId)),
             Effect.orElseSucceed(() => undefined),
           );
-    if (generationOf(organizationId) === started)
-      cached.set(organizationId, {
-        until: now + (settings === undefined ? failureCacheMillis : cacheMillis),
-        settings,
-      });
+    if (generationOf(organizationId) !== started)
+      // A save published while this read was pending. Do not return the older value just because
+      // it is too late to cache it; a recorder must apply the latest published policy.
+      return cached.get(organizationId)?.settings;
+    cached.set(organizationId, {
+      until: now + (settings === undefined ? failureCacheMillis : cacheMillis),
+      settings,
+    });
     return settings;
   });
 
@@ -203,61 +206,75 @@ export const hostedTaskInsightsSettingsHandlers = HttpApiBuilder.group(
           const extraMaskedKeys = normalizeMaskedKeys(payload.extraMaskedKeys);
           if (extraMaskedKeys === undefined) return yield* new TaskInsightsSettingsInvalid();
           const sql = yield* database;
-          const unavailable = Effect.mapError(() => new GroupsUnavailable());
-          const before = yield* readTaskInsightsSettings(sql, access.organization).pipe(
-            unavailable,
-          );
-          const next: TaskInsightsSettingsFields = {
-            recordArguments: payload.recordArguments,
-            // A caller from before responses existed leaves the stored choice alone.
-            recordResponses: payload.recordResponses ?? before.recordResponses,
-            retentionDays: payload.retentionDays,
-            extraMaskedKeys,
-          };
-          yield* sql
-            .withTransaction(
-              Effect.gen(function* () {
-                yield* sql`insert into hosted_organization_task_settings
-                (organization_id, record_arguments, record_responses, retention_days, extra_masked_keys)
-                values (${access.organization}, ${next.recordArguments}, ${next.recordResponses},
-                  ${next.retentionDays},
-                  ${JSON.stringify(next.extraMaskedKeys)})
-                on conflict (organization_id) do update
-                  set record_arguments = excluded.record_arguments,
-                    record_responses = excluded.record_responses,
-                    retention_days = excluded.retention_days,
-                    extra_masked_keys = excluded.extra_masked_keys,
-                    updated_at = now()`;
-                const change = auditChange(before, next);
-                if (change !== "{}") {
-                  const actor = yield* CurrentUserId;
-                  yield* sql`insert into hosted_organization_setting_audit
-                  (id, organization_id, actor_user_id, setting, change)
-                  values (${crypto.randomUUID()}, ${access.organization}, ${actor ?? "unknown"},
-                    ${"task_insights"}, ${change})`;
-                }
-              }),
-            )
-            .pipe(unavailable);
-          yield* publishTaskInsightsSettings(access.organization, next);
           const store = yield* UsageStore;
-          // Turning one kind of recording off removes what was stored of that kind, now rather
-          // than after retention. The other kind stays.
-          if (before.recordArguments && !next.recordArguments)
-            yield* store.scrubArguments(
-              { byOrganization: new Map([[access.organization, 0]]) },
-              { arguments: true },
-            );
-          if (before.recordResponses && !next.recordResponses)
-            yield* store.scrubArguments(
-              { byOrganization: new Map([[access.organization, 0]]) },
-              { response: true },
-            );
-          // A shorter retention applies to both now, not at the next scheduled sweep.
-          if (next.retentionDays < before.retentionDays)
-            yield* store.scrubArguments({
-              byOrganization: new Map([[access.organization, next.retentionDays]]),
-            });
+          const unavailable = Effect.mapError(() => new GroupsUnavailable());
+          const next = yield* store.withRecordingLock(
+            access.organization,
+            Effect.gen(function* () {
+              // Serialize concurrent setting writes and hold the payload gate through publication
+              // and scrub. A recorder either appends before this scrub or reads the saved setting
+              // after the gate opens.
+              const before = yield* readTaskInsightsSettings(sql, access.organization).pipe(
+                unavailable,
+              );
+              const next: TaskInsightsSettingsFields = {
+                recordArguments: payload.recordArguments,
+                // A caller from before responses existed leaves the stored choice alone.
+                recordResponses: payload.recordResponses ?? before.recordResponses,
+                retentionDays: payload.retentionDays,
+                extraMaskedKeys,
+              };
+              yield* sql
+                .withTransaction(
+                  Effect.gen(function* () {
+                    yield* sql`insert into hosted_organization_task_settings
+                    (organization_id, record_arguments, record_responses, retention_days, extra_masked_keys)
+                    values (${access.organization}, ${next.recordArguments}, ${next.recordResponses},
+                      ${next.retentionDays},
+                      ${JSON.stringify(next.extraMaskedKeys)})
+                    on conflict (organization_id) do update
+                      set record_arguments = excluded.record_arguments,
+                        record_responses = excluded.record_responses,
+                        retention_days = excluded.retention_days,
+                        extra_masked_keys = excluded.extra_masked_keys,
+                        updated_at = now()`;
+                    const change = auditChange(before, next);
+                    if (change !== "{}") {
+                      const actor = yield* CurrentUserId;
+                      yield* sql`insert into hosted_organization_setting_audit
+                      (id, organization_id, actor_user_id, setting, change)
+                      values (${crypto.randomUUID()}, ${access.organization}, ${actor ?? "unknown"},
+                        ${"task_insights"}, ${change})`;
+                    }
+                  }),
+                )
+                .pipe(unavailable);
+              yield* publishTaskInsightsSettings(access.organization, next);
+
+              // Repeating a save while a kind is off also retries its scrub if an earlier scrub
+              // failed after the setting committed. The gate remains held until storage confirms
+              // the delete, so an opt-out response never acknowledges a pending payload append.
+              const disabledFields = {
+                arguments: !next.recordArguments,
+                response: !next.recordResponses,
+              };
+              if (disabledFields.arguments || disabledFields.response)
+                yield* store
+                  .scrubArguments(
+                    { byOrganization: new Map([[access.organization, 0]]) },
+                    disabledFields,
+                  )
+                  .pipe(unavailable);
+              // A shorter retention applies to both now, not at the next scheduled sweep.
+              if (next.retentionDays < before.retentionDays)
+                yield* store
+                  .scrubArguments({
+                    byOrganization: new Map([[access.organization, next.retentionDays]]),
+                  })
+                  .pipe(unavailable);
+              return next;
+            }),
+          );
           return view(next, store.available);
         }),
       ),

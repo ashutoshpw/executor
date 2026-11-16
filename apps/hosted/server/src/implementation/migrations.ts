@@ -15,7 +15,10 @@ import { migrateApiKeyMemberships } from "./api-key-membership-schema.ts";
 import { queueExecutorAppUpgrades } from "./executor-app-upgrades.ts";
 import { migrateAppAccountLinks } from "./app-account-schema.ts";
 import { migrateToolCallLog } from "./tool-call-log.ts";
-import { migratePersonalAccounts } from "./personal-account-schema.ts";
+import {
+  migratePersonalAccountCompatibility,
+  migratePersonalAccounts,
+} from "./personal-account-schema.ts";
 import { migrateFileHandleListing, migrateFileHandles } from "./file-handle-schema.ts";
 import {
   migrateTaskInsights,
@@ -101,52 +104,67 @@ export const migrateProductSteps = (
     Effect.mapError(migrationFailed("product")),
   );
 
-const hostedProductMigrations = migrateProductSteps("private_hosted_migrations", {
-  "1_baseline": Effect.gen(function* () {
-    yield* migrateGroups;
-    yield* migrateResourceAccess;
-    yield* migrateProvisioning;
-    yield* migrateOrganizationRemovals;
-  }),
-  "2_api_key_memberships": migrateApiKeyMemberships,
-  "3_upgrade_executor_apps": queueExecutorAppUpgrades,
-  // Additive: the journal for data steps the new server runs; the running server never reads it.
-  "4_data_steps": createDataStepJournal("private_hosted"),
-  // The template moved to routers and served framework lookups (#829, #841).
-  "5_upgrade_executor_apps": queueExecutorAppUpgrades,
-  // Step 5 skipped apps whose only change since deploying was the framework pin commit.
-  "6_upgrade_pinned_executor_apps": queueExecutorAppUpgrades,
-  // SDK 4.0.8 deleted every connection without a target, and these rows with them. The running
-  // server records a target for every connection it creates.
-  "7_require_connection_targets": Effect.gen(function* () {
-    const sql = yield* SqlClient.SqlClient;
-    yield* sql`alter table hosted_connection_access alter column target set not null`;
-  }),
-  // Additive: who may use each stored OAuth client; the running server never reads it.
-  "8_oauth_client_access": migrateOAuthClientAccess,
-  // App and user account links; profiles become user links. Runs after SDK 4.0.13, which keeps
-  // the profiles.
-  "9_app_account_links": migrateAppAccountLinks,
-  // Preserve this fork's existing journal identity for installs that recorded it. The schema is
-  // additive and older servers do not read these tables.
-  "10_file_handles": migrateFileHandles,
-  // Accounts are no longer shared with groups; pending sign-ins for one are refused. The running
-  // server already refuses a connection without an access record.
-  "11_group_account_connections": removeGroupAccountConnections,
+const hostedProductMigrationsBeforeCompatibility = migrateProductSteps(
+  "private_hosted_migrations",
+  {
+    "1_baseline": Effect.gen(function* () {
+      yield* migrateGroups;
+      yield* migrateResourceAccess;
+      yield* migrateProvisioning;
+      yield* migrateOrganizationRemovals;
+    }),
+    "2_api_key_memberships": migrateApiKeyMemberships,
+    "3_upgrade_executor_apps": queueExecutorAppUpgrades,
+    // Additive: the journal for data steps the new server runs; the running server never reads it.
+    "4_data_steps": createDataStepJournal("private_hosted"),
+    // The template moved to routers and served framework lookups (#829, #841).
+    "5_upgrade_executor_apps": queueExecutorAppUpgrades,
+    // Step 5 skipped apps whose only change since deploying was the framework pin commit.
+    "6_upgrade_pinned_executor_apps": queueExecutorAppUpgrades,
+    // SDK 4.0.8 deleted every connection without a target, and these rows with them. The running
+    // server records a target for every connection it creates.
+    "7_require_connection_targets": Effect.gen(function* () {
+      const sql = yield* SqlClient.SqlClient;
+      yield* sql`alter table hosted_connection_access alter column target set not null`;
+    }),
+    // Additive: who may use each stored OAuth client; the running server never reads it.
+    "8_oauth_client_access": migrateOAuthClientAccess,
+    // App and user account links; profiles become user links. Runs after SDK 4.0.13, which keeps
+    // the profiles.
+    "9_app_account_links": migrateAppAccountLinks,
+    // Preserve this fork's existing journal identity for installs that recorded it. The schema is
+    // additive and older servers do not read these tables.
+    "10_file_handles": migrateFileHandles,
+    // Preserve the original fork's immutable journal identities. Effect's migrator skips every ID
+    // at or below the latest recorded ID without comparing the stored name, so reusing these IDs
+    // would silently omit completed file and task-insights steps on original fork installs.
+    // Additive: an index for the Files page's newest-first listing; older servers never read it.
+    "11_file_handle_listing": migrateFileHandleListing,
+    // Additive: settings and their audit trail; no backfill, and older servers never read them.
+    "12_task_insights": migrateTaskInsights,
+    // Additive: whether tool-call responses are recorded; the running server never reads it.
+    "13_task_insights_responses": migrateTaskInsightsResponses,
+    // Recording is on by default: new column defaults, and organizations that opted into arguments
+    // before responses existed record responses too. The running server writes every column.
+    "14_task_insights_default_on": migrateTaskInsightsDefaultOn,
+  },
+);
+
+// Commit the compatibility bridge before the shared-account backfill. PostgreSQL holds the table
+// locks taken by CREATE TRIGGER until its transaction commits; this short step keeps those locks
+// out of the bulk conversion and leaves the bridge installed if a later migration must retry.
+const hostedPersonalAccountCompatibility = migrateProductSteps("private_hosted_migrations", {
+  "15_personal_account_compatibility": migratePersonalAccountCompatibility,
+});
+
+// New upstream steps follow the immutable fork journal and the compatibility bridge.
+const hostedProductMigrationsAfterCompatibility = migrateProductSteps("private_hosted_migrations", {
+  // Accounts are no longer shared with groups; pending sign-ins for one are refused.
+  "16_group_account_connections": removeGroupAccountConnections,
   // Additive: two tool-call tables, no backfill; the running server never reads them.
-  "12_tool_call_log": migrateToolCallLog,
-  // Every shared account becomes one member's personal account; pending sign-ins for one are
-  // refused. The running server reads personal accounts as this leaves them.
-  "13_personal_accounts": migratePersonalAccounts,
-  // Additive: an index for the Files page's newest-first listing; older servers never read it.
-  "14_file_handle_listing": migrateFileHandleListing,
-  // Additive: settings and their audit trail; no backfill, and older servers never read them.
-  "15_task_insights": migrateTaskInsights,
-  // Additive: whether tool-call responses are recorded; the running server never reads it.
-  "16_task_insights_responses": migrateTaskInsightsResponses,
-  // Recording is on by default: new column defaults, and organizations that opted into arguments
-  // before responses existed record responses too. The running server writes every column.
-  "17_task_insights_default_on": migrateTaskInsightsDefaultOn,
+  "17_tool_call_log": migrateToolCallLog,
+  // Convert the one-time shared-account snapshot after the online bridge is committed.
+  "18_personal_accounts": migratePersonalAccounts,
 });
 
 /**
@@ -157,32 +175,19 @@ const hostedProductMigrations = migrateProductSteps("private_hosted_migrations",
 export const migrateHostedDatabase = (
   options: BetterAuthOptions,
   additional: Effect.Effect<void, HostedMigrationFailed, SqlClient.SqlClient> = Effect.void,
-) =>
-  Effect.gen(function* () {
-    const sql = yield* SqlClient.SqlClient;
-    yield* sql.withTransaction(
-      Effect.gen(function* () {
-        // Fail the deployment instead of waiting indefinitely behind live work.
-        yield* sql`set local lock_timeout = '5s'`;
-        yield* sql`set local statement_timeout = '60s'`;
-        yield* sql`select pg_advisory_xact_lock(641028113)`;
-        yield* migrateHostedSchemas(options, additional);
-      }),
-    );
-  });
+) => migrateHostedSchemas(options, additional);
 
 /**
- * Run both migrators, then the caller's additional product steps; the caller holds exclusive
- * startup/job access.
+ * Run both migrators and the caller's product steps under short, serialized transactions. The
+ * compatibility bridge commits between the original fork journal and the incoming conversion.
  */
 export const migrateHostedSchemas = (
   options: BetterAuthOptions,
   additional: Effect.Effect<void, HostedMigrationFailed, SqlClient.SqlClient> = Effect.void,
 ) =>
   Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
     const storage = yield* makeExecutorStorage({ provider: "postgresql" });
-    // Check compatibility before Better Auth's independent pool can commit DDL.
-    yield* storage.checkMigration.pipe(Effect.mapError(migrationFailed("product")));
     const migrations = yield* Effect.tryPromise({
       try: () => getMigrations(options),
       catch: migrationFailed("auth"),
@@ -191,15 +196,45 @@ export const migrateHostedSchemas = (
     // before applying migrations rather than discovering it on the next login.
     if (migrations.schemaProblems.length > 0)
       return yield* new HostedMigrationFailed({ stage: "auth" });
+    // Better Auth runs against its own adapter. Keep it outside the product SQL transaction; in
+    // self-host both adapters share PGlite, so holding a product transaction while Auth migrates
+    // would make the independent adapter wait on that same database.
+    yield* storage.checkMigration.pipe(Effect.mapError(migrationFailed("product")));
     yield* Effect.tryPromise({
       try: () => migrations.runMigrations(),
       catch: migrationFailed("auth"),
     });
-    yield* storage.migrateTables.pipe(Effect.mapError(migrationFailed("product")));
-    yield* hostedProductMigrations;
-    yield* additional;
-    // Index builds block writes to their tables until the enclosing transaction commits, and
-    // runtime writers set no lock timeout. Build them last so they hold that lock only for
-    // themselves, the version update and the commit.
-    yield* storage.migrate.pipe(Effect.mapError(migrationFailed("product")));
+    const migrationTransaction = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+      sql.withTransaction(
+        Effect.gen(function* () {
+          // Fail a deployment instead of waiting indefinitely behind live work.
+          yield* sql`set local lock_timeout = '5s'`;
+          yield* sql`set local statement_timeout = '60s'`;
+          yield* sql`select pg_advisory_xact_lock(641028113)`;
+          return yield* effect;
+        }),
+      );
+
+    yield* migrationTransaction(
+      Effect.gen(function* () {
+        yield* storage.migrateTables.pipe(Effect.mapError(migrationFailed("product")));
+        yield* hostedProductMigrationsBeforeCompatibility;
+      }),
+    );
+
+    // CREATE TRIGGER takes write-conflicting table locks. Commit this small append-only step
+    // before the account snapshot and its bulk updates, so the old server keeps writing while the
+    // conversion runs and any later migration failure leaves the bridge in place.
+    yield* migrationTransaction(hostedPersonalAccountCompatibility);
+
+    yield* migrationTransaction(
+      Effect.gen(function* () {
+        yield* hostedProductMigrationsAfterCompatibility;
+        yield* additional;
+        // Index builds block writes to their tables until the enclosing transaction commits, and
+        // runtime writers set no lock timeout. Build them last so they hold that lock only for
+        // themselves, the version update and the commit.
+        yield* storage.migrate.pipe(Effect.mapError(migrationFailed("product")));
+      }),
+    );
   });
