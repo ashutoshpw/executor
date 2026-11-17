@@ -37,7 +37,7 @@ until the candidate passes review and available local checks.
 - [x] Run static checks and representative named E2E scenarios for the configuration phase; record any blocked or failed boundaries in status.md.
 - [x] Validate runtime-origin behavior through the named launcher, installer, and native standalone-upgrade E2E scenarios; record results and limits in references/runtime-origin-validation.md.
 - [x] Obtain independent Luna review and resolve accepted findings.
-- [ ] Safely update local v2 and record the final handoff.
+- [x] Safely update local v2 and record the final handoff.
 
 ## Acceptance criteria
 

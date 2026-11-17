@@ -1,7 +1,7 @@
 # Fork configuration ledger
 
-**Candidate:** `97f5d2cc6933154364e70525280782ddccee81af`  
-**Repository:** `ashutoshpw/executor`, public, default branch `v2`  
+**Candidate:** `97f5d2cc6933154364e70525280782ddccee81af`
+**Repository:** `ashutoshpw/executor`, public, default branch `v2`
 **Updated:** 2026-11-16
 
 This ledger applies the accepted read-only findings in

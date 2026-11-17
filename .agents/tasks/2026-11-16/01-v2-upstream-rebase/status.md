@@ -1,11 +1,13 @@
 # Status
 
-- **State:** in-progress; local v2 has not been updated.
+- **State:** done for the authorized local rebase onto the reviewed upstream snapshot.
+- **Updated:** 2026-11-17.
 - **Owner:** root, with bounded Luna implementation and independent review.
 - **Checkout:** /home/ashutosh/.worktrees/executor/rebase-v2-upstream-20261116
 - **Branch:** rebase/v2-upstream-20261116, tracking origin/v2.
-- **HEAD:** 5ff35b623a22179bb9608b770d0a5f565bdf2a6e.
-- **Original v2:** df6781b33f5709d97f299e12ebe799bcd995ea61, still clean.
+- **Implementation commit:** 91ebcd4159fdc53159a21f7b15994c3eb8ca6ea4; the final branch also includes this completion record.
+- **Local v2:** updated in /data/PROJECTS/ashutoshpw/executor to the reviewed candidate; both branches include this completion record.
+- **Original tip / unchanged origin/v2:** df6781b33f5709d97f299e12ebe799bcd995ea61.
 - **Backup:** refs/backup/v2-before-upstream-rebase-20261116.
 
 ## Completed
@@ -19,7 +21,7 @@
   the source/self-host level. Cloud PostgreSQL upgrades and a concurrent original
   server process remain unverified; the exact opt-out race has no deterministic
   external E2E proof.
-- Configuration adaptation and root review repairs remain uncommitted. Downloads
+- Configuration adaptation and root review repairs are committed. Downloads
   use ashutoshpw/executor; npm, Homebrew, image publication and remote Cloud require
   explicit owned configuration. User confirmed npm/tap/domain are not owned yet.
 - Marketing build passed after root repaired the missing prop and unsupported
@@ -33,7 +35,7 @@
   passed before the latest small privacy follow-ups. Additional file authorization,
   multi-organization and JWT connection/renewal checks passed.
 
-## Active work and next gates
+## Final validation and limits
 
 - Root applied review follow-ups: serialize media saves with admission/opt-out,
   fail closed on malformed custom-mask JSON, release idle organization locks.
@@ -65,10 +67,24 @@
 - Final independent runtime-origin review accepted the candidate with no remaining
   P1–P3 findings in its assigned scope. Legacy caches and rollback versions without
   provenance are refused; see references/runtime-origin-review.md.
-- Commit the remaining coherent configuration/docs changes, preserving the final
-  reports and the explicit Cloud validation gap.
-- Verify original checkout/backup and safely advance local v2 to the accepted
-  candidate. Remote origin/v2 will stay unchanged; no publication is authorized.
+- Committed the privacy follow-ups as c65aa4ef3 and the reviewed configuration,
+  runtime-origin and documentation work as 91ebcd415. The index and worktree
+  were clean before moving local v2. Format and lockfile checks passed again;
+  all nine projects had passed the final combined static check.
+- Root verified the original checkout was clean on v2 at exactly df6781b, the
+  backup had that same tip, and dd65fc9 was an ancestor of the candidate. A
+  zero-replay local rebase moved v2 to 91ebcd415. No remote ref was pushed.
+- The workspace checker fetched current refs and discovered 26 newer commits
+  on upstream/v2 beyond the reviewed dd65fc9 snapshot. Task mode reported
+  105 ahead / 26 behind before the final documentation commit and exited 1.
+  Those new commits were not reviewed or integrated in this bounded task.
+- Default workspace mode reported 423 ahead / 103 behind origin/v2 before the
+  final documentation commit and exited 1, as expected after a local history
+  rewrite without a remote push. This is documented divergence, not a clean
+  remote-sync result. The default branch and tracking are v2 / origin/v2.
+- The backup ref, retained integration stash, and task worktree are preserved.
+  No uncommitted source remains. The completion record is committed separately
+  and local v2 is fast-forwarded to that same final task branch tip.
 
 ## Records
 
