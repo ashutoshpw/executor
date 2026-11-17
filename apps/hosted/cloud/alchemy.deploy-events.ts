@@ -21,9 +21,11 @@ import { retain } from "alchemy/RemovalPolicy";
 import { Config, Effect, Layer } from "effect";
 import {
   deployEventsDataset,
+  deployEventsDatasetVariable,
   deployEventsTokenSecret,
   deployEventsUrlVariable,
 } from "./src/infrastructure/deploy-events.ts";
+import { forkDeploymentScope } from "./src/infrastructure/fork-config.ts";
 import { stackState } from "./src/infrastructure/state.ts";
 
 export default Alchemy.Stack(
@@ -33,18 +35,26 @@ export default Alchemy.Stack(
     state: stackState,
   },
   Effect.gen(function* () {
+    yield* forkDeploymentScope.pipe(Effect.orDie);
     const owner = yield* Config.NonEmptyString("GITHUB_OWNER");
     const repository = yield* Config.NonEmptyString("GITHUB_REPOSITORY_NAME");
+    if (owner.toLowerCase() !== "ashutoshpw" || repository.toLowerCase() !== "executor")
+      return yield* Effect.die(
+        new Error(
+          "Deploy events may only target the verified public repository ashutoshpw/executor.",
+        ),
+      );
+    const datasetName = yield* deployEventsDataset;
 
     const dataset = yield* Axiom.Dataset("DeployEvents", {
-      name: deployEventsDataset,
+      name: datasetName,
       kind: "axiom:events:v1",
       description: "One event per attempt of the production Deploy workflow",
     }).pipe(retain());
     // Axiom returns the token's value once, on creation, so Alchemy copies it into the secret.
     // Named through the dataset's output, so the token is created after the dataset it names.
     const ingest = yield* Axiom.ApiToken("DeployEventsIngest", {
-      name: `${deployEventsDataset}-ingest`,
+      name: `${datasetName}-ingest`,
       datasetCapabilities: dataset.name.pipe(
         Output.map((name) => ({ [name]: { ingest: ["create" as const] } })),
       ),
@@ -61,15 +71,22 @@ export default Alchemy.Stack(
       repository,
       name: deployEventsUrlVariable,
       value: dataset.edgeDeploymentUrl.pipe(
-        Output.map((url) => `${url.replace(/\/$/u, "")}/v1/ingest/${deployEventsDataset}`),
+        Output.map((url) => `${url.replace(/\/$/u, "")}/v1/ingest/${datasetName}`),
       ),
+    }).pipe(retain());
+    yield* GitHub.Variable("DeployEventsDataset", {
+      owner,
+      repository,
+      name: deployEventsDatasetVariable,
+      value: datasetName,
     }).pipe(retain());
 
     return {
-      dataset: deployEventsDataset,
+      dataset: datasetName,
       repository: `${owner}/${repository}`,
       secret: deployEventsTokenSecret,
       variable: deployEventsUrlVariable,
+      datasetVariable: deployEventsDatasetVariable,
     };
   }),
 );

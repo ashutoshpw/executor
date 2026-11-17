@@ -12,6 +12,7 @@ import { isResolved } from "alchemy/Diff";
 import * as Provider from "alchemy/Provider";
 import { Config, Effect, Layer, Redacted, Schema } from "effect";
 import type { BillingFeatureDeclaration } from "../contracts/billing-catalog.ts";
+import { forkBillingScope } from "./fork-config.ts";
 
 /** Credential-bearing provider errors remain redacted in deployment diagnostics. */
 export class AutumnProvisioningFailed extends Schema.TaggedError<AutumnProvisioningFailed>()(
@@ -21,6 +22,7 @@ export class AutumnProvisioningFailed extends Schema.TaggedError<AutumnProvision
 
 /** Management credentials are resolved outside resource props and never saved in outputs. */
 const client = Effect.gen(function* () {
+  yield* forkBillingScope;
   const environment = yield* Config.Literals(["sandbox", "live"], "AUTUMN_ENVIRONMENT");
   const key = yield* Config.Redacted("AUTUMN_SECRET_KEY");
   if (!Redacted.value(key).startsWith(environment === "sandbox" ? "am_sk_test_" : "am_sk_live_"))

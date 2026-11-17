@@ -13,14 +13,13 @@
  */
 export const setupPrompt = (origins: {
   readonly site: string;
-  readonly app: string;
 }) => `Help me build something useful with Executor.
 
 Executor is a place to deploy software that my agents and I can use: custom tools, skills, automations, and apps with saved data and a UI. An existing MCP or API can be a starting point, or you can write the code for something new.
 
 Ask what I want to do. Start with the smallest useful version. Explain what it will do before building it.
 
-Help me sign in at ${origins.app}/login and connect Executor to you over MCP. If your client needs a restart to load its tools, tell me and wait until they are available.
+Connect to a running Executor instance over MCP. If you do not have one, follow the self-hosting guide at ${origins.site}/docs/run/self-host. If your client needs a restart to load its tools, tell me and wait until they are available.
 
 Read the Executor app's executor skill through Executor's skills tool, then its app-authoring skill. Check what this Executor host supports. Use its management tools to build and deploy the app. Connect any required accounts through the secure connection flow and select them for the app. Never ask me to paste credentials into this chat or put them in source code.
 
@@ -29,7 +28,7 @@ Explain what the app can read or change, and ask before actions that send, delet
 Docs: ${origins.site}/docs`;
 
 /** Canonical GitHub repository. */
-export const GITHUB_URL = "https://github.com/UsefulSoftwareCo/executor";
+export const GITHUB_URL = "https://github.com/ashutoshpw/executor";
 
 /** One-line description of the product, used as the Markdown tagline. */
 export const tagline = "Everything you use, connected in one place.";
@@ -200,43 +199,8 @@ export type PricingTier = {
   readonly cta: string;
 };
 
-/**
- * Pricing tiers. The `/pricing` page and `/pricing.md` both read this list,
- * so it is the single source of truth.
- */
-export const pricingTiers = (appOrigin: string): ReadonlyArray<PricingTier> => [
-  {
-    name: "Free",
-    price: "$0 / month",
-    audience: "For small teams getting started",
-    features: ["Up to 3 members", "Unlimited integrations"],
-    cta: `Start free: ${appOrigin}/login?mode=signup`,
-  },
-  {
-    name: "Team",
-    price: "$15 / member / month",
-    audience: "For growing organizations (recommended)",
-    features: [
-      "14-day free trial, then $15 / member / month",
-      "Verified domains & join by team domain",
-    ],
-    cta: `Start free trial: ${appOrigin}/login?mode=signup`,
-  },
-  {
-    name: "Enterprise",
-    price: "Custom",
-    audience: "For orgs with custom needs",
-    featuresLabel: "Everything in Team, plus",
-    features: [
-      "Self-hosted or dedicated cloud deployment support",
-      "SSO / SAML & SCIM provisioning",
-      "Audit logs for every tool call",
-      "Dedicated support & onboarding",
-      "Security reviews, DPA & SOC 2 on request",
-    ],
-    cta: "Contact rhys@executor.sh",
-  },
-];
+/** This fork has no published hosted plans or pricing. */
+export const pricingTiers = (): ReadonlyArray<PricingTier> => [];
 
 export type Capability = {
   readonly title: string;
@@ -260,7 +224,7 @@ export const capabilities: ReadonlyArray<Capability> = [
   },
   {
     title: "Use it from your agents.",
-    body: "Your apps live on Executor Cloud, ready for Claude Code, Codex, Cursor, and other MCP clients.",
+    body: "Connect Claude Code, Codex, Cursor, and other MCP clients to your local or self-hosted Executor instance.",
   },
 ];
 

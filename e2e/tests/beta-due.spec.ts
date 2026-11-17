@@ -1,24 +1,23 @@
 /**
- * `.github/workflows/beta.yml` runs `scripts/releases/beta-due.ts` on every push to main, on a
- * schedule and on manual dispatch to decide whether to publish a beta, and
- * `scripts/releases/beta-bump.sh` to push the version bump. These cases run the scripts in a
- * scratch repository whose history has a `Release <version>` commit, as main does, with stub `npm`
- * and `gh` first on PATH answering what the registry and the release runs say, and a scratch bare
- * repository standing in for GitHub's main.
+ * Exercises the release decision and bump scripts as processes with a synthetic npm feed and
+ * GitHub run history. The scratch release branch is `v2`, matching the verified default branch;
+ * no repository workflow files or remote services are fixtures for these cases.
  */
 import { expect, layer } from "@effect/vitest";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { Effect, FileSystem, Path, Stream } from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
-const repository = "UsefulSoftwareCo/executor-next";
+const repository = "ashutoshpw/executor";
+const packageName = "executor-fork-fixture";
+const releaseBranch = "v2";
 const version = "2.0.0-beta.5";
-const apps = "0.0.1-beta.3";
 const hour = 60 * 60 * 1000;
 
 /** Answers `npm view <package> time dist-tags --json` from `$FAKE_NPM/<package>.json`. */
 const stubNpm = `#!/bin/sh
 [ "$1" = view ] && [ "$3 $4 $5" = "time dist-tags --json" ] || { echo "stub npm: unsupported: $*" >&2; exit 2; }
+echo "$*" >> "$FAKE_NPM/calls"
 cat "$FAKE_NPM/$2.json"
 `;
 
@@ -59,11 +58,9 @@ interface ReleaseRun {
   readonly metadata?: "success" | "failure";
   /** Its title, when not the one its channel gives (`Executor releases (beta)` by default). */
   readonly title?: string;
-  /** The name of the metadata step that runs only when publishing, if the workflow renamed it. */
-  readonly publishingStep?: string;
 }
 
-/** A paced check on main, which the Release check workflow dispatches after a relevant push. */
+/** A synthetic paced check on the configured release branch. */
 interface MatrixRun {
   readonly id: number;
   readonly status?: "queued" | "in_progress" | "completed";
@@ -99,11 +96,9 @@ const run = (
 const ago = (hours: number) => new Date(Date.now() - hours * hour).toISOString();
 
 /**
- * A scratch main whose commits are `Start`, where the previous beta's run built, `Release
- * 2.0.0-beta.5` and any merges after it. npm lists `executor@2.0.0-beta.5` when `published` gives
- * its age in hours. Main holds this checkout's release-artifacts.yml, whose push trigger names the
- * paths that start the release matrix, and that matrix passed on `Start` unless a case says
- * otherwise.
+ * A scratch v2 branch whose commits are `Start`, where the previous beta's run built, `Release
+ * 2.0.0-beta.5` and any merges after it. npm lists the synthetic fork package when `published`
+ * gives its age in hours. The GitHub run feed is supplied directly by the scenario.
  */
 const world = Effect.gen(function* () {
   const fs = yield* FileSystem.FileSystem;
@@ -114,12 +109,12 @@ const world = Effect.gen(function* () {
   const gitConfig = path.join(root, "gitconfig");
   yield* fs.writeFileString(
     gitConfig,
-    "[init]\n\tdefaultBranch = main\n[user]\n\tname = Maintainer\n\temail = maintainer@example.com\n",
+    `[init]\n\tdefaultBranch = ${releaseBranch}\n[user]\n\tname = Maintainer\n\temail = maintainer@example.com\n`,
   );
   const bin = path.join(root, "bin");
   const npm = path.join(root, "npm");
   const github = path.join(root, "github");
-  const main = path.join(root, "executor-next");
+  const main = path.join(root, "executor");
   const remote = path.join(root, "remote.git");
   for (const directory of [
     bin,
@@ -127,7 +122,6 @@ const world = Effect.gen(function* () {
     github,
     path.join(main, "apps/cli"),
     path.join(main, "packages/apps"),
-    path.join(main, ".github/workflows"),
   ])
     yield* fs.makeDirectory(directory, { recursive: true });
   for (const [name, text] of [
@@ -144,6 +138,8 @@ const world = Effect.gen(function* () {
     FAKE_NPM: npm,
     FAKE_GITHUB: github,
     GITHUB_REPOSITORY: repository,
+    EXECUTOR_RELEASE_REPOSITORY: repository,
+    EXECUTOR_NPM_PACKAGE: packageName,
   };
   const git = (...args: ReadonlyArray<string>) =>
     Effect.gen(function* () {
@@ -165,11 +161,7 @@ const world = Effect.gen(function* () {
   );
   yield* fs.writeFileString(
     path.join(main, "packages/apps/package.json"),
-    JSON.stringify({ version: apps }),
-  );
-  yield* fs.copyFile(
-    ".github/workflows/release-artifacts.yml",
-    path.join(main, ".github/workflows/release-artifacts.yml"),
+    JSON.stringify({ version: "0.0.1-beta.138-fork.1" }),
   );
   yield* git("init", "--quiet");
   yield* git("add", "--all");
@@ -178,12 +170,12 @@ const world = Effect.gen(function* () {
   yield* git("commit", "--quiet", "--allow-empty", "-m", `Release ${version}`);
   const released = yield* git("rev-parse", "HEAD");
 
-  /** Lands a merge on main and returns its commit. */
+  /** Lands a merge on the scratch release branch and returns its commit. */
   const merge = Effect.gen(function* () {
     yield* git("commit", "--quiet", "--allow-empty", "-m", "Change the product (#1)");
     return yield* git("rev-parse", "HEAD");
   });
-  /** Lands a commit on main that changes these files, and returns it. */
+  /** Lands a commit on the scratch release branch that changes these files. */
   const change = (files: ReadonlyArray<string>, subject = "Change the product (#2)") =>
     Effect.gen(function* () {
       for (const file of files) {
@@ -214,10 +206,11 @@ const world = Effect.gen(function* () {
     readonly event?: "push" | "schedule" | "workflow_dispatch" | "pull_request";
     /** Hours since npm published the committed version; npm lacks it when undefined. */
     readonly published?: number;
+    /** An empty value proves the script refuses an unconfigured npm publication target. */
+    readonly npmPackage?: string;
     readonly betaTag?: string;
-    readonly appsPublished?: boolean;
     readonly runs?: ReadonlyArray<ReleaseRun>;
-    /** The paced checks on main; by default one that passed on `Start` just now. */
+    /** The paced checks on v2; by default one that passed on `Start` just now. */
     readonly matrix?: ReadonlyArray<MatrixRun>;
     /** GitHub fails the listing of release runs. */
     readonly listFails?: boolean;
@@ -226,7 +219,7 @@ const world = Effect.gen(function* () {
       const time: Record<string, string> = { "2.0.0-beta.4": ago(30) };
       if (input.published !== undefined) time[version] = ago(input.published);
       yield* fs.writeFileString(
-        path.join(npm, "executor.json"),
+        path.join(npm, `${packageName}.json`),
         JSON.stringify({
           time,
           "dist-tags": {
@@ -235,13 +228,7 @@ const world = Effect.gen(function* () {
           },
         }),
       );
-      yield* fs.writeFileString(
-        path.join(npm, "apps.json"),
-        JSON.stringify({
-          time: input.appsPublished === false ? {} : { [apps]: ago(1) },
-          "dist-tags": { beta: apps },
-        }),
-      );
+      yield* fs.writeFileString(path.join(npm, "calls"), "");
       const checks = input.matrix ?? [
         { id: 900, conclusion: "success", hoursAgo: 0.05, headSha: previous },
       ];
@@ -287,12 +274,8 @@ const world = Effect.gen(function* () {
         attempt: run.attempt ?? 1,
         url: `https://github.com/${repository}/actions/runs/${run.id}`,
       });
-      // A check's event is the one release-check.yml starts it with.
-      const checkEvent = (yield* fs.readFileString(
-        path.resolve(".github/workflows/release-check.yml"),
-      )).includes("/dispatches")
-        ? "repository_dispatch"
-        : "workflow_dispatch";
+      // Supply synthetic GitHub API state directly; this repository has no tracked workflows.
+      const checkEvent = "repository_dispatch";
       yield* fs.writeFileString(
         path.join(github, "runs.json"),
         JSON.stringify(
@@ -332,7 +315,7 @@ const world = Effect.gen(function* () {
                 steps: [
                   { name: "Run node scripts/releases/workflow.ts", conclusion: metadata },
                   {
-                    name: release.publishingStep ?? "Check the apps release is published unchanged",
+                    name: "Check the fork release package",
                     conclusion:
                       metadata === "success" && release.channel !== "build" ? "success" : "skipped",
                   },
@@ -358,6 +341,8 @@ const world = Effect.gen(function* () {
       yield* fs.writeFileString(output, "");
       const result = yield* run(main, "node", [script], {
         ...env,
+        EXECUTOR_NPM_PACKAGE: input.npmPackage ?? packageName,
+        EXECUTOR_RELEASE_BRANCH: releaseBranch,
         GITHUB_OUTPUT: output,
         GITHUB_EVENT_NAME: input.event ?? "schedule",
       });
@@ -371,43 +356,47 @@ const world = Effect.gen(function* () {
       const calls = (yield* fs.readFileString(path.join(github, "calls")))
         .split("\n")
         .filter((line) => line !== "");
-      return { ...result, outputs, calls };
+      const npmCalls = (yield* fs.readFileString(path.join(npm, "calls")))
+        .split("\n")
+        .filter((line) => line !== "");
+      return { ...result, outputs, calls, npmCalls };
     });
 
-  /** GitHub's main: a bare repository holding this main's history. */
+  /** A bare remote holding the scratch v2 history. */
   yield* run(root, "git", ["init", "--quiet", "--bare", remote], env);
-  yield* git("push", "--quiet", remote, "HEAD:main");
+  yield* git("push", "--quiet", remote, `HEAD:${releaseBranch}`);
   const remoteMain = Effect.gen(function* () {
-    const result = yield* run(root, "git", ["--git-dir", remote, "rev-parse", "main"], env);
+    const result = yield* run(root, "git", ["--git-dir", remote, "rev-parse", releaseBranch], env);
     expect(result.exitCode, result.output).toBe(0);
     return result.output.trim();
   });
-  /** Lands a merge on GitHub's main and checks it out, as the workflow's checkout does. */
+  /** Lands a merge on the scratch release branch. */
   const land = Effect.gen(function* () {
     const merged = yield* merge;
-    yield* git("push", "--quiet", remote, "HEAD:main");
+    yield* git("push", "--quiet", remote, `HEAD:${releaseBranch}`);
     return merged;
   });
-  /** Lands a merge on GitHub's main that this checkout has not read, and returns it. */
+  /** Lands a merge on the scratch release branch that this checkout has not read. */
   const mergeElsewhere = Effect.gen(function* () {
     const head = yield* git("rev-parse", "HEAD");
     const merged = yield* merge;
-    yield* git("push", "--quiet", remote, "HEAD:main");
+    yield* git("push", "--quiet", remote, `HEAD:${releaseBranch}`);
     yield* git("reset", "--quiet", "--hard", head);
     return merged;
   });
-  /** Refuses every push to GitHub's main, as a ruleset would. */
+  /** Refuses every push to the scratch release branch, as a ruleset would. */
   const refusePushes = Effect.gen(function* () {
     const hook = path.join(remote, "hooks/pre-receive");
     yield* fs.writeFileString(hook, "#!/bin/sh\necho 'push declined by a ruleset' >&2\nexit 1\n");
     yield* fs.chmod(hook, 0o755);
   });
-  /** Runs the bump script on this checkout of main, as the workflow does after `bump`. */
+  /** Runs the bump script on the scratch release branch. */
   const bump = Effect.gen(function* () {
     const output = path.join(root, "bump-output");
     yield* fs.writeFileString(output, "");
     const result = yield* run(main, bumpScript, [version, remote], {
       ...env,
+      EXECUTOR_RELEASE_BRANCH: releaseBranch,
       GITHUB_OUTPUT: output,
     });
     return { ...result, outputs: yield* fs.readFileString(output) };
@@ -432,6 +421,21 @@ const world = Effect.gen(function* () {
 });
 
 layer(NodeServices.layer, { excludeTestServices: true })("Beta publication gate", (it) => {
+  it.effect(
+    "without a confirmed fork npm package, the gate makes no registry or GitHub request",
+    () =>
+      Effect.gen(function* () {
+        const { decide } = yield* world;
+        const result = yield* decide({ npmPackage: "" });
+        expect(result.exitCode, result.output).not.toBe(0);
+        expect(result.output).toContain(
+          "Set EXECUTOR_NPM_PACKAGE to a confirmed fork-owned package",
+        );
+        expect(result.npmCalls).toEqual([]);
+        expect(result.calls).toEqual([]);
+      }).pipe(Effect.scoped),
+  );
+
   it.effect("a new beta waits six hours after the last one, then bumps the version", () =>
     Effect.gen(function* () {
       const { decide, merge, previous } = yield* world;
@@ -457,13 +461,13 @@ layer(NodeServices.layer, { excludeTestServices: true })("Beta publication gate"
     }).pipe(Effect.scoped),
   );
 
-  it.effect("main without commits after the last beta's release commit publishes nothing", () =>
+  it.effect("v2 without commits after the last beta's release commit publishes nothing", () =>
     Effect.gen(function* () {
       const { decide } = yield* world;
       const result = yield* decide({ published: 30 });
       expect(result.exitCode, result.output).toBe(0);
       expect(result.outputs.decision).toBe("none");
-      expect(result.outputs.reason).toBe(`No commits on main since ${version}.`);
+      expect(result.outputs.reason).toBe(`No commits on ${releaseBranch} since ${version}.`);
     }).pipe(Effect.scoped),
   );
 
@@ -474,13 +478,13 @@ layer(NodeServices.layer, { excludeTestServices: true })("Beta publication gate"
       const result = yield* decide({ published: 30 });
       expect(result.exitCode, result.output).toBe(0);
       expect(result.outputs.decision).toBe("none");
-      expect(result.outputs.reason).toBe(`No commits on main since ${version}.`);
+      expect(result.outputs.reason).toBe(`No commits on ${releaseBranch} since ${version}.`);
       yield* merge;
       expect((yield* decide({ published: 30 })).outputs.decision).toBe("bump");
     }).pipe(Effect.scoped),
   );
 
-  it.effect("a bun.lock refresh does not move main for the retry back-off", () =>
+  it.effect("a bun.lock refresh does not move v2 for the retry back-off", () =>
     Effect.gen(function* () {
       const { decide, lockRefresh, merge, released, previous } = yield* world;
       const failed = (hoursAgo: number, headSha: string): ReadonlyArray<ReleaseRun> => [
@@ -502,7 +506,7 @@ layer(NodeServices.layer, { excludeTestServices: true })("Beta publication gate"
       yield* merge;
       const moved = yield* decide({ runs: failed(6.5, refreshed) });
       expect(moved.outputs.decision, moved.output).toBe("dispatch");
-      expect(moved.outputs.reason).toContain("main has moved");
+      expect(moved.outputs.reason).toContain(`${releaseBranch} has moved`);
     }).pipe(Effect.scoped),
   );
 
@@ -561,7 +565,7 @@ layer(NodeServices.layer, { excludeTestServices: true })("Beta publication gate"
   );
 
   it.effect(
-    "after two failed attempts, the next waits six hours and for main to move, or a day",
+    "after two failed attempts, the next waits six hours and for v2 to move, or a day",
     () =>
       Effect.gen(function* () {
         const { decide, merge, released, previous } = yield* world;
@@ -583,7 +587,7 @@ layer(NodeServices.layer, { excludeTestServices: true })("Beta publication gate"
         expect(soon.output).toContain("::warning::");
         const moved = yield* decide({ runs: failed(6.5) });
         expect(moved.outputs.decision, moved.output).toBe("dispatch");
-        expect(moved.outputs.reason).toContain("main has moved");
+        expect(moved.outputs.reason).toContain(`${releaseBranch} has moved`);
 
         const manual = yield* decide({ event: "workflow_dispatch", runs: failed(0.2) });
         expect(manual.outputs.decision, manual.output).toBe("dispatch");
@@ -627,7 +631,7 @@ layer(NodeServices.layer, { excludeTestServices: true })("Beta publication gate"
         });
         expect(result.exitCode, result.output).not.toBe(0);
         expect(result.output).toContain(
-          `runs/4 concluded success for executor@${version}, but npm does not list it`,
+          `runs/4 concluded success for ${packageName}@${version}, but npm does not list it`,
         );
         expect(result.outputs.decision).toBeUndefined();
       }
@@ -675,7 +679,7 @@ layer(NodeServices.layer, { excludeTestServices: true })("Beta publication gate"
       expect(passedBuild.outputs.decision, passedBuild.output).toBe("none");
       expect(passedBuild.output).toContain("::warning::");
       expect(passedBuild.outputs.reason).toContain(
-        "the last is https://github.com/UsefulSoftwareCo/executor-next/actions/runs/5",
+        `the last is https://github.com/${repository}/actions/runs/5`,
       );
 
       const unknown = yield* decide({
@@ -690,26 +694,22 @@ layer(NodeServices.layer, { excludeTestServices: true })("Beta publication gate"
     }).pipe(Effect.scoped),
   );
 
-  it.effect("a release run whose metadata job lacks the publishing step stops the gate", () =>
+  it.effect("a release run with an unknown title stops the gate", () =>
     Effect.gen(function* () {
       const { decide, released } = yield* world;
       const result = yield* decide({
-        runs: [{ id: 5, publishingStep: "Check apps", hoursAgo: 1, headSha: released }],
+        runs: [
+          {
+            id: 5,
+            title: "Executor releases (unrecognized)",
+            hoursAgo: 1,
+            headSha: released,
+          },
+        ],
       });
       expect(result.exitCode, result.output).not.toBe(0);
-      expect(result.output).toContain("cannot tell whether it published");
+      expect(result.output).toContain("unexpected release title");
       expect(result.outputs.decision).toBeUndefined();
-    }).pipe(Effect.scoped),
-  );
-
-  it.effect("a release waits until npm holds the apps version main pins", () =>
-    Effect.gen(function* () {
-      const { decide, merge } = yield* world;
-      yield* merge;
-      const result = yield* decide({ published: 7, appsPublished: false });
-      expect(result.exitCode, result.output).toBe(0);
-      expect(result.outputs.decision).toBe("none");
-      expect(result.output).toContain(`::warning::apps@${apps} is not on npm yet`);
     }).pipe(Effect.scoped),
   );
 
@@ -723,7 +723,7 @@ layer(NodeServices.layer, { excludeTestServices: true })("Beta publication gate"
       expect(result.outputs.decision).toBeUndefined();
     }).pipe(Effect.scoped),
   );
-  it.effect("a push to main decides as a scheduled tick does, waits included", () =>
+  it.effect("a push to v2 decides as a scheduled tick does, waits included", () =>
     Effect.gen(function* () {
       const { decide, merge, released, previous } = yield* world;
       yield* merge;
@@ -758,50 +758,48 @@ layer(NodeServices.layer, { excludeTestServices: true })("Beta publication gate"
     }).pipe(Effect.scoped),
   );
 
-  it.effect(
-    "a failed matrix run on main holds a new beta and another attempt until one passes",
-    () =>
-      Effect.gen(function* () {
-        const { decide, merge, previous, released } = yield* world;
-        const head = yield* merge;
-        const red: MatrixRun = { id: 901, hoursAgo: 0.1, headSha: previous };
-        for (const input of [
-          { published: 7 },
-          { runs: [{ id: 2, hoursAgo: 1, headSha: released }] },
-        ]) {
-          const held = yield* decide({ ...input, matrix: [red] });
-          expect(held.exitCode, held.output).toBe(0);
-          expect(held.outputs.decision, held.output).toBe("none");
-          expect(held.output).toContain(
-            `::warning::The newest finished release matrix run on main, https://github.com/${repository}/actions/runs/901, failed its releases job on ${previous}.`,
-          );
-          // A run still going does not clear it, and nor does an older run that passed.
-          const later = yield* decide({
-            ...input,
-            matrix: [
-              { id: 902, status: "in_progress", hoursAgo: 0.05, headSha: head },
-              red,
-              { id: 900, conclusion: "success", hoursAgo: 3, headSha: previous },
-            ],
-          });
-          expect(later.outputs.decision, later.output).toBe("none");
-          expect(later.outputs.reason).toContain("runs/901, failed its releases job");
-        }
-        const fixed = yield* decide({
-          published: 7,
-          matrix: [{ id: 902, conclusion: "success", hoursAgo: 0.05, headSha: head }, red],
+  it.effect("a failed matrix run on v2 holds a new beta and another attempt until one passes", () =>
+    Effect.gen(function* () {
+      const { decide, merge, previous, released } = yield* world;
+      const head = yield* merge;
+      const red: MatrixRun = { id: 901, hoursAgo: 0.1, headSha: previous };
+      for (const input of [
+        { published: 7 },
+        { runs: [{ id: 2, hoursAgo: 1, headSha: released }] },
+      ]) {
+        const held = yield* decide({ ...input, matrix: [red] });
+        expect(held.exitCode, held.output).toBe(0);
+        expect(held.outputs.decision, held.output).toBe("none");
+        expect(held.output).toContain(
+          `::warning::The newest finished release matrix run on ${releaseBranch}, https://github.com/${repository}/actions/runs/901, failed its releases job on ${previous}.`,
+        );
+        // A run still going does not clear it, and nor does an older run that passed.
+        const later = yield* decide({
+          ...input,
+          matrix: [
+            { id: 902, status: "in_progress", hoursAgo: 0.05, headSha: head },
+            red,
+            { id: 900, conclusion: "success", hoursAgo: 3, headSha: previous },
+          ],
         });
-        expect(fixed.outputs.decision, fixed.output).toBe("bump");
-        const retried = yield* decide({
-          runs: [{ id: 2, hoursAgo: 1, headSha: released }],
-          matrix: [{ id: 902, conclusion: "success", hoursAgo: 0.05, headSha: head }, red],
-        });
-        expect(retried.outputs.decision, retried.output).toBe("dispatch");
-      }).pipe(Effect.scoped),
+        expect(later.outputs.decision, later.output).toBe("none");
+        expect(later.outputs.reason).toContain("runs/901, failed its releases job");
+      }
+      const fixed = yield* decide({
+        published: 7,
+        matrix: [{ id: 902, conclusion: "success", hoursAgo: 0.05, headSha: head }, red],
+      });
+      expect(fixed.outputs.decision, fixed.output).toBe("bump");
+      const retried = yield* decide({
+        runs: [{ id: 2, hoursAgo: 1, headSha: released }],
+        matrix: [{ id: 902, conclusion: "success", hoursAgo: 0.05, headSha: head }, red],
+      });
+      expect(retried.outputs.decision, retried.output).toBe("dispatch");
+    }).pipe(Effect.scoped),
   );
 
   it.effect(
-    "a build dispatched from main counts as a matrix run, and a publishing run does not",
+    "a build dispatched from v2 counts as a matrix run, and a publishing run does not",
     () =>
       Effect.gen(function* () {
         const { decide, change, previous } = yield* world;
@@ -873,7 +871,9 @@ layer(NodeServices.layer, { excludeTestServices: true })("Beta publication gate"
       expect(red.outputs.reason).toContain("runs/901, failed its releases job");
       const none = yield* decide({ published: 7, matrix: [gaveWay] });
       expect(none.outputs.decision, none.output).toBe("none");
-      expect(none.output).toContain("::warning::No release matrix run on main has finished");
+      expect(none.output).toContain(
+        `::warning::No release matrix run on ${releaseBranch} has finished`,
+      );
       expect(none.outputs.reason).toContain(
         `or re-run https://github.com/${repository}/actions/runs/903, which tested nothing`,
       );
@@ -919,10 +919,10 @@ layer(NodeServices.layer, { excludeTestServices: true })("Beta publication gate"
         const alone = yield* decide({ published: 7, matrix: [untested] });
         expect(alone.outputs.decision, alone.output).toBe("none");
         expect(alone.outputs.reason).toContain(
-          "No release matrix run on main has finished testing",
+          `No release matrix run on ${releaseBranch} has finished testing`,
         );
         expect(alone.outputs.reason).toContain(
-          "gh workflow run release-artifacts.yml --ref main -f channel=build",
+          `gh workflow run release-artifacts.yml --ref ${releaseBranch} -f channel=build`,
         );
         expect(alone.outputs.reason).toContain("runs/905, which tested nothing");
       }
@@ -952,7 +952,7 @@ layer(NodeServices.layer, { excludeTestServices: true })("Beta publication gate"
         matrix: [{ id: 901, hoursAgo: 1, headSha: previous }],
       });
       expect(held.outputs.reason).toContain(
-        "fix the cause, then dispatch Executor releases from main with channel build (gh workflow run release-artifacts.yml --ref main -f channel=build), or merge the fix",
+        `fix the cause, then dispatch Executor releases from ${releaseBranch} with channel build (gh workflow run release-artifacts.yml --ref ${releaseBranch} -f channel=build), or merge the fix`,
       );
     }).pipe(Effect.scoped),
   );
@@ -978,7 +978,7 @@ layer(NodeServices.layer, { excludeTestServices: true })("Beta publication gate"
       expect(result.outputs.decision, result.output).toBe("none");
       expect(result.outputs.reason).toContain("runs/901, failed its releases job");
       expect(result.calls).toContain(
-        `run list -R ${repository} -w release-artifacts.yml -e repository_dispatch -b main -L 100 --json databaseId,status,conclusion,headSha,createdAt,attempt,url,displayTitle`,
+        `run list -R ${repository} -w release-artifacts.yml -e repository_dispatch -b ${releaseBranch} -L 100 --json databaseId,status,conclusion,headSha,createdAt,attempt,url,displayTitle`,
       );
     }).pipe(Effect.scoped),
   );
@@ -1055,7 +1055,7 @@ layer(NodeServices.layer, { excludeTestServices: true })("Beta publication gate"
     }).pipe(Effect.scoped),
   );
 
-  it.effect("a bun.lock refresh at the head of main neither clears nor causes a hold", () =>
+  it.effect("a bun.lock refresh at the head of v2 neither clears nor causes a hold", () =>
     Effect.gen(function* () {
       const { decide, merge, lockRefresh, previous } = yield* world;
       const merged = yield* merge;
@@ -1090,13 +1090,15 @@ layer(NodeServices.layer, { excludeTestServices: true })("Beta publication gate"
     }).pipe(Effect.scoped),
   );
 
-  it.effect("no finished matrix run on main publishes nothing", () =>
+  it.effect("no finished matrix run on v2 publishes nothing", () =>
     Effect.gen(function* () {
       const { decide, merge } = yield* world;
       yield* merge;
       const none = yield* decide({ published: 7, matrix: [] });
       expect(none.outputs.decision, none.output).toBe("none");
-      expect(none.output).toContain("::warning::No release matrix run on main has finished");
+      expect(none.output).toContain(
+        `::warning::No release matrix run on ${releaseBranch} has finished`,
+      );
     }).pipe(Effect.scoped),
   );
 
@@ -1115,7 +1117,7 @@ layer(NodeServices.layer, { excludeTestServices: true })("Beta publication gate"
     }).pipe(Effect.scoped),
   );
 
-  it.effect("the bump pushes a skip-ci release commit to main and names the release", () =>
+  it.effect("the bump pushes a skip-ci release commit to v2 and names the release", () =>
     Effect.gen(function* () {
       const { bump, land, remoteMain, git, file } = yield* world;
       yield* land;
@@ -1132,21 +1134,21 @@ layer(NodeServices.layer, { excludeTestServices: true })("Beta publication gate"
     }).pipe(Effect.scoped),
   );
 
-  it.effect("a bump that finds main moved since the checkout pushes nothing and passes", () =>
+  it.effect("a bump that finds v2 moved since the checkout pushes nothing and passes", () =>
     Effect.gen(function* () {
       const { bump, land, mergeElsewhere, remoteMain } = yield* world;
       yield* land;
       const moved = yield* mergeElsewhere;
       const result = yield* bump;
       expect(result.exitCode, result.output).toBe(0);
-      expect(result.output).toContain(`::notice::main moved`);
+      expect(result.output).toContain(`::notice::${releaseBranch} moved`);
       expect(result.output).toContain(`to ${moved} after this run read it`);
       expect(result.outputs).toBe("");
       expect(yield* remoteMain).toBe(moved);
     }).pipe(Effect.scoped),
   );
 
-  it.effect("a bump refused while main is where the checkout read it fails", () =>
+  it.effect("a bump refused while v2 is where the checkout read it fails", () =>
     Effect.gen(function* () {
       const { bump, land, refusePushes, remoteMain } = yield* world;
       const head = yield* land;
@@ -1154,7 +1156,7 @@ layer(NodeServices.layer, { excludeTestServices: true })("Beta publication gate"
       const result = yield* bump;
       expect(result.exitCode, result.output).not.toBe(0);
       expect(result.output).toContain(
-        `::error::Pushing Release 2.0.0-beta.6 to main was refused, and main is still at ${head}.`,
+        `::error::Pushing Release 2.0.0-beta.6 to ${releaseBranch} was refused, and ${releaseBranch} is still at ${head}.`,
       );
       expect(result.outputs).toBe("");
       expect(yield* remoteMain).toBe(head);
@@ -1177,7 +1179,7 @@ const stubSleep = `#!/bin/sh
 echo "$1" >> "$FAKE_GITHUB/sleeps"
 `;
 
-/** A push run of Executor releases on main, as the runs list reports it. */
+/** A push run of Executor releases on the configured v2 branch, as the runs list reports it. */
 interface PushRun {
   readonly id: number;
   /** Hours since the run was created. */
@@ -1219,7 +1221,7 @@ const pace = (self: number, runs: ReadonlyArray<PushRun>) =>
         conclusion:
           (push.status ?? "completed") === "completed" ? (push.conclusion ?? "success") : null,
       }));
-    const list = `repos/${repository}/actions/workflows/release-artifacts.yml/runs?branch=main&event=repository_dispatch`;
+    const list = `repos/${repository}/actions/workflows/release-artifacts.yml/runs?branch=${releaseBranch}&event=repository_dispatch`;
     // The script reads finished runs for the last build, and every run for a newer check.
     yield* fs.writeFileString(
       file(`${list}&status=completed&per_page=100`),
@@ -1273,7 +1275,7 @@ layer(NodeServices.layer, { excludeTestServices: true })("Release matrix pacing"
     Effect.gen(function* () {
       const first = yield* pace(10, [self]);
       expect(first.exitCode, first.output).toBe(0);
-      expect(first.output).toContain("No earlier check on main built");
+      expect(first.output).toContain(`No earlier check on ${releaseBranch} built`);
       const later = yield* pace(10, [self, { id: 9, created: 3, built: 2.9 }]);
       expect(later.exitCode, later.output).toBe(0);
       expect(later.output).toContain("so this run builds now");
@@ -1372,7 +1374,7 @@ if [ -n "$filter" ]; then exec jq -r "$filter" "$file.json"; fi
 exec cat "$file.json"
 `;
 
-/** A finished Executor releases run on main, as the runs list and its jobs report it. */
+/** A finished Executor releases run on v2, as the runs list and its jobs report it. */
 interface MainRun {
   readonly id: number;
   /** Hours before this run was created; negative when created after it. */
@@ -1387,24 +1389,27 @@ interface MainRun {
   readonly releases?: "success" | "failure";
 }
 
-const issueWorld = (input: {
-  /** Each job's result, as the report job's needs give it. */
-  readonly needs: Readonly<Record<string, string>>;
-  readonly runs?: ReadonlyArray<MainRun>;
-  /** This run's failed jobs and their logs. */
-  readonly failed?: ReadonlyArray<{
-    readonly id: number;
-    readonly name: string;
-    readonly log: string;
-  }>;
-  readonly issue?: { readonly number: number; readonly body: string };
-  /** The commits GitHub's compare lists from the last green run to the first failure. */
-  readonly compare?: {
-    readonly base: string;
-    readonly head: string;
-    readonly commits: ReadonlyArray<{ readonly sha: string; readonly message: string }>;
-  };
-}) =>
+const issueWorld = (
+  input: {
+    /** Each job's result, as the report job's needs give it. */
+    readonly needs: Readonly<Record<string, string>>;
+    readonly runs?: ReadonlyArray<MainRun>;
+    /** This run's failed jobs and their logs. */
+    readonly failed?: ReadonlyArray<{
+      readonly id: number;
+      readonly name: string;
+      readonly log: string;
+    }>;
+    readonly issue?: { readonly number: number; readonly body: string };
+    /** The commits GitHub's compare lists from the last green run to the first failure. */
+    readonly compare?: {
+      readonly base: string;
+      readonly head: string;
+      readonly commits: ReadonlyArray<{ readonly sha: string; readonly message: string }>;
+    };
+  },
+  enableIssues = true,
+) =>
   Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
@@ -1427,7 +1432,7 @@ const issueWorld = (input: {
     yield* save(`${api}/runs/${self}`, { created_at: iso(0) });
     const runs = input.runs ?? [];
     yield* save(
-      `${api}/workflows/release-artifacts.yml/runs?branch=main&status=completed&per_page=100`,
+      `${api}/workflows/release-artifacts.yml/runs?branch=${releaseBranch}&status=completed&per_page=100`,
       {
         workflow_runs: runs.map((main) => ({
           id: main.id,
@@ -1450,7 +1455,7 @@ const issueWorld = (input: {
             conclusion: "success",
             steps: [
               {
-                name: "Check the apps release is published unchanged",
+                name: "Check the fork release package",
                 conclusion: main.kind === "beta" ? "success" : "skipped",
               },
             ],
@@ -1503,6 +1508,7 @@ const issueWorld = (input: {
       GITHUB_SHA: "c".repeat(40),
       GITHUB_STEP_SUMMARY: path.join(github, "summary.md"),
       RUNNER_TEMP: root,
+      ...(enableIssues ? { EXECUTOR_ENABLE_GITHUB_ISSUES: "true" } : {}),
     });
     const read = (name: string) =>
       fs
@@ -1535,6 +1541,15 @@ const passed = {
 const runUrl = (id: number) => `https://github.com/${repository}/actions/runs/${id}`;
 
 layer(NodeServices.layer, { excludeTestServices: true })("Red matrix issue", (it) => {
+  it.effect("issue reporting is disabled by default and makes no GitHub request", () =>
+    Effect.gen(function* () {
+      const result = yield* issueWorld({ needs: { ...passed, local: "failure" } }, false);
+      expect(result.exitCode, result.output).toBe(0);
+      expect(result.output).toContain("GitHub Issues are disabled for this fork");
+      expect(result.calls).toEqual([]);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("a first failure opens the issue with its jobs and scenarios, safe as text", () =>
     Effect.gen(function* () {
       const result = yield* issueWorld({
@@ -1679,7 +1694,7 @@ layer(NodeServices.layer, { excludeTestServices: true })("Red matrix issue", (it
         });
         expect(result.exitCode, result.output).toBe(0);
         expect(result.output).toContain(
-          `Matrix run ${newer.id} on main, created after this one, has finished`,
+          `Matrix run ${newer.id} on ${releaseBranch}, created after this one, has finished`,
         );
         expect(result.calls.some((call) => call.startsWith("issue"))).toBe(false);
       }

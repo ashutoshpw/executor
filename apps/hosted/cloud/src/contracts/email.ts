@@ -17,7 +17,7 @@ export class EmailDeliveryFailed extends Schema.TaggedError<EmailDeliveryFailed>
 /** Provider boundary used by auth callbacks and isolated delivery tests. */
 export type SendAuthEmail = (email: AuthEmail) => Effect.Effect<void, EmailDeliveryFailed>;
 
-/** A background welcome uses the monitored founder address, independently of login mail. */
+/** A background welcome uses the configured deployment sender, independently of login mail. */
 export type SendWelcomeEmail = SendAuthEmail;
 
 /** Safe queue failure; SQL and recipient details must not enter logs. */

@@ -1,18 +1,22 @@
 #!/usr/bin/env bash
-# Commits `Release <next> [skip ci]` on the checked-out main and pushes it to main at <remote>.
+# Commits `Release <next> [skip ci]` on the checked-out release branch and pushes it to that branch.
 # `.github/workflows/beta.yml` runs it after `scripts/releases/beta-due.ts` decides `bump`, and
 # `e2e/tests/beta-due.spec.ts` runs it against a scratch remote.
 #
 #   beta-bump.sh <current version> <remote>
 #
-# Writes `release=<next>` to GITHUB_OUTPUT once main holds the commit. When the push is refused
-# because main moved after the checkout, it pushes nothing, writes no release and exits 0: the
-# push that moved main started a Beta run, queued behind this one, which decides again from the
-# new main. Any other refusal fails.
+# Writes `release=<next>` to GITHUB_OUTPUT once the release branch holds the commit. When the push
+# is refused because the branch moved after the checkout, it pushes nothing and exits 0 so the next
+# run can decide again from the new tip. Any other refusal fails.
 set -euo pipefail
 
 current=$1
 remote=$2
+branch="${EXECUTOR_RELEASE_BRANCH:-v2}"
+if [[ ! "$branch" =~ ^[A-Za-z0-9._-]+$ ]]; then
+  echo "::error::EXECUTOR_RELEASE_BRANCH must be a simple branch name." >&2
+  exit 2
+fi
 next="2.0.0-beta.$((${current##*.} + 1))"
 
 node -e '
@@ -47,14 +51,14 @@ git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 git commit -qam "Release $next [skip ci]"
 base=$(git rev-parse HEAD^)
 
-if git push -q "$remote" HEAD:main; then
+if git push -q "$remote" "HEAD:refs/heads/$branch"; then
   echo "release=$next" >> "$GITHUB_OUTPUT"
   exit 0
 fi
 
-main=$(git ls-remote "$remote" refs/heads/main | cut -f1)
-if [ -z "$main" ] || [ "$main" = "$base" ]; then
-  echo "::error::Pushing Release $next to main was refused, and main is still at $base."
+branch_head=$(git ls-remote "$remote" "refs/heads/$branch" | cut -f1)
+if [ -z "$branch_head" ] || [ "$branch_head" = "$base" ]; then
+  echo "::error::Pushing Release $next to $branch was refused, and $branch is still at $base."
   exit 1
 fi
-echo "::notice::main moved from $base to $main after this run read it, so Release $next was not pushed. The push that moved main started a Beta run, which decides again from the new main."
+echo "::notice::$branch moved from $base to $branch_head after this run read it, so Release $next was not pushed. The push that moved the branch started a Beta run, which decides again."

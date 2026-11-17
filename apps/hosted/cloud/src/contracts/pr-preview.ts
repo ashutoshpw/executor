@@ -17,5 +17,5 @@ export const previewRepository = Config.String("GITHUB_REPOSITORY").pipe(
   Effect.flatMap(Schema.decodeUnknownEffect(PreviewRepository)),
 );
 /** Where a preview serves its dashboard and sign-in: `app.` under its own host (`stage.ts`). */
-export const previewBrowserOrigin = (number: number) =>
-  `https://app.${previewSlug(number)}.executor.engineering`;
+export const previewBrowserOrigin = (number: number, domain: string) =>
+  `https://app.${previewSlug(number)}.${domain}`;

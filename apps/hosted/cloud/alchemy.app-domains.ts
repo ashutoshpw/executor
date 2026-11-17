@@ -3,14 +3,17 @@ import { adopt } from "alchemy/AdoptPolicy";
 import { retain } from "alchemy/RemovalPolicy";
 import * as Cloudflare from "alchemy/Cloudflare";
 import * as Output from "alchemy/Output";
-import { Config, Effect } from "effect";
+import { Effect } from "effect";
 import { AppDomainZone } from "./src/infrastructure/app-domain-zone.ts";
+import { configuredOwnedDomain, forkDeploymentScope } from "./src/infrastructure/fork-config.ts";
+import { stackState } from "./src/infrastructure/state.ts";
 
 export default AppDomainZone.make(
-  { providers: Cloudflare.providers(), state: Cloudflare.state() },
+  { providers: Cloudflare.providers(), state: stackState },
   Effect.gen(function* () {
+    yield* forkDeploymentScope.pipe(Effect.orDie);
     const zone = yield* Cloudflare.Zone.Zone("Zone", {
-      name: yield* Config.NonEmptyString("EXECUTOR_APP_DOMAIN_ZONE"),
+      name: yield* configuredOwnedDomain("EXECUTOR_APP_DOMAIN_ZONE"),
     }).pipe(adopt(), retain());
     yield* Cloudflare.Acm.TotalTls("TotalTls", {
       zoneId: zone.zoneId,

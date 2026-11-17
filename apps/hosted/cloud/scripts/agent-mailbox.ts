@@ -14,6 +14,7 @@ import {
   agentMailStack,
   agentMailStage,
 } from "../src/contracts/agent-mail.ts";
+import { forkDeploymentScope } from "../src/infrastructure/fork-config.ts";
 
 export class AgentMailUnavailable extends Schema.TaggedError<AgentMailUnavailable>()(
   "AgentMailUnavailable",
@@ -29,7 +30,7 @@ const KeyList = Schema.Struct({
   result: Schema.Array(Schema.Struct({ name: Schema.String })),
 });
 
-/** A full inbox address for a synthetic agent, such as `alice@agents.executor.engineering`. */
+/** A full inbox address for a synthetic agent, such as `alice@agents.executor.invalid`. */
 export const agentAddress = (local: string) =>
   Schema.decodeUnknownEffect(AgentMailLocalPart)(local).pipe(
     Effect.map((valid) => `${valid}@${agentMailDomain}`),
@@ -40,6 +41,11 @@ export const agentAddress = (local: string) =>
 
 /** Resolve the deployed namespace and return a reader bound to it. */
 export const agentMailbox = Effect.gen(function* () {
+  yield* forkDeploymentScope.pipe(
+    Effect.catch(() =>
+      Effect.fail(new AgentMailUnavailable({ reason: "Fork agent-mail access is not configured" })),
+    ),
+  );
   const output = yield* store({ backend: "cloudflare" }).pipe(
     Effect.flatMap((state) => state.getOutput({ stack: agentMailStack, stage: agentMailStage })),
     Effect.flatMap(Schema.decodeUnknownEffect(StackOutput)),

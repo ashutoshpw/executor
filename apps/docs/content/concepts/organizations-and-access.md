@@ -66,7 +66,7 @@ dashboard.
 The slug is the organization's `slug`, shown on the organization page
 (`/org/<slug>/organization`) and as the segment after `/org/` in any dashboard
 URL you are already on. For an app's own page, the `appUi.location` tool returns
-`https://<app>.<org-slug>.executor.website` on Cloud, which is the app's UI and
+`https://<app>.<org-slug>.executor.website` on upstream Executor Cloud, which is the app's UI and
 not its dashboard page.
 
 | Page | Path after `/org/<slug>` |

@@ -3,7 +3,7 @@
  * runs this first, for its own surface:
  *
  *   node scripts/releases/channel-guard.ts image          # IMAGE:CHANNEL on GHCR
- *   node scripts/releases/channel-guard.ts npm            # npm's CHANNEL dist-tag for executor
+ *   node scripts/releases/channel-guard.ts npm            # configured npm package's CHANNEL dist-tag
  *   node scripts/releases/channel-guard.ts homebrew <tap> # the cloned tap's formula for CHANNEL
  *   node scripts/releases/channel-guard.ts desktop-feed   # each executor-v2-CHANNEL*.yml
  *   node scripts/releases/channel-guard.ts preflight      # all four, before anything moves
@@ -54,6 +54,7 @@ import { createHash } from "node:crypto";
 import { Config, Console, Effect, FileSystem, Path, Schema } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { releaseChannel, ReleaseVersion } from "@executor-js/utils/release-version";
+import { release } from "./config.ts";
 import {
   type Endpoints,
   endpoints,
@@ -87,10 +88,45 @@ const program = Effect.gen(function* () {
     return yield* new ChannelGuardFailed({
       message: `Usage: channel-guard.ts <${surfaces.join("|")}> [tap directory | launcher archive]`,
     });
+  const needsNpm = surface === "npm" || surface === "launcher" || surface === "preflight";
+  if (needsNpm && release.npmPackage === undefined)
+    return yield* new ChannelGuardFailed({
+      message:
+        "Set EXECUTOR_NPM_PACKAGE to a confirmed fork-owned package before running npm release guards; no npm request was made.",
+    });
+  const packageName = release.npmPackage ?? "";
+  if (surface === "image" || surface === "preflight") {
+    if (release.image === undefined)
+      return yield* new ChannelGuardFailed({
+        message:
+          "Set EXECUTOR_CONTAINER_IMAGE to an owned GHCR image before running image release guards; no registry request was made.",
+      });
+    const configuredImage = yield* Config.String("IMAGE");
+    if (configuredImage.toLowerCase() !== release.image.toLowerCase())
+      return yield* new ChannelGuardFailed({
+        message: `IMAGE is ${configuredImage}; release config targets ${release.image}. Refusing to inspect a different image.`,
+      });
+  }
+  if (surface === "preflight") {
+    if (release.homebrewTap === undefined)
+      return yield* new ChannelGuardFailed({
+        message: "Set EXECUTOR_HOMEBREW_TAP to an owned repository before release preflight.",
+      });
+    const configuredTap = yield* Config.String("TAP");
+    if (configuredTap.toLowerCase() !== release.homebrewTap.toLowerCase())
+      return yield* new ChannelGuardFailed({
+        message: `TAP is ${configuredTap}; release config targets ${release.homebrewTap}. Refusing to inspect a different tap.`,
+      });
+  }
   const version = yield* Config.String("VERSION");
   if (!Schema.is(ReleaseVersion)(version))
     return yield* new ChannelGuardFailed({ message: `${version} is not a release version.` });
   const channel = yield* Config.String("CHANNEL");
+  const configuredRepository = yield* Config.String("PUBLIC_REPOSITORY");
+  if (configuredRepository.toLowerCase() !== release.repository.toLowerCase())
+    return yield* new ChannelGuardFailed({
+      message: `PUBLIC_REPOSITORY is ${configuredRepository}; release config targets ${release.repository}. Refusing to inspect a different repository.`,
+    });
   if (channel !== releaseChannel(version))
     return yield* new ChannelGuardFailed({
       message: `${version} publishes to ${releaseChannel(version)}, not ${channel}: a beta never moves the stable channel. Nothing was changed.`,
@@ -105,8 +141,10 @@ const program = Effect.gen(function* () {
       return [{ where: `${name}:${channel}`, current: yield* imageVersion(from, name, channel) }];
     });
   const npm = (from: Endpoints) =>
-    npmTags(from, "executor").pipe(
-      Effect.map((tags) => [{ where: `npm's executor@${channel}`, current: tags?.[channel] }]),
+    npmTags(from, packageName).pipe(
+      Effect.map((tags) => [
+        { where: `npm's ${packageName}@${channel}`, current: tags?.[channel] },
+      ]),
     );
   const feed = (from: Endpoints) =>
     Effect.gen(function* () {
@@ -156,12 +194,12 @@ const program = Effect.gen(function* () {
         : `${where} names ${current}; ${version} may move it.`,
     );
 
-  /** What npm holds as `executor@VERSION`, read patiently; a read that fails stops the step. */
-  const held = npmArchive(patient, "executor", version).pipe(
+  /** What npm holds as `PACKAGE@VERSION`, read patiently; a read that fails stops the step. */
+  const held = npmArchive(patient, packageName, version).pipe(
     Effect.catchTag("PublicReadFailed", (error) =>
       Effect.fail(
         new ChannelGuardFailed({
-          message: `Cannot read whether npm holds executor@${version} (${error.message}). Nothing was changed; re-run the failed jobs once npm answers.`,
+          message: `Cannot read whether npm holds ${packageName}@${version} (${error.message}). Nothing was changed; re-run the failed jobs once npm answers.`,
         }),
       ),
     ),
@@ -180,39 +218,33 @@ const program = Effect.gen(function* () {
     const archive = yield* held;
     if (archive === undefined)
       return yield* Console.log(
-        `npm does not hold executor@${version} yet; this launcher may be published.`,
+        `npm does not hold ${packageName}@${version} yet; this launcher may be published.`,
       );
     if (archive.integrity === built)
       return yield* Console.log(
-        `npm already serves this launcher as executor@${version}, byte for byte: a resumed publication.`,
+        `npm already serves this launcher as ${packageName}@${version}, byte for byte: a resumed publication.`,
       );
     // Two causes, told apart by the release: a published release for this tag that targets this
-    // run's export commit means this release was published from this source, so the likely cause
+    // run's source commit means this release was published from this source, so the likely cause
     // is a re-run of the whole workflow, whose rebuilt archives differ from the ones it published;
     // anything else means npm's archive is not this source's, and the version cannot be used.
     const repository = yield* Config.String("PUBLIC_REPOSITORY");
     const tag = yield* Config.String("RELEASE_TAG");
     const token = yield* Config.String("GH_TOKEN").pipe(Config.withDefault(""));
-    const exportFile = yield* Config.String("PUBLIC_EXPORT_COMMIT_FILE").pipe(
-      Config.withDefault(""),
-    );
-    const exported =
-      exportFile !== "" && (yield* fs.exists(exportFile))
-        ? (yield* fs.readFileString(exportFile)).trim()
-        : undefined;
+    const sourceCommit = yield* Config.String("GITHUB_SHA").pipe(Config.withDefault(""));
     const release = yield* githubRelease(patient, repository, tag, token).pipe(
       Effect.orElseSucceed(() => undefined),
     );
     const ours =
       release !== undefined &&
       !release.draft &&
-      exported !== undefined &&
-      release.target === exported;
+      sourceCommit !== "" &&
+      release.target === sourceCommit;
     const remedy = ours
-      ? `The release ${tag} is published and targets this run's export commit (${exported}), so the likely cause is a re-run of the whole workflow, whose rebuilt archives differ from the ones that release published: re-run the failed jobs of the original run instead, not the whole workflow.`
-      : `${repository} has no published release ${tag} from this run's export commit, so npm's archive is not this source's, and npm never accepts a version twice: this release needs another version number.`;
+      ? `The release ${tag} is published and targets this run's source commit (${sourceCommit}), so the likely cause is a re-run of the whole workflow, whose rebuilt archives differ from the ones that release published: re-run the failed jobs of the original run instead, not the whole workflow.`
+      : `${repository} has no published release ${tag} from this source commit, so npm's archive is not this source's, and npm never accepts a version twice: this release needs another version number.`;
     return yield* new ChannelGuardFailed({
-      message: `npm serves a different archive as executor@${version} (${archive.integrity}, ${deprecation(archive)}), not the launcher this run built (${built}). ${remedy} Nothing public was changed: the upload, the image and the release's publication come after this step.`,
+      message: `npm serves a different archive as ${packageName}@${version} (${archive.integrity}, ${deprecation(archive)}), not the launcher this run built (${built}). ${remedy} Nothing public was changed: the upload, the image and the release's publication come after this step.`,
     });
   }
 
@@ -258,7 +290,7 @@ const program = Effect.gen(function* () {
   // Before anything moves, and before anything else is read: a version npm already holds is only
   // published again as the resume of this same publication. A publication makes its release
   // public before npm gets the launcher, so a resume finds a published release for RELEASE_TAG;
-  // the draft step then checks that release targets this run's export commit, and the launcher
+  // the draft step then checks that release targets this source commit, and the launcher
   // step that npm's archive is this build's. Without a published release, npm's archive is not
   // this pipeline's, and npm never accepts a version twice.
   const stray = yield* held;
@@ -270,21 +302,21 @@ const program = Effect.gen(function* () {
       Effect.catchTag("PublicReadFailed", (error) =>
         Effect.fail(
           new ChannelGuardFailed({
-            message: `npm already serves executor@${version}, and the release ${tag} cannot be read (${error.message}), so this cannot tell a resumed publication from a version npm holds from elsewhere. Nothing was changed; re-run the failed jobs once GitHub answers.`,
+            message: `npm already serves ${packageName}@${version}, and the release ${tag} cannot be read (${error.message}), so this cannot tell a resumed publication from a version npm holds from elsewhere. Nothing was changed; re-run the failed jobs once GitHub answers.`,
           }),
         ),
       ),
     );
     if (release === undefined || release.draft) {
-      const published = yield* npmPublishedAt(at, "executor", version).pipe(
+      const published = yield* npmPublishedAt(at, packageName, version).pipe(
         Effect.orElseSucceed(() => undefined),
       );
       return yield* new ChannelGuardFailed({
-        message: `npm already serves executor@${version} (published ${published ?? "at a time npm does not say"}, ${deprecation(stray)}), and this is not a resumed publication of it: ${repository} has no published release ${tag}, which a publication makes public before npm gets the launcher. npm never accepts a version twice, so this release needs another version number. Nothing was changed.`,
+        message: `npm already serves ${packageName}@${version} (published ${published ?? "at a time npm does not say"}, ${deprecation(stray)}), and this is not a resumed publication of it: ${repository} has no published release ${tag}, which a publication makes public before npm gets the launcher. npm never accepts a version twice, so this release needs another version number. Nothing was changed.`,
       });
     }
     yield* Console.log(
-      `npm already serves executor@${version} and ${repository} has published ${tag}: a resumed publication. The draft step checks that release is this run's export, and the launcher step that npm's archive is this build's.`,
+      `npm already serves ${packageName}@${version} and ${repository} has published ${tag}: a resumed publication. The draft step checks that release is this run's source, and the launcher step that npm's archive is this build's.`,
     );
   }
 

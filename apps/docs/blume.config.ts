@@ -4,7 +4,7 @@ import { defineConfig } from "blume";
 import { appOrigin, siteOrigin } from "@executor-js/marketing/site-origin";
 import { assetsInlineLimit } from "@executor-js/marketing/script-assets";
 import { releaseCommandMarkdown } from "./release-commands.ts";
-import { release } from "../../scripts/releases/config.ts";
+import { desktopDownloads } from "../../scripts/releases/config.ts";
 
 /** A variable family in local files, one upright and one italic face. */
 const localFamily = (name: string, file: string) => ({
@@ -142,7 +142,7 @@ export default defineConfig({
     markdownComponents: {
       ReleaseCommand: ({ props }) => releaseCommandMarkdown(props.product),
       ReleaseDesktopLink: () =>
-        `[Download the desktop installer.](${release.cloudOrigin}/#install)`,
+        `[No fork desktop release assets have been published yet. View the fork's release page.](${desktopDownloads.releasesPage})`,
     },
     llmsTxt: {
       enabled: true,
@@ -152,7 +152,9 @@ export default defineConfig({
         "Executor holds the credentials for services you already use and turns them into tools.",
         "Reach for it when an agent needs to call a real service without holding the credential:",
         "connect an account once, then call the app through one MCP endpoint at `<origin>/mcp`.",
-        `The hosted origin is \`${appOrigin}\`. Executor also runs locally and self-hosted.`,
+        appOrigin.endsWith(".invalid")
+          ? "This fork has no configured hosted origin. Executor also runs locally and self-hosted."
+          : `The hosted origin is \`${appOrigin}\`. Executor also runs locally and self-hosted.`,
       ].join("\n"),
     },
   },

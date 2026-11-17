@@ -41,6 +41,7 @@ Named self-host scenarios passed:
 
 - `bun run e2e:self-host --test-name 'upgrading hosted storage makes each shared account'`: 1 passed, 1 filtered; report `.local/e2e/2026-11-16T22-55-36.915Z-self-host-7636cb`.
 - `bun run e2e:self-host --test-name 'upgrading hosted storage turns a member|hosted profiles upgrade to members'`: 2 passed, 1 filtered; report `.local/e2e/2026-11-16T22-57-42.692Z-self-host-4fdc0a`.
+  The local E2E runner's retention step removed this raw report on 2026-11-17 before runtime-origin validation; its directory is no longer available. The command and observed count above are retained, but not the run artifacts.
 - `bun run e2e:self-host --test-name 'Task insights keep tool arguments by default|Task insights keep tool responses by default|Members cannot read tasks or change the task insights setting'`: 3 passed, 1 filtered; report `.local/e2e/2026-11-16T22-58-19.788Z-self-host-62f5e5`.
 - `bun run e2e:self-host --test-name "Usage insights count each agent's tool calls"`: 1 passed, 2 filtered; report `.local/e2e/2026-11-16T23-03-48.640Z-self-host-bade9f`.
 

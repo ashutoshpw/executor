@@ -9,7 +9,7 @@
 //   - resolve to null on any failure, in which case the nav simply drops the
 //     count and keeps the link.
 
-const REPO = "UsefulSoftwareCo/executor";
+const REPO = "ashutoshpw/executor";
 
 export const GITHUB_REPO_URL = `https://github.com/${REPO}`;
 

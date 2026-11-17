@@ -33,18 +33,23 @@ it.live(
         const root = yield* fs.makeTempDirectoryScoped({ prefix: "executor-installer-" });
         const home = path.join(root, "home");
         yield* fs.makeDirectory(home);
+        const defaultBin = path.join(root, "default-bin");
+        yield* fs.makeDirectory(defaultBin);
         const executableName = windows ? "executor.exe" : "executor";
 
-        // Release downloads by tag, and npm's dist-tags, as the public services serve them.
+        // Release downloads by tag. The installer must not read upstream npm dist-tags.
         const downloads = new Map<string, Uint8Array>();
-        let tags: Record<string, string> = { latest: "1.9.9", beta: version };
+        let npmRequests = 0;
         const services = yield* Layer.build(
           HttpRouter.serve(
             Layer.mergeAll(
               HttpRouter.add(
                 "GET",
                 "/-/package/executor/dist-tags",
-                Effect.suspend(() => HttpServerResponse.json(tags)),
+                Effect.gen(function* () {
+                  npmRequests++;
+                  return yield* HttpServerResponse.json({ latest: "1.9.9", beta: version });
+                }).pipe(Effect.orDie),
               ),
               HttpRouter.add(
                 "GET",
@@ -133,11 +138,101 @@ it.live(
               HOME: home,
               USERPROFILE: home,
               EXECUTOR_DOWNLOAD_URL: `${origin}/download`,
-              EXECUTOR_NPM_REGISTRY: origin,
               // The test leaves this machine's user PATH alone.
               EXECUTOR_NO_MODIFY_PATH: "1",
             },
           );
+        const installFromDefaultRepository = (args: ReadonlyArray<string>, repository = "") =>
+          Effect.gen(function* () {
+            const urlLog = path.join(root, "default-install-urls");
+            yield* fs.writeFileString(urlLog, "");
+            if (windows) {
+              const runner = path.join(root, "install-default-repository.ps1");
+              yield* fs.writeFileString(
+                runner,
+                [
+                  "param([string]$Installer, [string]$InstallVersion)",
+                  "$prefix = 'https://github.com/ashutoshpw/executor/releases/download/'",
+                  "function Invoke-WebRequest {",
+                  "  param([string]$Uri, [string]$OutFile, [switch]$UseBasicParsing)",
+                  "  if (-not $Uri.StartsWith($prefix, [StringComparison]::OrdinalIgnoreCase)) {",
+                  '    throw "unexpected installer URL: $Uri"',
+                  "  }",
+                  "  Add-Content -Path $env:EXECUTOR_INSTALL_URL_LOG -Value $Uri",
+                  "  $suffix = $Uri.Substring($prefix.Length)",
+                  '  Microsoft.PowerShell.Utility\\Invoke-WebRequest -Uri "$($env:EXECUTOR_TEST_ORIGIN)/download/$suffix" -OutFile $OutFile -UseBasicParsing',
+                  "}",
+                  "& $Installer $InstallVersion",
+                  "",
+                ].join("\n"),
+              );
+              const result = yield* exec(
+                "powershell",
+                [
+                  "-NoProfile",
+                  "-ExecutionPolicy",
+                  "Bypass",
+                  "-File",
+                  runner,
+                  path.resolve("apps/docs/public/install.ps1"),
+                  ...args,
+                ],
+                root,
+                {
+                  HOME: home,
+                  USERPROFILE: home,
+                  EXECUTOR_RELEASE_REPOSITORY: repository,
+                  EXECUTOR_DOWNLOAD_URL: "",
+                  EXECUTOR_TEST_ORIGIN: origin,
+                  EXECUTOR_INSTALL_URL_LOG: urlLog,
+                  EXECUTOR_NO_MODIFY_PATH: "1",
+                },
+              );
+              return { ...result, urls: yield* fs.readFileString(urlLog) };
+            }
+
+            const curlResult = yield* exec("sh", ["-c", "command -v curl"], root);
+            expect(curlResult.code, curlResult.stderr).toBe(0);
+            const wrapper = path.join(defaultBin, "curl");
+            yield* fs.writeFileString(
+              wrapper,
+              [
+                "#!/bin/sh",
+                "set -eu",
+                "output=",
+                "url=",
+                'while [ "$#" -gt 0 ]; do',
+                '  case "$1" in',
+                "    --output) output=$2; shift 2 ;;",
+                "    *) url=$1; shift ;;",
+                "  esac",
+                "done",
+                "prefix='https://github.com/ashutoshpw/executor/releases/download'",
+                'case "$url" in "$prefix"/*) suffix=${url#"$prefix"/} ;; *) echo "unexpected installer URL: $url" >&2; exit 2 ;; esac',
+                'printf \'%s\\n\' "$url" >> "$EXECUTOR_INSTALL_URL_LOG"',
+                '"$SYSTEM_CURL" --fail --silent --show-error --location --retry 3 --output "$output" "$EXECUTOR_TEST_ORIGIN/download/$suffix"',
+                "",
+              ].join("\n"),
+            );
+            yield* fs.chmod(wrapper, 0o755);
+            const result = yield* exec(
+              "sh",
+              [path.resolve("apps/docs/public/install.sh"), ...args],
+              root,
+              {
+                HOME: home,
+                USERPROFILE: home,
+                PATH: `${defaultBin}:${process.env.PATH ?? ""}`,
+                SYSTEM_CURL: curlResult.stdout,
+                EXECUTOR_RELEASE_REPOSITORY: repository,
+                EXECUTOR_DOWNLOAD_URL: "",
+                EXECUTOR_TEST_ORIGIN: origin,
+                EXECUTOR_INSTALL_URL_LOG: urlLog,
+                EXECUTOR_NO_MODIFY_PATH: "1",
+              },
+            );
+            return { ...result, urls: yield* fs.readFileString(urlLog) };
+          });
         const linked = (name: "current" | "previous") =>
           fs.readLink(path.join(runtime, name)).pipe(
             Effect.map((target) => path.basename(path.resolve(runtime, target))),
@@ -148,13 +243,47 @@ it.live(
           ? path.join(runtime, "current", executableName)
           : path.join(home, ".local", "bin", "executor");
 
-        // Without a version the script installs the newest Executor 2 release: npm's `latest`
-        // still names Executor 1, so the beta.
+        // Until the fork publishes release-channel metadata, an install needs an explicit version.
         publish(version, yield* fs.readFile(archive));
-        const first = yield* install([]);
+        const missingVersion = yield* install([]);
+        expect(missingVersion.code).toBe(1);
+        expect(missingVersion.stderr).toContain(
+          windows ? "Pass a release version" : "pass a release version",
+        );
+        expect(npmRequests).toBe(0);
+
+        const upstream = yield* installFromDefaultRepository(
+          [version],
+          "UsefulSoftwareCo/executor",
+        );
+        expect(upstream.code).toBe(1);
+        expect(upstream.stderr).toContain("not a UsefulSoftwareCo upstream repository");
+        expect(upstream.urls).toBe("");
+
+        const first = yield* installFromDefaultRepository([version]);
         expect(first.code, first.stderr).toBe(0);
         expect(first.stdout).toContain(`Installed Executor ${version}`);
+        expect(first.urls).toContain(
+          `https://github.com/ashutoshpw/executor/releases/download/executor@${version}/SHA256SUMS`,
+        );
+        expect(first.urls).toContain(
+          `https://github.com/ashutoshpw/executor/releases/download/executor@${version}/executor-${version}-${process.platform}-${arch}.tgz`,
+        );
+        expect(first.urls).not.toContain("UsefulSoftwareCo");
         expect(yield* linked("current")).toBe(version);
+        expect(
+          JSON.parse(
+            yield* fs.readFileString(
+              path.join(runtime, "versions", version, ".executor-runtime-source.json"),
+            ),
+          ),
+        ).toEqual({
+          repository: "ashutoshpw/executor",
+          digest: createHash("sha256")
+            .update(yield* fs.readFile(archive))
+            .digest("hex"),
+          target: `${process.platform}-${process.arch}`,
+        });
         expect(yield* linked("previous")).toBeUndefined();
         const started = yield* exec(command, ["--version"], root, {
           HOME: home,
@@ -190,8 +319,7 @@ it.live(
         const packed = yield* exec(tar, ["-czf", "next.tgz", "package"], work);
         expect(packed.code, packed.stderr).toBe(0);
         publish("2.999.0", yield* fs.readFile(path.join(work, "next.tgz")));
-        tags = { latest: "2.999.0", beta: version };
-        const second = yield* install([]);
+        const second = yield* install(["2.999.0"]);
         expect(second.code, second.stderr).toBe(0);
         expect(second.stdout).toContain(`Executor ${version} stays installed`);
         expect(yield* linked("current")).toBe("2.999.0");

@@ -95,16 +95,17 @@ const deployConfiguration = {
   CLOUDFLARE_ACCOUNT_ID: "00000000000000000000000000000000",
   CLOUDFLARE_API_TOKEN: "unused",
   CLOUDFLARE_ZONE_ID: "00000000000000000000000000000000",
-  BETTER_AUTH_URL: "https://v2.executor.sh",
+  BETTER_AUTH_URL: "https://service.example.test",
   BETTER_AUTH_SECRET: "0".repeat(64),
   EXECUTOR_ENCRYPTION_KEY: "0".repeat(64),
   EXECUTOR_BUILD_VERSION: "0".repeat(40),
-  EXECUTOR_APP_UI_BASE_URL: "https://executor.app",
+  EXECUTOR_APP_UI_BASE_URL: "https://apps.example.test",
   CLOUD_PLACEMENT_REGION: "aws:us-east-1",
   AUTUMN_SECRET_KEY: "am_sk_live_unused",
   AUTUMN_SERVER_URL: "https://api.useautumn.com",
   AXIOM_TOKEN: "unused",
   AXIOM_ORG_ID: "unused",
+  EXECUTOR_TELEMETRY_DATASET_PREFIX: "executor-fixture",
   PLANETSCALE_ORGANIZATION: "unused",
   PLANETSCALE_DATABASE_NAME: "unused",
   PLANETSCALE_CLUSTER_SIZE: "unused",
@@ -116,13 +117,13 @@ const deployConfiguration = {
   GOOGLE_CLIENT_ID: "unused",
   GOOGLE_CLIENT_SECRET: "unused",
   OAUTH_PROXY_SECRET: "0".repeat(32),
-  OAUTH_PROXY_PRODUCTION_URL: "https://executor.sh",
+  OAUTH_PROXY_PRODUCTION_URL: "https://edge.example.test",
   CONTEXT_DEV_API_KEY: "unused",
   POSTHOG_PERSONAL_API_KEY: "unused",
   SENTRY_AUTH_TOKEN: "unused",
-  AUTH_EMAIL_DOMAIN: "executor.sh",
+  AUTH_EMAIL_DOMAIN: "mail.example.test",
   AUTH_EMAIL_PROVISION_SUBDOMAIN: "unused",
-  AUTH_TRUSTED_ORIGINS: "https://executor.sh",
+  AUTH_TRUSTED_ORIGINS: "https://example.test",
 };
 
 /** A stage whose deploy builds these Workers, with the configuration that deploy reads. */
@@ -136,6 +137,9 @@ export const production: Target = {
   stage: productionStage,
   configuration: {
     ...deployConfiguration,
+    EXECUTOR_FORK_PRODUCT_DOMAIN: "example.test",
+    EXECUTOR_FORK_BILLING_SCOPE: "ashutoshpw/executor",
+    EXECUTOR_FORK_OAUTH_CALLBACK_ORIGIN: "https://edge.example.test",
     // v1's WorkOS key runs only on production; previews do not receive it.
     V1_WORKOS_API_KEY: "unused",
     // Production requires the GitHub App's credentials; previews have no operator clients.
@@ -159,13 +163,13 @@ export const preview = (number: number): Target => ({
     TEST_STAGE_RETENTION: "retained",
     TEST_STAGE_BACKGROUND: "active",
     TEST_STAGE_EXPIRES_AT: "",
-    TEST_STAGE_DOMAIN: "executor.engineering",
+    TEST_STAGE_DOMAIN: "preview.example.test",
     TEST_STAGE_DATABASE: "unused",
     TEST_STAGE_DATABASE_ADMIN_URL: "postgres://unused@localhost/unused",
     TEST_STAGE_NEON_PROJECT_ID: "unused",
     NEON_API_KEY: "unused",
-    EXECUTOR_APP_DOMAIN_ZONE: "executor.app",
-    EXECUTOR_APP_UI_BASE_URL: `https://${previewSlug(number)}.executor.app`,
+    EXECUTOR_APP_DOMAIN_ZONE: "apps.example.test",
+    EXECUTOR_APP_UI_BASE_URL: `https://${previewSlug(number)}.apps.example.test`,
   },
 });
 

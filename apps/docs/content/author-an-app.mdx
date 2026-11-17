@@ -14,9 +14,14 @@ exact `apps` version the host runs:
 Read that version from the host. Agents call the Executor app's
 `framework.release`; the CLI prints it with `executor apps framework`. Create
 the app with both files; a deploy without the version fails and names it.
-To type-check outside Executor, install exactly that version with
-`npm install --save-exact apps@<version>`. Do not install `apps@latest`: that
-tag is separate from the Executor beta series.
+
+This fork currently serves its framework from the host's source checkout and
+does not publish a fork-owned `apps` package to npm. Its version is therefore
+not available to install with `npm install apps@<version>`. Repository
+development uses the `apps` workspace package. External app authors can deploy
+source to a compatible host, but local type-checking requires an explicitly
+configured fork package release. Do not install the upstream `apps` package in
+place of the fork framework.
 
 Executor builds the app with the pinned package's server and browser framework.
 It retains the compiled code with the version, so host updates do not replace
@@ -28,8 +33,8 @@ promise indefinite support for every past version.
 
 `defineApp` declares behavior and does not take a name. Set the package name
 in `package.json`, such as `"name": "@team.executor.community/calendar"` when
-publishing under the organization `team` on Executor Cloud. A self-hosted server
-publishes under its own domain (`@team.<domain>/calendar`; see
+publishing under the organization `team` on upstream Executor Cloud. A self-hosted server
+publishes under its own configured domain (`@team.<domain>/calendar`; see
 `EXECUTOR_PUBLISHING_DOMAIN`). The name
 you choose when creating or renaming an installed app is its editable display label.
 

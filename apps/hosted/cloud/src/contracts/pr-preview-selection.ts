@@ -13,9 +13,9 @@ export const previewSlug = (number: number) => `pr-${number}`;
 /** Exact registry ownership prevents reconciliation from removing somebody else's preview. */
 export const previewOwner = (repository: string, number: number) =>
   `GitHub PR preview: ${repository}#${number}`;
-/** Every preview uses the existing production OAuth proxy's trusted dashboard domain. */
-export const previewOrigin = (number: number) =>
-  `https://${previewSlug(number)}.executor.engineering`;
+/** Every preview uses an explicitly configured fork-owned preview domain. */
+export const previewOrigin = (number: number, domain: string) =>
+  `https://${previewSlug(number)}.${domain}`;
 
 /**
  * Paths a deployed preview cannot show: the tests, CI, notes and tooling around the product.

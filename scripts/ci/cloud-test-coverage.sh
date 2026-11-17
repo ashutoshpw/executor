@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Summarizes which merges a "Cloud tests on main" run tests. The baseline is the
+# Summarizes which merges a "Cloud tests" run tests. The baseline is the
 # nearest ancestor of SHA whose run reached the deployed scenarios, shown by its
 # deployed-<database>-results artifact (neon before November 13, 2026, planetscale since). A run that failed during checkout, install or
 # deploy, or that was replaced while pending, tested nothing and is not a baseline.
@@ -10,6 +10,11 @@
 set -euo pipefail
 : "${REPO:?}" "${SHA:?}"
 summary=${GITHUB_STEP_SUMMARY:-/dev/stdout}
+branch=${EXECUTOR_RELEASE_BRANCH:-v2}
+if [[ ! "$branch" =~ ^[A-Za-z0-9._-]+$ ]]; then
+  echo "EXECUTOR_RELEASE_BRANCH must be a simple branch name." >&2
+  exit 2
+fi
 api_error=$(mktemp)
 trap 'rm -f "$api_error"' EXIT
 
@@ -24,9 +29,9 @@ unknown() {
 
 echo "### Merges this run tests" >> "$summary"
 
-# Newest first. 30 runs is about a day of main pushes; an older baseline means
+# Newest first. 30 runs is about a day of default-branch pushes; an older baseline means
 # the lane has been broken for a day, and each run costs two more requests.
-runs=$(api "repos/$REPO/actions/workflows/cloud-tests.yml/runs?branch=main&event=push&status=completed&per_page=30" \
+runs=$(api "repos/$REPO/actions/workflows/cloud-tests.yml/runs?branch=$branch&event=push&status=completed&per_page=30" \
   --jq '.workflow_runs[] | select(.head_sha != env.SHA) | [.id, .head_sha, .conclusion, .html_url] | @tsv') ||
   unknown "listing runs failed"
 

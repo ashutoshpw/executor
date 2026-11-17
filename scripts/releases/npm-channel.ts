@@ -20,7 +20,7 @@
  * Run directly, it waits once with its inputs from the environment, as e2e/tests/npm-channel.spec.ts
  * runs it against a local registry: `NPM_CHANNEL`, `NPM_CHANNEL_VERSION`, `NPM_CHANNEL_BEFORE` (the
  * dist-tags before publishing, as JSON), and optionally `NPM_CHANNEL_REGISTRY` and
- * `NPM_CHANNEL_PACKAGE` (npm and `executor`). Against another registry only,
+ * `NPM_CHANNEL_PACKAGE` (required; no upstream package is assumed). Against another registry only,
  * `NPM_CHANNEL_LIMIT_SECONDS`, `NPM_CHANNEL_POLL_SECONDS` and `NPM_CHANNEL_ATTEMPT_SECONDS` shorten
  * the wait, so a test can reach its end; against npm they are refused.
  */
@@ -84,7 +84,7 @@ export const readDistTags = (registry: string, packageName: string, attemptSecon
   Effect.gen(function* () {
     const http = yield* HttpClient.HttpClient;
     const response = yield* http
-      .get(`${registry}/-/package/${packageName}/dist-tags`)
+      .get(`${registry}/-/package/${encodeURIComponent(packageName)}/dist-tags`)
       .pipe(Effect.mapError(() => new NotYet({ reason: "the registry did not answer" })));
     if (response.status !== 200) {
       yield* response.text.pipe(Effect.ignore);
@@ -208,9 +208,12 @@ const command = Effect.gen(function* () {
         }),
     ),
   );
-  const packageName = yield* Config.String("NPM_CHANNEL_PACKAGE").pipe(
-    Config.withDefault("executor"),
-  );
+  const packageName = yield* Config.NonEmptyString("NPM_CHANNEL_PACKAGE");
+  if (["executor", "apps", "@executor-js/apps"].includes(packageName))
+    return yield* new NpmChannelFailed({
+      message:
+        "NPM_CHANNEL_PACKAGE must name a confirmed fork-owned package; upstream package names are refused.",
+    });
   const tags = yield* awaitNpmChannel({
     registry,
     packageName,

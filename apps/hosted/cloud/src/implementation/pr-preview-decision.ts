@@ -16,6 +16,7 @@ import {
   previewShows,
   previewSlug,
 } from "../contracts/pr-preview-selection.ts";
+import { isOperatorOwnedDomain } from "../infrastructure/fork-config.ts";
 
 /** A failure whose message is safe to print in a public workflow log. */
 export class PreviewSelectionFailed extends Error {}
@@ -222,6 +223,11 @@ export const runSelection = async (
       await output(outputs, { remains: remains ? "true" : "false" });
       return 0;
     }
+    const previewDomain = setting(env, "EXECUTOR_PR_PREVIEW_DOMAIN");
+    if (!isOperatorOwnedDomain(previewDomain))
+      throw new PreviewSelectionFailed(
+        "EXECUTOR_PR_PREVIEW_DOMAIN must be an operator-owned DNS domain, not an upstream Executor domain or .invalid placeholder.",
+      );
     const { pr, action } = await previewAction(repository, number);
     if (pr.head.repository !== repository)
       throw new PreviewSelectionFailed("Fork PRs cannot access preview credentials.");
@@ -230,7 +236,7 @@ export const runSelection = async (
       sha: pr.head.sha,
       slug: previewSlug(number),
       owner: previewOwner(repository, number),
-      url: previewOrigin(number),
+      url: previewOrigin(number, previewDomain),
     });
     return 0;
   } catch (error) {

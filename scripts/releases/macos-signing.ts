@@ -66,6 +66,55 @@ const randomHex = (bytes: number) =>
 const pemStream = (pem: Redacted.Redacted<string>) =>
   Stream.make(new TextEncoder().encode(`${Redacted.value(pem).trimEnd()}\n`));
 
+/** Require a 10-character Apple Team ID so signing cannot inherit an ambient identity. */
+const requiredTeamId = (name: string) =>
+  Effect.gen(function* () {
+    const configured = yield* Config.String(name).pipe(Config.option);
+    if (Option.isNone(configured) || !/^[A-Z0-9]{10}$/u.test(configured.value))
+      return yield* Effect.die(
+        new Error(`${name} must be explicitly set to the confirmed 10-character Apple Team ID.`),
+      );
+    return configured.value;
+  });
+
+/** A notary credential must be explicitly confirmed for the same team as the signing certificate. */
+const requireNotarizationTeam = Effect.gen(function* () {
+  const signingTeam = yield* requiredTeamId("EXECUTOR_MAC_SIGNING_TEAM_ID");
+  const notarizationTeam = yield* requiredTeamId("EXECUTOR_MAC_NOTARIZATION_TEAM_ID");
+  if (notarizationTeam !== signingTeam)
+    return yield* Effect.die(
+      new Error("EXECUTOR_MAC_NOTARIZATION_TEAM_ID must match EXECUTOR_MAC_SIGNING_TEAM_ID."),
+    );
+});
+
+/** Check the configured Apple Team ID against the supplied certificate before creating a keychain. */
+const verifiedSigningCertificate = Effect.gen(function* () {
+  const expectedTeam = yield* requiredTeamId("EXECUTOR_MAC_SIGNING_TEAM_ID");
+  const certificate = yield* Config.Redacted("EXECUTOR_MAC_SIGNING_CERTIFICATE");
+  const processes = yield* ChildProcessSpawner.ChildProcessSpawner;
+  const subject = yield* processes.string(
+    ChildProcess.make(
+      "/usr/bin/openssl",
+      ["x509", "-in", "/dev/fd/3", "-noout", "-subject", "-nameopt", "RFC2253"],
+      {
+        stdin: "ignore",
+        stderr: "ignore",
+        additionalFds: { fd3: { type: "input", stream: pemStream(certificate) } },
+      },
+    ),
+  );
+  const actualTeam = /(?:^|,)OU=([A-Z0-9]{10})(?:,|$)/u.exec(subject)?.[1];
+  if (actualTeam === undefined)
+    return yield* Effect.die(
+      new Error("The Developer ID certificate has no readable Apple Team ID in its subject."),
+    );
+  if (actualTeam !== expectedTeam)
+    return yield* Effect.die(
+      new Error("The Developer ID certificate does not match EXECUTOR_MAC_SIGNING_TEAM_ID."),
+    );
+  return { certificate, teamId: actualTeam };
+});
+
 const succeed = (
   command: string,
   args: readonly string[],
@@ -145,13 +194,15 @@ const temporaryKeychain = Effect.gen(function* () {
  * still reach openssl through private file descriptors. The archive never
  * reaches persistent storage.
  */
-const importIdentity = (keychain: { readonly file: string; readonly password: string }) =>
+const importIdentity = (
+  keychain: { readonly file: string; readonly password: string },
+  certificate: Redacted.Redacted<string>,
+) =>
   Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
     const processes = yield* ChildProcessSpawner.ChildProcessSpawner;
     const key = yield* Config.Redacted("EXECUTOR_MAC_SIGNING_KEY");
-    const certificate = yield* Config.Redacted("EXECUTOR_MAC_SIGNING_CERTIFICATE");
     // This password protects the temporary PKCS#12 until the import completes.
     // security import takes it as an argument and has no other input for it.
     const transfer = randomHex(24);
@@ -287,6 +338,7 @@ const storeNotaryCredentials = (keychain: { readonly file: string }) =>
   Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
+    yield* requireNotarizationTeam;
     const key = yield* Config.Redacted("EXECUTOR_MAC_NOTARY_KEY");
     const keyId = yield* Config.String("EXECUTOR_MAC_NOTARY_KEY_ID");
     const issuer = yield* Config.String("EXECUTOR_MAC_NOTARY_ISSUER");
@@ -362,8 +414,10 @@ export const developerIdMac = (options: {
       return yield* Effect.die(new Error("Signing a macOS build requires macOS"));
     if (!(yield* fs.exists(options.entitlements)))
       return yield* Effect.die(new Error(`Missing entitlements file ${options.entitlements}`));
+    const signingIdentity = yield* verifiedSigningCertificate;
+    if (options.notarize) yield* requireNotarizationTeam;
     const keychain = yield* temporaryKeychain;
-    const identity = yield* importIdentity(keychain);
+    const identity = yield* importIdentity(keychain, signingIdentity.certificate);
     if (options.notarize) yield* storeNotaryCredentials(keychain);
     return {
       summary: options.notarize ? "Developer ID, notarized" : "Developer ID, not notarized",
@@ -440,8 +494,10 @@ export const signStandaloneMac = (
       const processes = yield* ChildProcessSpawner.ChildProcessSpawner;
       if (process.platform !== "darwin")
         return yield* Effect.die(new Error("Signing a macOS build requires macOS"));
+      const signingIdentity = yield* verifiedSigningCertificate;
+      if (options.notarize) yield* requireNotarizationTeam;
       const keychain = yield* temporaryKeychain;
-      const identity = yield* importIdentity(keychain);
+      const identity = yield* importIdentity(keychain, signingIdentity.certificate);
       const files: Array<{ readonly file: string; readonly executable: boolean }> = [];
       for (const relative of yield* fs.readDirectory(install, { recursive: true })) {
         const file = path.join(install, relative);
@@ -547,6 +603,7 @@ export const waitForNotarization = (file: string) =>
       const id = (yield* fs.readFileString(file)).trim();
       if (!/^[0-9a-f-]+$/u.test(id))
         return yield* Effect.die(new Error(`${file} holds no notarization submission id`));
+      yield* requireNotarizationTeam;
       const keychain = yield* temporaryKeychain;
       yield* storeNotaryCredentials(keychain);
       const report = yield* processes.string(

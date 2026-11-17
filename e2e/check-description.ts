@@ -9,8 +9,9 @@
  * environment, and a stand-in `gh` first on its PATH (e2e/check-description-gh.ts) that answers
  * that program's reads from this checkout instead of GitHub: the description from the file, stdin
  * or the pull request; the changed files from `git diff` of HEAD against the base (`--base`, the
- * pull request's base, or main), and main's files, each fetched from origin as it is now (or the
- * commit `--main` names, for a test). With `--pr` the checkout must hold the pull request's head
+ * pull request's base, or origin's default branch), and the default branch's files, each fetched
+ * from origin as it is now (or the commit `--default` names). `--main` remains an alias for
+ * `--default`. With `--pr` the checkout must hold the pull request's head
  * commit, and the pull request's head branch stands for this one. It prints the same messages,
  * minus the advice only CI can follow, exits with the same code, and on success prints the same
  * selection: the jobs, their scenario counts and the release lanes. It checks what is committed.
@@ -27,7 +28,7 @@ class CheckFailed extends Schema.TaggedError<CheckFailed>()("CheckFailed", {
 }) {}
 
 const usage =
-  "Usage: bun run e2e:check-description (--file <description.md> | - | --pr <number>) [--base <branch>] [--main <ref>]";
+  "Usage: bun run e2e:check-description (--file <description.md> | - | --pr <number>) [--base <branch>] [--default <ref>]";
 
 /** Runs a command and returns what it prints, its error output and its exit code. */
 const run = (command: string, args: ReadonlyArray<string>, stdin?: string) =>
@@ -85,8 +86,20 @@ const program = Effect.gen(function* () {
       message: "Cannot tell the repository from the origin remote; set GITHUB_REPOSITORY.",
     });
 
+  const remoteHead = yield* run("git", ["ls-remote", "--symref", "origin", "HEAD"]);
+  if (remoteHead.exitCode !== 0)
+    return yield* new CheckFailed({
+      message: `Could not read origin's default branch: ${remoteHead.stderr.trim()}`,
+    });
+  const defaultBranch = /^ref:\s+refs\/heads\/([^\t\n]+)\tHEAD$/mu.exec(remoteHead.stdout)?.[1];
+  if (defaultBranch === undefined)
+    return yield* new CheckFailed({
+      message:
+        "Origin does not advertise its default branch; set it before checking the E2E block.",
+    });
+
   let description: string;
-  let baseBranch = option("--base") ?? "main";
+  let baseBranch = option("--base") ?? defaultBranch;
   let headRef = yield* git("rev-parse", "--abbrev-ref", "HEAD");
   const head = yield* git("rev-parse", "HEAD");
   if (pr !== undefined) {
@@ -127,26 +140,26 @@ const program = Effect.gen(function* () {
     headRef = read.headRefName;
   } else description = yield* fs.readFileString(stdin ? "/dev/stdin" : file!);
 
-  // Main and the base as the remote has them, fetched into refs of this check's own, or the
-  // commit `--main` names (which also stands for the base unless `--base` names a ref).
-  const given = option("--main");
-  const main = given ?? "refs/check-description/main";
+  // The remote default and the base as the remote has them, fetched into refs of this check's own,
+  // or the commit `--default` (legacy alias `--main`) names.
+  const given = option("--default") ?? option("--main");
+  const defaultRef = given ?? "refs/check-description/default";
   const base = given === undefined ? "refs/check-description/base" : (option("--base") ?? given);
   if (given === undefined) {
     const fetched = yield* run("git", [
       "fetch",
       "--quiet",
       "origin",
-      "+refs/heads/main:refs/check-description/main",
+      `+refs/heads/${defaultBranch}:refs/check-description/default`,
       `+refs/heads/${baseBranch}:refs/check-description/base`,
     ]);
     if (fetched.exitCode !== 0)
       return yield* new CheckFailed({
-        message: `Could not fetch main and ${baseBranch} from origin, which the check compares with as CI does: ${fetched.stderr.trim()}`,
+        message: `Could not fetch the default branch ${defaultBranch} and base ${baseBranch} from origin: ${fetched.stderr.trim()}`,
       });
   }
   yield* Console.error(
-    `Checking against main at ${yield* git("rev-parse", "--short", `${main}^{commit}`)} and the base ${given === undefined ? baseBranch : base} at ${yield* git("rev-parse", "--short", `${base}^{commit}`)}${given === undefined ? ", as origin has them" : ""}, for HEAD ${head.slice(0, 9)}.`,
+    `Checking against origin's default branch ${defaultBranch} at ${yield* git("rev-parse", "--short", `${defaultRef}^{commit}`)} and the base ${given === undefined ? baseBranch : base} at ${yield* git("rev-parse", "--short", `${base}^{commit}`)}${given === undefined ? ", as origin has them" : ""}, for HEAD ${head.slice(0, 9)}.`,
   );
 
   const here = path.dirname(yield* path.fromFileUrl(new URL(import.meta.url)));
@@ -172,8 +185,8 @@ const program = Effect.gen(function* () {
         PATH: `${bin}:${process.env["PATH"] ?? ""}`,
         E2E_PULL_REQUEST: pr ?? "0",
         E2E_HEAD_REF: headRef,
-        E2E_DEFAULT_BRANCH: "main",
-        E2E_COMPARE_BASE: "main",
+        E2E_DEFAULT_BRANCH: defaultBranch,
+        E2E_COMPARE_BASE: defaultBranch,
         E2E_COMPARE_HEAD: head,
         E2E_LOCAL_CHECK: "1",
         // Run from inside a CI job, the selection would refuse local mode (e2e/ci-selection.ts).
@@ -186,7 +199,7 @@ const program = Effect.gen(function* () {
         GITHUB_STEP_SUMMARY: path.join(directory, "summary"),
         CHECK_DESCRIPTION_FILE: path.join(directory, "description.md"),
         CHECK_DESCRIPTION_BASE: base,
-        CHECK_DESCRIPTION_MAIN: main,
+        CHECK_DESCRIPTION_DEFAULT: defaultRef,
         CHECK_DESCRIPTION_GH: pr === undefined ? "" : ghPath,
       },
     }),

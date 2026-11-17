@@ -4,7 +4,7 @@ import { siteOrigin } from "../content/site-origin.ts";
 
 const body = `# Executor
 
-> The cloud for agent apps.
+> Open-source software for connecting agent apps to tools and accounts.
 
 Deploy personal software for your agents. Start with an MCP server, a tool, or a skill.
 
@@ -25,7 +25,7 @@ Apps can include:
 
 Build with Claude. Use the same apps from Codex, Cursor, or another connected agent, with the same accounts and rules.
 
-Executor hosts your apps, connects your accounts, and keeps the source and version history. Start small and keep improving them.
+Run the software locally or on infrastructure you control. This fork does not operate an Executor Cloud service.
 
 ## Docs
 
@@ -34,7 +34,7 @@ Executor hosts your apps, connects your accounts, and keeps the source and versi
 ## Product
 
 - [Website](${siteOrigin}): product overview and getting started.
-- [Pricing](${siteOrigin}/pricing): plans for Executor Cloud.
+- [Hosted service status](${siteOrigin}/pricing): no hosted plans are published for this fork.
 - [Install](${siteOrigin}/#install): install the CLI and connect your first agent.
 
 ## For agents
@@ -43,15 +43,15 @@ Markdown representations of the pages above, for machines rather than browsers.
 
 - [/index.md](${siteOrigin}/index.md): the homepage as Markdown — what Executor is, how it works, what you get, ways to run it, pricing, and FAQ.
 - [/setup-prompt.md](${siteOrigin}/setup-prompt.md): a prompt to paste into a coding agent. It connects over MCP and helps build and deploy a first app.
-- [/pricing.md](${siteOrigin}/pricing.md): the Executor Cloud plans as Markdown.
+- [/pricing.md](${siteOrigin}/pricing.md): hosted service status.
 
 ## Source
 
-- [GitHub](https://github.com/UsefulSoftwareCo/executor): source for the integration layer, plugins, and hosts.
+- [GitHub](https://github.com/ashutoshpw/executor): source for the integration layer, plugins, and hosts.
 
-## Community
+## Support
 
-- [Discord](https://discord.gg/eF29HBHwM6): support and discussion.
+This repository has no enabled issue tracker or configured support inbox. The source repository is linked above.
 `;
 
 /** Serve the agent index with links belonging to this deployment. */

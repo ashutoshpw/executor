@@ -1,7 +1,6 @@
-# Install Executor on Windows, with no Node.js needed:
+# Install a versioned Executor release on Windows, with no Node.js needed:
 #
-#   irm https://executor.sh/docs/install.ps1 | iex
-#   & ([scriptblock]::Create((irm https://executor.sh/docs/install.ps1))) 2.0.0-beta.16
+#   & ([scriptblock]::Create((irm https://raw.githubusercontent.com/ashutoshpw/executor/v2/apps/docs/public/install.ps1))) 2.0.0-beta.N
 #
 # It downloads the release archive from the public GitHub release, checks it against the
 # release's SHA256SUMS, unpacks it into %USERPROFILE%\.executor\v2\runtime\versions\<version>,
@@ -10,8 +9,10 @@
 # running background Executor is stopped first; the next `executor` command starts it on the new
 # version.
 #
-# Settings: EXECUTOR_VERSION (or the first argument), EXECUTOR_INSTALL_DIR, EXECUTOR_DOWNLOAD_URL,
-# EXECUTOR_NPM_REGISTRY, and EXECUTOR_NO_MODIFY_PATH=1 to leave PATH alone.
+# Set an explicit version until this fork publishes release-channel metadata. Settings:
+# EXECUTOR_VERSION (or the first argument), EXECUTOR_RELEASE_REPOSITORY (default
+# ashutoshpw/executor), EXECUTOR_INSTALL_DIR, EXECUTOR_DOWNLOAD_URL, and
+# EXECUTOR_NO_MODIFY_PATH=1 to leave PATH alone.
 param([string]$Version = $env:EXECUTOR_VERSION)
 $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"
@@ -21,9 +22,12 @@ function Fail([string]$Message) {
   exit 1
 }
 
-$repository = "UsefulSoftwareCo/executor"
+$repository = if ($env:EXECUTOR_RELEASE_REPOSITORY) { $env:EXECUTOR_RELEASE_REPOSITORY } else { "ashutoshpw/executor" }
+if ($repository -notmatch '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$') { Fail "EXECUTOR_RELEASE_REPOSITORY must be owner/repo." }
+if ($repository -ieq "UsefulSoftwareCo/executor" -or $repository -ieq "UsefulSoftwareCo/executor-next") {
+  Fail "EXECUTOR_RELEASE_REPOSITORY must name the fork, not a UsefulSoftwareCo upstream repository."
+}
 $download = if ($env:EXECUTOR_DOWNLOAD_URL) { $env:EXECUTOR_DOWNLOAD_URL.TrimEnd("/") } else { "https://github.com/$repository/releases/download" }
-$registry = if ($env:EXECUTOR_NPM_REGISTRY) { $env:EXECUTOR_NPM_REGISTRY.TrimEnd("/") } else { "https://registry.npmjs.org" }
 $root = if ($env:EXECUTOR_INSTALL_DIR) { $env:EXECUTOR_INSTALL_DIR } else { Join-Path $env:USERPROFILE ".executor\v2\runtime" }
 $Version = if ($Version) { $Version.TrimStart("v") } else { "" }
 
@@ -32,12 +36,7 @@ $arch = "x64"
 $platform = "win32"
 
 if (-not $Version) {
-  # npm's dist-tags name the current releases. `latest` still names Executor 1 until Executor 2
-  # is stable, so it is used only once it names a version 2 release.
-  try { $tags = Invoke-RestMethod -Uri "$registry/-/package/executor/dist-tags" }
-  catch { Fail "could not read the current release from $registry." }
-  $Version = if ("$($tags.latest)" -like "2.*") { "$($tags.latest)" } else { "$($tags.beta)" }
-  if (-not $Version) { Fail "$registry lists no Executor 2 release." }
+  Fail "Pass a release version or set EXECUTOR_VERSION. This fork does not use npm dist-tags to select releases."
 }
 if ($Version -notmatch '^[0-9A-Za-z.-]+$') { Fail "$Version is not an Executor version." }
 
@@ -72,6 +71,9 @@ try {
   if ("$reported".Trim() -ne "executor v$Version") {
     Fail "the downloaded Executor did not start on this machine. Nothing was installed."
   }
+  @{ repository = $repository.ToLowerInvariant(); digest = $actual; target = "$platform-$arch" } |
+    ConvertTo-Json -Compress |
+    Set-Content -LiteralPath (Join-Path $unpacked ".executor-runtime-source.json") -Encoding ascii
 
   # A background Executor may run from a version this replaces or removes, and Windows cannot
   # remove the files of a running program, so the installed Executor stops it first, as

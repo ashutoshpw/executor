@@ -10,10 +10,22 @@
  */
 import { Config, Duration, Effect, Option, Schedule, Schema } from "effect";
 import { HttpClient, HttpClientRequest, type HttpClientError } from "effect/http";
+import { isForkTelemetryDatasetPrefix } from "./fork-config.ts";
 import { productionStage } from "./stage.ts";
 
-/** The dataset the deploy events go to. Its name follows the stage's telemetry datasets. */
-export const deployEventsDataset = `executor-next-${productionStage}-deploys`;
+/** The configured dataset name must not inherit the upstream Axiom namespace. */
+export const deployEventsDatasetVariable = "EXECUTOR_DEPLOY_EVENTS_DATASET";
+export const deployEventsDataset = Config.NonEmptyString(deployEventsDatasetVariable).pipe(
+  Effect.flatMap((dataset) =>
+    isForkTelemetryDatasetPrefix(dataset)
+      ? Effect.succeed(dataset)
+      : Effect.die(
+          new Error(
+            `${deployEventsDatasetVariable} must be a configured fork-owned Axiom dataset, not the upstream executor-next namespace.`,
+          ),
+        ),
+  ),
+);
 /** The repository secret holding the dataset's ingest-only token. */
 export const deployEventsTokenSecret = "AXIOM_DEPLOY_EVENTS_TOKEN";
 /** The repository variable holding the dataset's ingest URL on its Axiom edge deployment. */

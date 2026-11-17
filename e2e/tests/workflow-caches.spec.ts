@@ -195,9 +195,7 @@ const ownRef = (ref: string) =>
  */
 const otherProjects = ["oven-sh/bun"];
 const thisRepository = (repository: string) =>
-  ["", "${{ github.repository }}", "usefulsoftwareco/executor-next"].includes(
-    repository.toLowerCase(),
-  );
+  ["", "${{ github.repository }}"].includes(repository.toLowerCase());
 
 /**
  * Checkouts of code from another ref of this repository, or from a repository a pull request may
@@ -259,7 +257,6 @@ const trustedCaches = ["bun-package", "e2e-apt", "oldest-node"];
 const trustedWorkflows: Record<string, ReadonlyArray<string>> = {
   ".github/workflows/release-artifacts.yml": trustedCaches,
   ".github/workflows/beta.yml": trustedCaches,
-  ".github/workflows/export-public.yml": trustedCaches,
   // The deploy installs from the registry, so it restores no cache at all.
   ".github/workflows/deploy.yml": [],
 };
@@ -430,18 +427,6 @@ const fetchesAllowed: ReadonlyArray<{ readonly at: string; readonly why: string 
   {
     at: ".github/workflows/release-artifacts.yml git clone",
     why: "the Homebrew tap, whose formula file is rewritten and pushed; nothing in it runs",
-  },
-  {
-    at: "scripts/export-public.sh git clone",
-    why: "the public mirror's commits without their trees, as parents for the export's commit",
-  },
-  {
-    at: 'scripts/export-public.sh git -C "$target" checkout',
-    why: "an orphan branch in that clone when the mirror has none; it checks out no files",
-  },
-  {
-    at: 'scripts/export-public.sh git -C "$target" fetch',
-    why: "a ported contributor head, as a parent commit only: its files are never written or run",
   },
   {
     at: "scripts/releases/bun-runtime/fetch.sh gh release download",

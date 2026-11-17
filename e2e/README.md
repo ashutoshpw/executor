@@ -1,5 +1,9 @@
 # Tests with evidence
 
+This fork has no tracked GitHub workflows. Workflow and hosted-runner
+references below describe inherited upstream automation, not active automation
+for this fork. Local E2E commands remain available.
+
 The suite uses Effect v4 and `@effect/vitest`. Scenarios use `layer` and `it.effect`.
 Effect owns the servers, HTTP clients, actors, browser contexts, concurrency,
 raw evidence capture, and cleanup. The test runtime uses live clocks because it talks
@@ -28,7 +32,7 @@ workerd runtime artifact. Run it again after changing these inputs. It caches ea
 build step's outputs in `~/.cache/executor-e2e-prepare` (or `$EXECUTOR_E2E_CACHE`)
 under a hash of the step's inputs: the files git sees in its packages and their
 workspace dependencies, the lockfile, patches and root config, and the Node and Bun
-versions. A step whose inputs have not changed, in any rift, is restored instead of
+versions. A step whose inputs have not changed, in any worktree, is restored instead of
 built. `scripts/e2e-prepare.ts` lists each step's inputs; add a file there when a
 build starts reading one outside them. CI and `--no-cache` build every step. The Node server runs current TypeScript source; the workerd host bundle is prebuilt, so a change to the SDK's app runner needs `bun run e2e:runtime` before a self-host run sees it. `bun run e2e:check` runs the
 boundary check and TypeScript check; the root `check` includes it.
@@ -840,10 +844,11 @@ confirmation/retry, passkey enrollment and returning sign-in after enrollment
 or Not now. The loading-state case delays the original network request; it
 neither replaces the response nor presents that delay as server latency.
 
-For an independently deployed E2E stage, provision its external configuration:
+For an independently deployed E2E stage, use the operator-owned
+`TEST_STAGE_DOMAIN` and provision its external configuration:
 
 ```sh
-node e2e/create-emulators.ts --origin https://e2e-your-stage.executor.engineering \
+node e2e/create-emulators.ts --origin "https://e2e-your-stage.${TEST_STAGE_DOMAIN}" \
   --output /absolute/private/path/onboarding-emulators.json
 ```
 
@@ -854,7 +859,7 @@ social-provider, email, billing, company-lookup or OAuth proxy credentials.
 Google signature, issuer, audience and nonce verification remain enabled.
 
 ```sh
-E2E_CLOUD_URL=https://e2e-your-stage.executor.engineering \
+E2E_CLOUD_URL="https://e2e-your-stage.${TEST_STAGE_DOMAIN}" \
 E2E_EMULATORS=/absolute/private/path/onboarding-emulators.json \
   bun run e2e:cloud --test-name 'Cloud onboarding'
 ```
@@ -983,9 +988,10 @@ the failed attempt and its native link to reach the collector.
 
 Self-host reads actual delivery through the bundled collector. For a dedicated deployed Cloud
 stage, bind `E2E_AXIOM_TOKEN` through the credential launcher and set
-`E2E_AXIOM_DATASET=executor-next-test-traces` together with the normal attached
-stage URL and private synthetic actor file. The query adapter reads only the
-validated trace ID in the current run's time window. Personal Axiom tokens also
+`E2E_AXIOM_DATASET` to the fork-owned trace dataset configured by
+`EXECUTOR_TELEMETRY_DATASET_PREFIX`, together with the normal attached stage URL
+and private synthetic actor file. There is no upstream dataset default. The query
+adapter reads only the validated trace ID in the current run's time window. Personal Axiom tokens also
 require `E2E_AXIOM_ORG_ID`; dataset-scoped API tokens do not. Partial or truncated
 results fail; missing parents are never replaced by synthetic success records.
 

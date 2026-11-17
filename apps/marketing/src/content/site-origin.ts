@@ -1,4 +1,5 @@
-const DEFAULT_SITE_ORIGIN = "https://executor.sh";
+// Reserved placeholder for local builds. A fork deployment must supply its own origins.
+const DEFAULT_SITE_ORIGIN = "https://executor.invalid";
 
 /** Parse a public origin supplied by the hosting composition root. */
 export const parseSiteOrigin = (
@@ -25,13 +26,13 @@ export const parseSiteOrigin = (
 };
 
 /**
- * Public origin shared by the static marketing and documentation builds: where they are served
- * and what their canonical URLs name (`https://executor.sh` in production).
+ * Public origin shared by local static marketing and documentation builds. Production builds
+ * receive an operator-owned value from the hosting composition root.
  */
 export const siteOrigin = parseSiteOrigin(process.env.EXECUTOR_SITE_ORIGIN);
 
 /**
- * Where people sign in and use the product (`https://app.executor.sh` in production). Sign-in
+ * Where people sign in and use the product. Sign-in
  * and sign-up links are absolute to it, because the site is served from another origin.
  */
 export const appOrigin = parseSiteOrigin(
@@ -41,8 +42,8 @@ export const appOrigin = parseSiteOrigin(
 );
 
 /**
- * Where the site's browser code reads the public app registry (`https://api.executor.sh` in
- * production). `/api/*` on the site's own origin belongs to v1's edge there, so these reads cross
+ * Where the site's browser code reads the public app registry. On the upstream deployment,
+ * `/api/*` on the site's own origin belongs to the upstream edge, so these reads cross
  * origins; the registry's public GETs allow any origin.
  */
 export const apiOrigin = parseSiteOrigin(

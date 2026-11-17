@@ -146,7 +146,7 @@ layer(TestLive, { excludeTestServices: true })("Self-host publishing", (it) => {
           const { api, owner, origin, organization } = server;
           const suffix = randomUUID().slice(0, 8);
           const prefix = `/api/organizations/${organization.id}`;
-          const name = `@${organization.slug}.executor.community/notes-${suffix}`;
+          const name = `@${organization.slug}.executor.invalid/notes-${suffix}`;
 
           // A plain member and a second organization.
           const invitation = yield* api.request(
@@ -203,7 +203,7 @@ layer(TestLive, { excludeTestServices: true })("Self-host publishing", (it) => {
           );
           expect(authoring).toEqual({
             canPublish: true,
-            namespace: `${organization.slug}.executor.community`,
+            namespace: `${organization.slug}.executor.invalid`,
           });
           expect((yield* server.readiness(organization.id, original.app.id)).publication).toEqual({
             status: "ready",
@@ -212,7 +212,7 @@ layer(TestLive, { excludeTestServices: true })("Self-host publishing", (it) => {
 
           // A name the upstream already lists is not this server's to publish, and the repair keeps
           // the label. Another label in the same scope publishes below.
-          const taken = `@${organization.slug}.executor.community/taken-${suffix}`;
+          const taken = `@${organization.slug}.executor.invalid/taken-${suffix}`;
           yield* registry.list({ ...registryPublication, name: taken, commit: "c".repeat(40) });
           const shadow = yield* server.deploy(organization.id, taken, `shadow ${suffix}`);
           expect(
@@ -220,7 +220,7 @@ layer(TestLive, { excludeTestServices: true })("Self-host publishing", (it) => {
           ).toMatchObject({
             status: "blocked",
             issue: { reason: "name-taken", name: taken },
-            suggestedName: expect.stringContaining(`@${organization.slug}.executor.community/`),
+            suggestedName: expect.stringContaining(`@${organization.slug}.executor.invalid/`),
           });
           const shadowed = yield* server.publish(
             owner,
@@ -238,7 +238,7 @@ layer(TestLive, { excludeTestServices: true })("Self-host publishing", (it) => {
           // either organization's routes.
           const foreign = yield* server.deploy(
             other.id,
-            `@${organization.slug}.executor.community/foreign-${suffix}`,
+            `@${organization.slug}.executor.invalid/foreign-${suffix}`,
             `foreign ${suffix}`,
           );
           const wrongScope = yield* api.request(
@@ -414,7 +414,7 @@ layer(TestLive, { excludeTestServices: true })("Self-host publishing", (it) => {
 
           // A name on the default domain is not this server's scope, and the repair offers its own.
           const label = `foreign-${randomUUID().slice(0, 8)}`;
-          const foreign = `@${organization.slug}.executor.community/${label}`;
+          const foreign = `@${organization.slug}.executor.invalid/${label}`;
           const other = yield* server.deploy(organization.id, foreign, "default domain");
           expect((yield* server.readiness(organization.id, other.app.id)).publication).toEqual({
             status: "blocked",

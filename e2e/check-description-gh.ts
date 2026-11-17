@@ -6,14 +6,15 @@
  * - `api repos/<r>/pulls/<n> --jq '.body // ""'`: the description being checked.
  * - `pr list ... --base <branch> ...`: the real `gh` for a pull request given with --pr; otherwise
  *   none, as for a branch with no pull request above it.
- * - `api repos/<r>/compare/<main>...<head> --jq ...`: each file changed on HEAD since main, and a
+ * - `api repos/<r>/compare/<default>...<head> --jq ...`: each file changed on HEAD since the
+ *   default branch, and a
  *   renamed file's old name.
  * - `api --paginate repos/<r>/pulls/<n>/files --jq '.[].filename'`: the files changed on HEAD
  *   since the base, a renamed file by its new name and a deleted one by its old.
- * - `api repos/<r>/contents/<file>?ref=<main> -H 'Accept: application/vnd.github.raw+json'`: the
- *   file on main.
- * - `api repos/<r>/contents/<directory>?ref=<main> --jq '.[] | "\(.sha) \(.name)"'` (or `.path`):
- *   the directory's files on main with their blob IDs.
+ * - `api repos/<r>/contents/<file>?ref=<default> -H 'Accept: application/vnd.github.raw+json'`: the
+ *   file on the default branch.
+ * - `api repos/<r>/contents/<directory>?ref=<default> --jq '.[] | "\(.sha) \(.name)"'` (or `.path`):
+ *   the directory's files on the default branch with their blob IDs.
  */
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as NodeServices from "@effect/platform-node/NodeServices";
@@ -65,7 +66,7 @@ const answer = Effect.gen(function* () {
   const fs = yield* FileSystem.FileSystem;
   const path = args.find((arg) => arg.startsWith("repos/"));
   const jq = args.includes("--jq") ? (args[args.indexOf("--jq") + 1] ?? "") : "";
-  const main = env("CHECK_DESCRIPTION_MAIN");
+  const defaultRef = env("CHECK_DESCRIPTION_DEFAULT");
   if (args[0] === "pr" && args[1] === "list") {
     const real = env("CHECK_DESCRIPTION_GH");
     if (real !== "") yield* Console.log((yield* run(real, args)).trimEnd());
@@ -85,7 +86,7 @@ const answer = Effect.gen(function* () {
     );
   if (/^compare\/[^/]+\.\.\.[^/]+$/.test(route))
     return yield* Console.log(
-      (yield* changes(main))
+      (yield* changes(defaultRef))
         .slice(0, 300)
         .flatMap(([status, from, to]) => (status!.startsWith("R") ? [to!, from!] : [from!]))
         .join("\n"),
@@ -94,7 +95,7 @@ const answer = Effect.gen(function* () {
   const target = route.slice("contents/".length).replace(/\?.*$/, "");
   // The file's text as GitHub serves it raw; a trailing newline more changes no reading of it.
   if (args.includes("-H"))
-    return yield* Console.log(yield* run("git", ["show", `${main}:${target}`]));
+    return yield* Console.log(yield* run("git", ["show", `${defaultRef}:${target}`]));
   const field =
     jq === '.[] | "\\(.sha) \\(.name)"'
       ? "name"
@@ -102,7 +103,7 @@ const answer = Effect.gen(function* () {
         ? "path"
         : "";
   if (field === "") return yield* refuse;
-  const rows = (yield* run("git", ["ls-tree", main, `${target}/`]))
+  const rows = (yield* run("git", ["ls-tree", defaultRef, `${target}/`]))
     .split("\n")
     .filter((line) => line !== "")
     .flatMap((line) => {

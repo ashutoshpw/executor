@@ -7,7 +7,7 @@ everything exposed to your agent. Connect the services you already use once,
 and any agent can use them through one MCP endpoint, without ever seeing a
 credential.
 
-[Website](https://executor.sh) · [Documentation](https://executor.sh/docs) · [Discord](https://discord.gg/eF29HBHwM6) · [Launch post](https://x.com/RhysSullivan/status/2118440383353172022)
+[Source repository](https://github.com/ashutoshpw/executor) · [Documentation source](apps/docs/content/index.mdx)
 
 https://github.com/user-attachments/assets/126c8117-2ef7-4f96-8fb8-8871728b0102
 
@@ -40,35 +40,32 @@ serve its own UI, run in the background, and ask before it does anything risky.
 
 ## Get started
 
-**Hosted.** Sign in at [app.executor.sh](https://app.executor.sh). There is
-nothing to install.
+This fork has no hosted deployment or published CLI, Homebrew, or container
+artifacts yet. It retains the source for local and self-host deployments.
 
-**On your machine.** Your accounts and data stay local:
+**Run from source.** Your accounts and data stay local:
 
 ```sh
-curl -fsSL https://executor.sh/docs/install.sh | sh
-executor
+git clone --depth 1 --branch v2 https://github.com/ashutoshpw/executor.git executor
+cd executor
+bun install --frozen-lockfile
+bun run hosted:dev
 ```
 
-`executor` starts Executor in the background and opens the dashboard. npm,
-Homebrew and Windows installs are in the [command line guide](https://executor.sh/docs/run/cli).
-
-**On your own infrastructure.** One Docker container with an embedded database.
-See [Self-host with Docker](https://executor.sh/docs/run/self-host).
-
-All three run the same apps and serve the same MCP endpoint.
+For a Docker self-host build, follow [the source instructions](apps/hosted/self-host/README.md).
+The Compose file builds from this checkout and keeps data in its named volume.
 
 ## Connect your agent
 
-Point any MCP client at your endpoint. With Claude Code and hosted Executor:
+Start `bun run hosted:dev` and use the self-host origin it prints, with `/mcp` appended. The origin
+includes the checkout name when you run from a task worktree. With Claude Code:
 
 ```sh
-claude mcp add --transport http --scope user executor 'https://mcp.executor.sh/mcp'
+claude mcp add --transport http --scope user executor '<self-host-origin>/mcp'
 ```
 
-Then run `/mcp` inside Claude Code to sign in. The local endpoint is
-`http://127.0.0.1:4312/mcp`. ChatGPT, Codex, Cursor and others are covered in
-[Add an MCP client](https://executor.sh/docs/mcp-clients).
+Then run `/mcp` inside Claude Code to sign in. See [MCP client setup](apps/docs/content/mcp-clients.mdx)
+for other clients.
 
 Once connected, ask your agent what it can do: "Show me the apps and tools in
 my Executor workspace."
@@ -94,25 +91,27 @@ export default defineApp(
 ```
 
 Declare the accounts it needs and Executor asks the person using it to connect
-them. Read [Author an app](https://executor.sh/docs/author-an-app) for accounts,
+them. Read [Author an app](apps/docs/content/author-an-app.mdx) for accounts,
 approvals, stored data and deploying. Or skip the reading and ask your agent to
 build one: it can read the same guide through the `skills` tool.
 
 ## Learn more
 
-- [What Executor is](https://executor.sh/docs): accounts, apps and tools in two minutes
-- [Providers and accounts](https://executor.sh/docs/concepts/providers-and-accounts):
+- [What Executor is](apps/docs/content/index.mdx): accounts, apps and tools in two minutes
+- [Providers and accounts](apps/docs/content/concepts/providers-and-accounts.md):
   what Executor stores and what an app sees
-- [Tools and approvals](https://executor.sh/docs/concepts/tools-and-approvals):
+- [Tools and approvals](apps/docs/content/concepts/tools-and-approvals.md):
   how calls are checked before they run
-- [MCP](https://executor.sh/docs/mcp): code mode, `skills`, `execute` and resuming approvals
+- [MCP](apps/docs/content/mcp.md): code mode, `skills`, `execute` and resuming approvals
 
 ## Contributing
 
-Issues and pull requests are welcome. [DEVELOPMENT.md](DEVELOPMENT.md) covers
-running Executor from source, the repository layout and how the pieces fit
-together. Executor 1 lives on the [`main`](https://github.com/UsefulSoftwareCo/executor/tree/main)
-branch.
+Pull requests are welcome. [AGENTS.md](AGENTS.md) covers repository guidance.
+The public fork's default branch is `v2`. Use a registered task worktree under
+`~/.worktrees/ashutoshpw/executor/<branch-name>`; PR worktrees use
+`~/.worktrees/ashutoshpw/executor/pr-<number>`. Check `git worktree list` before
+creating another checkout. Executor 1 remains on the upstream
+[`main`](https://github.com/UsefulSoftwareCo/executor/tree/main) branch.
 
 ## License
 

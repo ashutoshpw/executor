@@ -48,11 +48,13 @@ layer(NodeServices.layer, { excludeTestServices: true })("Cloud deploy origin", 
         }
         const production = {
           ALCHEMY_STAGE: "v2",
-          OAUTH_PROXY_PRODUCTION_URL: "https://executor.sh",
+          EXECUTOR_FORK_OAUTH_CALLBACK_ORIGIN: "https://edge.example.test",
+          EXECUTOR_FORK_PRODUCT_DOMAIN: "example.test",
+          OAUTH_PROXY_PRODUCTION_URL: "https://edge.example.test",
         };
         const cleartextProduction = yield* check({
           ...production,
-          BETTER_AUTH_URL: "http://v2.executor.sh",
+          BETTER_AUTH_URL: "http://service.example.test",
         });
         expect(cleartextProduction.exitCode).not.toBe(0);
         expect(cleartextProduction.output).toContain(refusal);
@@ -63,8 +65,8 @@ layer(NodeServices.layer, { excludeTestServices: true })("Cloud deploy origin", 
           { ALCHEMY_STAGE: "staging", BETTER_AUTH_URL: "https://cloud.example.test" },
           { ALCHEMY_STAGE: "staging", BETTER_AUTH_URL: "http://127.0.0.1:4411" },
           { ALCHEMY_STAGE: "staging", BETTER_AUTH_URL: "http://localhost:4411" },
-          { ...production, BETTER_AUTH_URL: "https://v2.executor.sh" },
-          { ALCHEMY_STAGE: "test-preview" },
+          { ...production, BETTER_AUTH_URL: "https://service.example.test" },
+          { ALCHEMY_STAGE: "test-preview", TEST_STAGE_DOMAIN: "preview.example.test" },
         ]) {
           const accepted = yield* check(env);
           expect(accepted.exitCode, `${JSON.stringify(env)}\n${accepted.output}`).toBe(0);

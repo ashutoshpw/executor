@@ -16,6 +16,7 @@ import { AutumnServerUrl } from "../contracts/autumn.ts";
 import { Config, Effect, Option, Redacted, Schema } from "effect";
 import { productionStage, testStage } from "./stage.ts";
 import { cloudEmulators, testStageEmulatorHost } from "./emulators.ts";
+import { forkBillingScope } from "./fork-config.ts";
 import { seedBillingCatalog } from "./billing-catalog-seed.ts";
 
 /** Autumn's own API. Every other allowed endpoint is a private instance of it. */
@@ -75,12 +76,9 @@ export const assertKeyEnvironment = (
 const instanceKey = (value: Redacted.Redacted<string>) =>
   Redacted.make(`am_sk_test_${Redacted.value(value)}`);
 
-/** An unset or blank setting means Autumn itself, so an empty deployment variable is not a URL. */
+/** The fork must name the Autumn endpoint and account it owns; never infer them from this fork. */
 const configuredServerUrl = Config.NonEmptyString("AUTUMN_SERVER_URL").pipe(
-  Config.option,
-  Effect.flatMap((value) =>
-    decodeServerUrl(Redacted.make(Option.getOrElse(value, () => autumnServer))),
-  ),
+  Effect.flatMap((value) => decodeServerUrl(Redacted.make(value))),
 );
 
 /** Each test stage addresses its own private instance path; nothing needs provisioning first. */
@@ -125,6 +123,7 @@ const billingEndpoint = Effect.gen(function* () {
     } satisfies BillingSettings;
   }
   const serverUrl = yield* configuredServerUrl;
+  yield* forkBillingScope;
   const secretKey = yield* Config.Redacted("AUTUMN_SECRET_KEY");
   yield* keyEnvironment(secretKey);
   yield* assertCredentialEndpoint(secretKey, Redacted.value(serverUrl));
@@ -192,6 +191,7 @@ export const billingBindings = Effect.gen(function* () {
     );
   }
   const serverUrl = yield* configuredServerUrl;
+  yield* forkBillingScope;
   const secretKey = yield* Config.Redacted("AUTUMN_SECRET_KEY");
   const environment = yield* keyEnvironment(secretKey);
   // Production bills real customers. Stop before anything is written rather than bind a sandbox.

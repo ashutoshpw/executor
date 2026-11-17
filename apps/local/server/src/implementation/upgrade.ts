@@ -1,10 +1,9 @@
 /**
  * `executor upgrade`: install a newer release the way this copy was installed. A standalone install
- * downloads the release archive, checks it, and switches to it, keeping the version it replaced for
- * `--rollback`. An npm-family install runs its package manager, after checking that the release's
- * launcher supports this Node. Either way it runs only on request and confirms the new command
- * works. Both replace the files a running background server uses, so that server is stopped first
- * and started again on the new version afterwards, or on this one if the upgrade fails.
+ * downloads the fork's GitHub release archive, checks it, and switches to it, keeping the version
+ * it replaced for `--rollback`. An npm-family install is available only when an operator has
+ * explicitly configured the owned package. Either way it runs only on request and confirms the
+ * new command works. Replaced files are protected by stopping the background server first.
  */
 import {
   compareReleaseVersions,
@@ -38,6 +37,7 @@ import {
   standaloneInstall,
   switchVersion,
   versionExecutable,
+  verifyVersionOrigin,
 } from "./standalone-install.ts";
 import {
   currentRelease,
@@ -45,8 +45,11 @@ import {
   type GlobalInstaller,
   installMethod,
   isOneShot,
+  homebrewTap,
+  npmPackageName,
   newerRelease,
   npmRegistry,
+  releaseRepository,
 } from "./update-notice.ts";
 
 /** The process facts the entry point supplies. */
@@ -75,8 +78,12 @@ export interface UpgradeOptions {
  * Each package manager's global install. It installs only the launcher, which downloads the
  * release's runtime the first time it starts.
  */
-const installArgs = (method: GlobalInstaller, version: string): ReadonlyArray<string> => {
-  const spec = `executor@${version}`;
+const installArgs = (
+  method: GlobalInstaller,
+  packageName: string,
+  version: string,
+): ReadonlyArray<string> => {
+  const spec = `${packageName}@${version}`;
   switch (method) {
     case "npm":
       return ["install", "-g", spec];
@@ -88,8 +95,8 @@ const installArgs = (method: GlobalInstaller, version: string): ReadonlyArray<st
       return ["global", "add", spec];
   }
 };
-const installCommand = (method: GlobalInstaller, version: string) =>
-  [method, ...installArgs(method, version)].join(" ");
+const installCommand = (method: GlobalInstaller, packageName: string, version: string) =>
+  [method, ...installArgs(method, packageName, version)].join(" ");
 
 const failed = (reason: UpgradeFailed["reason"], message: string) =>
   new UpgradeFailed({ reason, message });
@@ -99,11 +106,11 @@ const Release = Schema.Struct({
   engines: Schema.optional(Schema.Struct({ node: Schema.optional(Schema.String) })),
 });
 
-/** The release's published manifest, or undefined when the registry has no such version. */
-const fetchRelease = (version: string) =>
+/** The configured fork package's manifest, or undefined when its registry has no such version. */
+const fetchRelease = (packageName: string, version: string) =>
   Effect.gen(function* () {
     const registry = yield* npmRegistry;
-    return yield* HttpClient.get(`${registry}/executor/${version}`).pipe(
+    return yield* HttpClient.get(`${registry}/${encodeURIComponent(packageName)}/${version}`).pipe(
       Effect.flatMap((response) =>
         response.status === 404
           ? Effect.succeed(undefined)
@@ -402,7 +409,7 @@ const rollback = (options: UpgradeOptions, host: UpgradeHost) =>
     if (Option.isNone(install))
       return yield* failed(
         "not-standalone",
-        "Only an install from the Executor install script keeps a previous version to roll back to. Install the version you want with the package manager you used, such as: npm install -g executor@<version>. Nothing was changed.",
+        "Only an install from the Executor install script keeps a previous version to roll back to. Install the version you want with the package manager you used, or use the fork's versioned GitHub release. Nothing was changed.",
       );
     const previous = yield* linkedVersion(install.value.root, "previous");
     if (Option.isNone(previous))
@@ -414,6 +421,7 @@ const rollback = (options: UpgradeOptions, host: UpgradeHost) =>
       yield* linkedVersion(install.value.root, "current"),
       () => install.value.version,
     );
+    yield* verifyVersionOrigin(install.value, previous.value, host.platform, host.arch);
     yield* confirm(
       `Switch Executor from v${current} back to v${previous.value}?`,
       true,
@@ -441,10 +449,16 @@ export const upgrade = (options: UpgradeOptions, host: UpgradeHost) =>
     const detected = yield* installMethod(host.entry);
     const method = Option.isSome(options.method) ? options.method.value : detected;
     if (method === "brew") {
+      const tap = yield* homebrewTap;
+      if (Option.isNone(tap))
+        return yield* failed(
+          "update-channel-unconfigured",
+          "This fork has no configured Homebrew tap. Set EXECUTOR_HOMEBREW_TAP only after confirming the tap is yours, or install a versioned release from https://github.com/ashutoshpw/executor/releases. Nothing was changed.",
+        );
       const formula =
         /\/Cellar\/(executor(?:-beta)?)\//iu.exec(host.entry ?? "")?.[1] ?? "executor";
       yield* Console.log(
-        `This Executor was installed with Homebrew, which keeps it up to date. Run: brew upgrade ${formula}`,
+        `This Executor was installed with Homebrew. Run: brew upgrade ${tap.value}/${formula}`,
       );
       return;
     }
@@ -464,22 +478,35 @@ export const upgrade = (options: UpgradeOptions, host: UpgradeHost) =>
     // A one-shot runner fetches the release each run; there is no installed copy to replace.
     if (isOneShot(method)) {
       const spec = requested ?? (Option.isSome(current) ? releaseChannel(current.value) : "beta");
+      const packageName = yield* npmPackageName;
+      if (Option.isNone(packageName))
+        return yield* failed(
+          "update-channel-unconfigured",
+          "This fork has no configured npm package for one-shot runners. Use a versioned release from https://github.com/ashutoshpw/executor/releases. Nothing was changed.",
+        );
       yield* Console.log(
-        `This Executor runs through ${method}, which fetches the release each time, so there is nothing to upgrade. Run the release with: ${method} executor@${spec}`,
+        `This Executor runs through ${method}, which fetches the release each time, so there is nothing to upgrade. Run the release with: ${method} ${packageName.value}@${spec}`,
       );
       return;
     }
     if (Option.isNone(current))
       return yield* failed(
         "development-build",
-        "This is a development build of Executor without a release version, so it cannot upgrade itself. Install a release with: npm install -g executor@beta",
+        "This is a development build of Executor without a release version, so it cannot upgrade itself. Install a versioned release from https://github.com/ashutoshpw/executor/releases.",
       );
 
-    const registry = yield* npmRegistry;
+    const packageName = yield* npmPackageName;
+    if (method !== "standalone" && Option.isNone(packageName))
+      return yield* failed(
+        "update-channel-unconfigured",
+        "This fork has no configured npm package for package-manager updates. Set EXECUTOR_NPM_PACKAGE only after confirming the package is yours, or install a versioned release from https://github.com/ashutoshpw/executor/releases. Nothing was changed.",
+      );
+
+    const repository = yield* releaseRepository;
     const unavailable = (what: string) =>
       failed(
         "registry-unavailable",
-        `Executor could not read ${what} from ${registry}. Check your connection or EXECUTOR_NPM_REGISTRY, then try again. Nothing was changed.`,
+        `Executor could not read ${what} from https://api.github.com/repos/${repository}/releases. Check your connection or EXECUTOR_RELEASE_REPOSITORY, then try again. Nothing was changed.`,
       );
     const target =
       requested ??
@@ -500,17 +527,25 @@ export const upgrade = (options: UpgradeOptions, host: UpgradeHost) =>
       return;
     }
 
-    const release = yield* fetchRelease(target).pipe(
-      Effect.mapError(() => unavailable(`release v${target}`)),
-    );
-    if (release === undefined)
+    const packageRelease =
+      method === "standalone"
+        ? undefined
+        : yield* fetchRelease(Option.getOrThrow(packageName), target).pipe(
+            Effect.mapError(() =>
+              failed(
+                "registry-unavailable",
+                `Executor could not read release v${target} from the configured npm package. Check EXECUTOR_NPM_PACKAGE and EXECUTOR_NPM_REGISTRY, then try again. Nothing was changed.`,
+              ),
+            ),
+          );
+    if (method !== "standalone" && packageRelease === undefined)
       return yield* failed(
         "unknown-release",
-        `${registry} has no Executor release v${target}. Nothing was changed.`,
+        `The configured npm package has no Executor release v${target}. Nothing was changed.`,
       );
 
     // A standalone install carries its own runtime. The npm launcher runs on the person's Node.
-    const range = release.engines?.node;
+    const range = packageRelease?.engines?.node;
     if (method !== "standalone" && host.node !== undefined && range !== undefined) {
       const meets = meetsNode(host.node, range);
       if (meets === undefined)
@@ -530,7 +565,7 @@ export const upgrade = (options: UpgradeOptions, host: UpgradeHost) =>
       if (Option.isNone(install))
         return yield* failed(
           "not-standalone",
-          `${host.executable} is not in an install script's versions directory, so executor upgrade cannot replace it. Reinstall with the Executor install script, or with npm: npm install -g executor@${target}. Nothing was changed.`,
+          `${host.executable} is not in an install script's versions directory, so executor upgrade cannot replace it. Install the versioned archive from https://github.com/${repository}/releases. Nothing was changed.`,
         );
       if (compareReleaseVersions(target, current.value) < 0)
         yield* confirm(
@@ -574,13 +609,13 @@ export const upgrade = (options: UpgradeOptions, host: UpgradeHost) =>
           `Executor could not tell which package manager installed it${host.entry === undefined ? "" : ` (${path.dirname(host.entry)})`}, so it did not install anything.`,
           `Install v${target} with the one you used:`,
           ...(["npm", "pnpm", "bun", "yarn"] as const).map(
-            (installer) => `  ${installCommand(installer, target)}`,
+            (installer) => `  ${installCommand(installer, Option.getOrThrow(packageName), target)}`,
           ),
           "Or run: executor upgrade --method <npm|pnpm|bun|yarn>",
         ].join("\n"),
       );
 
-    const command = installCommand(method, target);
+    const command = installCommand(method, Option.getOrThrow(packageName), target);
     if (compareReleaseVersions(target, current.value) < 0)
       yield* confirm(
         `Downgrade Executor from v${current.value} to v${target} with ${method}?`,
@@ -615,7 +650,7 @@ export const upgrade = (options: UpgradeOptions, host: UpgradeHost) =>
       Effect.gen(function* () {
         const installed = yield* runStreaming(
           method,
-          installArgs(method, target),
+          installArgs(method, Option.getOrThrow(packageName), target),
           host.platform,
         ).pipe(
           Effect.mapError(() =>

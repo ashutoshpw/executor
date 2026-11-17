@@ -5,9 +5,13 @@
  */
 import { layer } from "alchemy/Alchemist/Runtime";
 import { store } from "alchemy/Alchemist/routes/state";
-import { Config, Effect, Redacted, Schema } from "effect";
+import { Effect, Redacted, Schema } from "effect";
 import { TestStageSlug } from "../src/contracts/test-stage-lifetime.ts";
 import { testStagePrefix } from "../src/infrastructure/stage.ts";
+import {
+  configuredTestStageDomain,
+  forkDeploymentScope,
+} from "../src/infrastructure/fork-config.ts";
 
 /** The stack name declared in `alchemy.run.ts`. */
 const stack = "executor-next-hosted";
@@ -66,8 +70,19 @@ export const testStageAuthority = (slug: string) =>
       Effect.mapError(() => new TestStageUnavailable({ reason: "Invalid test stage slug" })),
     );
     const stage = `${testStagePrefix}${valid}`;
-    const domain = yield* Config.String("TEST_STAGE_DOMAIN").pipe(
-      Config.withDefault("executor.engineering"),
+    yield* forkDeploymentScope.pipe(
+      Effect.catch(() =>
+        Effect.fail(
+          new TestStageUnavailable({ reason: "Fork test-stage access is not configured" }),
+        ),
+      ),
+    );
+    const domain = yield* configuredTestStageDomain.pipe(
+      Effect.catch(() =>
+        Effect.fail(
+          new TestStageUnavailable({ reason: "Fork test-stage domain is not configured" }),
+        ),
+      ),
     );
     const state = yield* store({ backend: "cloudflare" }).pipe(
       Effect.mapError(() => new TestStageUnavailable({ reason: "Shared state is unavailable" })),

@@ -8,6 +8,8 @@ import * as Neon from "alchemy/Neon";
 import { Effect, Layer, Schema } from "effect";
 import { Stage } from "alchemy/Stage";
 import { TestStageSlug } from "./src/contracts/test-stage-lifetime.ts";
+import { forkDeploymentScope } from "./src/infrastructure/fork-config.ts";
+import { stackState } from "./src/infrastructure/state.ts";
 import { ExecutorShHostnameProvider } from "./src/infrastructure/executor-sh.ts";
 import { PreviousTestDatabaseCleanup } from "./src/infrastructure/previous-test-database-cleanup.ts";
 import {
@@ -22,7 +24,8 @@ const cleanupState = Layer.unwrap(
     if (!stage.startsWith("test-"))
       return yield* Effect.die(new Error("Cleanup is restricted to test stages."));
     yield* Schema.decodeUnknownEffect(TestStageSlug)(stage.slice(5)).pipe(Effect.orDie);
-    return Cloudflare.state();
+    yield* forkDeploymentScope.pipe(Effect.orDie);
+    return stackState;
   }),
 );
 export default Alchemy.Stack(

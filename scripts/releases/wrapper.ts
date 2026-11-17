@@ -1,5 +1,5 @@
 /**
- * Build the `executor` npm package: a launcher that downloads its platform's release archive on
+ * Build the optional npm launcher package: a launcher that downloads its platform's release archive on
  * first use and starts the executable in it. The package records each archive's SHA-256, read from
  * `<directory>/<version>-<platform>-<arch>/`, where the directory is the first argument (default
  * `.local/releases`). A publishing run supplies every platform's archive; a test build may have
@@ -54,7 +54,14 @@ const build = Effect.gen(function* () {
     JSON.stringify(
       {
         ...manifest,
-        private: false,
+        name: release.npmPackage ?? manifest.name,
+        repository: {
+          ...manifest.repository,
+          url: `https://github.com/${release.repository}.git`,
+        },
+        homepage: `https://github.com/${release.repository}`,
+        // Local source builds remain useful without claiming an npm package namespace.
+        private: release.npmPackage === undefined,
         bin: { executor: "bin.mjs" },
         files: ["bin.mjs", "bin/executor", "bin/package.json", "README.md", "LICENSE"],
         publishConfig: { access: "public", tag: release.channel },

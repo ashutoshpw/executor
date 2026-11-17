@@ -5,13 +5,13 @@ description: "Connect an MCP client with browser sign-in, a personal access toke
 
 The dashboard's **Connect an agent** page shows these commands with your own
 endpoint already filled in. Open it at `/org/<your-organization>/connect` on
-hosted and self-host, or **Connect** in the local dashboard.
+self-host, or **Connect** in the local dashboard. This fork has no hosted service.
 
 The endpoint is your origin plus `/mcp`:
 
 | Where | Endpoint |
 | --- | --- |
-| Hosted | `https://mcp.executor.sh/mcp` |
+| Hosted | Use the MCP origin published by your operator; this fork publishes none. |
 | Self-host | `<your origin>/mcp` |
 | Local | `http://127.0.0.1:4312/mcp` |
 
@@ -25,34 +25,14 @@ old entry first, and see [Move from a local Executor](/run/self-host#move-from-a
 
 ## ChatGPT
 
-For Executor Cloud, [open the Executor plugin](https://chatgpt.com/plugins/plugin_asdk_app_6acd465c1d148191832781c3c8ab4d99)
-and click **Install plugin**. Connect the included Executor app when prompted,
-sign in to Executor, choose your team and approve access. Installation and
-account authorization are separate steps; you may be asked to connect on first use.
-
-Start a new chat and ask: **Show me the apps and tools available in my Executor workspace.**
-If your workspace prevents installation, ask your admin to allow Executor.
-
-For self-host or a scoped MCP URL, use **Plugins → Add → Add custom MCP server**
-instead. Name it **Executor**, enter your endpoint, choose **OAuth**, then click
-**Create as a plugin** and **Connect**. Sign in and approve access.
+This fork has no ChatGPT plugin listing or hosted endpoint. Add your self-hosted or operator-provided MCP URL through **Plugins → Add → Add custom MCP server**. Name it **Executor**, enter your endpoint, choose **OAuth**, then click **Create as a plugin** and **Connect**. Sign in and approve access.
 
 ## Codex
 
-In the ChatGPT desktop app, open the same
-[Executor plugin](https://chatgpt.com/plugins/plugin_asdk_app_6acd465c1d148191832781c3c8ab4d99),
-install it and connect your Executor account when prompted. Start a new Codex
-session and ask it to show the apps and tools in your Executor workspace.
-
-In Codex CLI, run `/plugins`, find Executor in the plugin browser and install it.
-Start a new session to load its skills and tools, and complete sign-in when prompted.
-Marketplace availability depends on your Codex environment.
-
-The IDE extension does not support plugins. For the IDE extension, self-host,
-or a scoped connection, add the MCP server directly:
+This fork has no Codex plugin listing. Add your self-hosted or operator-provided MCP URL directly:
 
 ```bash
-codex mcp add executor --url 'https://mcp.executor.sh/mcp'
+codex mcp add executor --url 'https://<your-origin>/mcp'
 codex mcp login executor
 ```
 
@@ -69,7 +49,7 @@ Claude Code has its own command. `--scope user` adds Executor for every project.
 <Steps>
   <Step title="Add the server">
     ```bash
-    claude mcp add --transport http --scope user executor 'https://mcp.executor.sh/mcp'
+    claude mcp add --transport http --scope user executor 'https://<your-origin>/mcp'
     ```
   </Step>
   <Step title="Run /mcp inside Claude Code">
@@ -87,7 +67,7 @@ Use the installer. It detects the client and writes its configuration for you.
 <CodeGroup>
 
 ```bash Installer
-npx add-mcp 'https://mcp.executor.sh/mcp' --transport http --name executor
+npx add-mcp 'https://<your-origin>/mcp' --transport http --name executor
 ```
 
 ```json By hand
@@ -95,7 +75,7 @@ npx add-mcp 'https://mcp.executor.sh/mcp' --transport http --name executor
   "mcpServers": {
     "executor": {
       "type": "http",
-      "url": "https://mcp.executor.sh/mcp"
+      "url": "https://<your-origin>/mcp"
     }
   }
 }
@@ -151,7 +131,7 @@ behalf with `resume`. To answer in your browser instead, add the mode to the URL
 before you connect:
 
 ```bash
-claude mcp add --transport http --scope user executor 'https://mcp.executor.sh/mcp?elicitation_mode=browser'
+claude mcp add --transport http --scope user executor 'https://<your-origin>/mcp?elicitation_mode=browser'
 ```
 
 The mode is fixed when the connection is approved. To change it, connect again

@@ -204,13 +204,15 @@ const main = Effect.gen(function* () {
       if (pool !== undefined || input.origin !== origin)
         return yield* new TestAccountFailed({ stage: "configuration" });
       const url = new URL(Redacted.value(input.database));
+      const testDomain = yield* Config.String("TEST_STAGE_DOMAIN").pipe(Config.option);
       const local =
         input.stage === "local" &&
         ["localhost", "127.0.0.1"].includes(new URL(origin).hostname) &&
         ["localhost", "127.0.0.1"].includes(url.hostname);
       const deployed =
         /^test-(?:e2e|perf)-[a-z0-9-]+$/.test(input.stage) &&
-        origin === `https://${input.stage.slice(5)}.executor.engineering` &&
+        Option.isSome(testDomain) &&
+        origin === `https://${input.stage.slice(5)}.${testDomain.value}` &&
         url.searchParams.get("sslmode") === "verify-full";
       if (
         (!local && !deployed) ||

@@ -11,9 +11,7 @@ import { Target } from "../support/platform.ts";
 import { scenarios } from "../test-plan.ts";
 
 const channels = {
-  Discord: "https://discord.gg/eF29HBHwM6",
-  "GitHub Issues": "https://github.com/UsefulSoftwareCo/executor/issues",
-  Email: "mailto:rhys@executor.sh?subject=Executor%20support",
+  "Source repository": "https://github.com/ashutoshpw/executor",
 } as const;
 
 const supportDialog = (page: Page) => page.getByRole("dialog", { name: "Get support" });
@@ -36,12 +34,12 @@ layer(HostedLive, { excludeTestServices: true })("Support dialog", (it) => {
         yield* browser.use("Wait for apps", (page) =>
           page.getByRole("heading", { level: 1, name: /^Apps/ }).waitFor(),
         );
-        // The Feedback resource link is unchanged on every hosted product.
+        // The source link is available on every product; this fork has not enabled Issues.
         expect(
-          yield* browser.use("Read the Feedback link", (page) =>
-            rail(page).getByRole("link", { name: "Feedback" }).getAttribute("href"),
+          yield* browser.use("Read the source repository link", (page) =>
+            rail(page).getByRole("link", { name: "Source repository" }).getAttribute("href"),
           ),
-        ).toBe(channels["GitHub Issues"]);
+        ).toBe(channels["Source repository"]);
 
         if (!cloud) {
           expect(
@@ -94,7 +92,7 @@ layer(HostedLive, { excludeTestServices: true })("Support dialog", (it) => {
             yield* browser.use("Read the support dialog", (page) =>
               supportDialog(page).innerText(),
             ),
-          ).toContain("Reach out through any of the channels below.");
+          ).toContain("This fork has no configured support inbox or issue tracker.");
           for (const [label, href] of Object.entries(channels))
             expect(
               yield* browser.use(`Read the ${label} channel`, (page) =>
@@ -103,6 +101,11 @@ layer(HostedLive, { excludeTestServices: true })("Support dialog", (it) => {
                   .getAttribute("href"),
               ),
             ).toBe(href);
+          expect(
+            yield* browser.use("Count support destinations", (page) =>
+              supportDialog(page).getByRole("link").count(),
+            ),
+          ).toBe(1);
         });
         // Dialogs animate in; the checkpoint waits for the open dialog's own animations.
         const settle = (name: string, dialog = "Get support") =>
@@ -131,69 +134,34 @@ layer(HostedLive, { excludeTestServices: true })("Support dialog", (it) => {
         );
         yield* checkDialog;
         yield* settle("Wide rail support dialog");
-        const slack = (page: Page) =>
-          supportDialog(page).getByRole("button", { name: "Slack Connect" });
-        const slackInstructions = (page: Page) =>
-          supportDialog(page).getByText("Invite rhys@executor.sh to Slack Connect.", {
-            exact: true,
-          });
-        expect(
-          yield* browser.use("Check Slack Connect starts collapsed", (page) =>
-            Promise.all([
-              slack(page).getAttribute("aria-expanded"),
-              slackInstructions(page).count(),
-            ]),
-          ),
-        ).toEqual(["false", 0]);
-        yield* browser.use("Show Slack Connect instructions", (page) =>
-          slack(page)
-            .click()
-            .then(() => slackInstructions(page).waitFor()),
-        );
-        expect(
-          yield* browser.use("Check Slack Connect is expanded", (page) =>
-            slack(page).getAttribute("aria-expanded"),
-          ),
-        ).toBe("true");
-        yield* settle("Slack Connect instructions");
-        yield* browser.use("Hide Slack Connect instructions", (page) =>
-          slack(page)
-            .click()
-            .then(() => slackInstructions(page).waitFor({ state: "hidden" })),
-        );
-        // External channels open in a new tab; the browser serves them without leaving the test machine.
+        // The repository link opens in a new tab; serve it locally without leaving the test machine.
         yield* browser.use("Serve external channels locally", (page) =>
-          Promise.all(
-            ["https://discord.gg/**", "https://github.com/**"].map((pattern) =>
-              page
-                .context()
-                .route(pattern, (route) =>
-                  route.fulfill({ contentType: "text/html", body: "<title>Channel</title>" }),
-                ),
+          page
+            .context()
+            .route("https://github.com/**", (route) =>
+              route.fulfill({ contentType: "text/html", body: "<title>Repository</title>" }),
             ),
-          ),
         );
-        for (const label of ["Discord", "GitHub Issues"] as const)
-          expect(
-            yield* browser.use(`Follow the ${label} channel`, (page) =>
-              Promise.all([
-                page.waitForEvent("popup"),
-                supportDialog(page).getByRole("link", { name: label, exact: true }).click(),
-              ]).then(([popup]) => {
-                const url = popup.url();
-                return popup.close().then(() => url);
-              }),
-            ),
-          ).toBe(channels[label]);
-        const events = yield* waitForEvents(3);
+        expect(
+          yield* browser.use("Follow the source repository link", (page) =>
+            Promise.all([
+              page.waitForEvent("popup"),
+              supportDialog(page)
+                .getByRole("link", { name: "Source repository", exact: true })
+                .click(),
+            ]).then(([popup]) => {
+              const url = popup.url();
+              return popup.close().then(() => url);
+            }),
+          ),
+        ).toBe(channels["Source repository"]);
+        const events = yield* waitForEvents(2);
         expect(events.map((event) => event.event)).toEqual([
           "support_opened",
           "support_link_clicked",
-          "support_link_clicked",
         ]);
         expect(events[0]?.properties).toMatchObject({ page: "apps", executor_test: true });
-        expect(events[1]?.properties).toMatchObject({ label: "Discord", page: "apps" });
-        expect(events[2]?.properties).toMatchObject({ label: "GitHub Issues", page: "apps" });
+        expect(events[1]?.properties).toMatchObject({ label: "Source repository", page: "apps" });
         yield* closeDialog;
 
         yield* browser.use("Use dark mode", (page) => page.emulateMedia({ colorScheme: "dark" }));
@@ -270,10 +238,10 @@ layer(HostedLive, { excludeTestServices: true })("Support dialog", (it) => {
               .then(() => page.getByRole("dialog", { name: "Menu" }).waitFor({ state: "hidden" })),
           );
         }
-        // Every open was recorded, without a link click for the dialogs that were only read.
-        const all = yield* waitForEvents(8);
+        // Every open was recorded, with one repository click from the first dialog.
+        const all = yield* waitForEvents(7);
         expect(all.filter((event) => event.event === "support_opened")).toHaveLength(6);
-        expect(all.filter((event) => event.event === "support_link_clicked")).toHaveLength(2);
+        expect(all.filter((event) => event.event === "support_link_clicked")).toHaveLength(1);
       }),
     ),
   );

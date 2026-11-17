@@ -1,7 +1,7 @@
 /**
- * Real sign-in for synthetic agent identities on production or a deployed stage. Each identity is
- * `<name>@agents.executor.engineering`; its email codes and invitations arrive in the agent mail
- * stack. Nothing here bypasses the product's login, rate limits or authorization.
+ * Real sign-in for synthetic agent identities on a deployed stage. The agent-mail stack is disabled
+ * until an operator configures an owned email zone. Nothing here bypasses the product's login, rate
+ * limits or authorization.
  */
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as NodeServices from "@effect/platform-node/NodeServices";
@@ -21,7 +21,7 @@ class AgentSignInFailed extends Schema.TaggedError<AgentSignInFailed>()("AgentSi
 /** Production and deployed stages only; local stacks use `hosted:test-account`. */
 const HttpsOrigin = Schema.String.check(
   Schema.makeFilter((value) => URL.parse(value)?.origin === value && value.startsWith("https://"), {
-    message: "Use an HTTPS origin without a path, such as https://v2.executor.sh",
+    message: "Use an HTTPS origin supplied by the stage operator, without a path.",
   }),
 );
 const SignedIn = Schema.Struct({
@@ -47,7 +47,9 @@ const organizations = (origin: string, headers: typeof Session.Type.headers) =>
   }).pipe(Effect.mapError(() => new AgentSignInFailed({ reason: "Could not list organizations" })));
 
 const name = Flag.String("name").pipe(
-  Flag.withDescription("Agent inbox name; the address is <name>@agents.executor.engineering"),
+  Flag.withDescription(
+    "Agent inbox local part; the fork-owned agent-mail domain is not configured",
+  ),
 );
 
 const signIn = Command.make("sign-in", {

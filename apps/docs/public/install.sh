@@ -1,8 +1,7 @@
 #!/bin/sh
-# Install Executor on macOS or Linux, with no Node.js needed:
+# Install a versioned Executor release on macOS or Linux, with no Node.js needed:
 #
-#   curl -fsSL https://executor.sh/docs/install.sh | sh
-#   curl -fsSL https://executor.sh/docs/install.sh | sh -s -- 2.0.0-beta.16
+#   curl -fsSL https://raw.githubusercontent.com/ashutoshpw/executor/v2/apps/docs/public/install.sh | sh -s -- 2.0.0-beta.N
 #
 # It downloads the release archive for this machine from the public GitHub release, checks it
 # against the release's SHA256SUMS, unpacks it into ~/.executor/v2/runtime/versions/<version>,
@@ -12,25 +11,36 @@
 # starts it on the new version. Your shell profile is never edited: if ~/.local/bin is not on
 # PATH, the script prints the line to add.
 #
-# Settings: EXECUTOR_VERSION (or the first argument), EXECUTOR_INSTALL_DIR (default
-# ~/.executor/v2/runtime), EXECUTOR_BIN_DIR (default ~/.local/bin), EXECUTOR_DOWNLOAD_URL and
-# EXECUTOR_NPM_REGISTRY for mirrors.
+# Set an explicit version until this fork publishes release-channel metadata. Settings:
+# EXECUTOR_VERSION (or the first argument), EXECUTOR_RELEASE_REPOSITORY (default
+# ashutoshpw/executor), EXECUTOR_INSTALL_DIR (default ~/.executor/v2/runtime), EXECUTOR_BIN_DIR
+# (default ~/.local/bin), and EXECUTOR_DOWNLOAD_URL for a mirror.
 set -eu
-
-repository=UsefulSoftwareCo/executor
-download="${EXECUTOR_DOWNLOAD_URL:-https://github.com/$repository/releases/download}"
-download="${download%/}"
-registry="${EXECUTOR_NPM_REGISTRY:-https://registry.npmjs.org}"
-registry="${registry%/}"
-root="${EXECUTOR_INSTALL_DIR:-$HOME/.executor/v2/runtime}"
-bin="${EXECUTOR_BIN_DIR:-$HOME/.local/bin}"
-version="${1:-${EXECUTOR_VERSION:-}}"
-version="${version#v}"
 
 fail() {
   printf 'executor install: %s\n' "$*" >&2
   exit 1
 }
+
+repository="${EXECUTOR_RELEASE_REPOSITORY:-ashutoshpw/executor}"
+owner="${repository%%/*}"
+name="${repository#*/}"
+case "$owner:$name" in
+  :*|*:|*:*/*|*:*:*|*/*) fail "EXECUTOR_RELEASE_REPOSITORY must be owner/repo." ;;
+esac
+case "$owner" in *[!A-Za-z0-9_.-]*) fail "EXECUTOR_RELEASE_REPOSITORY must be owner/repo." ;; esac
+case "$name" in *[!A-Za-z0-9_.-]*) fail "EXECUTOR_RELEASE_REPOSITORY must be owner/repo." ;; esac
+case "$(printf '%s' "$repository" | tr '[:upper:]' '[:lower:]')" in
+  usefulsoftwareco/executor | usefulsoftwareco/executor-next)
+    fail "EXECUTOR_RELEASE_REPOSITORY must name the fork, not a UsefulSoftwareCo upstream repository."
+    ;;
+esac
+download="${EXECUTOR_DOWNLOAD_URL:-https://github.com/$repository/releases/download}"
+download="${download%/}"
+root="${EXECUTOR_INSTALL_DIR:-$HOME/.executor/v2/runtime}"
+bin="${EXECUTOR_BIN_DIR:-$HOME/.local/bin}"
+version="${1:-${EXECUTOR_VERSION:-}}"
+version="${version#v}"
 
 fetch() {
   if command -v curl >/dev/null 2>&1; then
@@ -55,7 +65,7 @@ sha256() {
 case "$(uname -s)" in
   Darwin) platform=darwin ;;
   Linux) platform=linux ;;
-  *) fail "this script installs on macOS and Linux. On Windows, run: irm https://executor.sh/docs/install.ps1 | iex" ;;
+  *) fail "this script installs on macOS and Linux. On Windows, run the PowerShell script from https://raw.githubusercontent.com/ashutoshpw/executor/v2/apps/docs/public/install.ps1." ;;
 esac
 case "$(uname -m)" in
   x86_64 | amd64) arch=x64 ;;
@@ -76,18 +86,7 @@ temporary="$(mktemp -d "${TMPDIR:-/tmp}/executor-install.XXXXXX")"
 trap 'rm -rf "$temporary"' EXIT INT TERM
 
 if [ -z "$version" ]; then
-  # npm's dist-tags name the current releases. `latest` still names Executor 1 until Executor 2
-  # is stable, so it is used only once it names a version 2 release.
-  fetch "$registry/-/package/executor/dist-tags" "$temporary/tags.json" ||
-    fail "could not read the current release from $registry."
-  tags="$(tr -d ' \n\r\t' < "$temporary/tags.json")"
-  latest="$(printf '%s' "$tags" | sed -n 's/.*"latest":"\([^"]*\)".*/\1/p')"
-  beta="$(printf '%s' "$tags" | sed -n 's/.*"beta":"\([^"]*\)".*/\1/p')"
-  case "$latest" in
-    2.*) version="$latest" ;;
-    *) version="$beta" ;;
-  esac
-  [ -n "$version" ] || fail "$registry lists no Executor 2 release."
+  fail "pass a release version or set EXECUTOR_VERSION. This fork does not use npm dist-tags to select releases."
 fi
 case "$version" in
   *[!0-9A-Za-z.-]* | "") fail "$version is not an Executor version." ;;
@@ -110,6 +109,9 @@ tar -xzf "$temporary/$file" -C "$temporary/unpacked"
 reported="$("$temporary/unpacked/package/executor" --version 2>/dev/null || true)"
 [ "$reported" = "executor v$version" ] ||
   fail "the downloaded Executor did not start on this machine. Nothing was installed."
+printf '{"repository":"%s","digest":"%s","target":"%s-%s"}\n' \
+  "$(printf '%s' "$repository" | tr '[:upper:]' '[:lower:]')" "$actual" "$platform" "$arch" \
+  > "$temporary/unpacked/package/.executor-runtime-source.json"
 
 # A background Executor may run from a version this replaces or removes, so the installed
 # Executor stops it first, as `executor upgrade` does. A version from before the background

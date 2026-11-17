@@ -29,15 +29,14 @@ credential; Executor attaches it inside the app.
 
 ## Where to run it
 
-- **Hosted**: sign in at [app.executor.sh](https://app.executor.sh). There is
-  nothing to install.
+- **Hosted**: this fork has no hosted endpoint. Use a host supplied by your own operator.
 - **Local**: run the server on your own machine with the
   [command line](/run/cli). Your accounts stay on that machine.
 - **Self-host**: run the server in [Docker](/run/self-host) on your own
   infrastructure, with your own database.
 
-All three run the same apps and expose the same `/mcp` endpoint. Hosted and
-self-host add organizations and browser sign-in.
+Local and self-hosted instances expose the same `/mcp` endpoint. A hosted
+service requires its operator to publish an origin and configure its own accounts.
 
 ## Next
 

@@ -3,23 +3,25 @@
  * Run once per stack when a stage moves from a laptop to shared ownership, then delete the local
  * records so nothing applies against stale state.
  *
- *   agent-vault run --env-file .env.v2.op -- node apps/hosted/cloud/scripts/migrate-state.ts \
- *     --stack executor-next-hosted --stage v2 [--delete-local]
+ *   bun run with:cloud node apps/hosted/cloud/scripts/migrate-state.ts \
+ *     --stack executor-next-hosted --stage v2 --confirm-fork-state-migration [--delete-local]
  *
- * Cloudflare credentials come from CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID. The script
+ * The fork's Cloudflare credentials come from .env.fork-production.op. The script
  * refuses to overwrite a stage that already has records in the shared store.
  */
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import { layer } from "alchemy/Alchemist/Runtime";
 import { store } from "alchemy/Alchemist/routes/state";
-import { Effect } from "effect";
+import { Config, Effect } from "effect";
 import { parseArgs } from "node:util";
+import { forkDeploymentScope } from "../src/infrastructure/fork-config.ts";
 
 const { values } = parseArgs({
   options: {
     stack: { type: "string" },
     stage: { type: "string" },
     "delete-local": { type: "boolean", default: false },
+    "confirm-fork-state-migration": { type: "boolean", default: false },
   },
 });
 const stack = values.stack;
@@ -27,6 +29,16 @@ const stage = values.stage;
 if (!stack || !stage) throw new Error("--stack and --stage are required");
 
 const program = Effect.gen(function* () {
+  yield* forkDeploymentScope.pipe(Effect.orDie);
+  const migrationScope = yield* Config.String("EXECUTOR_FORK_ALLOW_STATE_MIGRATION").pipe(
+    Config.withDefault(""),
+  );
+  if (!values["confirm-fork-state-migration"] || migrationScope !== "ashutoshpw/executor")
+    return yield* Effect.die(
+      new Error(
+        "State migration requires --confirm-fork-state-migration and EXECUTOR_FORK_ALLOW_STATE_MIGRATION=ashutoshpw/executor after the fork state store is verified.",
+      ),
+    );
   const local = yield* store({ backend: "local" });
   const shared = yield* store({ backend: "cloudflare" });
   const target = { stack, stage };

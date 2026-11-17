@@ -564,7 +564,7 @@ export default Api.make(
     // (`notes/v1-shutdown.md`): each resolves its v1 organization and toolkit, if it names them,
     // and is served as v2's MCP.
     const withSql = yield* invocationSql;
-    const legacy = legacyMcp(withSql, mcp.http);
+    const legacy = legacyMcp(withSql, mcp.http, auth.resourceOrigins);
     const legacyDiscovery = legacyProtectedResource(withSql);
     const legacyMcpRoutes = Layer.mergeAll(
       HttpRouter.add("*", "/mcp", legacy),

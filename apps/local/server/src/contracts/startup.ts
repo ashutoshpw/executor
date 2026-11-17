@@ -181,6 +181,7 @@ export class UpgradeFailed extends Schema.TaggedError<UpgradeFailed>()("UpgradeF
   reason: Schema.Literals([
     "development-build",
     "invalid-version",
+    "update-channel-unconfigured",
     "registry-unavailable",
     "unknown-release",
     "node-too-old",

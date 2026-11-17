@@ -9,6 +9,7 @@ import {
   platformArchive,
   platforms,
   release,
+  requireReleaseImage,
   recoveryParts,
 } from "./config.ts";
 
@@ -23,9 +24,40 @@ NodeRuntime.runMain(
       ["build", "check", "beta", "latest"],
       "RELEASE_CHANNEL",
     );
+    const releaseBranch = process.env.EXECUTOR_RELEASE_BRANCH || "v2";
+    const workflowRepository = yield* Config.String("GITHUB_REPOSITORY").pipe(
+      Config.withDefault(release.repository),
+    );
+    if (workflowRepository.toLowerCase() !== release.repository.toLowerCase())
+      return yield* Effect.die(
+        new Error(
+          `GITHUB_REPOSITORY is ${workflowRepository}; release config targets ${release.repository}. Refusing to build release metadata for a different repository.`,
+        ),
+      );
+    const publishing = requested !== "build" && requested !== "check";
+    if (publishing) {
+      if (release.npmPackage === undefined)
+        return yield* Effect.die(
+          new Error(
+            "Set EXECUTOR_NPM_PACKAGE to a fork-owned package before building a publication workflow; this fork does not publish the upstream executor package.",
+          ),
+        );
+      try {
+        requireReleaseImage();
+      } catch (cause) {
+        return yield* Effect.die(cause);
+      }
+      if (release.homebrewTap === undefined)
+        return yield* Effect.die(
+          new Error(
+            "Set EXECUTOR_HOMEBREW_TAP to a fork-owned repository before building a publication workflow.",
+          ),
+        );
+    }
     // A build run may be narrowed to some targets and job kinds, to prove one job on one platform
     // without building and testing the rest. Checks and publications always run everything: a
-    // check is main's record that the matrix is green, and a publication tests what it publishes.
+    // check is the configured branch's record that the matrix is green, and a publication tests
+    // what it publishes.
     const list = (variable: string) =>
       Config.String(variable).pipe(
         Config.withDefault(""),
@@ -58,13 +90,15 @@ NodeRuntime.runMain(
       );
     if (requested !== "build" && requested !== "check") {
       const ref = yield* Config.String("GITHUB_REF");
-      if (ref !== "refs/heads/main" || requested !== release.channel)
+      if (ref !== `refs/heads/${releaseBranch}` || requested !== release.channel)
         return yield* Effect.die(
-          new Error("Publish from main and select the channel recorded in apps/cli/package.json."),
+          new Error(
+            `Publish from ${releaseBranch} and select the channel recorded in apps/cli/package.json.`,
+          ),
         );
     }
-    // A notarizing run signs the desktop app with the company's Developer ID, has Apple notarize
-    // it, and leaves it downloadable as an artifact. Only main may ask for it. Only main's runs
+    // A notarizing run signs the desktop app with an operator-owned Developer ID, has Apple notarize
+    // it, and leaves it downloadable as an artifact. Only the configured release branch may ask for it. Only that branch's runs
     // sign the CLI as well: a build from another branch uses no release credentials.
     const notarizeRequested =
       (yield* Config.Literals(["true", "false"], "RELEASE_NOTARIZE").pipe(
@@ -76,11 +110,11 @@ NodeRuntime.runMain(
           "A notarizing build tests the notarized app with every target: do not narrow it.",
         ),
       );
-    if (notarizeRequested && (yield* Config.String("GITHUB_REF")) !== "refs/heads/main")
+    if (notarizeRequested && (yield* Config.String("GITHUB_REF")) !== `refs/heads/${releaseBranch}`)
       return yield* Effect.die(
-        new Error("Notarize from main: it signs and notarizes the desktop app."),
+        new Error(`Notarize from ${releaseBranch}: it signs and notarizes the desktop app.`),
       );
-    // The paced check on main, which runs every two hours or so when a push changed what a
+    // The paced check on the configured branch, which runs every two hours or so when a push changed what a
     // release lane builds or runs: Linux x64 packaging and its installed CLI suite, and the image
     // on both architectures, at about USD 1 a run. macOS
     // runners cost 20 times as much as Linux x64 and Windows 8 to 16 times, so Linux arm64,
@@ -130,7 +164,6 @@ NodeRuntime.runMain(
     const matrix = targets.map(entry);
     const macosArm64 = (target: { readonly platform: string; readonly arch: string }) =>
       target.platform === "darwin" && target.arch === "arm64";
-    const publishing = requested !== "build" && requested !== "check";
     // A build run asked to notarize signs, notarizes and tests the macOS apps as a publishing run
     // does, and publishes nothing.
     const notarizing = publishing || (requested === "build" && notarizeRequested);
@@ -150,7 +183,7 @@ NodeRuntime.runMain(
       channel: release.channel,
       tag: release.tag,
       repository: release.repository,
-      image: release.image,
+      image: release.image ?? "executor-selfhost",
       desktop_package: release.desktop.executableName,
       desktop_update_feed: desktopUpdateFeed.tag,
       matrix: JSON.stringify({ include: matrix }),

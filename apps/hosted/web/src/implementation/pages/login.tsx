@@ -206,14 +206,15 @@ export function LoginLegalFooter({
   privacyUrl,
   termsUrl,
 }: {
-  readonly privacyUrl: string;
-  readonly termsUrl: string;
+  readonly privacyUrl?: string;
+  readonly termsUrl?: string;
 }) {
+  if (privacyUrl === undefined && termsUrl === undefined) return null;
   return (
     <p className="auth-legal mt-4 flex items-center justify-center gap-2 text-xs text-muted-foreground">
-      <a href={privacyUrl}>Privacy</a>
-      <span aria-hidden>·</span>
-      <a href={termsUrl}>Terms</a>
+      {privacyUrl !== undefined && <a href={privacyUrl}>Privacy</a>}
+      {privacyUrl !== undefined && termsUrl !== undefined && <span aria-hidden>·</span>}
+      {termsUrl !== undefined && <a href={termsUrl}>Terms</a>}
     </p>
   );
 }

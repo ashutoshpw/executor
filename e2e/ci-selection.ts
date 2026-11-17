@@ -756,6 +756,7 @@ const suiteConfigs: Record<string, () => Promise<unknown>> = {
   "cli-startup-imports.config.ts": () => import("./cli-startup-imports.config.ts"),
   "process-output-exit.config.ts": () => import("./process-output-exit.config.ts"),
   "cloud-deploy-origin.config.ts": () => import("./cloud-deploy-origin.config.ts"),
+  "deploy-events-scope.config.ts": () => import("./deploy-events-scope.config.ts"),
   "deploy-decision.config.ts": () => import("./deploy-decision.config.ts"),
   "dashboard-file-names.config.ts": () => import("./dashboard-file-names.config.ts"),
   "database-connections.config.ts": () => import("./database-connections.config.ts"),
@@ -764,7 +765,6 @@ const suiteConfigs: Record<string, () => Promise<unknown>> = {
   "desktop-recovery.config.ts": () => import("./desktop-recovery.config.ts"),
   "desktop-release.config.ts": () => import("./desktop-release.config.ts"),
   "emulator-failures.config.ts": () => import("./emulator-failures.config.ts"),
-  "export-public.config.ts": () => import("./export-public.config.ts"),
   "docker-release.config.ts": () => import("./docker-release.config.ts"),
   "installer.config.ts": () => import("./installer.config.ts"),
   "local-bootstrap.config.ts": () => import("./local-bootstrap.config.ts"),
@@ -813,16 +813,18 @@ const separateSuites = Effect.gen(function* () {
     .readFileString(path.join(root, "package.json"))
     .pipe(Effect.flatMap(Schema.decodeUnknownEffect(Schema.fromJsonString(PackageScripts))));
   const workflowDirectory = path.join(root, ".github", "workflows");
-  const workflows = yield* Effect.forEach(
-    (yield* fs.readDirectory(workflowDirectory)).filter((name) => name.endsWith(".yml")).sort(),
-    (name) =>
-      fs.readFileString(path.join(workflowDirectory, name)).pipe(
-        Effect.map((text) => ({
-          label: `${/^name:\s*(.+)$/m.exec(text)?.[1]?.trim() ?? name} (.github/workflows/${name})`,
-          text,
-        })),
-      ),
-  );
+  const workflows = (yield* fs.exists(workflowDirectory))
+    ? yield* Effect.forEach(
+        (yield* fs.readDirectory(workflowDirectory)).filter((name) => name.endsWith(".yml")).sort(),
+        (name) =>
+          fs.readFileString(path.join(workflowDirectory, name)).pipe(
+            Effect.map((text) => ({
+              label: `${/^name:\s*(.+)$/m.exec(text)?.[1]?.trim() ?? name} (.github/workflows/${name})`,
+              text,
+            })),
+          ),
+      )
+    : [];
   const suites = new Map<string, Suite>();
   const checksText =
     workflows.find(({ label }) => label.endsWith("(.github/workflows/checks.yml)"))?.text ?? "";

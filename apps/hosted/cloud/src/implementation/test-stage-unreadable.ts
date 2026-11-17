@@ -34,6 +34,13 @@ import { store } from "alchemy/Alchemist/routes/state";
 import { makeHttpStateStore } from "alchemy/State";
 import { sourceNamespace } from "../contracts/artifacts-namespace.ts";
 import { TestStageFailed } from "../contracts/test-stage-lifetime.ts";
+import {
+  configuredOwnedDomain,
+  configuredTelemetryDatasetPrefix,
+  configuredTestStageDomain,
+  forkDeploymentScope,
+  isLocalTestEndpoint,
+} from "../infrastructure/fork-config.ts";
 import { testStagePrefix } from "../infrastructure/stage.ts";
 
 const stack = "executor-next-hosted";
@@ -131,8 +138,12 @@ const recordKinds: Readonly<Record<string, "removed" | "kept" | "planetscale">> 
  */
 const sharedState = Effect.gen(function* () {
   const url = yield* Config.option(Config.String("TEST_STAGE_STATE_STORE_URL"));
-  if (Option.isNone(url))
+  if (Option.isNone(url)) {
+    yield* forkDeploymentScope.pipe(Effect.orDie);
     return yield* store({ backend: "cloudflare" }).pipe(Effect.provide(alchemyRuntime()));
+  }
+  if (!isLocalTestEndpoint(url.value))
+    return yield* failed("TEST_STAGE_STATE_STORE_URL must point to a loopback recorder.");
   const token = yield* Config.Redacted("TEST_STAGE_STATE_STORE_TOKEN");
   return yield* makeHttpStateStore({
     url: url.value,
@@ -251,6 +262,19 @@ type Service = "cloudflare" | "artifacts" | "neon" | "axiom";
 
 /** Requests with a deadline, retries for 429 and 5xx, and errors that name no account or zone. */
 const client = Effect.gen(function* () {
+  const configuredApis = yield* Effect.all(
+    ["TEST_STAGE_CLOUDFLARE_API", "TEST_STAGE_NEON_API", "TEST_STAGE_AXIOM_API"].map((name) =>
+      Config.option(Config.String(name)),
+    ),
+  );
+  const localRecorder = configuredApis.every(
+    (origin) => Option.isSome(origin) && isLocalTestEndpoint(origin.value),
+  );
+  if (!localRecorder) {
+    yield* forkDeploymentScope.pipe(Effect.orDie);
+    yield* configuredTestStageDomain.pipe(Effect.orDie);
+    yield* configuredOwnedDomain("EXECUTOR_APP_DOMAIN_ZONE").pipe(Effect.orDie);
+  }
   const http = yield* HttpClient.HttpClient;
   const account = yield* Config.NonEmptyString("CLOUDFLARE_ACCOUNT_ID");
   const cloudflare = yield* Config.Redacted("CLOUDFLARE_API_TOKEN");
@@ -511,11 +535,14 @@ export const stageInventory = (slug: string, knownAppBases: ReadonlyArray<string
   Effect.gen(function* () {
     const api = yield* client;
     const stage = `${testStagePrefix}${slug}`;
-    const testZone = yield* Config.String("TEST_STAGE_DOMAIN").pipe(
-      Config.withDefault("executor.engineering"),
-    );
-    const appZone = yield* Config.NonEmptyString("EXECUTOR_APP_DOMAIN_ZONE");
+    const cloudflareApi = yield* Config.option(Config.String("TEST_STAGE_CLOUDFLARE_API"));
+    const testZone =
+      Option.isSome(cloudflareApi) && isLocalTestEndpoint(cloudflareApi.value)
+        ? yield* Config.String("TEST_STAGE_DOMAIN").pipe(Config.withDefault("executor.test"))
+        : yield* configuredTestStageDomain.pipe(Effect.orDie);
+    const appZone = yield* configuredOwnedDomain("EXECUTOR_APP_DOMAIN_ZONE").pipe(Effect.orDie);
     const neonProject = yield* Config.NonEmptyString("TEST_STAGE_NEON_PROJECT_ID");
+    const telemetryPrefix = yield* configuredTelemetryDatasetPrefix;
     const accountPath = `/accounts/${encodeURIComponent(api.account)}`;
     const blockers: string[] = [];
     const listWhole = <S extends Schema.Top>(path: string, result: S, what: string) =>
@@ -674,7 +701,7 @@ export const stageInventory = (slug: string, knownAppBases: ReadonlyArray<string
       Schema.Array(Destination),
       "observability destinations",
     )).result.filter(
-      (destination) => destination.name === `executor-next-${stage}-platform-traces`,
+      (destination) => destination.name === `${telemetryPrefix}-${stage}-platform-traces`,
     );
 
     const hyperdrive = (yield* listWhole(
@@ -736,9 +763,9 @@ export const stageInventory = (slug: string, knownAppBases: ReadonlyArray<string
       "/monitors",
       Schema.Array(Named),
       "Axiom monitors",
-    )).filter((monitor) => monitor.name.startsWith(`Executor ${stage}: `));
+    )).filter((monitor) => monitor.name.startsWith(`Executor ${telemetryPrefix} ${stage}: `));
     const tokens = (yield* api.get("axiom", "/tokens", Schema.Array(Named), "Axiom tokens")).filter(
-      (token) => token.name === `executor-next-${stage}-ingest`,
+      (token) => token.name === `${telemetryPrefix}-${stage}-ingest`,
     );
     return {
       workers,

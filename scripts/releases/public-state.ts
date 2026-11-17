@@ -137,7 +137,7 @@ const json = <S extends Schema.Top>(schema: S, text: string, what: string) =>
  * taking it for "names nothing yet" would let a stale release through. It is asked again.
  */
 export const npmTags = (at: Endpoints, name: string) =>
-  getOnce(`${at.npm}/-/package/${name}/dist-tags`).pipe(
+  getOnce(`${at.npm}/-/package/${encodeURIComponent(name)}/dist-tags`).pipe(
     Effect.flatMap((text) =>
       text === undefined
         ? Effect.succeed(undefined)
@@ -161,7 +161,7 @@ export const npmTags = (at: Endpoints, name: string) =>
  * deprecation message; undefined when npm does not hold that version.
  */
 export const npmArchive = (at: Endpoints, name: string, version: string) =>
-  get(at, `${at.npm}/${name}/${version}`).pipe(
+  get(at, `${at.npm}/${encodeURIComponent(name)}/${version}`).pipe(
     Effect.flatMap((text) =>
       text === undefined
         ? Effect.succeed(undefined)
@@ -183,7 +183,7 @@ export const npmArchive = (at: Endpoints, name: string, version: string) =>
 
 /** When npm says it published `name@version`, from the package's `time`; undefined if it does not say. */
 export const npmPublishedAt = (at: Endpoints, name: string, version: string) =>
-  get(at, `${at.npm}/${name}`).pipe(
+  get(at, `${at.npm}/${encodeURIComponent(name)}`).pipe(
     Effect.flatMap((text) =>
       text === undefined
         ? Effect.succeed(undefined)
@@ -224,7 +224,8 @@ const ImageConfig = Schema.Struct({
 /**
  * The version an image tag names, from its Linux image's `org.opencontainers.image.version` label
  * (release-artifacts.yml sets it), or undefined when the tag does not exist. `image` is the
- * workflow's IMAGE, such as `ghcr.io/usefulsoftwareco/executor-selfhost`.
+ * workflow's IMAGE, such as `ghcr.io/ashutoshpw/executor-selfhost`, after that
+ * fork-owned package has been created and publication is configured.
  */
 export const imageVersion = (at: Endpoints, image: string, tag: string) =>
   Effect.gen(function* () {

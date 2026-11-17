@@ -21,7 +21,7 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 import { createHash } from "node:crypto";
 import { Cause, Config, Console, Duration, Effect, FileSystem, Option } from "effect";
 import { FetchHttpClient, type HttpClient } from "effect/http";
-import type { ReleaseChannel } from "./config.ts";
+import { release, type ReleaseChannel } from "./config.ts";
 import {
   endpoints,
   feedVersions,
@@ -58,6 +58,7 @@ const program = Effect.gen(function* () {
   const version = yield* Config.String("VERSION");
   const channel: ReleaseChannel =
     (yield* Config.String("CHANNEL")) === "latest" ? "latest" : "beta";
+  const npmPackage = release.npmPackage;
   const image = yield* Config.String("IMAGE");
   const repository = yield* Config.String("PUBLIC_REPOSITORY");
   const tag = yield* Config.String("RELEASE_TAG");
@@ -137,6 +138,70 @@ const program = Effect.gen(function* () {
           ]),
       }),
     );
+  const npmVersionRead: Effect.Effect<
+    ReadonlyArray<Row>,
+    never,
+    HttpClient.HttpClient
+  > = npmPackage === undefined
+    ? Effect.succeed([
+        {
+          surface: "npm launcher package",
+          now: "not configured; no npm request made",
+          done: undefined,
+        },
+      ])
+    : bounded(
+        `npm ${npmPackage}@${version}`,
+        npmArchive(at, npmPackage, version).pipe(
+          Effect.flatMap((archive) =>
+            Effect.gen(function* () {
+              const row = (now: string, done: boolean, stray = false): ReadonlyArray<Row> => [
+                { surface: `npm ${npmPackage}@${version}`, now, done, ...(stray ? { stray } : {}) },
+              ];
+              if (archive === undefined) return row("absent", false);
+              if (built !== undefined)
+                return archive.integrity === built
+                  ? row("published, this run's launcher", true)
+                  : row("npm serves a different archive under this version", false, true);
+              // Without a local launcher, only a published release for the tag can establish
+              // that the package version belongs to this publication.
+              const found = yield* githubRelease(at, repository, tag, token);
+              return found === undefined || found.draft
+                ? row(`archive is not tied to a published release ${tag}`, false, true)
+                : row("published (not compared: this run built no launcher)", true);
+            }),
+          ),
+          Effect.catchTag("PublicReadFailed", (error) =>
+            unread(`npm ${npmPackage}@${version}`)(error).pipe(Effect.map((row) => [row])),
+          ),
+        ),
+      );
+  const npmChannelRead: Effect.Effect<
+    ReadonlyArray<Row>,
+    never,
+    HttpClient.HttpClient
+  > = npmPackage === undefined
+    ? Effect.succeed([])
+    : bounded(
+        `npm tag ${channel}`,
+        npmTags(at, npmPackage).pipe(
+          Effect.map((tags): ReadonlyArray<Row> => [
+            channelRow(`npm ${npmPackage} tag ${channel}`, tags?.[channel]),
+            ...(channel === "beta"
+              ? [
+                  {
+                    surface: `npm ${npmPackage} tag latest (a beta leaves it)`,
+                    now: tags?.latest ?? "nothing",
+                    done: tags?.latest !== version,
+                  } satisfies Row,
+                ]
+              : []),
+          ]),
+          Effect.catchTag("PublicReadFailed", (error) =>
+            unread(`npm ${npmPackage} tag ${channel}`)(error).pipe(Effect.map((row) => [row])),
+          ),
+        ),
+      );
   const reads: ReadonlyArray<Effect.Effect<ReadonlyArray<Row>, never, HttpClient.HttpClient>> = [
     bounded(
       `GitHub release ${tag}`,
@@ -183,57 +248,8 @@ const program = Effect.gen(function* () {
         ),
       ),
     ),
-    bounded(
-      `npm executor@${version}`,
-      npmArchive(at, "executor", version).pipe(
-        Effect.flatMap((archive) =>
-          Effect.gen(function* () {
-            const row = (now: string, done: boolean, stray = false): ReadonlyArray<Row> => [
-              { surface: `npm executor@${version}`, now, done, ...(stray ? { stray } : {}) },
-            ];
-            if (archive === undefined) return row("absent", false);
-            if (built !== undefined)
-              return archive.integrity === built
-                ? row("published, this run's launcher", true)
-                : row("npm serves a different archive under this version", false, true);
-            // No launcher in this run, as when the preflight refused the version: npm's archive is
-            // this publication's only if the release for the tag is published (npm gets the
-            // launcher after that). Without it, npm's archive came from elsewhere.
-            const release = yield* githubRelease(at, repository, tag, token);
-            return release === undefined || release.draft
-              ? row(
-                  `npm serves an archive this publication did not put there (no published release ${tag})`,
-                  false,
-                  true,
-                )
-              : row("published (not compared: this run built no launcher)", true);
-          }),
-        ),
-        Effect.catchTag("PublicReadFailed", (error) =>
-          unread(`npm executor@${version}`)(error).pipe(Effect.map((row) => [row])),
-        ),
-      ),
-    ),
-    bounded(
-      `npm tag ${channel}`,
-      npmTags(at, "executor").pipe(
-        Effect.map((tags): ReadonlyArray<Row> => [
-          channelRow(`npm tag ${channel}`, tags?.[channel]),
-          ...(channel === "beta"
-            ? [
-                {
-                  surface: "npm tag latest (a beta leaves it)",
-                  now: tags?.latest ?? "nothing",
-                  done: tags?.latest !== version,
-                } satisfies Row,
-              ]
-            : []),
-        ]),
-        Effect.catchTag("PublicReadFailed", (error) =>
-          unread(`npm tag ${channel}`)(error).pipe(Effect.map((row) => [row])),
-        ),
-      ),
-    ),
+    npmVersionRead,
+    npmChannelRead,
     tap === ""
       ? none
       : bounded(
@@ -259,15 +275,18 @@ const program = Effect.gen(function* () {
     (row) => row.names !== undefined && newerThan(row.names, version) === true,
   );
   const stray = rows.some((row) => row.stray === true);
-  const verdict = stray
-    ? `Re-running cannot finish ${version}: npm already serves executor@${version} with an archive this publication did not build, and npm never accepts a version twice. This release needs another version number.`
-    : newer.length > 0
-      ? `Re-running would not finish ${version}: ${newer.map((row) => `${row.surface} names ${row.names}`).join(", ")}, newer than it. Leave this release; the channel guards stop any step that would move a channel back.`
-      : rows.some((row) => row.done === undefined)
-        ? `Some surfaces could not be read, so this cannot say whether \`gh run rerun ${run} --failed\` would finish ${version}. Read them by hand first.`
-        : rows.every((row) => row.done === true)
-          ? `Everything ${version} publishes is public. Nothing is left to finish; the failure came after the publication.`
-          : `\`gh run rerun ${run} --failed\` should finish ${version}: a re-run resumes over what is public, and the steps whose work is done skip it or repeat it unchanged. It stops only where publish-npm.ts finds a different archive on npm, or a newer release has moved a channel since.`;
+  const verdict =
+    npmPackage === undefined
+      ? "The fork has no configured npm package. No npm package was queried or published; configure an owned namespace before enabling npm release steps."
+      : stray
+        ? `Re-running cannot finish ${version}: npm already serves ${npmPackage}@${version} with an archive this publication did not build, and npm never accepts a version twice. This release needs another version number.`
+        : newer.length > 0
+          ? `Re-running would not finish ${version}: ${newer.map((row) => `${row.surface} names ${row.names}`).join(", ")}, newer than it. Leave this release; the channel guards stop any step that would move a channel back.`
+          : rows.some((row) => row.done === undefined)
+            ? `Some surfaces could not be read, so this cannot say whether \`gh run rerun ${run} --failed\` would finish ${version}. Read them by hand first.`
+            : rows.every((row) => row.done === true)
+              ? `Everything ${version} publishes is public. Nothing is left to finish; the failure came after the publication.`
+              : `\`gh run rerun ${run} --failed\` should finish ${version}: a re-run resumes over what is public, and the steps whose work is done skip it or repeat it unchanged. It stops only where publish-npm.ts finds a different archive on npm, or a newer release has moved a channel since.`;
 
   const table = [
     `### What ${version} published`,

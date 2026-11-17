@@ -2,11 +2,11 @@
 import { Schema } from "effect";
 
 /** The Alchemy stack and its single shared stage. */
-export const agentMailStack = "executor-agent-mail";
+export const agentMailStack = "ashutoshpw-executor-agent-mail";
 export const agentMailStage = "shared";
 
-/** The zone hosting Email Routing, and the subdomain whose every address is an agent inbox. */
-export const agentMailZone = "executor.engineering";
+/** Non-routable placeholder until this fork has an owned agent-mail zone and Worker binding. */
+export const agentMailZone = "executor.invalid";
 export const agentMailDomain = `agents.${agentMailZone}`;
 
 /** Messages expire from storage after a day; sign-in codes expire after five minutes anyway. */

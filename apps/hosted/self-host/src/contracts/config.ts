@@ -1,6 +1,5 @@
 /** Self-host storage configuration shared by the database, retained builds and diagnostics. */
 import { AppUiBaseUrl } from "@executor-js/hosted-server/app-ui/contracts";
-import { publishingDomain as defaultPublishingDomain } from "@executor-js/sdk/core";
 import { Config, Effect, Option, Schema } from "effect";
 
 /** One persistent root; Docker supplies /app/data and source development uses .local/hosted. */
@@ -47,7 +46,7 @@ export const appsFrameworkDisabled = Config.Boolean("EXECUTOR_APPS_FRAMEWORK_DIS
 );
 
 const publishingDomainProblem =
-  "EXECUTOR_PUBLISHING_DOMAIN must be a lowercase domain name such as executor.community: letters, digits, dots and hyphens, up to 70 characters, with no label starting or ending in a hyphen and no leading or trailing dot.";
+  "EXECUTOR_PUBLISHING_DOMAIN must be a lowercase domain name: letters, digits, dots and hyphens, up to 70 characters, with no label starting or ending in a hyphen and no leading or trailing dot.";
 
 /** The domain after the organization slug in public package names, `@<slug>.<domain>/<app>`. */
 export const PublishingDomainSetting = Schema.String.check(
@@ -60,13 +59,13 @@ export const PublishingDomainSetting = Schema.String.check(
 );
 
 /**
- * Where this server's organizations publish. The default matches Executor Cloud, whose names this
- * server's catalog can sit beside; a different one keeps this server's names from looking like
- * Cloud's. A value that cannot be a domain stops the host rather than naming every package wrongly.
+ * Where this server's organizations publish. `executor.invalid` is reserved for local use and
+ * cannot claim a public namespace. Operators who expose a public catalog must configure a domain
+ * they control. A malformed value stops the host rather than naming every package wrongly.
  */
 export const publishingDomain = Effect.gen(function* () {
   const value = yield* Config.String("EXECUTOR_PUBLISHING_DOMAIN").pipe(
-    Config.withDefault(defaultPublishingDomain),
+    Config.withDefault("executor.invalid"),
   );
   return yield* Schema.decodeUnknownEffect(PublishingDomainSetting)(value);
 });

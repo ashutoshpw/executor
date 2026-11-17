@@ -4,8 +4,8 @@ import { Browser } from "../support/browser.ts";
 import { HostedLive, withHostedCase } from "../support/case.ts";
 import { scenarios } from "../test-plan.ts";
 
-const repository = "https://github.com/UsefulSoftwareCo/executor";
-const releasesApi = "https://api.github.com/repos/UsefulSoftwareCo/executor/releases?per_page=100";
+const repository = "https://github.com/ashutoshpw/executor";
+const releasesApi = "https://api.github.com/repos/ashutoshpw/executor/releases?per_page=100";
 const suffixes = [
   "-mac-arm64.dmg",
   "-mac-x64.dmg",

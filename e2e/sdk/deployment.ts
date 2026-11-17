@@ -26,11 +26,13 @@ export const startDeployment = ({
       path = yield* Path.Path;
     const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
     const started = yield* Clock.currentTimeMillis;
+    const testStageDomain = yield* Config.NonEmptyString("TEST_STAGE_DOMAIN");
+    const appDomainZone = yield* Config.NonEmptyString("EXECUTOR_APP_DOMAIN_ZONE");
     // Keep the full 64-bit identity while leaving room for an organization's
     // 128-bit base-36 slug in Cloudflare's 64-character wildcard certificate name.
     const slug = `e2e-${BigInt(`0x${randomBytes(8).toString("hex")}`).toString(36)}`;
-    const origin = `https://${slug}.executor.engineering`;
-    const appUiBaseUrl = `https://${slug}.executor.website`;
+    const origin = `https://${slug}.${testStageDomain}`;
+    const appUiBaseUrl = `https://${slug}.${appDomainZone}`;
     const directory = path.resolve(".local/deployed", slug);
     const cloud = path.resolve("apps/hosted/cloud");
     yield* fs.makeDirectory(directory, { recursive: true, mode: 0o700 });
@@ -155,6 +157,8 @@ export const startDeployment = ({
       ],
       {
         CI: "true",
+        TEST_STAGE_DOMAIN: testStageDomain,
+        EXECUTOR_APP_DOMAIN_ZONE: appDomainZone,
         EXECUTOR_EMULATORS: JSON.stringify(reveal(fixture).services),
         TEST_STAGE_FIXTURE_CONTROL: fixtureControlEnvironment(fixtures),
         EXECUTOR_APP_UI_BASE_URL: appUiBaseUrl,
@@ -170,6 +174,7 @@ export const startDeployment = ({
     );
     const axiomToken = yield* secretConfig("AXIOM_TOKEN");
     const axiomOrganization = yield* Config.NonEmptyString("AXIOM_ORG_ID");
+    const axiomDataset = yield* Config.NonEmptyString("E2E_AXIOM_DATASET");
     const axiom = http.pipe(
       HttpClient.mapRequest((request) =>
         request.pipe(
@@ -184,7 +189,7 @@ export const startDeployment = ({
           HttpClientRequest.bodyJson({
             name: slug,
             expiresAt: new Date(started + 3 * 60 * 60 * 1000).toISOString(),
-            datasetCapabilities: { "executor-next-test-traces": { query: ["read"] } },
+            datasetCapabilities: { [axiomDataset]: { query: ["read"] } },
           }),
         );
         const response = yield* axiom.execute(request);
@@ -225,7 +230,7 @@ export const startDeployment = ({
       axiom: {
         token: traceReader.token,
         organization: axiomOrganization,
-        dataset: "executor-next-test-traces",
+        dataset: axiomDataset,
       },
     };
   });

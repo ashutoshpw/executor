@@ -76,12 +76,13 @@ const DeployRun = Schema.Struct({
   event: Schema.String,
   /** `completed` once every attempt so far has finished. */
   status: Schema.String,
+  head_branch: Schema.String,
   head_sha: Schema.String,
   created_at: Schema.DateTimeUtcFromString,
   /** Changes whenever an attempt starts or finishes. */
   updated_at: Schema.DateTimeUtcFromString,
 });
-/** A run of the Deploy workflow on `main`. */
+/** A run of the Deploy workflow on the configured repository default branch. */
 export type DeployRun = typeof DeployRun.Type;
 
 const DeployRuns = Schema.Struct({
@@ -108,8 +109,8 @@ const Jobs = Schema.Struct({
   ),
 });
 
-const runsPath = (repository: string) =>
-  `repos/${repository}/actions/workflows/${deployWorkflow}/runs?branch=main&exclude_pull_requests=true`;
+const runsPath = (repository: string, branch: string) =>
+  `repos/${repository}/actions/workflows/${deployWorkflow}/runs?branch=${encodeURIComponent(branch)}&exclude_pull_requests=true`;
 
 /** The span `listSpan` long that holds `time`. Spans are fixed, so every reader lists the same ones. */
 export const listSpanOf = (time: DateTime.Utc) => {
@@ -131,16 +132,17 @@ export const listSpansBetween = (from: DateTime.Utc, to: DateTime.Utc) => {
 /** GitHub's search syntax takes whole seconds. */
 const searchTime = (time: DateTime.Utc) => DateTime.formatIso(time).replace(/\.\d{3}Z$/u, "Z");
 
-/** Every Deploy run on `main` created in the span that starts at `start`. */
+/** Every Deploy run on the repository's default branch created in the span that starts at `start`. */
 const runsCreatedIn = (repository: string, start: DateTime.Utc) =>
   Effect.gen(function* () {
+    const branch = yield* Config.String("GITHUB_DEFAULT_BRANCH").pipe(Config.withDefault("v2"));
     const last = DateTime.subtract(DateTime.addDuration(start, listSpan), { seconds: 1 });
     const created = encodeURIComponent(`${searchTime(start)}..${searchTime(last)}`);
     const runs = new Map<number, DeployRun>();
     for (let page = 1; ; page++) {
       const { total_count, workflow_runs } = yield* githubGet(
         DeployRuns,
-        `${runsPath(repository)}&created=${created}&per_page=100&page=${page}`,
+        `${runsPath(repository, branch)}&created=${created}&per_page=100&page=${page}`,
       );
       if (total_count > listLimit)
         return yield* Effect.die(

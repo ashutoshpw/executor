@@ -39,8 +39,8 @@ import {
 } from "./src/infrastructure/app-domain-lifecycle.ts";
 import { appDomainControlSecret } from "./src/infrastructure/app-domain-control.ts";
 import { cloudOrigin, productionStage, stageName } from "./src/infrastructure/stage.ts";
-import { AppCatalog } from "./src/infrastructure/app-catalog.ts";
 import { productionOAuthProxyCheck } from "./src/infrastructure/deploy-settings.ts";
+import { forkDeploymentScope } from "./src/infrastructure/fork-config.ts";
 import { testStageEdge, testStageRoleHostRecords } from "./src/infrastructure/role-hosts.ts";
 import {
   ExecutorShHostnameProvider,
@@ -86,6 +86,14 @@ export default Alchemy.Stack(
     state: stackState,
   },
   Effect.gen(function* () {
+    const alchemy = yield* AlchemyContext;
+    if (!alchemy.dev) yield* forkDeploymentScope.pipe(Effect.orDie);
+    if (!alchemy.dev && Option.getOrUndefined(yield* stageName) === productionStage)
+      return yield* Effect.die(
+        new Error(
+          "Fork production hosting is disabled: this stack still depends on the upstream executor.sh edge, DNS, OAuth callback and service identities. Configure an operator-owned production topology before deploying the v2 stage.",
+        ),
+      );
     // Stops the deploy before anything changes when a setting would stop the Worker at startup.
     yield* productionOAuthProxyCheck.pipe(Effect.orDie);
     // Stops the deploy before anything changes when the release before this one is not live.
@@ -97,8 +105,6 @@ export default Alchemy.Stack(
     if (!(yield* AlchemyContext).dev) {
       const marketing = yield* Marketing;
       yield* testStageRoleHostRecords;
-      // Production serves the official app feed every deployed stage reads.
-      if (Option.getOrUndefined(yield* stageName) === productionStage) yield* AppCatalog;
       // A test stage plays v1's edge itself; production's edge is v1's.
       const edge = Option.isSome(yield* testStageEdge) ? yield* Edge : undefined;
       // Who serves `executor.sh` (`CLOUD_EXECUTOR_SH`): v1 unless switched to the gateway.

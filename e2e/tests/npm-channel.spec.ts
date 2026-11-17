@@ -20,7 +20,7 @@ const isStatus = (answer: Answer): answer is { readonly status: number; readonly
   typeof answer === "object" && typeof answer.status === "number";
 
 /**
- * A registry whose `/-/package/executor/dist-tags` gives `answers` in order, repeating the last.
+ * A registry whose scoped package's dist-tags give `answers` in order, repeating the last.
  * Counts the requests.
  */
 const registry = (answers: ReadonlyArray<Answer>) =>
@@ -30,7 +30,7 @@ const registry = (answers: ReadonlyArray<Answer>) =>
       const hanging: Array<ServerResponse> = [];
       const server = createServer((request, response) => {
         const answer = answers[Math.min(requests, answers.length - 1)];
-        if (request.url !== "/-/package/executor/dist-tags" || answer === undefined) {
+        if (request.url !== "/-/package/%40fixture%2Fexecutor/dist-tags" || answer === undefined) {
           response.writeHead(404).end();
           return;
         }
@@ -72,6 +72,7 @@ const wait = (registry: string, env: Readonly<Record<string, string>> = {}) =>
       ChildProcess.make("node", ["scripts/releases/npm-channel.ts"], {
         env: {
           NPM_CHANNEL_REGISTRY: registry,
+          NPM_CHANNEL_PACKAGE: "@fixture/executor",
           NPM_CHANNEL: "beta",
           NPM_CHANNEL_VERSION: "2.0.0-beta.51",
           NPM_CHANNEL_BEFORE: JSON.stringify(before),

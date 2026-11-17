@@ -4,9 +4,9 @@ import { driver, type Target } from "./platform.ts";
 
 /**
  * The origin of a role host beside a Cloud deployment origin. Local Clouds and test stages put it
- * at `<role>.<deployment host>`: `http://mcp.localhost:4411`, `https://mcp.<slug>.executor.engineering`.
- * `edge` stands in for `executor.sh`, which v1's edge forwards to v2 from, and `signin` for
- * `signin.executor.sh`, v1's AuthKit host.
+ * at `<role>.<deployment host>`: `http://mcp.localhost:4411` or
+ * `https://mcp.<slug>.<TEST_STAGE_DOMAIN>`. Production edge and sign-in origins come from the
+ * operator's configured topology.
  */
 export const roleHost = (origin: string, role: "app" | "mcp" | "api" | "edge" | "signin") => {
   const url = new URL(origin);

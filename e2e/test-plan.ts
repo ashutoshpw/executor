@@ -1048,6 +1048,7 @@ export const scenarios = plan({
   },
   taskInsightsArguments: {
     fixtures: "actors",
+    legacyStorage: true,
     file: "task-insights.spec.ts",
     title:
       "Task insights keep tool arguments by default with credentials masked and the size capped, and delete them when the organization turns recording off",
@@ -10241,7 +10242,9 @@ export const scenarios = plan({
       "A self-host server publishes under its configured domain and refuses to start with an invalid one",
     targets: {
       "self-host": scheduled,
-      cloud: na("Cloud always publishes under executor.community."),
+      cloud: na(
+        "Cloud uses the upstream executor.community namespace; this fork has no hosted Cloud deployment.",
+      ),
       local: na("Local does not publish apps."),
     },
   },

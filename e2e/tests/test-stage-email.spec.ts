@@ -33,7 +33,8 @@ layer(Layer.mergeAll(FetchHttpClient.layer), { excludeTestServices: true })(
       Effect.gen(function* () {
         const slug = yield* Config.String("EMAIL_ISOLATION_SLUG");
         expect(slug).toMatch(/^[a-z0-9-]+$/u);
-        const origin = `https://${slug}.executor.engineering`;
+        const domain = yield* Config.NonEmptyString("TEST_STAGE_DOMAIN");
+        const origin = `https://${slug}.${domain}`;
         const account = yield* Config.String("CLOUDFLARE_ACCOUNT_ID");
         const token = yield* Config.Redacted("CLOUDFLARE_API_TOKEN");
         const workers = (yield* Config.String("EMAIL_ISOLATION_WORKERS")).split(",");

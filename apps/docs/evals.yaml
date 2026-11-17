@@ -27,7 +27,8 @@ questions:
     question: What is the MCP endpoint URL, and what transport does it use?
     expected:
       - the endpoint is the origin plus /mcp
-      - hosted is https://mcp.executor.sh/mcp
+      - this fork publishes no hosted endpoint
+      - a self-hosted MCP endpoint is the origin plus /mcp
       - a local server is http://127.0.0.1:4312/mcp
       - the transport is streamable HTTP
     routes:
@@ -151,11 +152,11 @@ questions:
   - id: where-to-run
     question: What are the ways to run Executor, and what is different about each?
     expected:
-      - hosted at app.executor.sh, with nothing to install
+      - this fork has no hosted endpoint
       - local on your own machine through the command line
       - self-host in Docker on your own infrastructure
-      - all three run the same apps and expose the same /mcp endpoint
-      - hosted and self-host add organizations and browser sign-in
+      - local and self-hosted instances expose the same /mcp endpoint
+      - a hosted service must be configured by its operator
     routes:
       - /
       - /run/cli

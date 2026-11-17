@@ -179,10 +179,7 @@ export function SelfHostLoginPage({ redirect, error: callbackError }: LoginProps
             </Button>
           </div>
         )}
-        <LoginLegalFooter
-          privacyUrl="https://executor.sh/privacy"
-          termsUrl="https://executor.sh/terms"
-        />
+        <LoginLegalFooter />
       </section>
     </main>
   );

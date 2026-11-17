@@ -1,6 +1,7 @@
 /** Cloud app hostnames are operator-provisioned separately from the dashboard's CDN origin. */
 import { AppUiBaseUrl } from "@executor-js/hosted-server/app-ui";
 import { Config, Effect, Option, Schema } from "effect";
+import { configuredOwnedDomain } from "../infrastructure/fork-config.ts";
 import { testStage } from "../infrastructure/stage.ts";
 
 /** Disabled until the stage has an app-domain route and certificates; never fall back to another stage's domain. */
@@ -29,7 +30,7 @@ export const cloudAppUiRoute = Effect.gen(function* () {
   const preview = yield* testStage;
   const hostname = new URL(base).hostname;
   if (Option.isSome(preview)) {
-    const zone = yield* Config.NonEmptyString("EXECUTOR_APP_DOMAIN_ZONE");
+    const zone = yield* configuredOwnedDomain("EXECUTOR_APP_DOMAIN_ZONE");
     if (!hostname.endsWith(`.${zone}`))
       return yield* Effect.die(new Error("Test stages require a dedicated app-domain subdomain"));
   }

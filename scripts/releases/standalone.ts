@@ -247,7 +247,7 @@ export const buildStandalone = (
           private: true,
           description: "Executor for one platform, started by the executor package",
           license: "MIT",
-          homepage: release.cloudOrigin,
+          homepage: release.cloudOrigin ?? release.homepage,
           repository: { type: "git", url: `https://github.com/${release.repository}.git` },
           os: [target.platform],
           cpu: [target.arch],

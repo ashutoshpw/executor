@@ -5,6 +5,11 @@ import { singleResourceOrigin, type ResourceOrigins } from "@executor-js/hosted-
 import { isLoopbackHostname } from "@executor-js/utils/url-policy";
 import { Config, Effect, Option, Schema } from "effect";
 import { TestStageSlug } from "../contracts/test-stage-lifetime.ts";
+import {
+  configuredForkProductDomain,
+  configuredTestStageDomain,
+  isUpstreamExecutorDomain,
+} from "./fork-config.ts";
 
 export const testStagePrefix = "test-";
 
@@ -46,9 +51,7 @@ export const testStage = Effect.gen(function* () {
   const slug = yield* Schema.decodeUnknownEffect(TestStageSlug)(
     name.value.slice(testStagePrefix.length),
   );
-  const domain = yield* Config.String("TEST_STAGE_DOMAIN").pipe(
-    Config.withDefault("executor.engineering"),
-  );
+  const domain = yield* configuredTestStageDomain;
   return Option.some<TestStage>({
     name: name.value,
     slug,
@@ -85,9 +88,6 @@ const Origin = Schema.String.check(
   ),
 );
 
-/** The zone that serves production. See `product-zone.ts` for its certificate rule. */
-export const productZone = "executor.sh";
-
 /**
  * A hostname this stage's Worker serves, as a custom domain or a route. Each new custom domain in
  * the product zone orders a certificate that Cloudflare then serves for the apex, so only
@@ -97,14 +97,10 @@ export const customDomain = (origin: URL) =>
   Effect.gen(function* () {
     const hostname = origin.hostname;
     const stage = Option.getOrUndefined(yield* stageName);
-    if (
-      (hostname === productZone || hostname.endsWith(`.${productZone}`)) &&
-      stage !== productionStage
-    )
+    if (isUpstreamExecutorDomain(hostname))
       return yield* Effect.die(
         new Error(
-          `Stage ${stage ?? "<unset>"} cannot use ${hostname}: only ${productionStage} may add a ` +
-            `host in ${productZone}. Use a test-stage domain instead.`,
+          `Stage ${stage ?? "<unset>"} cannot use ${hostname}: upstream Executor domains are not owned by this fork.`,
         ),
       );
     return hostname;
@@ -116,7 +112,22 @@ export const cloudOrigin = testStage.pipe(
     Option.match({
       onSome: (stage) => Effect.succeed(stage.origin),
       onNone: () =>
-        Config.String("BETTER_AUTH_URL").pipe(Effect.flatMap(Schema.decodeUnknownEffect(Origin))),
+        Effect.gen(function* () {
+          const origin = yield* Config.String("BETTER_AUTH_URL").pipe(
+            Effect.flatMap(Schema.decodeUnknownEffect(Origin)),
+          );
+          if (Option.getOrUndefined(yield* stageName) === productionStage) {
+            const domain = yield* configuredForkProductDomain;
+            const hostname = new URL(origin).hostname;
+            if (hostname === domain || !hostname.endsWith(`.${domain}`))
+              return yield* Effect.die(
+                new Error(
+                  "BETTER_AUTH_URL must use an operator-owned subdomain of EXECUTOR_FORK_PRODUCT_DOMAIN.",
+                ),
+              );
+          }
+          return origin;
+        }),
     }),
   ),
 );
@@ -163,13 +174,16 @@ const RoleHostsDomain = Schema.String.check(
 );
 
 /**
- * The domain under which the role hosts live: `executor.sh` for production, the stage's own
- * hostname for a test stage (`mcp.<slug>.executor.engineering`), and `EXECUTOR_ROLE_HOSTS_DOMAIN`
- * elsewhere, which jobs outside Alchemy and local runs set. Unset there means no role hosts.
+ * The domain under which role hosts live: the configured product domain in production, the
+ * stage's own hostname for a test stage (`mcp.<slug>.<TEST_STAGE_DOMAIN>`), and
+ * `EXECUTOR_ROLE_HOSTS_DOMAIN` elsewhere, which jobs outside Alchemy and local runs set. Unset
+ * there means no role hosts.
  */
 export const roleHostsDomain = Effect.gen(function* () {
-  if (Option.getOrUndefined(yield* stageName) === productionStage)
-    return Option.some({ domain: productZone, zone: Option.some(productZone) });
+  if (Option.getOrUndefined(yield* stageName) === productionStage) {
+    const domain = yield* configuredForkProductDomain;
+    return Option.some({ domain, zone: Option.some(domain) });
+  }
   const stage = yield* testStage;
   if (Option.isSome(stage))
     return Option.some({
@@ -197,34 +211,33 @@ export const roleHostsJobEnvironment = roleHostsDomain.pipe(
 
 /** The role hosts beside `deployment`, with its scheme and port. */
 const roleHostsAt = (deployment: string) =>
-  roleHostsDomain.pipe(
-    Effect.tap((roles) =>
-      // v1 serves `executor.sh`; production's deployment origin is `v2.executor.sh` beside it.
+  Effect.gen(function* () {
+    const roles = yield* roleHostsDomain;
+    const stage = Option.getOrUndefined(yield* stageName);
+    if (
       Option.isSome(roles) &&
-      roles.value.domain === productZone &&
-      new URL(deployment).hostname === productZone
-        ? Effect.die(
-            new Error(`BETTER_AUTH_URL must be production's deployment origin, not ${productZone}`),
-          )
-        : Effect.void,
-    ),
-    Effect.map(
-      Option.map(({ domain, zone }): RoleHosts => {
-        const { protocol, port, hostname } = new URL(deployment);
-        const suffix = port === "" ? "" : `:${port}`;
-        const at = (label: string) => `${protocol}//${label}.${domain}${suffix}`;
-        return {
-          origins: { app: at("app"), mcp: at("mcp"), api: at("api") },
-          // Production's domain is `executor.sh` itself. A test stage or local run serves its
-          // deployment at the domain, so its edge takes the `edge.` label under it.
-          edge: hostname === domain ? at("edge") : `${protocol}//${domain}${suffix}`,
-          authKit: at("signin"),
-          domain,
-          zone,
-        };
-      }),
-    ),
-  );
+      stage === productionStage &&
+      new URL(deployment).hostname === roles.value.domain
+    )
+      return yield* Effect.die(
+        new Error("BETTER_AUTH_URL must be a subdomain of EXECUTOR_FORK_PRODUCT_DOMAIN."),
+      );
+    return Option.map(roles, ({ domain, zone }): RoleHosts => {
+      const { protocol, port, hostname } = new URL(deployment);
+      const suffix = port === "" ? "" : `:${port}`;
+      const at = (label: string) => `${protocol}//${label}.${domain}${suffix}`;
+      return {
+        origins: { app: at("app"), mcp: at("mcp"), api: at("api") },
+        // When the deployment sits at the role-host zone's apex, its edge takes the edge label;
+        // otherwise the deployment itself is the edge origin.
+        // deployment at the domain, so its edge takes the `edge.` label under it.
+        edge: hostname === domain ? at("edge") : `${protocol}//${domain}${suffix}`,
+        authKit: at("signin"),
+        domain,
+        zone,
+      };
+    });
+  });
 
 /** This deployment's role hosts, if it has them. */
 export const cloudRoleHosts = Effect.flatMap(cloudOrigin, roleHostsAt);

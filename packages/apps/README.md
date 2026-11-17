@@ -4,14 +4,19 @@ Author apps with ordinary TypeScript and Promises. Framework operations use
 Effect v4 internally. The root export contains declarations and schemas;
 protocol helpers have separate entry points.
 
-Install the exact version your Executor host runs: agents read it with the
-Executor app's `framework.release`, and `executor apps framework` prints it. Run
-`npm install --save-exact apps@<version>` and declare the same version in the
-app's `package.json`. Do not install `apps@latest`; that tag is an unrelated,
-earlier package. The package includes `framework-reference.json`, generated from
-these declarations. The Executor app's `app-authoring` skill is the authoring
-guide; [Author an app](https://v2.executor.sh/docs/author-an-app) summarizes
-it. In this repository, `bun run pack` builds a local tarball.
+An Executor host reports the exact framework version through
+`framework.release`; `executor apps framework` prints it. Apps pin that version
+in `package.json`. This fork currently serves the framework from its source
+checkout and does not publish a fork-owned `apps` package to npm, so its
+`0.0.1-beta.138-fork.1` version cannot be installed with `npm install
+apps@<version>`. Repository development uses this workspace package. External
+app authors need an explicitly configured fork package release for local npm
+type-checking; do not substitute the upstream package with the same name.
+
+The package includes `framework-reference.json`, generated from these
+declarations. The Executor app's `app-authoring` skill is the authoring guide;
+[Author an app](https://github.com/ashutoshpw/executor/blob/v2/apps/docs/content/author-an-app.mdx)
+summarizes it. In this repository, `bun run pack` builds a local tarball.
 
 ```ts
 import { defineApp } from "apps";
@@ -142,7 +147,7 @@ returns `approved`, `denied`, or `user-approval`. It receives `toolName`, decode
 composing generated tools. There is no app-level policy.
 The framework enforces the decision before the selected tool body.
 Human approval delivery is separate; Executor SDK call/resume persists the pending invocation.
-See [Tools and approvals](https://v2.executor.sh/docs/concepts/tools-and-approvals).
+See [Tools and approvals](https://github.com/ashutoshpw/executor/blob/v2/apps/docs/content/concepts/tools-and-approvals.md).
 
 ## Browser UI
 

@@ -1,19 +1,14 @@
 ## Local source with the CLI
 
 Use this path when you can run shell commands and `executor apps --help` works.
-If the command is missing, or it has no `framework` subcommand, install the
-current release. An older CLI can also fail against a newer host with `NotFound`
-or `UnexpectedResponse`. Install it with npm, or without Node on macOS or Linux
-with the install script:
+This fork has not published a CLI package or release archive. If the command is
+missing, build the CLI from this source checkout; do not install the upstream
+`executor` package or run its installer as a substitute. An older CLI can also
+fail against a newer host with `NotFound` or `UnexpectedResponse`.
 
-```sh
-npm i -g executor@beta --include=optional
-curl -fsSL https://executor.sh/docs/install.sh | sh
-```
-
-The `beta` tag is required. The `latest` tag installs the previous Executor,
-which has no `apps` command. Installing globally changes the user's machine,
-so ask first if that has not been approved.
+Build a local CLI archive with `bun run release:cli` from the repository root.
+The fork keeps the executable name `executor` for compatibility; the local
+build can be used without publishing or installing an upstream package.
 
 Keep one directory per app with `index.ts` and `package.json` at its root. The
 CLI sends the whole directory, skipping `.git`, `node_modules` and `.DS_Store`.
@@ -179,17 +174,12 @@ over the limits above cannot be read or deployed. The limits apply to the commit
 read, not to the history before it.
 
 Type-check locally before deploying. A deploy compiles the app and reports
-build errors, but it does not type-check. The framework is published to npm as
-`apps` under the `beta` tag. The `latest` tag and the `1.0.0-beta` versions are
-unrelated packages, so install only the exact version pinned in `package.json`,
-never `apps@latest` or an unpinned `apps`:
-
-```sh
-cd hello
-npm install --no-package-lock
-npx -y -p typescript@7 tsc --ignoreConfig --noEmit --strict --skipLibCheck \
-  --module nodenext --moduleResolution nodenext --target es2022 index.ts
-```
+build errors, but it does not type-check. This fork's framework package is not
+published to npm, so its exact version cannot be installed from the public
+registry. Use the `apps` workspace from this source checkout. An external app
+project needs a fork-owned package publication configured by the operator
+before local npm type-checking is available. Never substitute the upstream
+`apps` package or use an unpinned package name.
 
 For a React UI, declare `@types/react@19` and `@types/react-dom@19` in
 `devDependencies`, and declare the asset types the UI imports in
@@ -219,9 +209,9 @@ npx -y -p typescript@7 tsc --ignoreConfig --noEmit --strict --skipLibCheck \
   --jsx react-jsx index.ts ui/main.tsx ui/assets.d.ts
 ```
 
-Executor offers no type check of its own, over MCP or otherwise. Without npm
-access, check the source against `framework.describe` signatures, deploy, and
-tell the user it was not type-checked.
+Executor offers no type check of its own, over MCP or otherwise. Outside the
+source checkout, check the source against `framework.describe` signatures and
+deploy; report that it was not type-checked until a fork package is available.
 
 Neither this check nor the build reads `tsconfig.json`; `--ignoreConfig` skips
 it. A `tsconfig.json` is still useful for editors, but its `include` does not
@@ -334,7 +324,7 @@ their working files and remain undeployed.
 
 Publishing reads a scoped `name` and optional `description` from `package.json`.
 The scope is the organization's current one, `<slug>.<publishing domain>`, such as
-`@acme.executor.community/notes` on Executor Cloud; a self-hosted server publishes under the
+`@acme.executor.community/notes` on upstream Executor Cloud; a self-hosted server publishes under the
 domain its operator configured. Read it from `appManagement.authoring`'s `namespace`. After the organization is renamed, change the
 scope to the new slug before publishing again; the listing keeps its label.
 The public listing points to the selected Git commit. Normal npm `dependencies`

@@ -1,8 +1,8 @@
 /**
  * Waterfall flamecharts from delivered test-stage traces.
  *
- * Spans come from the Axiom dataset executor-next-test-traces, filtered to one `test-*` stage and one
- * trace ID. Only span names, services, timings and status are rendered; attributes are not.
+ * Spans come from the explicitly configured E2E_AXIOM_DATASET, filtered to one `test-*` stage
+ * and one trace ID. Only span names, services, timings and status are rendered; attributes are not.
  * Output is an SVG plus a PNG rendered by Playwright's Chromium.
  */
 import {
@@ -52,8 +52,6 @@ const Row = Schema.Struct({
   status: Schema.NullOr(Schema.String),
 });
 
-export const dataset = "executor-next-test-traces";
-
 /** Read one trace from a test stage. The window should bracket the request (minutes, not days). */
 export const fetchTrace = (input: {
   readonly slug: string;
@@ -66,6 +64,7 @@ export const fetchTrace = (input: {
       return yield* new FlamechartFailed({ message: "Invalid stage slug" });
     if (!/^[a-f0-9]{32}$/.test(input.traceId))
       return yield* new FlamechartFailed({ message: "Invalid trace ID" });
+    const dataset = yield* Config.NonEmptyString("E2E_AXIOM_DATASET");
     const token = yield* Config.Redacted("AXIOM_TOKEN");
     const organization = yield* Config.option(Config.NonEmptyString("AXIOM_ORG_ID"));
     const request = yield* HttpClientRequest.post(

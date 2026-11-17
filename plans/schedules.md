@@ -1,6 +1,7 @@
 # Scheduled app implementation
 
-Owner: current cron task. Rift: `.rifts/executor-next/scheduled-apps`.
+Owner: current cron task. Use a registered worktree under
+`~/.worktrees/ashutoshpw/executor/<branch-name>` and record it in `.agents/tasks/`.
 
 Stack (create each layer before its work):
 
@@ -13,7 +14,7 @@ Approved: interval-first; UI/API enable/pause; all hosts; current version/accoun
 
 Implementation choices made visible: new schedules start paused; first run one interval after enabling. Pending approval occupies active slot. User confirmed the existing 15-minute approval expiry. Do not deploy or migrate any existing development/production database without explicit authorization. Fresh isolated test databases are the test harness's responsibility.
 
-Account/source work is another active stack. Use public SDK seams, avoid assumptions about Version.files, and reconcile with current main before submission. Keep the skills stack separate.
+Account/source work is another active stack. Use public SDK seams, avoid assumptions about Version.files, and reconcile with the current `v2` default branch before submission. Keep the skills stack separate.
 
 ## Progress
 

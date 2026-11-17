@@ -11,13 +11,10 @@ clients over stdio.
 
 ## Install and start
 
+This fork has not published an npm package, Homebrew formula, or CLI release
+archives yet. Build a local CLI archive from the public `v2` source:
+
 <ReleaseCommand product="cli" />
-
-<ReleaseCommand product="cli-script" />
-
-<ReleaseCommand product="cli-windows" />
-
-<ReleaseCommand product="cli-homebrew" />
 
 `executor` starts Executor in the background, opens the dashboard in your
 browser and exits. Executor keeps running until you stop it; see
@@ -25,19 +22,19 @@ browser and exits. Executor keeps running until you stop it; see
 with its runtime, dashboard, Git and workerd beside it; no source checkout, Node
 or Bun is needed to run it.
 
-The npm package is a small launcher. The first time a version starts, it
-downloads that release's archive for your platform from the public GitHub
-release, checks it against the SHA-256 the package records, and keeps it in
-`~/.executor/v2/launcher/<version>`. Set `EXECUTOR_DOWNLOAD_URL` to use a mirror
-of the releases.
+When fork releases are published, the npm launcher and standalone installers
+will download only this repository's tagged release assets. Set
+`EXECUTOR_RELEASE_REPOSITORY` to another owned GitHub repository or
+`EXECUTOR_DOWNLOAD_URL` to an operator-controlled mirror. The installer
+requires an explicit version until the fork publishes channel metadata.
 
 The install script keeps each release in `~/.executor/v2/runtime/versions/`,
 points `~/.executor/v2/runtime/current` at the one in use and links
 `~/.local/bin/executor` to it. It never edits your shell profile: if
 `~/.local/bin` is not on your `PATH`, it prints the line to add. On Windows the
 script adds `%USERPROFILE%\.executor\v2\runtime\current` to your user `PATH`.
-Pass a version to install that release, for example
-`curl -fsSL https://executor.sh/docs/install.sh | sh -s -- 2.0.0-beta.16`.
+Pass a version to install that release. The archive must already be published
+under the configured release repository.
 
 If `executor --version` still shows v1, your shell is finding an older install.
 Run `type -a executor` on macOS or Linux, or `where.exe executor` on Windows,
@@ -88,7 +85,7 @@ Executor 2 does not have Executor 1's `web`, `open`, `daemon`, `install`,
 | `executor tools` | `executor search` and `executor describe`. |
 | `executor call`, `executor resume`, `executor mcp`, `executor login` | Executor 2 has commands with these names; see [Use your tools from a shell](#use-your-tools-from-a-shell). |
 | `executor server` | No server profiles. Commands take `--host` and remember the host you signed in to last; `executor service rotate-key` replaces `executor server rotate-token`. |
-| `executor docs` | Open [executor.sh/docs](https://executor.sh/docs). |
+| `executor docs` | Open the [docs in this fork's source](https://github.com/ashutoshpw/executor/tree/v2/apps/docs). |
 
 ## Use your tools from a shell
 
@@ -313,9 +310,11 @@ On a terminal it asks before installing; `--yes` skips the question. Without a
 terminal, as for agents and CI, it installs without asking. Installing an older
 release needs the version and confirmation, or `--yes` without a terminal. If
 you run Executor through `npx`, `bunx` or `pnpm dlx`, there is nothing to
-upgrade: run `npx executor@beta` to get the newest release. When Executor cannot
-tell which package manager installed it, it prints the install command for each
-one instead of guessing.
+upgrade. This fork has no published npm package or Homebrew tap; do not use
+`npx executor@beta`. Archive upgrades require a matching published GitHub release,
+and this repository has no release assets yet. When Executor cannot tell which
+package manager installed it, it prints the install command for each one instead
+of guessing.
 
 The upgrade replaces the files the background Executor runs from, so
 `executor upgrade` and `executor upgrade --rollback` stop it first and start it

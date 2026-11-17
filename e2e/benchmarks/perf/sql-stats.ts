@@ -1,5 +1,5 @@
 /**
- * SQL span statistics for a perf stage window, from executor-next-test-traces.
+ * SQL span statistics for a perf stage window, from the configured E2E_AXIOM_DATASET.
  *
  * Foreground means spans in the traces the load runner sent (its sampled traceparents); everything
  * else in the window on that stage is background (schedules, queues, workflows). Only span names,
@@ -7,7 +7,6 @@
  */
 import { Config, Effect, Option, Redacted, Schema } from "effect";
 import { HttpClient, HttpClientRequest } from "effect/http";
-import { dataset } from "./flamechart.ts";
 
 export class SqlStatsFailed extends Schema.TaggedError<SqlStatsFailed>()("SqlStatsFailed", {
   message: Schema.String,
@@ -68,6 +67,7 @@ export const sqlStats = (input: {
   Effect.gen(function* () {
     if (!/^[a-z0-9-]+$/.test(input.slug))
       return yield* new SqlStatsFailed({ message: "Invalid stage slug" });
+    const dataset = yield* Config.NonEmptyString("E2E_AXIOM_DATASET");
     const traces = input.traceIds.filter((id) => /^[a-f0-9]{32}$/.test(id));
     const environment = `['resource.deployment.environment.name'] == 'test-${input.slug}'`;
     const names = `name in ('sql.execute', 'sql.wire', 'sql.connect', 'sql.transaction', 'auth.sql.timing')`;

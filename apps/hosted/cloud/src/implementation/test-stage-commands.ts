@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { Clock, Config, Console, Effect, FileSystem, Option, Path, Result, Schema } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
+import { configuredTestStageDomain } from "../infrastructure/fork-config.ts";
 import { testStagePrefix } from "../infrastructure/stage.ts";
 import {
   canDeployTestStage,
@@ -334,9 +335,7 @@ const operation = (name: "deploy" | "plan") =>
             );
           }).pipe(Effect.scoped, Effect.timeout(testStageDeployMilliseconds));
           if (name === "deploy") {
-            const domain = yield* Config.String("TEST_STAGE_DOMAIN").pipe(
-              Config.withDefault("executor.engineering"),
-            );
+            const domain = yield* configuredTestStageDomain.pipe(Effect.orDie);
             const origin = `https://${input.slug}.${domain}`;
             yield* awaitStageRollout(origin);
             yield* Console.log(`Ready: ${origin}`);

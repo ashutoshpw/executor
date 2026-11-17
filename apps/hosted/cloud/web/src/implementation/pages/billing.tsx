@@ -221,9 +221,7 @@ function BillingDetails({ returned, onCheckoutSettled }: BillingProps) {
                       </ul>
                       {plan.purchase === "contact" && !subscription ? (
                         <Button asChild variant="outline">
-                          <a href="mailto:rhys@executor.sh?subject=Executor%20Enterprise%20inquiry">
-                            Contact sales
-                          </a>
+                          <a href="https://github.com/ashutoshpw/executor">View source</a>
                         </Button>
                       ) : (
                         <Button

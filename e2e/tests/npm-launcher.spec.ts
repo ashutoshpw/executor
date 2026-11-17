@@ -175,7 +175,61 @@ it.live(
           installed,
         } = yield* scenario;
         const oldNode = yield* Config.NonEmptyString("EXECUTOR_E2E_OLD_NODE").pipe(Config.option);
+        const releaseRepository = yield* Config.String("EXECUTOR_E2E_RELEASE_REPOSITORY").pipe(
+          Config.withDefault("ashutoshpw/executor"),
+        );
         const files = new Map([[releaseFile, runtimeBytes]]);
+        const defaultReleases = yield* serve(files);
+        const proxy = path.join(root, "github-release-proxy.cjs");
+        const defaultHome = path.join(root, "default-home");
+        const defaultUrls = path.join(root, "default-urls");
+        yield* fs.makeDirectory(defaultHome);
+        yield* fs.writeFileString(defaultUrls, "");
+        yield* fs.writeFileString(
+          proxy,
+          [
+            "const http = require('node:http');",
+            "const https = require('node:https');",
+            "const fs = require('node:fs');",
+            "const { syncBuiltinESMExports } = require('node:module');",
+            "const original = https.request;",
+            "https.request = function (request, options, callback) {",
+            "  const address = request instanceof URL ? request : new URL(request, 'https://github.com');",
+            "  if (address.hostname !== 'github.com') return original.call(this, request, options, callback);",
+            "  fs.appendFileSync(process.env.EXECUTOR_E2E_URL_LOG, 'https://' + address.host + address.pathname + address.search + '\\n');",
+            `  const prefix = ${JSON.stringify(`/${releaseRepository}/releases/download`)};`,
+            "  const pathname = address.pathname.startsWith(prefix + '/') ? address.pathname.slice(prefix.length) : address.pathname;",
+            "  const target = new URL(pathname + address.search, process.env.EXECUTOR_E2E_RELEASES_ORIGIN);",
+            "  return http.request(target, options, callback);",
+            "};",
+            "syncBuiltinESMExports();",
+            "",
+          ].join("\n"),
+        );
+        const defaultRun = yield* run(
+          process.execPath,
+          [path.join(launcher, "bin.mjs"), "--version"],
+          root,
+          {
+            HOME: defaultHome,
+            USERPROFILE: defaultHome,
+            EXECUTOR_DOWNLOAD_URL: "",
+            EXECUTOR_E2E_RELEASES_ORIGIN: "http://127.0.0.1:" + defaultReleases.port,
+            EXECUTOR_E2E_URL_LOG: defaultUrls,
+            NODE_OPTIONS: "--require=" + proxy,
+          },
+        );
+        const defaultLog = yield* fs.readFileString(defaultUrls);
+        expect(
+          defaultRun.code,
+          `${defaultRun.stderr}\nURLs: ${defaultLog}\nRequests: ${JSON.stringify([...defaultReleases.requests])}`,
+        ).toBe(0);
+        expect(defaultRun.stdout).toBe("executor v" + manifest.version);
+        expect(defaultLog.trim()).toBe(
+          `https://github.com/${releaseRepository}/releases/download` + releaseFile,
+        );
+        expect(defaultReleases.requests.get(releaseFile)).toBe(1);
+
         const releases = yield* serve(files);
         const download = { EXECUTOR_DOWNLOAD_URL: `http://127.0.0.1:${releases.port}/` };
         const entry = path.join(launcher, "bin.mjs");
@@ -203,6 +257,31 @@ it.live(
         );
         expect(first.code, first.stderr).toBe(0);
         expect(first.stdout).toBe(`executor v${manifest.version}`);
+        const sourceFile = path.join(installed, ".executor-runtime-source.json");
+        const trustedSource = yield* fs.readFileString(sourceFile);
+        const source = JSON.parse(trustedSource) as {
+          repository: string;
+          digest: string;
+          target: string;
+        };
+        expect(source).toEqual({
+          repository: releaseRepository.toLowerCase(),
+          digest: createHash("sha256").update(runtimeBytes).digest("hex"),
+          target,
+        });
+        for (const untrusted of [
+          { ...source, repository: "other-owner/executor" },
+          { ...source, digest: "0".repeat(64) },
+        ]) {
+          yield* fs.writeFileString(sourceFile, JSON.stringify(untrusted));
+          const refused = yield* run(process.execPath, [entry, "--version"], root, download).pipe(
+            Effect.ensuring(fs.writeFileString(sourceFile, trustedSource).pipe(Effect.orDie)),
+          );
+          expect(refused.code).toBe(1);
+          expect(refused.stdout).toBe("");
+          expect(refused.stderr).toContain("cached Executor runtime is not verified");
+          expect(releases.requests.get(releaseFile)).toBe(1);
+        }
         expect(first.stderr).toContain(
           `Downloading Executor ${manifest.version} for ${process.platform}-${process.arch}`,
         );

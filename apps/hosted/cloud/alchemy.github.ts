@@ -1,9 +1,7 @@
 /**
- * CI configuration plane: repository settings, deployment environments, the CI Cloudflare
- * token and the public export. Development happens in this private repository;
- * `.github/workflows/export-public.yml` snapshots `main` to the public repository's export
- * branch. This stack places the token that workflow pushes with and protects the export branch
- * on the public repository. The `main` ruleset is its own stack, `alchemy.github-ruleset.ts`.
+ * Fork CI configuration: verified public repository settings and deployment environments.
+ * Remote Cloudflare state and production credentials remain disabled until the fork has an
+ * explicit operator-owned deployment configuration. See `references/configuration-ledger.md`.
  */
 import * as Alchemy from "alchemy";
 import * as Cloudflare from "alchemy/Cloudflare";
@@ -13,6 +11,12 @@ import { Config, Effect, Layer, Option, Redacted } from "effect";
 import { stackState } from "./src/infrastructure/state.ts";
 import { productionSocialCallbackOrigin } from "./src/infrastructure/deploy-settings.ts";
 import { BrowserOrigin, browserOriginSetting } from "./src/infrastructure/stage.ts";
+import {
+  configuredForkProductDomain,
+  configuredTelemetryDatasetPrefix,
+  forkBillingScope,
+  forkDeploymentScope,
+} from "./src/infrastructure/fork-config.ts";
 import {
   type ExecutorShOwner,
   executorShSetting,
@@ -32,7 +36,7 @@ import {
 } from "./src/infrastructure/first-party-oauth-settings.ts";
 
 /**
- * Secrets seeded from the environment. `op run --env-file=.env.ci.op` resolves the 1Password
+ * Secrets seeded from the environment. `bun run ci:deploy` resolves the fork-specific 1Password
  * references; the resolved values never reach disk, state, or stack outputs.
  *
  * GitHub Actions rejects secret and variable names that start with `GITHUB_`, so the login
@@ -54,11 +58,9 @@ const productionSecrets = [
   "OAUTH_PROXY_SECRET",
   "PLANETSCALE_API_TOKEN",
   "PLANETSCALE_API_TOKEN_ID",
-  "POSTHOG_PERSONAL_API_KEY",
-  "SENTRY_AUTH_TOKEN",
 ] as const;
 
-/** A secret from `.env.ci.op`; unset and empty are both absent. */
+/** A secret from `.env.fork-ci.op`; unset and empty are both absent. */
 const nonEmptySecret = (name: string) =>
   Config.Redacted(name).pipe(
     Config.option,
@@ -81,15 +83,6 @@ const productionVariables = [
   "PLANETSCALE_DATABASE_NAME",
   "PLANETSCALE_ORGANIZATION",
   "PLANETSCALE_REGION",
-  "POSTHOG_ENABLED",
-  "POSTHOG_HOST",
-  "POSTHOG_INGEST_HOST",
-  "POSTHOG_INTERNAL_USER_IDS",
-  "POSTHOG_ORGANIZATION_ID",
-  "SENTRY_ENABLED",
-  "SENTRY_ORG",
-  "SENTRY_TEAM",
-  "SENTRY_URL",
 ] as const;
 
 export default Alchemy.Stack(
@@ -100,31 +93,116 @@ export default Alchemy.Stack(
     state: stackState,
   },
   Effect.gen(function* () {
+    yield* forkDeploymentScope.pipe(Effect.orDie);
     const owner = yield* Config.NonEmptyString("GITHUB_OWNER");
     const name = yield* Config.NonEmptyString("GITHUB_REPOSITORY_NAME");
     const accountId = yield* Config.NonEmptyString("CLOUDFLARE_ACCOUNT_ID");
-    const publicName = yield* Config.NonEmptyString("PUBLIC_GITHUB_REPOSITORY_NAME").pipe(
-      Config.withDefault("executor"),
-    );
-    const publicBranch = yield* Config.NonEmptyString("PUBLIC_EXPORT_BRANCH").pipe(
-      Config.withDefault("v2"),
-    );
+    if (owner.toLowerCase() !== "ashutoshpw" || name.toLowerCase() !== "executor")
+      return yield* Effect.die(
+        new Error(
+          "This fork CI stack may only manage the verified public repository ashutoshpw/executor.",
+        ),
+      );
     const runnerMode = yield* Config.Literals(["blacksmith", "desktop"], "CI_RUNNER_MODE").pipe(
       Config.withDefault("blacksmith" as const),
     );
-    // The repository already exists. Alchemy observes it and converges these settings only;
-    // every property it does not declare keeps its current value.
+    const browserOrigin: BrowserOrigin = yield* browserOriginSetting;
+    const productDomain = yield* configuredForkProductDomain;
+    const executorSh: ExecutorShOwner = yield* executorShSetting;
+    if (executorSh !== "v1")
+      return yield* Effect.die(
+        new Error(
+          "This fork does not own executor.sh. Keep CLOUD_EXECUTOR_SH=v1; production route and custom-domain changes are disabled.",
+        ),
+      );
+    const callbackOrigin = yield* productionSocialCallbackOrigin;
+    yield* forkBillingScope.pipe(Effect.orDie);
+    const posthogEnabled = yield* Config.Boolean("POSTHOG_ENABLED").pipe(Config.withDefault(false));
+    const sentryEnabled = yield* Config.Boolean("SENTRY_ENABLED").pipe(Config.withDefault(false));
+    const configuredSecrets = [
+      ...productionSecrets,
+      ...(posthogEnabled ? (["POSTHOG_PERSONAL_API_KEY"] as const) : []),
+      ...(sentryEnabled ? (["SENTRY_AUTH_TOKEN"] as const) : []),
+    ] as const;
+    const secretValues = yield* Effect.forEach(configuredSecrets, (secret) =>
+      Config.Redacted(secret).pipe(Effect.map((value) => ({ secret, value }))),
+    );
+    const variableValues = yield* Effect.forEach(productionVariables, (variable) =>
+      Config.NonEmptyString(variable).pipe(Effect.map((value) => ({ variable, value }))),
+    );
+    const reportingVariables: Array<{ readonly variable: string; readonly value: string }> = [
+      { variable: "POSTHOG_ENABLED", value: String(posthogEnabled) },
+      { variable: "SENTRY_ENABLED", value: String(sentryEnabled) },
+      { variable: "EXECUTOR_FORK_BILLING_SCOPE", value: "ashutoshpw/executor" },
+      { variable: "EXECUTOR_FORK_PRODUCT_DOMAIN", value: productDomain },
+      { variable: "EXECUTOR_FORK_OAUTH_CALLBACK_ORIGIN", value: callbackOrigin },
+      {
+        variable: "EXECUTOR_TELEMETRY_DATASET_PREFIX",
+        value: yield* configuredTelemetryDatasetPrefix,
+      },
+    ];
+    if (posthogEnabled) {
+      for (const variable of [
+        "POSTHOG_HOST",
+        "POSTHOG_INGEST_HOST",
+        "POSTHOG_ORGANIZATION_ID",
+      ] as const) {
+        const value = yield* Config.NonEmptyString(variable);
+        reportingVariables.push({ variable, value });
+      }
+      reportingVariables.push({
+        variable: "POSTHOG_INTERNAL_USER_IDS",
+        value: yield* Config.String("POSTHOG_INTERNAL_USER_IDS").pipe(Config.withDefault("")),
+      });
+    }
+    if (sentryEnabled) {
+      for (const variable of ["SENTRY_ORG", "SENTRY_TEAM", "SENTRY_URL"] as const) {
+        const value = yield* Config.NonEmptyString(variable);
+        reportingVariables.push({ variable, value });
+      }
+    }
+    const allVariableValues = [...variableValues, ...reportingVariables];
+    const v1Key = yield* nonEmptySecret("V1_WORKOS_API_KEY");
+    if (Option.isNone(v1Key)) return yield* Effect.die(new Error(missingV1WorkosKey));
+    const credentials = (names: { readonly clientId: string; readonly clientSecret: string }) =>
+      Effect.all([nonEmptySecret(names.clientId), nonEmptySecret(names.clientSecret)]);
+    const [githubId, githubSecret] = yield* credentials(firstPartyGitHubSettings);
+    if (Option.isNone(githubId) || Option.isNone(githubSecret))
+      return yield* Effect.die(new Error(missingFirstPartyGitHubClient));
+    const [googleId, googleSecret] = yield* credentials(firstPartyGoogleSettings);
+    if (Option.isSome(googleId) !== Option.isSome(googleSecret))
+      return yield* Effect.die(new Error(partialFirstPartyGoogleClient));
+    const [slackId, slackSecret] = yield* credentials(firstPartySlackSettings);
+    if (Option.isSome(slackId) !== Option.isSome(slackSecret))
+      return yield* Effect.die(new Error(partialFirstPartySlackClient));
+    const firstPartySecrets = [
+      [firstPartyGitHubSettings.clientId, githubId.value],
+      [firstPartyGitHubSettings.clientSecret, githubSecret.value],
+      ...(Option.isSome(googleId) && Option.isSome(googleSecret)
+        ? ([
+            [firstPartyGoogleSettings.clientId, googleId.value],
+            [firstPartyGoogleSettings.clientSecret, googleSecret.value],
+          ] as const)
+        : []),
+      ...(Option.isSome(slackId) && Option.isSome(slackSecret)
+        ? ([
+            [firstPartySlackSettings.clientId, slackId.value],
+            [firstPartySlackSettings.clientSecret, slackSecret.value],
+          ] as const)
+        : []),
+    ] as const;
+    const v1Forward = yield* nonEmptySecret(v1McpForwardSecretName);
+    const v1Handoff = yield* nonEmptySecret(v1SessionHandoffSecretName);
+    // Live GitHub verification found this repository public, on v2, with Issues disabled.
+    // Keep those observed values if this resource is explicitly applied.
     const repository = yield* GitHub.Repository("Repository", {
       owner,
       name,
       description: "Executor SDK, app framework, and local product",
-      visibility: "private",
-      defaultBranch: "main",
-      hasIssues: true,
-      hasProjects: true,
-      hasWiki: false,
-      hasDiscussions: false,
-      // Squash is the only merge strategy: one commit per pull request on main.
+      visibility: "public",
+      defaultBranch: "v2",
+      hasIssues: false,
+      // Squash is the only merge strategy: one commit per pull request on v2.
       allowSquashMerge: true,
       allowMergeCommit: false,
       allowRebaseMerge: false,
@@ -172,8 +250,8 @@ export default Alchemy.Stack(
         {
           effect: "allow",
           permissionGroups: ["SSL and Certificates Write", "Workers Routes Write"],
-          // Every zone in the account: the product zone (`executor.sh`), the app-page zone
-          // (`executor.website`, wildcard Worker routes) and the test-stage zone.
+          // Every zone in the explicitly operator-owned Cloudflare account. The deployment
+          // scope guard above must be configured before this token can be created.
           resources: {
             [`com.cloudflare.api.account.${accountId}`]: {
               "com.cloudflare.api.account.zone.*": "*",
@@ -204,65 +282,39 @@ export default Alchemy.Stack(
       value: runnerMode,
     }).pipe(retain());
 
-    /**
-     * The public export token: a fine-grained token with `contents: write` on the public
-     * repository only. GitHub cannot mint it through the API and the organization disables
-     * deploy keys, so the value comes from 1Password. Repository scope, because the export
-     * workflow runs on `main` outside any deployment environment.
-     */
-    yield* Config.Redacted("PUBLIC_EXPORT_TOKEN").pipe(
-      Effect.flatMap((value) =>
-        GitHub.Secret("PublicExportToken", {
-          ...target,
-          name: "PUBLIC_EXPORT_TOKEN",
-          value,
-        }).pipe(retain()),
-      ),
+    yield* Effect.forEach(secretValues, ({ secret, value }) =>
+      GitHub.Secret(`production-${secret}`, {
+        ...target,
+        name: secret,
+        value,
+        environment: production,
+      }).pipe(retain()),
     );
 
-    yield* Effect.forEach(productionSecrets, (secret) =>
-      Config.Redacted(secret).pipe(
-        Effect.flatMap((value) =>
-          GitHub.Secret(`production-${secret}`, {
-            ...target,
-            name: secret,
-            value,
-            environment: production,
-          }).pipe(retain()),
-        ),
-      ),
-    );
-
-    yield* Effect.forEach(productionVariables, (variable) =>
-      Config.NonEmptyString(variable).pipe(
-        Effect.flatMap((value) =>
-          GitHub.Variable(`production-${variable}`, {
-            ...target,
-            name: variable,
-            value,
-            environment: production,
-          }).pipe(retain()),
-        ),
-      ),
+    yield* Effect.forEach(allVariableValues, ({ variable, value }) =>
+      GitHub.Variable(`production-${variable}`, {
+        ...target,
+        name: variable,
+        value,
+        environment: production,
+      }).pipe(retain()),
     );
 
     /**
-     * Where production's social sign-ins return, and so the OAuth proxy's production URL: the
-     * edge on `executor.sh`, whichever host serves sign-in. It is fixed by the code, not by
-     * `.env.ci.op`; the deploy refuses any other value (`deploy-settings.ts`).
+     * Where production's social sign-ins return, supplied as an operator-owned HTTPS origin and
+     * checked before any GitHub or Cloudflare resource is declared.
      */
     yield* GitHub.Variable("production-OAUTH_PROXY_PRODUCTION_URL", {
       ...target,
       name: "OAUTH_PROXY_PRODUCTION_URL",
-      value: productionSocialCallbackOrigin,
+      value: callbackOrigin,
       environment: production,
     }).pipe(retain());
 
     /**
-     * The rollback switch (`notes/cloud-domains.md`): `deployment` serves the dashboard and
-     * sign-in on `v2.executor.sh` again. `.env.ci.op` sets it; unset is `app`, the cutover.
+     * Which configured fork host serves the dashboard and sign-in. The role hosts are derived from
+     * the operator-owned product domain; unset selects the `app` host.
      */
-    const browserOrigin: BrowserOrigin = yield* browserOriginSetting;
     yield* GitHub.Variable("production-CLOUD_BROWSER_ORIGIN", {
       ...target,
       name: "CLOUD_BROWSER_ORIGIN",
@@ -271,11 +323,9 @@ export default Alchemy.Stack(
     }).pipe(retain());
 
     /**
-     * Who serves `executor.sh` (`executor-sh.ts`, `notes/v1-shutdown.md`): `v1` (unset), or v2's
-     * gateway by the route (`route`) or by the route and the custom domain (`v2`). `.env.ci.op`
-     * sets it.
+     * The upstream-only executor.sh switch stays at `v1`; the preflight rejects route or custom
+     * domain ownership for this fork.
      */
-    const executorSh: ExecutorShOwner = yield* executorShSetting;
     yield* GitHub.Variable("production-CLOUD_EXECUTOR_SH", {
       ...target,
       name: "CLOUD_EXECUTOR_SH",
@@ -284,15 +334,9 @@ export default Alchemy.Stack(
     }).pipe(retain());
 
     /**
-     * v1's WorkOS API key, which the WorkOS API key check reads. Production requires it, so this
-     * stack refuses to apply without it and says what to set: the key's Agents vault reference,
-     * in `.env.ci.op`.
+     * The WorkOS API key used only for compatibility with existing v1 API keys. Production
+     * configuration requires the operator to supply a key from an account they own.
      */
-    const v1Key = yield* Config.Redacted("V1_WORKOS_API_KEY").pipe(
-      Config.option,
-      Effect.map(Option.filter((value) => Redacted.value(value) !== "")),
-    );
-    if (Option.isNone(v1Key)) return yield* Effect.die(new Error(missingV1WorkosKey));
     yield* GitHub.Secret("production-V1_WORKOS_API_KEY", {
       ...target,
       name: "V1_WORKOS_API_KEY",
@@ -301,38 +345,10 @@ export default Alchemy.Stack(
     }).pipe(retain());
 
     /**
-     * The operator's OAuth clients' credentials (`first-party-oauth-settings.ts`). Production
-     * offers v1's Executor.sh GitHub App, so this stack refuses to apply without its client ID and
-     * secret and says which Agents vault item to reference. Executor for Google and Executor for
-     * Slack are each turned on once both of their values are set; one without the other is refused.
+     * The operator's OAuth client credentials (`first-party-oauth-settings.ts`). The fork's
+     * callback origin must be registered with its GitHub client. Google and Slack are each enabled
+     * only when both configured values are present.
      */
-    const credentials = (names: { readonly clientId: string; readonly clientSecret: string }) =>
-      Effect.all([nonEmptySecret(names.clientId), nonEmptySecret(names.clientSecret)]);
-    const [githubId, githubSecret] = yield* credentials(firstPartyGitHubSettings);
-    if (Option.isNone(githubId) || Option.isNone(githubSecret))
-      return yield* Effect.die(new Error(missingFirstPartyGitHubClient));
-    const [googleId, googleSecret] = yield* credentials(firstPartyGoogleSettings);
-    if (Option.isSome(googleId) !== Option.isSome(googleSecret))
-      return yield* Effect.die(new Error(partialFirstPartyGoogleClient));
-    const [slackId, slackSecret] = yield* credentials(firstPartySlackSettings);
-    if (Option.isSome(slackId) !== Option.isSome(slackSecret))
-      return yield* Effect.die(new Error(partialFirstPartySlackClient));
-    const firstPartySecrets = [
-      [firstPartyGitHubSettings.clientId, githubId.value],
-      [firstPartyGitHubSettings.clientSecret, githubSecret.value],
-      ...(Option.isSome(googleId) && Option.isSome(googleSecret)
-        ? ([
-            [firstPartyGoogleSettings.clientId, googleId.value],
-            [firstPartyGoogleSettings.clientSecret, googleSecret.value],
-          ] as const)
-        : []),
-      ...(Option.isSome(slackId) && Option.isSome(slackSecret)
-        ? ([
-            [firstPartySlackSettings.clientId, slackId.value],
-            [firstPartySlackSettings.clientSecret, slackSecret.value],
-          ] as const)
-        : []),
-    ] as const;
     yield* Effect.forEach(firstPartySecrets, ([secret, value]) =>
       GitHub.Secret(`production-${secret}`, {
         ...target,
@@ -347,7 +363,6 @@ export default Alchemy.Stack(
      * as v1's `V2_MCP_FORWARD_SECRET`. Without it production accepts no forwarded request, which v1
      * answers as unavailable for a moved workspace.
      */
-    const v1Forward = yield* nonEmptySecret(v1McpForwardSecretName);
     if (Option.isSome(v1Forward))
       yield* GitHub.Secret(`production-${v1McpForwardSecretName}`, {
         ...target,
@@ -360,7 +375,6 @@ export default Alchemy.Stack(
      * The secret v1 signs session handoffs with (`v1-session-handoff.ts`), the same value as v1's
      * `V2_SESSION_HANDOFF_SECRET`. Without it a member v1 sends to a moved workspace signs in to v2.
      */
-    const v1Handoff = yield* nonEmptySecret(v1SessionHandoffSecretName);
     if (Option.isSome(v1Handoff))
       yield* GitHub.Secret(`production-${v1SessionHandoffSecretName}`, {
         ...target,
@@ -369,28 +383,8 @@ export default Alchemy.Stack(
         environment: production,
       }).pipe(retain());
 
-    /**
-     * The export branch on the public repository receives fast-forward snapshot commits from
-     * the export workflow. An export commit can have more parents: the heads of public pull
-     * requests that main ports (see notes/ci.md), which GitHub then shows as merged. So the
-     * ruleset must not require linear history. Block deletion and force pushes; no pull request
-     * or status check rules, because nothing merges through GitHub's merge button there.
-     */
-    const publicRuleset = yield* GitHub.Ruleset("PublicExport", {
-      owner,
-      repository: publicName,
-      name: `export-${publicBranch}`,
-      enforcement: "active",
-      target: "branch",
-      conditions: { include: [`refs/heads/${publicBranch}`] },
-      rules: { deletion: true, nonFastForward: true },
-    }).pipe(retain());
-
     return {
       repository: `${owner}/${name}`,
-      publicRepository: `${owner}/${publicName}`,
-      publicBranch,
-      publicRulesetId: publicRuleset.rulesetId,
       repositoryId: repository.repoId,
       environments: [production],
       deployTokenId: deployToken.tokenId,

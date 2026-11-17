@@ -10,16 +10,16 @@ import {
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "../components/dialog.tsx";
 import { useMediaQuery } from "../hooks/media-query.ts";
 
-/** The public issue tracker, shared by the Feedback link and the support channels. */
-export const issuesUrl = "https://github.com/UsefulSoftwareCo/executor/issues";
+/** The public source repository. This fork has not enabled a public issue tracker. */
+export const repositoryUrl = "https://github.com/ashutoshpw/executor";
 
 const resources = (docsUrl: string) =>
   [
     { label: "Docs", href: docsUrl, icon: BookOpen01Icon },
-    { label: "Feedback", href: issuesUrl, icon: Message01Icon },
+    { label: "Source repository", href: repositoryUrl, icon: Message01Icon },
     {
       label: "Star on GitHub",
-      href: "https://github.com/UsefulSoftwareCo/executor",
+      href: repositoryUrl,
       icon: StarIcon,
     },
   ] as const;

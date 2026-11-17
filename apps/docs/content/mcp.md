@@ -7,7 +7,7 @@ Executor serves one MCP endpoint at `/mcp`. Every app you have configured is
 reachable through it. You do not add one MCP server per service, and you do not
 paste a credential into the agent.
 
-- Hosted: `https://mcp.executor.sh/mcp`
+- Hosted: no fork-hosted endpoint is published. Use the origin supplied by your own operator.
 - Self-host: `<your origin>/mcp`
 - Local: `http://127.0.0.1:4312/mcp`
 
@@ -167,7 +167,7 @@ a store that cannot answer is an internal error (-32603).
 
 ## Signing in from the browser
 
-Hosted and self-host use OAuth. Your client registers itself, opens your browser
+A hosted deployment, when configured by its operator, and self-host use OAuth. Your client registers itself, opens your browser
 at `/mcp/authorize`, and you sign in there. You then choose an organization and
 approve the connection. The client receives a token; it never receives your
 password or your accounts.
