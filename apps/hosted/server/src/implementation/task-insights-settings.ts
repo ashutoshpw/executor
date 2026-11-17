@@ -36,8 +36,7 @@ const RetentionRow = Schema.Struct({
   retention_days: TaskArgumentRetentionDays,
 });
 
-const decodeKeys = (text: string) =>
-  Schema.decodeUnknownEffect(ExtraKeys)(text).pipe(Effect.orElseSucceed(() => []));
+const decodeKeys = (text: string) => Schema.decodeUnknownEffect(ExtraKeys)(text);
 
 /** What the recorder applies when the setting cannot be read: nothing is recorded. */
 const recordingOff: TaskInsightsSettingsFields = {

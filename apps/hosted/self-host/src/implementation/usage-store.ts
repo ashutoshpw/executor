@@ -63,15 +63,27 @@ export const selfHostUsageStore = Effect.gen(function* () {
   const readerLock = Semaphore.makeUnsafe(1);
   // Each self-host process owns this DuckDB file. Keep payload admission ordered with an
   // organization's settings save and scrub inside that process.
-  const recordingLocks = new Map<string, typeof writerLock>();
-  const withRecordingLock = <A, E, R>(organization: string, effect: Effect.Effect<A, E, R>) => {
-    let lock = recordingLocks.get(organization);
-    if (lock === undefined) {
-      lock = Semaphore.makeUnsafe(1);
-      recordingLocks.set(organization, lock);
-    }
-    return lock.withPermits(1)(effect);
-  };
+  const recordingLocks = new Map<string, { lock: typeof writerLock; users: number }>();
+  const withRecordingLock = <A, E, R>(organization: string, effect: Effect.Effect<A, E, R>) =>
+    Effect.suspend(() => {
+      let entry = recordingLocks.get(organization);
+      if (entry === undefined) {
+        entry = { lock: Semaphore.makeUnsafe(1), users: 0 };
+        recordingLocks.set(organization, entry);
+      }
+      const active = entry;
+      active.users += 1;
+      return active.lock
+        .withPermits(1)(effect)
+        .pipe(
+          Effect.ensuring(
+            Effect.sync(() => {
+              active.users -= 1;
+              if (active.users === 0) recordingLocks.delete(organization);
+            }),
+          ),
+        );
+    });
   const timestamp = (date: Date) => new duckdb.DuckDBTimestampValue(BigInt(date.getTime()) * 1000n);
 
   yield* Effect.tryPromise(async () => {

@@ -9,6 +9,8 @@ import { App, Organization, Resource } from "../support/contracts.ts";
 import { HostedLive, withHostedCase } from "../support/case.ts";
 import { McpClient } from "../support/mcp-client.ts";
 import { appsManifest } from "../support/apps-release.ts";
+import { legacyStorage } from "../support/legacy-storage.ts";
+import { serverControl } from "../support/server-control.ts";
 
 /** A 1x1 PNG. */
 const png =
@@ -530,6 +532,38 @@ return await ${sink}({ text: "n2", password: "nested-secret-2" });`,
         yield* run("ARGS-OFF-AGAIN", { text: "visible again" });
         const again = yield* reader.detail(actors.owner, "ARGS-OFF-AGAIN", (calls) => calls === 1);
         expect(again.calls[0]?.arguments).toBeNull();
+
+        // Invalid persisted masking policy must stop payload recording, rather than silently
+        // replacing the custom masks with an empty list. The public API cannot create this state.
+        yield* Effect.addFinalizer(() =>
+          legacyStorage([
+            {
+              sql: "update hosted_organization_task_settings set extra_masked_keys = '[]' where organization_id = $1",
+              params: [actors.organization.id],
+            },
+          ]).pipe(Effect.andThen(serverControl("start")), Effect.orDie),
+        );
+        yield* legacyStorage([
+          {
+            sql: "update hosted_organization_task_settings set record_arguments = true, record_responses = true, extra_masked_keys = '{' where organization_id = $1",
+            params: [actors.organization.id],
+          },
+        ]);
+        yield* serverControl("start");
+        const afterRestart = yield* connectAgent(actors.owner, "Unreadable masking policy");
+        yield* afterRestart.call("Call with an unreadable masking policy", {
+          name: "call",
+          arguments: { calls: { path: sink, input: { text: "custom-policy-must-load" } } },
+          _meta: { [taskIdKey]: "ARGS-CORRUPT-POLICY" },
+        });
+        const unreadable = yield* reader.detail(
+          actors.owner,
+          "ARGS-CORRUPT-POLICY",
+          (calls) => calls === 1,
+        );
+        expect(unreadable.calls[0]?.arguments).toBeNull();
+        expect(unreadable.calls[0]?.response).toBeNull();
+        expect((yield* api.request(actors.owner, "GET", settingsPath)).status).toBe(503);
       }).pipe(Effect.provide(McpClient.layer)),
     ),
   );

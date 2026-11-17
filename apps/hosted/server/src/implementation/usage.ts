@@ -117,8 +117,8 @@ export const recordToolCall = (call: {
     );
     if (initialSettings === undefined || response === undefined) return;
 
-    // Resolve file storage outside the admission gate. The eventual append re-reads and applies
-    // current settings under the gate, since this save can take longer than an opt-out request.
+    // Resolve storage and inspect the response without persisting anything. Media saves and the
+    // eventual append share the policy gate so an opt-out cannot strand a declined response file.
     const executor = yield* Effect.serviceOption(HostedExecutor);
     const transfer = Option.isNone(executor)
       ? undefined
@@ -134,7 +134,7 @@ export const recordToolCall = (call: {
         limit,
       }),
     ).pipe(Effect.option);
-    const writeWithCurrentSettings = (replacements?: ReadonlyArray<string>) =>
+    const writeWithCurrentSettings = (saveMedia: boolean) =>
       store.withRecordingLock(
         organizationId,
         Effect.gen(function* () {
@@ -153,20 +153,16 @@ export const recordToolCall = (call: {
               }),
             ).pipe(Effect.option);
             if (Option.isSome(latest)) {
-              const currentMedia = latest.value.media;
-              const savedMedia = Option.isSome(prepared) ? prepared.value.media : [];
-              const matchingSaves =
-                replacements !== undefined &&
-                currentMedia.length === savedMedia.length &&
-                currentMedia.every(
-                  (item, index) =>
-                    item.base64 === savedMedia[index]?.base64 &&
-                    item.contentType === savedMedia[index]?.contentType &&
-                    item.size === savedMedia[index]?.size,
-                );
-              const mediaValues = matchingSaves
-                ? replacements
-                : currentMedia.map((item) => unsavedMedia(item.contentType, item.size));
+              const mediaValues =
+                saveMedia && transfer !== undefined
+                  ? yield* saveResponseMedia({
+                      transfer,
+                      organization: organizationId,
+                      owner: organization.value.owner,
+                      appId,
+                      media: latest.value.media,
+                    })
+                  : latest.value.media.map((item) => unsavedMedia(item.contentType, item.size));
               storedResponse = latest.value.finish(mediaValues);
             }
           }
@@ -175,23 +171,13 @@ export const recordToolCall = (call: {
       );
 
     // A malformed response is omitted, but arguments are admitted under the latest policy.
-    if (Option.isNone(prepared)) return yield* writeWithCurrentSettings();
+    if (Option.isNone(prepared)) return yield* writeWithCurrentSettings(false);
     const { media } = prepared.value;
     // Without media, or without storage, finish the response under the latest policy.
-    if (media.length === 0 || transfer === undefined)
-      return yield* writeWithCurrentSettings(
-        media.map((item) => unsavedMedia(item.contentType, item.size)),
-      );
-    const owner = organization.value.owner;
-    // The tool call must not wait for files to be stored, so the save and final admission run detached.
-    yield* saveResponseMedia({
-      transfer,
-      organization: organizationId,
-      owner,
-      appId,
-      media,
-    }).pipe(
-      Effect.flatMap(writeWithCurrentSettings),
+    if (media.length === 0 || transfer === undefined) return yield* writeWithCurrentSettings(false);
+    // Saving stays detached from the tool call. A settings update waits for this organization's
+    // media and append to finish, or reaches the gate first and prevents the save entirely.
+    yield* writeWithCurrentSettings(true).pipe(
       Effect.catchCause(() => Effect.logWarning("A tool response could not be recorded")),
       Effect.forkDetach,
     );
