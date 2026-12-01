@@ -3,7 +3,6 @@ import { OrganizationSwitcher, useOrganizationRoute } from "./organization.tsx";
 import { DashboardFrame } from "./dashboard-frame.tsx";
 import type { CommandBarItem } from "./command-bar.tsx";
 
-/** Organization and session controls belong to the hosted product, outside the shared shell. */
 export function DashboardShell({
   navigation,
   banner,

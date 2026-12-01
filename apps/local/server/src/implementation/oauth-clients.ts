@@ -1,11 +1,6 @@
-/**
- * Local has one person, so every client is theirs: a browser sign-in client they enter is kept
- * once its sign-in succeeds, and automatic clients are registered under the connection's owner.
- */
 import {
   OAuthAutomaticClient,
   OAuthClientReference,
-  OAuthServiceAccountEntry,
   type AccountConnection,
   type Executor,
   type OAuthClientChoice,
@@ -13,16 +8,14 @@ import {
 } from "@executor-js/sdk/core";
 import { Effect, Schema } from "effect";
 
-/** The method's setup and the entered clients kept for the server it signs in at. */
 export const connectOptions = (
   executor: Executor,
   input: Parameters<Executor["accountConnections"]["oauthSetup"]>[0],
 ) =>
   Effect.gen(function* () {
     const setup = yield* executor.accountConnections.oauthSetup(input);
-    // Automatic clients are offered as the automatic choice; machine credentials are never kept.
     const clients =
-      setup.grant === "client_credentials" || setup.grant === "jwt_bearer"
+      setup.grant === "client_credentials"
         ? []
         : (yield* executor.oauthClients.list({
             owner: input.owner,
@@ -31,10 +24,6 @@ export const connectOptions = (
     return { ...setup, clients };
   });
 
-/**
- * The client a connection names. Without a choice, the SDK signs in automatically, or a reconnect
- * keeps its account's client. An entered browser client is kept once its sign-in succeeds.
- */
 export const connectionClient = (
   connection: AccountConnection,
   input: { readonly method: string; readonly client?: OAuthClientSelection | undefined },
@@ -44,8 +33,7 @@ export const connectionClient = (
     if (
       selected === undefined ||
       Schema.is(OAuthAutomaticClient)(selected) ||
-      Schema.is(OAuthClientReference)(selected) ||
-      Schema.is(OAuthServiceAccountEntry)(selected)
+      Schema.is(OAuthClientReference)(selected)
     )
       return selected;
     const method = Object.hasOwn(connection.provider.definition.auth, input.method)

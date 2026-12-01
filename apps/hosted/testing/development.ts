@@ -1,4 +1,3 @@
-/** Self-host development composition. Production never imports these shortcuts. */
 import { authSettings } from "@executor-js/hosted-server";
 import { Config, Effect, Schema } from "effect";
 import { AuthDatabase } from "../self-host/src/contracts/database.ts";
@@ -6,7 +5,6 @@ import { TestAccountFailed, TestOrigin, testAccountAuth } from "./accounts.ts";
 import { hostedDevtools } from "./hosted-tools.ts";
 import { selfHostInstanceSchema } from "../self-host/src/implementation/instance-schema.ts";
 
-/** Validate the local HTTP listener before acquiring storage. */
 export const developmentSettings = Effect.gen(function* () {
   yield* Config.String("NODE_ENV").pipe(
     Effect.flatMap(Schema.decodeUnknownEffect(Schema.Literals(["development", "test"]))),
@@ -20,7 +18,6 @@ export const developmentSettings = Effect.gen(function* () {
   return { origin, hostname: url.hostname, host: url.host, port: Number(url.port) };
 });
 
-/** Reuse the process-owned PGlite connection and the real self-host cookie configuration. */
 export const developmentSignIn = (
   target: Effect.Success<typeof developmentSettings>,
   organization: string,

@@ -1,20 +1,9 @@
-/**
- * The npm packages the e2e products install, pinned in `e2e/npm-packages.json`, so scenarios never
- * reach the public registry. The suite's loopback registry (e2e/support/npm-registry.ts) serves
- * only these versions, from archives this script downloads once and checks against their pinned
- * integrity.
- *
- *   node scripts/e2e-npm-packages.ts           Download missing archives into .local/test-runtime/npm.
- *   node scripts/e2e-npm-packages.ts --update  Resolve `roots` again and rewrite the lock.
- *
- * A scenario that declares a new package, or a change to the versions below, needs `--update`:
- * the download refuses a lock whose roots differ from these.
- */
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import apps from "../packages/apps/package.json" with { type: "json" };
+import appsNext from "../packages/apps-next/package.json" with { type: "json" };
 import tailwind from "../packages/sdk/node_modules/tailwindcss/package.json" with { type: "json" };
 
 type Root = { readonly name: string; readonly range: string; readonly transitive: boolean };
@@ -22,7 +11,26 @@ type Version = {
   readonly tarball: string;
   readonly integrity: string;
   readonly dependencies?: Readonly<Record<string, string>>;
+  readonly optionalDependencies?: Readonly<Record<string, string>>;
+  readonly os?: ReadonlyArray<string>;
+  readonly cpu?: ReadonlyArray<string>;
+  readonly libc?: ReadonlyArray<string>;
 };
+
+const platforms = [
+  { os: "linux", cpu: "x64", libc: "glibc" },
+  { os: "darwin", cpu: "arm64", libc: undefined },
+  { os: "win32", cpu: "x64", libc: undefined },
+] as const;
+const runsOn = (manifest: Pick<Version, "os" | "cpu" | "libc">) =>
+  platforms.some(
+    (platform) =>
+      (manifest.os === undefined || manifest.os.includes(platform.os)) &&
+      (manifest.cpu === undefined || manifest.cpu.includes(platform.cpu)) &&
+      (manifest.libc === undefined ||
+        platform.libc === undefined ||
+        manifest.libc.includes(platform.libc)),
+  );
 type Lock = {
   readonly roots: ReadonlyArray<Root>;
   readonly packages: Record<
@@ -32,32 +40,32 @@ type Lock = {
 };
 
 const dependency = (name: string, range: string): Root => ({ name, range, transitive: true });
-/** Installed alone, as the product installs `apps` releases and Tailwind's stylesheet. */
 const alone = (name: string, range: string): Root => ({ name, range, transitive: false });
 
-/** Every package a scenario's app declares and imports, and every `apps` release it pins. */
 const roots: ReadonlyArray<Root> = [
-  // Quick add, the authored MCP templates and MCP fixture apps.
   dependency("@modelcontextprotocol/sdk", apps.devDependencies["@modelcontextprotocol/sdk"]),
-  // mcp-execute-failures.spec.ts pins an older SDK.
   dependency("@modelcontextprotocol/sdk", "1.30.0"),
   dependency("react", "19.2.0"),
   dependency("react", "^19.2.0"),
   dependency("react-dom", "19.2.0"),
   dependency("react-dom", "^19.2.0"),
   dependency("graphql", "16.11.0"),
-  // Workflow fixture apps (support/workflow-app.ts).
   dependency("brotli-wasm", "3.0.1"),
   dependency("is-number", "7.0.0"),
-  // cloud-compiler.spec.ts installs an exact zod release.
   dependency("zod", "3.25.76"),
-  // The compiler installs Tailwind at the version the host bundles for `@import "tailwindcss"`.
   alone("tailwindcss", tailwind.version),
-  // catalog-copy-rebuild.spec.ts installs catalog sources on beta.88 and beta.100 and rebuilds them
-  // on beta.140. app-host-framework.spec.ts builds an app pinned to beta.91 from the registry.
-  ...[0, 1, 2, 4, 5, 9, 10, 14, 22, 33, 59, 84, 88, 91, 95, 100, 140].map((beta) =>
+  ...[0, 1, 2, 4, 5, 9, 10, 14, 22, 33, 59, 84, 88, 95, 100, 140].map((beta) =>
     alone("apps", `0.0.1-beta.${beta}`),
   ),
+  dependency("effect", "4.1.6"),
+  ...Object.entries(appsNext.dependencies).map(([name, range]) => dependency(name, range)),
+  dependency("@effect/ai-openai", "4.1.6"),
+  dependency("@effect/sql-sqlite-node", "4.1.6"),
+  dependency("@effect/atom-react", "4.1.6"),
+  dependency("vite", "8.4.0"),
+  dependency("@vitejs/plugin-react", "6.3.0"),
+  alone("effector", "23.5.2"),
+  alone("effect", "4.1.5"),
 ];
 
 const lockFile = path.resolve("e2e/npm-packages.json");
@@ -65,7 +73,6 @@ const archives = path.resolve(".local/test-runtime/npm");
 const upstream = "https://registry.npmjs.org";
 const timeout = 60_000;
 
-/** The archive file for one locked version; the loopback registry reads the same name. */
 const archiveName = (name: string, version: string) => `${name.replace("/", "+")}-${version}.tgz`;
 
 const fail = (message: string): never => {
@@ -73,14 +80,8 @@ const fail = (message: string): never => {
   process.exit(1);
 };
 
-/** Attempts at one request: a CI job's e2e:prepare failed when one archive took over a minute. */
 const attempts = 3;
 
-/**
- * One request to the registry, with its body read. A request that times out, loses its
- * connection or gets a 429 or 5xx answer is sent again, twice at most, after 2 and then 8 seconds:
- * this is setup, not a scenario, and every archive is still checked against its locked integrity.
- */
 const get = async (url: string, accept?: string): Promise<Uint8Array> => {
   for (let attempt = 1; ; attempt++) {
     const failure = await fetch(url, {
@@ -104,14 +105,7 @@ const get = async (url: string, accept?: string): Promise<Uint8Array> => {
   }
 };
 
-/**
- * Resolve every root as the compiler's installer does (`@cloudflare/worker-bundler`): an exact
- * version, a dist-tag, then the highest satisfying version, following `dependencies` of transitive
- * roots. Every range is resolved, not one version per name, so the lock holds the answer for any
- * install order. Serving only these versions leaves each range's answer unchanged.
- */
 const update = async () => {
-  // The installer's own semver, so ranges resolve exactly as they do in the product.
   const bundler = fs.realpathSync("packages/sdk/node_modules/@cloudflare/worker-bundler");
   const semver = createRequire(path.join(bundler, "package.json"))("semver") as {
     maxSatisfying: (versions: ReadonlyArray<string>, range: string) => string | null;
@@ -122,6 +116,10 @@ const update = async () => {
       string,
       {
         dependencies?: Record<string, string>;
+        optionalDependencies?: Record<string, string>;
+        os?: ReadonlyArray<string>;
+        cpu?: ReadonlyArray<string>;
+        libc?: ReadonlyArray<string>;
         dist: { tarball: string; integrity: string };
       }
     >;
@@ -154,15 +152,34 @@ const update = async () => {
     const manifest = version === undefined ? undefined : metadata.versions[version];
     if (version === undefined || manifest === undefined)
       return fail(`${name}@${range} does not resolve on ${upstream}`);
+    const optional = transitive
+      ? (
+          await Promise.all(
+            Object.entries(manifest.optionalDependencies ?? {}).map(async ([child, childRange]) => {
+              const childMetadata = await packument(child);
+              const childVersion = resolve(childRange, childMetadata);
+              const childManifest =
+                childVersion === undefined ? undefined : childMetadata.versions[childVersion];
+              return childManifest !== undefined && runsOn(childManifest)
+                ? [[child, childRange] as const]
+                : [];
+            }),
+          )
+        ).flat()
+      : [];
     const entry = (packages[name] ??= { distTags: {}, versions: {} });
     entry.versions[version] = {
       tarball: manifest.dist.tarball,
       integrity: manifest.dist.integrity,
       ...(manifest.dependencies === undefined ? {} : { dependencies: manifest.dependencies }),
+      ...(optional.length === 0 ? {} : { optionalDependencies: Object.fromEntries(optional) }),
+      ...(manifest.os === undefined ? {} : { os: manifest.os }),
+      ...(manifest.cpu === undefined ? {} : { cpu: manifest.cpu }),
+      ...(manifest.libc === undefined ? {} : { libc: manifest.libc }),
     };
     if (transitive)
       await Promise.all(
-        Object.entries(manifest.dependencies ?? {}).map(([child, childRange]) =>
+        [...Object.entries(manifest.dependencies ?? {}), ...optional].map(([child, childRange]) =>
           visit(dependency(child, childRange)),
         ),
       );
@@ -173,7 +190,6 @@ const update = async () => {
     const entry = packages[name]!;
     const tags = (await packument(name))["dist-tags"];
     sorted[name] = {
-      // Only tags that name a locked version; a range never resolves to an unlocked one.
       distTags: Object.fromEntries(
         Object.entries(tags).filter(([, version]) => entry.versions[version] !== undefined),
       ),
@@ -196,7 +212,6 @@ const update = async () => {
 const integrityOf = (bytes: Uint8Array) =>
   `sha512-${createHash("sha512").update(bytes).digest("base64")}`;
 
-/** Download each locked archive not already present, refusing bytes that miss its integrity. */
 const download = async () => {
   const lock = JSON.parse(fs.readFileSync(lockFile, "utf8")) as Lock;
   if (JSON.stringify(lock.roots) !== JSON.stringify(roots))
@@ -204,13 +219,23 @@ const download = async () => {
       `${path.relative(".", lockFile)} was resolved from other packages than scripts/e2e-npm-packages.ts names. Run: node scripts/e2e-npm-packages.ts --update`,
     );
   fs.mkdirSync(archives, { recursive: true });
-  const wanted = Object.entries(lock.packages).flatMap(([name, entry]) =>
-    Object.entries(entry.versions).map(([version, locked]) => ({
+  const locked = Object.entries(lock.packages).flatMap(([name, entry]) =>
+    Object.entries(entry.versions).map(([version, pinned]) => ({
+      id: `${name}@${version}`,
       file: path.join(archives, archiveName(name, version)),
-      ...locked,
+      ...pinned,
     })),
   );
-  const keep = new Set(wanted.map(({ file }) => file));
+  const keep = new Set(locked.map(({ file }) => file));
+  const onlyFile = process.argv[process.argv.indexOf("--only") + 1];
+  const only = process.argv.includes("--only")
+    ? (JSON.parse(fs.readFileSync(onlyFile ?? "", "utf8")) as { packages: ReadonlyArray<string> })
+        .packages
+    : undefined;
+  for (const id of only ?? [])
+    if (!locked.some((entry) => entry.id === id))
+      fail(`${id} is not in ${path.relative(".", lockFile)}; add it to roots and run --update.`);
+  const wanted = only === undefined ? locked : locked.filter(({ id }) => only.includes(id));
   for (const name of fs.readdirSync(archives))
     if (!keep.has(path.join(archives, name))) fs.rmSync(path.join(archives, name));
   const missing = wanted.filter(

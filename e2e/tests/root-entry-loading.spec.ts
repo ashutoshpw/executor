@@ -38,24 +38,20 @@ layer(HostedLive, { excludeTestServices: true })("Root entry loading", (it) => {
           page.setViewportSize({ width: 864, height: 720 }),
         );
         yield* browser.use("Open the existing organization and populate the session hint", (page) =>
-          page.goto(`/org/${actors.organization.slug}`),
+          page.goto(`/org/${actors.organization.slug}/apps`),
         );
-        yield* browser.use("The signed-in user already has a Home page", (page) =>
-          page.getByRole("heading", { name: "Home", exact: true }).waitFor({ state: "visible" }),
+        yield* browser.use("The signed-in user already has an Apps page", (page) =>
+          page.getByRole("heading", { name: /^Apps(?:\s*\d+)?$/ }).waitFor({ state: "visible" }),
         );
         yield* waitForLastOrganization(actors.organization.id);
 
-        // Keep the original reproduction's preparation hold installed. Entry must
-        // now complete without requesting or releasing that first-team operation.
         const preparation = yield* onboarding.delayPreparation;
         const loaded = Effect.gen(function* () {
           yield* browser.use("The existing organization opens", (page) =>
-            page.waitForURL(new RegExp(`/org/${actors.organization.slug}(?:\\?.*)?$`)),
+            page.waitForURL(`**/org/${actors.organization.slug}/apps`),
           );
-          yield* browser.use("The existing Home page finishes loading", (page) =>
-            page
-              .getByRole("heading", { name: "No tool calls yet", exact: true })
-              .waitFor({ state: "visible" }),
+          yield* browser.use("The existing apps finish loading", (page) =>
+            page.locator(".app-card").first().waitFor({ state: "visible" }),
           );
           expect(yield* preparation.wasRequested).toBe(false);
           expect(
@@ -70,7 +66,7 @@ layer(HostedLive, { excludeTestServices: true })("Root entry loading", (it) => {
         yield* loaded;
         yield* browser.checkpoint("Existing organization opens without team preparation");
 
-        const destination = `/org/${actors.organization.slug}`;
+        const destination = `/org/${actors.organization.slug}/apps`;
         const restored = yield* Effect.forEach(
           [
             { name: "Desktop", width: 864, height: 720 },
@@ -82,8 +78,6 @@ layer(HostedLive, { excludeTestServices: true })("Root entry loading", (it) => {
                 yield* browser.use(`${viewport.name}: set the viewport`, (page) =>
                   page.setViewportSize({ width: viewport.width, height: viewport.height }),
                 );
-                // The server checks membership while answering `/`. A browser read of the list
-                // would stall here, so restoration completing proves nothing waits for one.
                 const list = yield* holdOrganizationEntry;
                 const resources = yield* trackOrganizationResources;
                 const paths = yield* trackEntryNavigations;
@@ -107,10 +101,8 @@ layer(HostedLive, { excludeTestServices: true })("Root entry loading", (it) => {
                   "The remembered organization opens at its canonical address",
                   (page) => page.waitForURL(`**${destination}`, { timeout: 10_000 }),
                 );
-                yield* browser.use("Home loads while organization reads are held", (page) =>
-                  page
-                    .getByRole("heading", { name: "No tool calls yet", exact: true })
-                    .waitFor({ state: "visible" }),
+                yield* browser.use("Apps load while organization reads are held", (page) =>
+                  page.locator(".app-card").first().waitFor({ state: "visible" }),
                 );
                 expect(
                   yield* browser.use("No entry card or chooser interrupts restoration", (page) =>
@@ -119,22 +111,18 @@ layer(HostedLive, { excludeTestServices: true })("Root entry loading", (it) => {
                       .count(),
                   ),
                 ).toBe(0);
-                yield* browser.use("Choose a range in the restored page", (page) =>
-                  page.getByRole("button", { name: "24 hours", exact: true }).click(),
+                yield* browser.use("Type a search in the restored page", (page) =>
+                  page.getByPlaceholder("Search apps…", { exact: true }).fill("Executor"),
                 );
                 yield* browser.checkpoint(
-                  `${viewport.name}: Home usable while organization reads are held`,
+                  `${viewport.name}: Apps usable while organization reads are held`,
                 );
                 yield* loaded;
                 expect(
-                  yield* browser.use("The restored page keeps the range", (page) =>
-                    page
-                      .getByRole("button", { name: "24 hours", exact: true })
-                      .getAttribute("aria-pressed"),
+                  yield* browser.use("The restored page keeps the search draft", (page) =>
+                    page.getByPlaceholder("Search apps…", { exact: true }).inputValue(),
                   ),
-                ).toBe("true");
-                // The page never shows another address and never replaces its own URL, and its
-                // resources arrive with the document instead of being read again.
+                ).toBe("Executor");
                 expect(new Set(paths)).toEqual(new Set([destination]));
                 expect(resources).toEqual([]);
                 expect(yield* list.wasRequested).toBe(false);
@@ -168,8 +156,6 @@ layer(HostedLive, { excludeTestServices: true })("Root entry loading", (it) => {
                 yield* browser.use("A fresh session has no remembered organization", (page) =>
                   page.goto("/"),
                 );
-                // Entry without history resolves its only organization from the membership the
-                // server read for the document.
                 yield* loaded;
                 expect(yield* list.wasRequested).toBe(false);
                 yield* browser.checkpoint(
@@ -187,7 +173,7 @@ layer(HostedLive, { excludeTestServices: true })("Root entry loading", (it) => {
           existingOrganizations: organizations.length,
           preparationRequested: false,
           rememberedDestinationRedirectsBeforeHtml: true,
-          canonicalAddressWithoutReplacementKeepsRange: true,
+          canonicalAddressWithoutReplacementKeepsDraft: true,
           restored,
           fresh,
           heldRequests: ["/api/auth/organization/list", "/api/onboarding/prepare"],

@@ -1,4 +1,3 @@
-/** Disposable external identity provider for the real Cloud and self-host SSO journeys. */
 import { createServer } from "node:http";
 import { createServer as createHttpsServer } from "node:https";
 import { generateKeyPairSync, createHash, randomUUID, sign, type KeyObject } from "node:crypto";
@@ -14,16 +13,6 @@ import { HttpRouter, HttpServer, HttpServerRequest, HttpServerResponse } from "e
 
 const Control = Schema.Struct({
   email: Schema.String.check(Schema.isPattern(/^[a-z0-9-]+@[a-z0-9.-]+$/u)),
-  /**
-   * `userinfo-verified` omits `email_verified` from the ID token and asserts it only at UserInfo,
-   * as Okta's org authorization server does; `userinfo-other-subject` also answers UserInfo for a
-   * different subject. The discovery and cleartext modes publish metadata a product must refuse
-   * when it reads discovery: an HTTPS document that redirects to a cleartext copy, or one that
-   * names a cleartext sign-in, token or key endpoint. The redirect modes redirect the HTTPS token
-   * or key request to cleartext at sign-in. The provider does not vouch for the address in the
-   * unverified modes: `unverified` reports `email_verified: false` in the ID token and at
-   * UserInfo, `unverified-thin` only at UserInfo, and `unverified-absent` never sends the claim.
-   */
   mode: Schema.Literals([
     "valid",
     "tamper",
@@ -41,7 +30,6 @@ const Control = Schema.Struct({
     "unverified-absent",
   ]),
 });
-// ID tokens in these modes leave out `email_verified`.
 const thinModes: ReadonlySet<typeof Control.Type.mode> = new Set([
   "userinfo-verified",
   "userinfo-other-subject",
@@ -69,15 +57,9 @@ const signJwt = (key: KeyObject, kid: string, claims: Record<string, unknown>) =
   return { signed, signature: sign("RSA-SHA256", Buffer.from(signed), key).toString("base64url") };
 };
 
-/**
- * Without `--application`, a sign-in may return to any loopback address, for an instance whose
- * port is not known yet, and PKCE is optional; Cloud passes `--application` and keeps the strict
- * contract (PKCE required).
- */
 const command = Command.make("sso-idp", {
   directory: Flag.String("directory"),
-  application: Flag.String("application").pipe(Flag.optional, Flag.map(Option.getOrUndefined)),
-  // Self-host accepts only an HTTPS discovery URL; the caller trusts this certificate explicitly.
+  application: Flag.String("application"),
   certificate: Flag.String("tls-certificate").pipe(Flag.optional),
   key: Flag.String("tls-key").pipe(Flag.optional),
 }).pipe(
@@ -88,16 +70,10 @@ const command = Command.make("sso-idp", {
           Effect.flatMap(Schema.decodeUnknownEffect(Schema.Literal("test"))),
         );
         const fs = yield* FileSystem.FileSystem;
-        const strict = application !== undefined;
-        const returnsTo = (url: URL) =>
-          application === undefined ? url.hostname === "127.0.0.1" : url.origin === application;
         const processes = yield* ChildProcessSpawner.ChildProcessSpawner;
-        // The browser reaches `address`; Executor's server reaches `issuer`, which is HTTPS when
-        // the caller passes a certificate and otherwise the same loopback HTTP origin.
         const address = yield* Deferred.make<string>();
         const issuer = yield* Deferred.make<string>();
         const keys = generateKeyPairSync("rsa", { modulusLength: 2048 });
-        // Keys the provider does not publish; only the cleartext discovery copy names them.
         const unpublished = generateKeyPairSync("rsa", { modulusLength: 2048 });
         const certificateDirectory = yield* fs.makeTempDirectoryScoped();
         const keyFile = `${certificateDirectory}/key.pem`,
@@ -135,7 +111,7 @@ const command = Command.make("sso-idp", {
           {
             redirect: string;
             nonce: string | undefined;
-            challenge: string | undefined;
+            challenge: string;
             identity: typeof Control.Type;
           }
         >();
@@ -152,11 +128,6 @@ const command = Command.make("sso-idp", {
             ],
             nameIDFormat: ["urn:oasis:names:tc:SAML:2.0:nameid-format:persistent"],
           });
-        /**
-         * Both listeners serve the same routes. `listener` is the origin a request arrived at, so
-         * the HTTPS listener can redirect to the loopback HTTP one, which stands for any cleartext
-         * path.
-         */
         const routes = (listener: Effect.Effect<string>) =>
           Layer.mergeAll(
             HttpRouter.add(
@@ -176,8 +147,6 @@ const command = Command.make("sso-idp", {
               Effect.gen(function* () {
                 const origin = yield* Deferred.await(issuer);
                 const cleartextOrigin = yield* Deferred.await(address);
-                // The cleartext copy names the same issuer, with token and key endpoints the
-                // provider does not publish.
                 const copied = control.mode === "discovery-redirect";
                 if (copied && (yield* listener) === origin && origin !== cleartextOrigin)
                   return HttpServerResponse.redirect(
@@ -232,16 +201,15 @@ const command = Command.make("sso-idp", {
                     redirect_uri: Schema.String,
                     state: Schema.String,
                     nonce: Schema.optionalKey(Schema.String),
-                    code_challenge: strict ? Schema.String : Schema.optionalKey(Schema.String),
-                    code_challenge_method: strict
-                      ? Schema.Literal("S256")
-                      : Schema.optionalKey(Schema.Literal("S256")),
+                    code_challenge: Schema.String,
+                    code_challenge_method: Schema.Literal("S256"),
                     client_id: Schema.Literal("synthetic-sso-client"),
                   }),
                   Object.fromEntries(url.searchParams),
                 );
                 const redirect = new URL(query.redirect_uri);
-                if (!returnsTo(redirect)) return HttpServerResponse.empty({ status: 400 });
+                if (redirect.origin !== application)
+                  return HttpServerResponse.empty({ status: 400 });
                 const code = randomUUID();
                 codes.set(code, {
                   redirect: query.redirect_uri,
@@ -259,7 +227,6 @@ const command = Command.make("sso-idp", {
               "/token",
               Effect.gen(function* () {
                 const cleartextOrigin = yield* Deferred.await(address);
-                // 307 keeps the method and body, so the code and client secret would follow.
                 if (control.mode === "token-redirect" && (yield* listener) !== cleartextOrigin)
                   return HttpServerResponse.redirect(`${cleartextOrigin}/token`, { status: 307 });
                 const request = yield* HttpServerRequest.HttpServerRequest;
@@ -267,7 +234,7 @@ const command = Command.make("sso-idp", {
                 const input = yield* decode(
                   Schema.Struct({
                     code: Schema.String,
-                    code_verifier: Schema.optionalKey(Schema.String),
+                    code_verifier: Schema.String,
                     redirect_uri: Schema.String,
                     client_id: Schema.optionalKey(Schema.String),
                     client_secret: Schema.optionalKey(Schema.String),
@@ -279,12 +246,8 @@ const command = Command.make("sso-idp", {
                 if (
                   !code ||
                   code.redirect !== input.redirect_uri ||
-                  ((strict || code.challenge !== undefined) &&
-                    code.challenge !==
-                      createHash("sha256")
-                        .update(input.code_verifier ?? "")
-                        .digest("base64url")) ||
-                  // client_secret_basic (Cloud's SSO) or client_secret_post (self-host's).
+                  code.challenge !==
+                    createHash("sha256").update(input.code_verifier).digest("base64url") ||
                   (request.headers.authorization !==
                     `Basic ${Buffer.from("synthetic-sso-client:synthetic-sso-secret").toString("base64")}` &&
                     (input.client_id !== "synthetic-sso-client" ||
@@ -319,8 +282,6 @@ const command = Command.make("sso-idp", {
                 });
               }),
             ),
-            // Answers for the same issuer with another verified address, signed by the unpublished
-            // keys. It checks no client credentials.
             HttpRouter.add(
               "POST",
               "/unpublished/token",
@@ -401,7 +362,8 @@ const command = Command.make("sso-idp", {
                   Schema.NonEmptyString,
                   /<(?:\w+:)?Issuer[^>]*>([^<]+)</.exec(xml)?.[1]?.replaceAll("&amp;", "&"),
                 );
-                if (!returnsTo(new URL(acs))) return HttpServerResponse.empty({ status: 400 });
+                if (new URL(acs).origin !== application)
+                  return HttpServerResponse.empty({ status: 400 });
                 const sp = ServiceProvider({
                   entityID:
                     control.mode === "wrong-audience" ? "https://another.example/sp" : entity,
@@ -445,7 +407,6 @@ const command = Command.make("sso-idp", {
                               NameID: createHash("sha256").update(control.email).digest("hex"),
                               InResponseTo: id,
                               AuthnStatement: "",
-                              // Entra commonly uses an opaque NameID and a signed email claim.
                               Email: control.email,
                             },
                           ),

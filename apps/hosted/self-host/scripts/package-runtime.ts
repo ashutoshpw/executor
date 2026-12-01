@@ -1,13 +1,14 @@
-/** Build the product, app host and workflow engine for one shared workerd executable. */
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { readExecutorSkills } from "@executor-js/app-templates/executor";
-import { bundleWorkerdHost, readFrameworkPackage } from "@executor-js/sdk/node/build";
+import { readExecutorSkills, readNewFormatReference } from "@executor-js/app-templates/executor";
+import { bundleWorkerdHost } from "@executor-js/sdk/node/build";
+import { appsPackage, hostModules } from "@executor-js/apps-host/node/build";
+import { defaultHostLimits } from "@executor-js/apps-host/portable";
 import { build } from "esbuild";
 import { Effect, FileSystem, Path, Schema } from "effect";
 import { HttpClient, HttpClientResponse } from "effect/http";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { createRequire } from "node:module";
 import { readFile } from "node:fs/promises";
 import { gunzipSync } from "node:zlib";
@@ -16,11 +17,6 @@ const InternalWorker = Schema.Struct({
   main: Schema.String,
   modules: Schema.Record(Schema.String, Schema.String),
 });
-/**
- * The self-host image runs Executor's build of workerd (UsefulSoftwareCo/workerd), pinned by
- * release and SHA-256 in `workerd.json`. It adds idle-isolate garbage collection, TCMalloc
- * release and Worker loader idle unloading, configured by `memory` in the generated config.
- */
 const WorkerdPin = Schema.Struct({
   repository: Schema.String,
   release: Schema.String,
@@ -30,7 +26,6 @@ const WorkerdPin = Schema.Struct({
   }),
 });
 
-/** Downloads the pinned Linux workerd for this machine's architecture and verifies its digest. */
 const pinnedWorkerd = (pinFile: string) =>
   Effect.gen(function* () {
     const pin = Schema.decodeUnknownSync(Schema.fromJsonString(WorkerdPin))(
@@ -70,12 +65,10 @@ const packageRuntime = Effect.gen(function* () {
   const alchemyResolve = createRequire(path.join(alchemyRoot, "package.json"));
   yield* fs.remove(output, { recursive: true, force: true });
   yield* fs.makeDirectory(output, { recursive: true });
-  // The product Worker bundles the document renderer; only browser files are served from disk.
   const web = path.join(root, "apps/hosted/self-host/web/dist/client");
   const types: Readonly<Record<string, string>> = {
     ".html": "text/html; charset=utf-8",
     ".js": "text/javascript",
-    ".mjs": "text/javascript",
     ".css": "text/css",
     ".json": "application/json",
     ".svg": "image/svg+xml",
@@ -95,6 +88,7 @@ const packageRuntime = Effect.gen(function* () {
   const skills = Object.fromEntries(
     (yield* readExecutorSkills).map((file) => [file.path, file.content]),
   );
+  const newFormatReference = yield* readNewFormatReference;
   const product = yield* Effect.tryPromise(() =>
     build({
       absWorkingDir: root,
@@ -114,8 +108,6 @@ const packageRuntime = Effect.gen(function* () {
       external: [
         "node:*",
         "cloudflare:*",
-        // DuckDB is a Node addon workerd cannot load; the image shows usage insights as unavailable.
-        "@duckdb/*",
         "executor:pglite.wasm",
         "executor:initdb.wasm",
         "executor:pglite.data",
@@ -124,12 +116,21 @@ const packageRuntime = Effect.gen(function* () {
         {
           name: "host-assets",
           setup(builder) {
-            builder.onResolve({ filter: /^executor:(skills|dashboard)$/ }, (args) => ({
-              path: args.path,
-              namespace: "assets",
-            }));
+            builder.onResolve(
+              { filter: /^executor:(skills|dashboard|new-format-reference)$/ },
+              (args) => ({
+                path: args.path,
+                namespace: "assets",
+              }),
+            );
             builder.onLoad({ filter: /.*/, namespace: "assets" }, (args) => ({
-              contents: `export default ${JSON.stringify(args.path === "executor:skills" ? skills : dashboard)}`,
+              contents: `export default ${JSON.stringify(
+                args.path === "executor:skills"
+                  ? skills
+                  : args.path === "executor:new-format-reference"
+                    ? newFormatReference
+                    : dashboard,
+              )}`,
               loader: "js",
             }));
           },
@@ -137,8 +138,6 @@ const packageRuntime = Effect.gen(function* () {
         {
           name: "pglite-workerd",
           setup(builder) {
-            // Emscripten only uses these modules to construct trusted PostgreSQL C
-            // callback wrappers. No authored app receives the unsafeEval binding.
             builder.onLoad({ filter: /@electric-sql\/pglite\/dist\/.*\.js$/ }, async (args) => {
               const source = await readFile(args.path, "utf8");
               return {
@@ -185,6 +184,26 @@ const packageRuntime = Effect.gen(function* () {
     const kind = module.type === "Wasm" ? "wasm" : module.type === "Json" ? "json" : "esModule";
     moduleConfig.push(`(name=${JSON.stringify(module.name)},${kind}=embed "@@RUNTIME@@/${file}")`);
   }
+  const appsHostModules: string[] = [];
+  yield* fs.makeDirectory(path.join(output, "apps-host"), { recursive: true });
+  for (const module of yield* hostModules) {
+    const file = `apps-host/${module.name}`;
+    if (module.type === "Wasm") yield* fs.writeFile(path.join(output, file), module.content);
+    else
+      yield* fs.writeFileString(
+        path.join(output, file),
+        Schema.decodeUnknownSync(Schema.String)(module.content),
+      );
+    const kind = module.type === "Wasm" ? "wasm" : "esModule";
+    appsHostModules.push(
+      `(name=${JSON.stringify(module.name)},${kind}=embed "@@RUNTIME@@/${file}")`,
+    );
+  }
+  yield* fs.writeFileString(
+    path.join(output, "apps-host/apps-package.json"),
+    JSON.stringify(yield* appsPackage),
+  );
+  const appsHostSecret = JSON.stringify(randomBytes(32).toString("hex"));
   const internal = (name: string) =>
     Effect.tryPromise(
       () =>
@@ -211,41 +230,7 @@ const packageRuntime = Effect.gen(function* () {
   yield* fs.writeFile(path.join(output, "workerd"), workerd.binary);
   yield* fs.chmod(path.join(output, "workerd"), 0o755);
   yield* fs.copy(web, path.join(output, "web"), { overwrite: true });
-  // The apps framework this image ships. Apps that declare its exact version build from these
-  // files instead of installing that version from npm; `version` is what the Go host binds.
-  const framework = yield* readFrameworkPackage(path.join(root, "packages/apps/dist")).pipe(
-    Effect.orDie,
-  );
-  yield* fs.makeDirectory(path.join(output, "framework"), { recursive: true });
-  yield* fs.writeFileString(
-    path.join(output, "framework/framework.json"),
-    JSON.stringify(framework.files),
-  );
-  yield* fs.writeFileString(path.join(output, "framework/version"), framework.version);
-  // Every workflow run is its own Engine durable object, and pinning engines kept every finished
-  // run resident. workerd unloads an engine about 70 s after its last call once no caller holds
-  // it, even with a step in flight; only a run started by create() has a caller holding it. The
-  // patched engine re-arms its alarm every 30 s while a step runs, so runs woken by an alarm, an
-  // event, a resume or a restart keep their engine loaded. Sleeps, retry delays and event waits
-  // resume from durable alarms, so a finished engine leaves memory, and so could a waiting one,
-  // but the host's reconciliation reads every open run every few seconds, which keeps it loaded.
   const workflowEngines = `(className="Engine",uniqueKey="executor-app-workflows",enableSql=true)`;
-  // Memory settings of Executor's workerd build (see workerd.json). Upstream workerd never shrinks
-  // an idle isolate's heap and never returns freed malloc memory to the OS, so self-host memory
-  // only rises. These settings:
-  // - when the container's working set (cgroup memory.current minus reclaimable page cache)
-  //   passes 60% of its cgroup limit (the native host fills in the threshold; there is none
-  //   without a limit), run a full GC in each isolate that has run since its last one. Busy
-  //   isolates never go idle, so this is what bounds memory under steady load. These collections
-  //   block requests, so a pass spends at most 100 ms per second, starts 10 s after the previous
-  //   one ended, and waits up to 16 times longer while passes leave usage above the threshold;
-  // - after 10 s without JavaScript activity, send the isolate a moderate memory pressure
-  //   notification and run its pending V8 tasks for 30 s, so the memory reducer can finish;
-  // - let TCMalloc return up to 8 MiB/s of free memory in the background, and all of it after
-  //   those collections.
-  // The build can also unload idle Worker Loader entries (workerLoaderIdleTtlMs). That stays off:
-  // the runner's app Worker residency decides which app Workers stay loaded, and it knows about
-  // calls, elicitations and workflows that workerd does not.
   const memory = [
     "maintenanceIntervalMs=1000",
     "idleIsolateGcDelayMs=10000",
@@ -257,16 +242,6 @@ const packageRuntime = Effect.gen(function* () {
     `tcmallocBackgroundReleaseBytesPerSecond=${8 * 1024 * 1024}`,
     "releaseMemoryAfterGc=true",
   ].join(",");
-  // `gc` lets each app bridge collect its isolate's garbage after a call; see worker-bridge.ts.
-  // workerd signals memory pressure whenever it creates an isolate, and V8 then drops the Liftoff
-  // code of every WebAssembly module in the process: the product's PGlite and the runner's esbuild.
-  // Each module compiles that code again on its next use into new code pages, while the dropped
-  // code's pages stay resident. Every deploy and every cold app load creates an isolate, so the
-  // process grew by about 9 MB for each app installed and never shrank. Keeping the code is bounded
-  // by the modules' size.
-  // `enable_request_signal` aborts a request's signal when its client disconnects. The product's
-  // streamed responses end on it; workerd never cancels a Durable Object's response body itself
-  // (see request-lifetime.ts).
   const config = `using Workerd = import "/workerd/workerd.capnp";
 const config :Workerd.Config = (
  memory=(${memory}),
@@ -276,13 +251,18 @@ const config :Workerd.Config = (
   (name="product",worker=(
    compatibilityDate="2026-09-01",compatibilityFlags=["nodejs_compat","no_brotli_content_encoding","enable_request_signal"],
    modules=[(name="product.mjs",esModule=embed "@@RUNTIME@@/product.mjs"),(name="executor:pglite.wasm",wasm=embed "@@RUNTIME@@/pglite.wasm"),(name="executor:initdb.wasm",wasm=embed "@@RUNTIME@@/initdb.wasm"),(name="executor:pglite.data",data=embed "@@RUNTIME@@/pglite.data")],
-   bindings=[(name="PRODUCT",durableObjectNamespace="ExecutorProduct"),(name="NATIVE",service="native"),(name="LEGACY_DATABASE",service="legacy-data"),(name="BLOBS",service="builds"),(name="USER_CONTENT",service="user-content"),(name="DASHBOARD",service="dashboard"),(name="PUBLIC_FETCH",service="public"),(name="PRIVATE_FETCH",service="internet"),(name="COLLECTOR",service="collector"),(name="SELF",service=(name="product",entrypoint="SelfOrigin")),(name="APPS",service="apps"),(name="UNSAFE_EVAL",unsafeEval=void)],
+   bindings=[(name="PRODUCT",durableObjectNamespace="ExecutorProduct"),(name="NATIVE",service="native"),(name="LEGACY_DATABASE",service="legacy-data"),(name="BLOBS",service="builds"),(name="DASHBOARD",service="dashboard"),(name="PUBLIC_FETCH",service="public"),(name="PRIVATE_FETCH",service="internet"),(name="COLLECTOR",service="collector"),(name="SELF",service=(name="product",entrypoint="SelfOrigin")),(name="APPS",service="apps"),(name="APPS_HOST",service="apps-host"),(name="APPS_HOST_DATA",service="apps-host-data"),(name="APPS_HOST_SHIPPED",service="apps-host-shipped"),(name="APPS_HOST_AUTH",text=${appsHostSecret}),(name="UNSAFE_EVAL",unsafeEval=void)],
    durableObjectNamespaces=[(className="ExecutorProduct",uniqueKey="executor-product",enableSql=true,preventEviction=true)],durableObjectStorage=(localDisk="product-data")
   )),
   (name="apps",worker=(
    compatibilityDate="2026-07-30",compatibilityFlags=["nodejs_compat","no_brotli_content_encoding"],modules=[${moduleConfig.join(",")}],
-   bindings=[(name="LOADER",workerLoader=()),(name="DATA",durableObjectNamespace="AppDataSupervisor"),(name="AUTH",text="service-binding"),(name="CREDENTIAL_SECRET",fromEnvironment="EXECUTOR_CREDENTIAL_HANDLE_SECRET"),(name="APPS_PRIVATE_FETCH",json="@@APPS_PRIVATE_FETCH@@"),(name="APP_WORKERS",json="@@APP_WORKERS@@"),(name="APP_WORKER_IDLE_SECONDS",json="@@APP_WORKER_IDLE_SECONDS@@"),(name="PUBLIC_FETCH",service="public"),(name="SELF_ORIGIN",text=@@SELF_ORIGIN@@),(name="NPM_REGISTRY",text=@@NPM_REGISTRY@@),(name="APPS_FRAMEWORK_VERSION",text=@@APPS_FRAMEWORK_VERSION@@),(name="APPS_FRAMEWORK",service="framework"),(name="SELF",service=(name="product",entrypoint="SelfOrigin")),(name="HOST",service=(name="product",entrypoint="WorkflowCallbacks")),(name="RUNS",wrapped=(moduleName="cloudflare-runtime:workflows-wrapped-binding",innerBindings=[(name="binding",service=(name="workflows",entrypoint="WorkflowBinding"))]))],
+   bindings=[(name="LOADER",workerLoader=()),(name="DATA",durableObjectNamespace="AppDataSupervisor"),(name="AUTH",text="service-binding"),(name="CREDENTIAL_SECRET",fromEnvironment="EXECUTOR_CREDENTIAL_HANDLE_SECRET"),(name="APPS_PRIVATE_FETCH",json="@@APPS_PRIVATE_FETCH@@"),(name="APP_WORKERS",json="@@APP_WORKERS@@"),(name="APP_WORKER_IDLE_SECONDS",json="@@APP_WORKER_IDLE_SECONDS@@"),(name="PUBLIC_FETCH",service="public"),(name="SELF_ORIGIN",text=@@SELF_ORIGIN@@),(name="NPM_REGISTRY",text=@@NPM_REGISTRY@@),(name="SELF",service=(name="product",entrypoint="SelfOrigin")),(name="HOST",service=(name="product",entrypoint="WorkflowCallbacks")),(name="RUNS",wrapped=(moduleName="cloudflare-runtime:workflows-wrapped-binding",innerBindings=[(name="binding",service=(name="workflows",entrypoint="WorkflowBinding"))]))],
    durableObjectNamespaces=[(className="AppDataSupervisor",uniqueKey="executor-app-data",enableSql=true)],durableObjectStorage=(localDisk="app-data")
+  )),
+  (name="apps-host",worker=(
+   compatibilityDate="2026-07-30",compatibilityFlags=["nodejs_compat","enable_request_signal"],modules=[${appsHostModules.join(",")}],
+   bindings=[(name="LOADER",workerLoader=()),(name="APPS",durableObjectNamespace="AppHost"),(name="WAKES",durableObjectNamespace="WakeBook"),(name="WAKE_LIMIT_PER_HOUR",json=${JSON.stringify(String(defaultHostLimits.wakesPerHour))}),(name="WAKE_SPACING_MS",json=${JSON.stringify(String(defaultHostLimits.wakeSpacingMs))}),(name="LOADED_APPS_LIMIT",json=${JSON.stringify(String(defaultHostLimits.loadedApps))}),(name="STARTS",durableObjectNamespace="StartGate"),(name="STARTS_AT_ONCE",json=${JSON.stringify(String(defaultHostLimits.startsAtOnce))}),(name="IDLE_GAP_MS",json="@@APPS_HOST_IDLE_GAP_MS@@"),(name="IDLE_HOLD_MS",json="@@APPS_HOST_IDLE_HOLD_MS@@"),(name="AUTH",text=${appsHostSecret}),(name="LOADER_NAMED",json="false"),(name="NPM_REGISTRY",text=@@NPM_REGISTRY@@),(name="PUBLIC_FETCH",service="public"),(name="APPS_PRIVATE_FETCH",json="@@APPS_PRIVATE_FETCH@@"),(name="APPS_ALLOWED_ORIGINS",json="@@APPS_ALLOWED_ORIGINS@@"),(name="APPS_PACKAGE",json=embed "@@RUNTIME@@/apps-host/apps-package.json"),(name="SHIPPED_VENDOR",json="@@APPS_HOST_SHIPPED_SETS@@"),(name="PAGE_VENDOR",json="@@APPS_HOST_PAGE_VENDOR@@"),(name="PAGE_MODE",json="\\"surface-then-files\\""),(name="CONTROL",service=(name="product",entrypoint="AppsHostControl"))],
+   durableObjectNamespaces=[(className="AppHost",uniqueKey="executor-apps-host",enableSql=true),(className="WakeBook",uniqueKey="executor-apps-host-wakes",enableSql=true),(className="StartGate",uniqueKey="executor-apps-host-starts",enableSql=true)],durableObjectStorage=(localDisk="apps-host-objects")
   )),
   (name="workflows",worker=(
    compatibilityDate="2026-09-01",compatibilityFlags=["experimental","nodejs_compat","no_brotli_content_encoding"],modules=[${workflowModules.join(",")}],
@@ -294,23 +274,18 @@ const config :Workerd.Config = (
   (name="public",network=(allow=["public"],tlsOptions=(trustBrowserCas=true,trustedCertificates=[@@EXTRA_CA_CERTIFICATES@@]))),
   (name="internet",network=(allow=["public","private","local"],tlsOptions=(trustBrowserCas=true,trustedCertificates=[@@EXTRA_CA_CERTIFICATES@@]))),
   (name="dashboard",disk=(path="@@RUNTIME@@/web")),
-  (name="framework",disk=(path="@@RUNTIME@@/framework")),
   (name="product-data",disk=(path="/app/data/product",writable=true,allowDotfiles=true)),
   (name="legacy-data",disk=(path="/app/data/hosted.pglite",allowDotfiles=true)),
   (name="app-data",disk=(path="/app/data/workerd",writable=true,allowDotfiles=true)),
   (name="workflow-data",disk=(path="/app/data/workerd/workflows",writable=true,allowDotfiles=true)),
   (name="builds",disk=(path="/app/data/builds",writable=true)),
-  (name="user-content",disk=(path="/app/data/user-content",writable=true))
+  (name="apps-host-data",disk=(path="/app/data/apps-host/data",writable=true,allowDotfiles=true)),
+  (name="apps-host-shipped",disk=(path="@@APPS_HOST_SHIPPED@@")),
+  (name="apps-host-objects",disk=(path="/app/data/apps-host/objects",writable=true,allowDotfiles=true))
  ],
  sockets=[(name="http",address="0.0.0.0:4400",http=(),service=@@PRODUCT_SERVICE@@)]
 );
 `;
-  // The telemetry collector is not part of this runtime: the image's own stage builds
-  // executor-collector from the crate and the native host supervises it on a private Unix socket,
-  // which the host passes to the product's COLLECTOR binding (see the Dockerfile and native/main.go).
-  // With no TCP listener, an app's fetch cannot reach its ingest or query routes even when private
-  // fetch is allowed.
-  // Retain dependency notices with the executable image, including the embedded engines.
   const packageDirectories = new Set<string>([pg + "/..", alchemyRoot]);
   for (const input of Object.keys(product.metafile.inputs)) {
     if (input.startsWith("(disabled):")) continue;
@@ -348,8 +323,6 @@ const config :Workerd.Config = (
       if (/^(licen[sc]e|notice|copying|copyright|third.party)([._-]|$)/i.test(name))
         yield* fs.copy(path.join(directory, name), path.join(destination, name));
   }
-  // The fork keeps upstream workerd's license; take its notices from the npm package of the
-  // upstream release it is built from.
   inventory.push(`workerd@${workerd.release}`);
   const workerdNotices = path.dirname(alchemyResolve.resolve("workerd/package.json")),
     workerdLicenses = path.join(output, "licenses", `workerd@${workerd.release}`);
@@ -362,8 +335,32 @@ const config :Workerd.Config = (
     inventory.sort().join("\n") + "\n",
   );
   yield* fs.writeFileString(path.join(output, "workerd.capnp"), config);
-  // Count real files once, including native assets, and reject any link back to
-  // the build tree. This budget covers both supported Linux architectures.
+  const appsHostService = config.slice(
+    config.indexOf('  (name="apps-host",worker=('),
+    config.indexOf('  (name="workflows",worker=('),
+  );
+  const withoutAppsPlatform = [
+    ',(name="APPS_HOST",service="apps-host")',
+    ',(name="APPS_HOST_DATA",service="apps-host-data")',
+    ',(name="APPS_HOST_SHIPPED",service="apps-host-shipped")',
+    `,(name="APPS_HOST_AUTH",text=${appsHostSecret})`,
+    appsHostService,
+    '  (name="apps-host-data",disk=(path="/app/data/apps-host/data",writable=true,allowDotfiles=true)),\n',
+    '  (name="apps-host-shipped",disk=(path="@@APPS_HOST_SHIPPED@@")),\n',
+    ',\n  (name="apps-host-objects",disk=(path="/app/data/apps-host/objects",writable=true,allowDotfiles=true))',
+  ].reduce((text, part) => {
+    if (part.length === 0 || text.split(part).length !== 2)
+      throw new Error(
+        `The app host's part of workerd.capnp was not found exactly once: ${part.slice(0, 80)}`,
+      );
+    return text.replace(part, "");
+  }, config);
+  if (/apps-host|APPS_HOST/u.test(withoutAppsPlatform))
+    throw new Error("workerd-without-apps-platform.capnp still names the app host");
+  yield* fs.writeFileString(
+    path.join(output, "workerd-without-apps-platform.capnp"),
+    withoutAppsPlatform,
+  );
   const runtimeRoot = yield* fs.realPath(output);
   const counted = new Set<string>();
   const size = (file: string): Effect.Effect<number> =>

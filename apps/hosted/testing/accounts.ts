@@ -1,17 +1,13 @@
-/** Privileged fixture helpers. Imported only by local test tooling, never a host entry point. */
 import { betterAuth, type BetterAuthOptions } from "better-auth";
 import { testUtils } from "better-auth/plugins";
 import { organization } from "better-auth/plugins/organization";
 import { authOptions, singleResourceOrigin } from "@executor-js/hosted-server";
 import { Effect, Option, Redacted, Schema } from "effect";
 
-/** Local provisioning must never target a public origin. */
 export { LoopbackOrigin as TestOrigin } from "@executor-js/utils/url-policy";
 
-/** Stable fixture names are also valid organization slugs and synthetic email components. */
 export const FixtureName = Schema.String.check(Schema.isPattern(/^[a-z][a-z0-9-]{0,39}$/u));
 
-/** Sanitized failures keep database credentials and session cookies out of diagnostics. */
 export class TestAccountFailed extends Schema.TaggedError<TestAccountFailed>()(
   "TestAccountFailed",
   {
@@ -19,24 +15,17 @@ export class TestAccountFailed extends Schema.TaggedError<TestAccountFailed>()(
   },
 ) {}
 
-/** Synthetic platform admin used only by the loopback development bootstrap. */
 export const DevtoolsOperatorId = "executor-devtools-operator";
 
 const Organization = Schema.Struct({ id: Schema.String, slug: Schema.String });
 const Member = Schema.Struct({ role: Schema.String });
 
-/** Compose a separate fixture auth instance using the product's schema and signed-cookie defaults.
- * Admission hooks intentionally belong to the real login server, not this privileged test process.
- */
 export const testAccountAuth = (settings: {
   readonly origin: string;
   readonly secret: Redacted.Redacted<string>;
   readonly cookiePrefix: string;
   readonly database: BetterAuthOptions["database"];
-  /** Product plugins whose tables fixtures write, such as self-host's instance record. */
-  readonly productPlugins?: BetterAuthOptions["plugins"];
 }) => {
-  // Fixtures create sessions only; they never issue tokens for an OAuth resource.
   const base = authOptions(
     {
       url: settings.origin,
@@ -55,12 +44,9 @@ export const testAccountAuth = (settings: {
     session: { ...base.session, expiresIn: 3600 },
     plugins: [
       ...base.plugins,
-      ...(settings.productPlugins ?? []),
-      // Fixture helpers create organizations and members through this plugin.
       organization({ disableOrganizationDeletion: true }),
       {
         ...helpers,
-        // Better Auth 1.7.20 emits options: undefined; omit it for exact optional property types.
         init(ctx: Parameters<typeof helpers.init>[0]) {
           const { options, ...result } = helpers.init(ctx);
           return { ...result, ...(options === undefined ? {} : { options }) };
@@ -70,9 +56,6 @@ export const testAccountAuth = (settings: {
   });
 };
 
-/** Reuse a named synthetic fixture without changing its role; issue a fresh one-hour session.
- * A partial failure can be retried with the same names. Self-host reuses its one fixture organization by slug and never adds another.
- */
 export const provisionTestAccount = (
   auth: ReturnType<typeof testAccountAuth>,
   input: {
@@ -92,18 +75,13 @@ export const provisionTestAccount = (
         throw new Error("Organization helpers unavailable");
       const organizations = await ctx.adapter.findMany({
         model: "organization",
-        where: [{ field: "slug", value: input.organization }],
+        ...(input.host === "cloud"
+          ? { where: [{ field: "slug", value: input.organization }] }
+          : {}),
         limit: 2,
       });
       if (organizations.length > 1) throw new Error("Ambiguous organization");
       const existing = organizations[0];
-      // A self-host instance with other organizations has set up elsewhere; do not add a fixture.
-      if (
-        existing === undefined &&
-        input.host === "self-host" &&
-        (await ctx.adapter.count({ model: "organization" })) > 0
-      )
-        throw new Error("Self-host organization mismatch");
       const organization = Schema.decodeUnknownSync(Organization)(
         existing === undefined
           ? await test.saveOrganization(
@@ -125,7 +103,6 @@ export const provisionTestAccount = (
               }),
             )
           : found.user;
-      // Rename only the generated fixture label; keep edited profiles and stable user identities.
       if (input.displayName !== undefined && user.name === `Agent ${input.name}`) {
         user = await ctx.internalAdapter.updateUser(user.id, { name: input.displayName });
       }
@@ -145,21 +122,6 @@ export const provisionTestAccount = (
       } else if (Schema.decodeUnknownSync(Member)(member).role !== input.role) {
         throw new Error("Existing fixture role differs");
       }
-      // A fresh fixture instance has no completed setup; its first owner stands in for it.
-      if (
-        input.host === "self-host" &&
-        input.role === "owner" &&
-        (await ctx.adapter.count({ model: "selfHostInstance" })) === 0
-      )
-        await ctx.adapter.create({
-          model: "selfHostInstance",
-          data: {
-            key: "instance",
-            ownerUserId: user.id,
-            primaryOrganizationId: organization.id,
-            createdAt: new Date(),
-          },
-        });
       const login = await test.login({ userId: user.id });
       const cookie = login.headers.get("cookie");
       if (cookie === null) throw new Error("Session cookie missing");

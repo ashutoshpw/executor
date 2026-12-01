@@ -1,9 +1,3 @@
-/**
- * What a grant's policy authorizes and why a grant refuses a request. Hosts enforce with these.
- * They live apart from `grant.ts` because dashboards import that module for addresses and
- * sign-in settings, and a Worker uploads every module its bundle reaches: refusal text and
- * enforcement here stay out of the dashboard's upload.
- */
 import {
   fullAuthority,
   selectedAuthority,
@@ -18,78 +12,58 @@ import { Match, Schema } from "effect";
 import {
   ApprovalMode,
   ConnectionId,
-  mcpPath,
-  OrganizationHandle,
+  McpApp,
+  appMcpPathname,
   type Grant,
   type GrantPolicy,
   type GrantTarget,
   type McpAddress,
 } from "./grant.ts";
 
-/**
- * Why a current grant refused a request or operation. Each reason needs a different fix, so it
- * names the URL, app, runs-as target or tool involved; never a credential.
- */
 export const GrantRefusal = Schema.Union([
-  /** The grant serves the Executor API, not MCP. */
   Schema.Struct({ reason: Schema.Literal("api") }),
-  /**
-   * The credential has no grant record, such as a personal access token, so it has full access
-   * and cannot be limited to the connection the URL names.
-   */
+  Schema.Struct({ reason: Schema.Literal("passThrough"), app: McpApp }),
   Schema.Struct({ reason: Schema.Literal("connection"), connection: ConnectionId }),
-  /**
-   * The grant was issued for one organization's MCP URL (`/org/<handle>/mcp`) and serves only that
-   * URL. A grant issued for the bare `/mcp` URL names no organization and serves every one's.
-   */
-  Schema.Struct({ reason: Schema.Literal("organization"), organization: OrganizationHandle }),
-  /**
-   * Its tools need browser approval, which its approval mode cannot ask for. Consent and
-   * narrowing refuse this, so only a grant narrowed before narrowing did holds it.
-   */
   Schema.Struct({ reason: Schema.Literal("approval"), mode: ApprovalMode }),
-  /** The grant includes none of this app's tools. */
   Schema.Struct({ reason: Schema.Literal("app"), app: AppId }),
-  /**
-   * The grant includes the app, but no entry permits running it with these accounts, or without
-   * an account when none is listed.
-   */
   Schema.Struct({
     reason: Schema.Literal("target"),
     app: AppId,
     accounts: Schema.optionalKey(Schema.NonEmptyArray(AccountId)),
   }),
-  /** The grant includes the app and how it runs, but not this tool. */
   Schema.Struct({ reason: Schema.Literal("tool"), app: AppId, tool: ToolName }),
-  /** The grant selects some of this app's events, and not the one requested. */
   Schema.Struct({ reason: Schema.Literal("events"), app: AppId }),
 ]);
 export type GrantRefusal = typeof GrantRefusal.Type;
 
-/** Adapt the OAuth grant DTO to shared product authority. Approval delivery stays in this module. */
 export const grantAuthorization = (policy: GrantPolicy): AuthorizationPolicy =>
   policy.kind === "all"
     ? fullAuthority
     : selectedAuthority(["discover", "run"], { kind: "tools", apps: policy.apps });
-/**
- * Why a grant with this policy could not serve its own approval mode, or undefined when it can.
- * Tools that need browser approval need browser mode to ask for it. Consent and narrowing refuse
- * such a policy, so no request could use the grant.
- */
 export const approvalRefusal = (
   policy: GrantPolicy,
   target: GrantTarget,
 ): GrantRefusal | undefined =>
   target.kind === "mcp" &&
+  target.app === undefined &&
   policy.kind === "tools" &&
   policy.approval === "browser" &&
   target.mode !== "browser"
     ? { reason: "approval", mode: target.mode }
     : undefined;
-/**
- * The caller's linked accounts for each of the app's user requirements that this authority may run
- * the app with: the accounts its entries target, or every one when an entry targets none.
- */
+export const policyPins = (
+  authority: AuthorizationPolicy,
+  by: string,
+  app: AppId,
+): { readonly by: string; readonly accounts: ReadonlyArray<string> } | undefined => {
+  const targets = permittedTargets(authority.tools, app);
+  const accounts = targets === undefined ? [] : [...targets.accounts];
+  return accounts.length === 0 ? undefined : { by, accounts };
+};
+export const grantPins = (
+  grant: { readonly id: string; readonly policy: GrantPolicy },
+  app: AppId,
+) => policyPins(grantAuthorization(grant.policy), grant.id, app);
 export const targetedLinks = <A extends LinkedAccounts[string]["accounts"][number]>(
   authority: AuthorizationPolicy,
   app: AppId,
@@ -107,12 +81,6 @@ export const targetedLinks = <A extends LinkedAccounts[string]["accounts"][numbe
     ]),
   );
 };
-/**
- * Why this authority refuses the caller's links before they are narrowed: a plain user requirement
- * the caller linked accounts for, none of which its entries target. Narrowed, the requirement
- * would have no account and read as unlinked; it is the grant that does not allow the account the
- * requirement uses, its newest link.
- */
 export const untargetedLinkRefusal = (
   authority: AuthorizationPolicy,
   app: AppId,
@@ -131,52 +99,26 @@ export const untargetedLinkRefusal = (
   }
   return undefined;
 };
-/**
- * Where one of an app's events may reach a grant with this policy, or undefined when it no
- * longer may. See `eventAccess`.
- */
 export const grantEventAccess = (policy: GrantPolicy, app: AppId, event: string) => {
   const authority = grantAuthorization(policy);
   return permitsApp(authority, app) ? eventAccess(authority, app, event) : undefined;
 };
-/**
- * Why a grant cannot serve an MCP request, or undefined when it can. Its record decides the
- * approval mode and connection; nothing in the request, including its URL, changes them.
- */
 export const grantRefusal = (grant: Grant): GrantRefusal | undefined =>
-  grant.target.kind !== "mcp" ? { reason: "api" } : approvalRefusal(grant.policy, grant.target);
-/**
- * Why a grant cannot serve the organization this MCP URL names, or undefined when it can. A grant
- * issued for an organization's URL serves only that URL; one issued for the bare URL is
- * organization-free and keeps serving every organization's URL. Hosts that serve organization
- * URLs check this beside `grantRefusal`.
- */
-export const organizationRefusal = (
-  grant: Grant,
-  address: Pick<McpAddress, "organization">,
-): GrantRefusal | undefined =>
-  grant.target.kind === "mcp" &&
-  grant.target.organization !== undefined &&
-  grant.target.organization !== address.organization
-    ? { reason: "organization", organization: grant.target.organization }
-    : undefined;
-/**
- * Why a credential without a grant record cannot serve this MCP URL, or undefined when it can.
- * Personal access tokens and the local administrative key have full access, so a URL that names a
- * connection is refused rather than served with more than that connection allows.
- */
+  grant.target.kind !== "mcp"
+    ? { reason: "api" }
+    : grant.target.app !== undefined
+      ? { reason: "passThrough", app: grant.target.app }
+      : approvalRefusal(grant.policy, grant.target);
 export const unrecordedRefusal = (address: McpAddress): GrantRefusal | undefined =>
   address.connection === undefined
     ? undefined
     : { reason: "connection", connection: address.connection };
-/** Browser approval pages answer only grants whose approval mode is browser. */
 export const permitsBrowserApproval = (grant: Grant) =>
   grant.target.kind === "mcp" &&
   grant.target.mode === "browser" &&
   grantRefusal(grant) === undefined;
 
 const notBypassed = "Do not bypass authorization.";
-/** Each refusal names what the grant covers. Connection IDs, app IDs and tool names are not secret. */
 const refusalPresentation = (refusal: GrantRefusal): ErrorPresentation =>
   Match.value(refusal).pipe(
     Match.discriminatorsExhaustive("reason")({
@@ -188,12 +130,12 @@ const refusalPresentation = (refusal: GrantRefusal): ErrorPresentation =>
           instructions: `A credential serves the one resource it was issued for. Connect the MCP client at the MCP URL so it receives its own credential, and verify that tools are listed. ${notBypassed}`,
         },
       }),
-      organization: ({ organization }) => ({
-        title: "Different organization",
-        description: `This credential was issued for the MCP URL of the organization ${organization}, ${mcpPath({ mode: "model", organization })}, and works only there, not at the URL of this request.`,
+      passThrough: ({ app }) => ({
+        title: "Credential for one app",
+        description: `This credential was issued for the app ${app}'s own MCP server at ${appMcpPathname(app)}, not for Executor's MCP URL.`,
         recovery: {
-          action: `Connect at the MCP URL ${mcpPath({ mode: "model", organization })}, or connect again at this URL to get a credential for it, then retry.`,
-          instructions: `An MCP credential issued at an organization's MCP URL serves only that organization. A credential issued at the plain /mcp URL is not bound to one. Use the URL this credential works at, or connect again at the request's URL, and verify that tools are listed. ${notBypassed}`,
+          action: `Use it at ${appMcpPathname(app)}, or connect at the MCP URL to get a credential for it, then retry.`,
+          instructions: `A credential serves the one resource it was issued for. A credential for one app's MCP server opens only that server. Connect the MCP client at the MCP URL so it receives its own credential, and verify that tools are listed. ${notBypassed}`,
         },
       }),
       connection: ({ connection }) => ({
@@ -251,7 +193,6 @@ const refusalPresentation = (refusal: GrantRefusal): ErrorPresentation =>
       }),
     }),
   );
-/** A current grant does not authorize this request or operation, with the reason it was refused. */
 export const GrantForbidden = UserFacingError.define({
   tag: "GrantForbidden",
   status: 403,
@@ -260,3 +201,14 @@ export const GrantForbidden = UserFacingError.define({
   presentation: ({ refusal }) => refusalPresentation(refusal),
 });
 export type GrantForbidden = typeof GrantForbidden.Type;
+
+export const passThroughNarrowing = (policy: GrantPolicy, app: string, slug: string) => {
+  if (policy.kind === "all") return undefined;
+  const entry = policy.apps.find((permission) => permission.app === app);
+  if (entry === undefined) return `This credential's grant does not include the app "${slug}".`;
+  if (entry.tools.kind !== "all")
+    return `This credential's grant is narrowed to some of "${slug}"'s tools. Its own MCP server serves all of them, so it needs a grant for all of the app's tools.`;
+  if (entry.targets !== undefined)
+    return `This credential's grant is narrowed to some of the accounts "${slug}" runs as. Its own MCP server chooses its accounts itself, so it needs a grant without that limit.`;
+  return undefined;
+};

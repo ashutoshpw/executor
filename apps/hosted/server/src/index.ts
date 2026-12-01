@@ -1,4 +1,3 @@
-/** Hosted product composition, shared by cloud and self-host only. */
 export { requestServices } from "./implementation/request-services.ts";
 export * from "./contracts/product-analytics.ts";
 export * from "./contracts/usage.ts";
@@ -108,6 +107,12 @@ export type {
 } from "./contracts/accounts.ts";
 
 export { hostedMcpBackend } from "./implementation/mcp.ts";
+export {
+  hostedMcpPassThrough,
+  mcpAppProtectedResource,
+  passThroughAdmission,
+  type HostedPassThrough,
+} from "./implementation/mcp-pass-through.ts";
 
 export * from "./contracts/mcp.ts";
 export {
@@ -146,7 +151,11 @@ export {
   mcpWhoami,
 } from "./implementation/mcp-http.ts";
 
-export { apiChallenge, apiProtectedResource } from "./implementation/api-oauth.ts";
+export {
+  apiChallenge,
+  apiProtectedResource,
+  desktopProtectedResource,
+} from "./implementation/api-oauth.ts";
 
 export { browserTelemetry } from "./implementation/telemetry.ts";
 

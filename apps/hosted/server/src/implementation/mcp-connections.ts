@@ -1,4 +1,3 @@
-/** Members manage their own connections and connected agents; apps and accounts use the same access checks as calls. */
 import {
   ConnectionAccessInvalid,
   ConnectionNotFound,
@@ -6,7 +5,15 @@ import {
   type ConnectionApp,
 } from "@executor-js/mcp-auth/connections";
 import { mcpResource } from "@executor-js/mcp-auth";
-import type { App, Executor, OwnerId } from "@executor-js/sdk/core";
+import { appsHostAgentAccounts } from "@executor-js/apps-host/portable";
+import {
+  NewFormatAppAccounts,
+  accountNeeds,
+  hasDeclaredAccounts,
+  type App,
+  type Executor,
+  type OwnerId,
+} from "@executor-js/sdk/core";
 import { Effect } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 import { HostedApi } from "../contracts/api.ts";
@@ -17,7 +24,7 @@ import { CurrentOrganization, OrganizationForbidden } from "../contracts/organiz
 import { ScheduleWakeup } from "../contracts/schedules.ts";
 import { checkAccounts, currentOwner, usableApp } from "./access.ts";
 import { addLink, linkedAccounts, lockedChange } from "./app-accounts.ts";
-import { policyDatabase, requireAccountOwnerAs } from "./resource-policy.ts";
+import { policyDatabase, requireAccountOwner, requireAccountOwnerAs } from "./resource-policy.ts";
 import { audited } from "./security-audit.ts";
 
 const owner = Effect.gen(function* () {
@@ -27,11 +34,6 @@ const owner = Effect.gen(function* () {
   return { userId, resource: organization.organization };
 });
 
-/**
- * Check one app's runs-as targets. An account target the member has not linked to any of the app's
- * user requirements is linked to each one its provider fills, as linking it from the app would: a
- * plain requirement's previous link is replaced.
- */
 const resolveApp = (
   executor: Executor,
   organizationOwner: OwnerId,
@@ -47,8 +49,58 @@ const resolveApp = (
         OrganizationForbidden: () => Effect.fail(invalid("app")),
       }),
     );
-    // Grants and connections name only the caller's own accounts; app access authorizes the
-    // app links.
+    if (hasDeclaredAccounts(app)) {
+      const links = appsHostAgentAccounts(executor);
+      if (links === undefined) {
+        if (input.runsAs.some((target) => target.kind !== "app"))
+          return yield* new NewFormatAppAccounts({ app: app.id });
+        return input;
+      }
+      const needs = accountNeeds(app).filter((need) => need.scope === "user");
+      yield* Effect.forEach(input.runsAs, (target) =>
+        Effect.gen(function* () {
+          if (target.kind === "app") return;
+          const account = yield* executor.accounts
+            .get({ owner: organizationOwner, account: target.id })
+            .pipe(Effect.catchTag("AccountNotFound", () => Effect.fail(invalid("account"))));
+          const matching = needs.filter((need) => need.provider === account.provider);
+          if (matching.length === 0) return yield* invalid("account");
+          yield* checkAccounts(organizationOwner, { account: account.id }).pipe(
+            Effect.catchTags({
+              OrganizationForbidden: () => Effect.fail(invalid("account")),
+              AccountNotFound: () => Effect.fail(invalid("account")),
+            }),
+          );
+          yield* requireAccountOwner(account.id).pipe(
+            Effect.catchTag("OrganizationForbidden", () => Effect.fail(invalid("account"))),
+          );
+          yield* Effect.forEach(matching, (need) =>
+            Effect.gen(function* () {
+              const current = yield* links.links({
+                app: app.id,
+                owner: { kind: "user", userId },
+                requirement: need.name,
+              });
+              if (current.some((link) => link.account === account.id)) return;
+              yield* links
+                .link({
+                  app: { id: app.id, owner: app.owner },
+                  requirement: need.name,
+                  account: account.id,
+                  subject: userId,
+                })
+                .pipe(
+                  Effect.catchTags({
+                    AccountCheckRefused: () => Effect.fail(invalid("account")),
+                    AccountConnectionRefused: () => Effect.fail(invalid("account")),
+                  }),
+                );
+            }),
+          );
+        }),
+      );
+      return input;
+    }
     const requirements = Object.entries(app.requirements.accounts)
       .filter(([, requirement]) => requirement.scope === "user")
       .map(([slot, requirement]) => ({ slot, ...requirement }));
@@ -72,8 +124,6 @@ const resolveApp = (
         );
         const linked = yield* linkedAccounts(sql, { subject: userId, apps: [app.id] });
         if (linked.some((link) => link.id === account.id)) return false;
-        // Check both again under the app's link lock: either may have been revoked while the
-        // change waited for it (see `lockedChange`).
         return yield* lockedChange(executor, { app: app.id, access: "use" }, (locked, actor) =>
           Effect.gen(function* () {
             yield* requireAccountOwnerAs(actor, account.id).pipe(
@@ -117,7 +167,6 @@ const resolvePolicy = (apps: readonly ConnectionApp[]) =>
     };
   });
 
-/** RequireOrganization checks current membership; RequireBrowserSession rejects bearer credentials for every change. */
 export const hostedMcpConnectionHandlers = HttpApiBuilder.group(
   HostedApi,
   "mcpConnections",
@@ -148,7 +197,6 @@ export const hostedMcpConnectionHandlers = HttpApiBuilder.group(
         )
         .handle("update", ({ params, payload }) =>
           Effect.gen(function* () {
-            // Check ownership before linking any account for this connection.
             const existing = yield* auth.connections.list(yield* owner);
             if (!existing.some((connection) => connection.id === params.connection))
               return yield* new ConnectionNotFound({ connection: params.connection });

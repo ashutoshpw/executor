@@ -27,26 +27,19 @@ import {
 } from "../components/dropdown-menu.tsx";
 import { Textarea } from "../components/textarea.tsx";
 import { AgentSetupPrompt, newAppPrompt } from "./agent-setup.tsx";
-import type { PromptOrganization } from "./connect.tsx";
 import { CustomAppForm } from "./custom-app.tsx";
 
-/** The product's bindings for the custom app and MCP server dialogs. */
 export type AddAppDialogProps<E> = MutationProps<CustomAppInput, DeployedApp, E> & {
   readonly onInstalled: (app: DeployedApp) => void | Promise<void>;
-  /** This installation's MCP URL, included so an unconnected agent can connect first. */
   readonly endpoint?: string;
-  /** The organization `endpoint` is bound to, named in the prompt so the agent uses it. */
-  readonly organization?: PromptOrganization;
 };
 
 type Opened = "custom" | "mcp" | undefined;
 
-/** Apps' Add app menu: create your own app first, or browse the app catalog. */
 export function AddAppMenu<E>({
   catalog,
   ...dialogs
 }: AddAppDialogProps<E> & {
-  /** Wraps the catalog entry in the product's link to its catalog page. */
   readonly catalog: (content: ReactNode) => ReactElement;
 }) {
   const [opened, setOpened] = useState<Opened>();
@@ -73,7 +66,6 @@ export function AddAppMenu<E>({
   );
 }
 
-/** The catalog page's header button and way out when nothing fits: Add app's create choices. */
 export function MakeYourOwn<E>({
   appearance = "link",
   ...dialogs
@@ -185,7 +177,6 @@ function AddAppDialogs<E>({
   opened,
   setOpened,
   endpoint,
-  organization,
   ...form
 }: AddAppDialogProps<E> & {
   readonly opened: Opened;
@@ -198,7 +189,7 @@ function AddAppDialogs<E>({
     <>
       <Dialog open={opened === "custom"} onOpenChange={close}>
         <DialogContent className="max-h-[85dvh] gap-5 overflow-y-auto sm:max-w-[560px]">
-          <CustomAppDialog endpoint={endpoint} organization={organization} />
+          <CustomAppDialog endpoint={endpoint} />
         </DialogContent>
       </Dialog>
       <Dialog open={opened === "mcp"} onOpenChange={close}>
@@ -224,14 +215,7 @@ function AddAppDialogs<E>({
   );
 }
 
-/** A custom app starts as a description that the user's agent turns into code. */
-function CustomAppDialog({
-  endpoint,
-  organization,
-}: {
-  readonly endpoint: string | undefined;
-  readonly organization: PromptOrganization | undefined;
-}) {
+function CustomAppDialog({ endpoint }: { readonly endpoint: string | undefined }) {
   const [description, setDescription] = useState("");
   return (
     <>
@@ -254,7 +238,7 @@ function CustomAppDialog({
       <AgentSetupPrompt
         title="Send this to your agent"
         description="Paste it into Claude Code, Codex, Cursor or any agent connected to Executor."
-        prompt={newAppPrompt(description, endpoint, organization)}
+        prompt={newAppPrompt(description, endpoint)}
       />
     </>
   );

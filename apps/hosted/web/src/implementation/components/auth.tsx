@@ -4,35 +4,24 @@ import { AsyncResult } from "effect/reactivity";
 import { MemberAvatar } from "./member-avatar.tsx";
 import { useAtomRefresh, useAtomSet, useAtomValue } from "@effect/atom-react";
 // oxlint-disable-next-line no-restricted-imports -- AuthBoundary renders it only away from /login, and its own navigation there unmounts it
-import { Link, Navigate, useLocation } from "@tanstack/react-router";
+import { Link, Navigate, useLocation, useNavigate } from "@tanstack/react-router";
 import { Cause, Exit, Option, Schema } from "effect";
 import { OrganizationResume } from "../../contracts/navigation.ts";
 import { HugeiconsIcon } from "@hugeicons/react";
-import {
-  ComputerIcon,
-  Logout01Icon,
-  Moon02Icon,
-  Settings05Icon,
-  Sun01Icon,
-  UnfoldMoreIcon,
-} from "@hugeicons/core-free-icons";
-import { useTheme, type ThemePreference } from "@executor-js/ui/hooks/theme";
+import { Logout01Icon, Settings05Icon, UnfoldMoreIcon } from "@hugeicons/core-free-icons";
 import { useEffect, useState, type ReactNode } from "react";
 import { AuthFailed, sessionAtom, signOutAtom } from "../../contracts/auth.ts";
 import { Button } from "@executor-js/ui/components/button";
-import { CommandBarProvider } from "./command-bar-context.tsx";
+import { DesktopAccountMenu } from "@executor-js/ui/dashboard/desktop-accounts";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@executor-js/ui/components/dropdown-menu";
 
-/** Gate page rendering on a live session. The server independently protects API access. */
 export function AuthBoundary({ children }: { readonly children: ReactNode }) {
   const session = useAtomValue(sessionAtom);
   const refresh = useAtomRefresh(sessionAtom);
@@ -76,7 +65,6 @@ export function AuthBoundary({ children }: { readonly children: ReactNode }) {
       <div className="min-h-dvh" aria-busy="true" aria-label="Opening Executor" />
     );
   }
-  // Keep signed OAuth queries intact instead of using the router's reserialized href.
   if (current === null)
     return (
       <Navigate
@@ -88,7 +76,7 @@ export function AuthBoundary({ children }: { readonly children: ReactNode }) {
       />
     );
   return (
-    <CommandBarProvider>
+    <>
       {children}
       {AsyncResult.isFailure(session) && (
         <div
@@ -101,49 +89,25 @@ export function AuthBoundary({ children }: { readonly children: ReactNode }) {
           </Button>
         </div>
       )}
-    </CommandBarProvider>
+    </>
   );
 }
 
-/** What to tell the visitor when signing out failed; `undefined` when it worked. */
-export function signOutFailure(result: Exit.Exit<unknown, unknown>): string | undefined {
-  if (!Exit.isFailure(result)) return undefined;
-  const failure = Cause.squash(result.cause);
-  return failure instanceof AuthFailed ? failure.message : "Unable to sign out. Try again.";
-}
-
-const themeChoices = [
-  { value: "system", label: "System", icon: ComputerIcon },
-  { value: "light", label: "Light", icon: Sun01Icon },
-  { value: "dark", label: "Dark", icon: Moon02Icon },
-] as const;
-
-const isThemePreference = (value: string): value is ThemePreference =>
-  themeChoices.some((choice) => choice.value === value);
-
-/**
- * The signed-in identity. In the dashboard sidebar it opens a menu with the personal settings
- * and sign-out; entry pages pass a label and get a plain sign-out control instead.
- */
 export function SessionMenu({
   signOutLabel,
   organization,
   onSignOut,
 }: {
   readonly signOutLabel?: string;
-  /** The organization the visitor is in, so account pages know where to return. */
   readonly organization?: string | undefined;
-  /** Called as the person chooses to sign out, before the session ends. */
   readonly onSignOut?: (() => void) | undefined;
 } = {}) {
   const session = AsyncResult.value(useAtomValue(sessionAtom));
   const signOut = useAtomSet(signOutAtom, { mode: "promiseExit" });
   const state = useAtomValue(signOutAtom);
   const [error, setError] = useState<string | null>(null);
-  const [theme, setTheme] = useTheme();
+  const navigate = useNavigate();
   if (Option.isNone(session) || session.value === null) return null;
-  // Email-code accounts can have no personal display name. Their email still
-  // identifies the signed-in account independently of the selected team.
   const name = session.value.user.name.trim();
   const email = session.value.user.email;
   const identity = name.length > 0 ? name : email;
@@ -152,7 +116,11 @@ export function SessionMenu({
   const leave = async () => {
     setError(null);
     onSignOut?.();
-    setError(signOutFailure(await signOut()) ?? null);
+    const result = await signOut();
+    if (Exit.isFailure(result)) {
+      const failure = Cause.squash(result.cause);
+      setError(failure instanceof AuthFailed ? failure.message : "Unable to sign out. Try again.");
+    }
   };
   if (signOutLabel !== undefined)
     return (
@@ -178,7 +146,15 @@ export function SessionMenu({
         {error && <p role="alert">{error}</p>}
       </div>
     );
-  return (
+  const settings = (
+    <DropdownMenuItem asChild className="min-h-9 cursor-pointer p-2 text-[13px]">
+      <Link to="/account/profile" search={{ organization }}>
+        <HugeiconsIcon icon={Settings05Icon} strokeWidth={2} size={16} aria-hidden />
+        Account settings
+      </Link>
+    </DropdownMenuItem>
+  );
+  const browserMenu = (
     <div className="session-menu [&_p]:text-destructive [&_p]:text-[13px] flex flex-wrap items-center gap-2 [padding:10px_4px_0] text-[12px] [&_>_p]:basis-[100%]">
       <DropdownMenu>
         <DropdownMenuTrigger
@@ -213,38 +189,7 @@ export function SessionMenu({
             </div>
           </DropdownMenuLabel>
           <DropdownMenuSeparator />
-          <DropdownMenuItem asChild className="min-h-9 cursor-pointer p-2 text-[13px]">
-            <Link to="/account/profile" search={{ organization }}>
-              <HugeiconsIcon icon={Settings05Icon} strokeWidth={2} size={16} aria-hidden />
-              Account settings
-            </Link>
-          </DropdownMenuItem>
-          <div className="flex min-h-9 items-center justify-between gap-2 py-1 pr-1 pl-2 text-[13px]">
-            <span aria-hidden>Theme</span>
-            {/* One compact segment; the highlighted icon is the current choice. */}
-            <DropdownMenuRadioGroup
-              aria-label="Theme"
-              className="flex items-center gap-0.5 rounded-full border p-0.5"
-              value={theme}
-              onValueChange={(value) => {
-                if (isThemePreference(value)) setTheme(value);
-              }}
-            >
-              {themeChoices.map((choice) => (
-                <DropdownMenuRadioItem
-                  key={choice.value}
-                  value={choice.value}
-                  aria-label={choice.label}
-                  title={choice.label}
-                  className="size-6 cursor-pointer justify-center rounded-full p-0 text-muted-foreground hover:text-foreground focus:bg-accent data-[state=checked]:bg-accent data-[state=checked]:text-foreground data-[state=checked]:ring-1 data-[state=checked]:ring-border [&>[data-slot=dropdown-menu-item-indicator]]:hidden"
-                  onSelect={(event) => event.preventDefault()}
-                >
-                  <HugeiconsIcon icon={choice.icon} strokeWidth={2} size={14} aria-hidden />
-                </DropdownMenuRadioItem>
-              ))}
-            </DropdownMenuRadioGroup>
-          </div>
-          <DropdownMenuSeparator />
+          {settings}
           <DropdownMenuItem className="min-h-9 cursor-pointer p-2 text-[13px]" onSelect={leave}>
             <HugeiconsIcon icon={Logout01Icon} strokeWidth={2} size={16} aria-hidden />
             Sign out
@@ -253,5 +198,13 @@ export function SessionMenu({
       </DropdownMenu>
       {error && <p role="alert">{error}</p>}
     </div>
+  );
+  return (
+    <DesktopAccountMenu
+      fallback={browserMenu}
+      person={{ name, email }}
+      avatar={avatar}
+      onSettings={() => void navigate({ to: "/account/profile", search: { organization } })}
+    />
   );
 }

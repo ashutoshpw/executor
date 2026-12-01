@@ -37,7 +37,10 @@ import type {
   ToolSearchPage,
   ToolSearchUnavailable,
 } from "./tools.ts";
-import type { AccountScope, App, AppRequirements } from "./apps.ts";
+import type { AccountScope, App, AppRequirements, PlainApp } from "./apps.ts";
+
+/** The app a host-only checked operation read, as `beforeWrite` sees it. */
+export type AppBeforeWrite = Pick<App, "id" | "owner" | "name" | "activeVersion">;
 import type {
   AppVersionChanged,
   BuildMemoryExceeded,
@@ -54,6 +57,7 @@ import type {
   AccountId,
   AppId,
   ApprovalRequestId,
+  JsonObject,
   OwnerId,
   StorageError,
   VersionId,
@@ -225,10 +229,34 @@ export interface ResourceLifecycle {
     void,
     StorageError | AccountConnectionTargetChanged | AccountConnectionRefused
   >;
+  /**
+   * Where the links of new-format apps live (see `NewFormatAccounts`). Unset, every app is of the
+   * old format and nothing changes.
+   */
+  readonly newFormatAccounts?: import("./new-format-accounts.ts").NewFormatAccounts;
   /** Called once for a newly saved account, including secrets and OAuth completion. */
   readonly accountCreated: (account: Account) => Effect.Effect<void, StorageError>;
   /** Called after active-work checks, before deleting credentials in the same transaction. */
   readonly accountRemoving: (account: Account) => Effect.Effect<void, StorageError>;
+  /**
+   * A service refused the credentials of an account that signs in with secrets the product may
+   * have issued itself, such as a key for the product's own API, during a run of `app`. `app` is
+   * the app the SDK was running, never a value its code supplied; refusals reported outside an
+   * app's run, such as account checks, are never offered. The product may replace the credentials
+   * (through `managedAccounts.replaceCredentials`) and answers whether the account now holds
+   * credentials other than `rejected` that it may use for this call. The SDK then reads the account
+   * again and uses those, as it does a renewed OAuth grant: a read is repeated once, a call that may
+   * write reports the renewal. A product that does not renew for this app answers false, which
+   * leaves the call exactly as without the hook. `generation` is the credential generation
+   * `rejected` belongs to. Called outside resource transactions, for the `CurrentActor`; a failure
+   * is no renewal. Whatever it answers, the SDK checks authority again before using credentials.
+   */
+  readonly secretsRejected?: (input: {
+    readonly app: { readonly id: AppId; readonly owner: OwnerId };
+    readonly account: Pick<Account, "id" | "owner" | "provider">;
+    readonly generation: number;
+    readonly rejected: Redacted.Redacted<JsonObject>;
+  }) => Effect.Effect<boolean, StorageError>;
   /**
    * Called once for a newly stored OAuth client, registered by a person or automatically, before
    * its transaction commits. A product that decides who may use clients records that here.
@@ -417,7 +445,7 @@ type FlatExecutor = {
           ? WithListOptions<Method<E>, ToolListOptions>
           : Method<E>
       : HttpApiGroup.Identifier<G> extends "skills"
-        ? HttpApiEndpoint.Identifier<E> extends "list"
+        ? HttpApiEndpoint.Identifier<E> extends "list" | "bundle"
           ? WithListOptions<Method<E>, CatalogReadOptions>
           : Method<E>
         : Method<E>;
@@ -425,7 +453,23 @@ type FlatExecutor = {
 };
 
 /** App-related namespaces remain beneath apps, including workflow execution management. */
-export type Executor = Omit<FlatExecutor, "apps" | "appWorkflows" | "appWorkflowRuns" | "tools"> & {
+export type Executor = Omit<
+  FlatExecutor,
+  "apps" | "appWorkflows" | "appWorkflowRuns" | "tools" | "publications"
+> & {
+  readonly publications: FlatExecutor["publications"] & {
+    /**
+     * Host-only: `publish`, calling `beforeWrite` with the app it read before it reads or retains
+     * any source. A failure of `beforeWrite` publishes nothing and fails with that error.
+     */
+    readonly publishChecked: <E>(
+      input: Parameters<FlatExecutor["publications"]["publish"]>[0],
+      beforeWrite: (app: AppBeforeWrite) => Effect.Effect<void, E>,
+    ) => Effect.Effect<
+      Effect.Success<ReturnType<FlatExecutor["publications"]["publish"]>>,
+      Effect.Error<ReturnType<FlatExecutor["publications"]["publish"]>> | E
+    >;
+  };
   readonly tools: FlatExecutor["tools"] & {
     /**
      * Host-only: read a pending request and its issuer, so the host that issued it can show the
@@ -455,7 +499,11 @@ export type Executor = Omit<FlatExecutor, "apps" | "appWorkflows" | "appWorkflow
      */
     readonly search: (input: ToolSearchInput) => Effect.Effect<ToolSearchPage, StorageError>;
   };
-  readonly apps: Omit<FlatExecutor["apps"], (typeof LegacyVersionEndpoints)[number]> & {
+  readonly apps: Omit<FlatExecutor["apps"], (typeof LegacyVersionEndpoints)[number] | "get"> & {
+    /** One app as today's path reads it, which never names an app host's deployment. */
+    readonly get: (
+      input: Parameters<FlatExecutor["apps"]["get"]>[0],
+    ) => Effect.Effect<PlainApp, Effect.Error<ReturnType<FlatExecutor["apps"]["get"]>>>;
     readonly workflows: FlatExecutor["appWorkflows"];
     readonly workflowRuns: FlatExecutor["appWorkflowRuns"];
     /**
@@ -487,6 +535,43 @@ export type Executor = Omit<FlatExecutor, "apps" | "appWorkflows" | "appWorkflow
     }) => Effect.Effect<
       Effect.Success<ReturnType<FlatExecutor["apps"]["deploy"]>>,
       Effect.Error<ReturnType<FlatExecutor["apps"]["deploy"]>> | AppVersionChanged | BuildUnanswered
+    >;
+    /**
+     * Host-only: `deploy` to an existing app, calling `beforeWrite` with the app the deploy read
+     * under its lock and the files it is about to build, before it reserves its order, builds or
+     * writes anything. A failure of `beforeWrite` fails the deploy with that error and changes
+     * nothing. For a host
+     * that decides from the app's stored state without reading the app a second time.
+     */
+    readonly deployChecked: <E>(
+      input: Parameters<FlatExecutor["apps"]["deploy"]>[0] & { readonly app: AppId },
+      beforeWrite: (app: AppBeforeWrite, files: SourceFiles) => Effect.Effect<void, E>,
+    ) => Effect.Effect<
+      Effect.Success<ReturnType<FlatExecutor["apps"]["deploy"]>>,
+      Effect.Error<ReturnType<FlatExecutor["apps"]["deploy"]>> | E
+    >;
+    /**
+     * Host-only: `remove`, calling `beforeWrite` with the app it read in its transaction before it
+     * deletes anything. A failure of `beforeWrite` rolls the removal back and fails with that error.
+     */
+    readonly removeChecked: <E>(
+      input: Parameters<FlatExecutor["apps"]["remove"]>[0],
+      beforeWrite: (app: AppBeforeWrite) => Effect.Effect<void, E>,
+    ) => Effect.Effect<
+      Effect.Success<ReturnType<FlatExecutor["apps"]["remove"]>>,
+      Effect.Error<ReturnType<FlatExecutor["apps"]["remove"]>> | E
+    >;
+    /**
+     * Host-only: `copy`, calling `beforeWrite` with the app it copies from when `from` names one,
+     * as it read it, before it creates the copy. A failure of `beforeWrite` creates nothing and
+     * fails with that error.
+     */
+    readonly copyChecked: <E>(
+      input: Parameters<FlatExecutor["apps"]["copy"]>[0],
+      beforeWrite: (app: AppBeforeWrite) => Effect.Effect<void, E>,
+    ) => Effect.Effect<
+      Effect.Success<ReturnType<FlatExecutor["apps"]["copy"]>>,
+      Effect.Error<ReturnType<FlatExecutor["apps"]["copy"]>> | E
     >;
     /**
      * Host-only: compile source files as `deploy` would and return the requirements they declare,
@@ -527,6 +612,8 @@ export type Executor = Omit<FlatExecutor, "apps" | "appWorkflows" | "appWorkflow
    * access. Everyone else saves credentials through an app's connection request.
    */
   readonly managedAccounts: import("./account.ts").ManagedAccounts;
+  /** Host-only: credentials for new-format apps, checked against their own links. */
+  readonly brokeredAccounts: import("./new-format-accounts.ts").BrokeredAccounts;
 };
 
 type Promisify<T> = T extends (...args: infer Args) => Effect.Effect<infer A, infer _E, never>
@@ -549,10 +636,16 @@ export type PromiseExecutor = Promisify<
     | "scheduler"
     | "events"
     | "managedAccounts"
+    | "brokeredAccounts"
     | "tools"
     | "apps"
+    | "publications"
   > & {
     readonly tools: Omit<Executor["tools"], "approval" | "searchable" | "search">;
-    readonly apps: Omit<Executor["apps"], "copyAs" | "build" | "deployReplacing">;
+    readonly publications: Omit<Executor["publications"], "publishChecked">;
+    readonly apps: Omit<
+      Executor["apps"],
+      "copyAs" | "build" | "deployReplacing" | "deployChecked" | "removeChecked" | "copyChecked"
+    >;
   }
 >;

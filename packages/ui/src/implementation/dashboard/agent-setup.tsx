@@ -1,12 +1,6 @@
 import { CopyButton } from "./code.tsx";
-import type { PromptOrganization } from "./connect.tsx";
 
-/** Hands a custom app's description to the user's agent, which writes and deploys it. */
-export const newAppPrompt = (
-  description: string,
-  endpoint?: string,
-  organization?: PromptOrganization,
-) =>
+export const newAppPrompt = (description: string, endpoint?: string) =>
   [
     "Help me build a new Executor app.",
     "",
@@ -17,18 +11,12 @@ export const newAppPrompt = (
     "Start with the Executor app's executor skill, then follow its app-authoring skill. Ask me anything you need, including which accounts it uses, then write and deploy the app and help me connect my accounts.",
     ...(endpoint === undefined
       ? []
-      : organization === undefined
-        ? [
-            "",
-            `If you are not connected to Executor yet, connect to its MCP server at ${endpoint} first.`,
-          ]
-        : [
-            "",
-            `Use your Executor connection for the ${organization.name} organization (${organization.slug}) at ${endpoint}. If you are not connected to Executor, or your Executor connection is for a different organization, connect to ${endpoint} first.`,
-          ]),
+      : [
+          "",
+          `If you are not connected to Executor yet, connect to its MCP server at ${endpoint} first.`,
+        ]),
   ].join("\n");
 
-/** A copyable handoff to the user's agent. */
 export function AgentSetupPrompt({
   title,
   description,

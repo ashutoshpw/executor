@@ -91,8 +91,9 @@ export { protocol11 } from "./protocols/11.ts";
 export { protocol12 } from "./protocols/12.ts";
 export { protocol13 } from "./protocols/13.ts";
 export { protocol14 } from "./protocols/14.ts";
+export { protocol15 } from "./protocols/15.ts";
 export {
-  current as protocol15,
+  current as protocol16,
   AccountCheckCommand,
   CredentialHost,
   MigrateCommand,

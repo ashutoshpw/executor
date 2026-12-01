@@ -11,9 +11,12 @@ import {
   defaultScheduleWorkerOptions,
   ScheduleObservation,
 } from "@executor-js/sdk/scheduling";
-import { frameworkDocumentation, gitRoutes, registryRoutes } from "@executor-js/app-management";
+import {
+  frameworkDocumentation,
+  gitRoutes,
+  newFormatFrameworkDocumentation,
+} from "@executor-js/app-management";
 import { hostedAppGitAccess } from "@executor-js/hosted-server/app-management";
-/** The route map is shared by native development and the packaged Worker. */
 import {
   browserTelemetry,
   requestServices,
@@ -26,26 +29,36 @@ import {
   clientMetadataSetting,
   authSettings,
   hostedWebhookCallback,
-  hostedFileLink,
   catalogLive,
   hostedMiddlewareLive,
   mcpProtectedResource,
+  mcpAppProtectedResource,
   mcpWhoami,
   mcpWhoamiPath,
   mcpAuthorizationServer,
   apiChallenge,
   apiProtectedResource,
+  desktopProtectedResource,
   lazyHostedApiDocument,
   ProductAnalytics,
-  UsageStore,
-  PublishingDomain,
 } from "@executor-js/hosted-server";
 import { recordRequestRejections, requestTiming } from "@executor-js/telemetry/http";
 import { appAddresses, hostedAppUi } from "@executor-js/hosted-server/app-ui";
 import { appSignInCallbackPath } from "apps/ui/auth";
-import { AppUiApi } from "apps/ui/contracts";
+import {
+  AppUiApi,
+  appIconRoute,
+  appMenuBarRoute,
+  executorServerIdentityPath,
+} from "apps/ui/contracts";
+import {
+  sameOrigins,
+  serverIdentity,
+  publicIdentityCache,
+  serverIdentityResponse,
+} from "@executor-js/utils/server-identity";
 import { HttpApiBuilder } from "effect/http-api";
-import { appUiBaseUrl, publishingDomain } from "../contracts/config.ts";
+import { appUiBaseUrl } from "../contracts/config.ts";
 import { catalogFeedSetting } from "@executor-js/catalog/contracts";
 import { type HostEgress } from "@executor-js/utils/url-policy";
 import { Config, Effect, Layer, Option } from "effect";
@@ -58,21 +71,22 @@ import { selfHostAnalytics } from "./product-analytics.ts";
 
 import type { SourceTextFile as SourceFile } from "@executor-js/sdk/core";
 import { SelfHostRegistry, type selfHostExecutorServices } from "./executor-services.ts";
+import type { selfHostAppAddress } from "./apps-host.ts";
 import {
   selfHostUpdateCheck,
   selfHostUpdateStatus,
   type UpdateCheckStore,
 } from "./update-check.ts";
-/** Compose the self-host route map without opening a listener; shared by the process entry and HTTP tests. */
 export const selfHostRouteMap = <DashboardE, DashboardR>(options: {
   readonly skills: readonly SourceFile[];
+  readonly newFormatReference?: string | undefined;
   readonly egress: HostEgress;
   readonly executorServices: Layer.Layer<
     Layer.Success<ReturnType<typeof selfHostExecutorServices>>
   >;
   readonly dashboard: Effect.Effect<HttpServerResponse.HttpServerResponse, DashboardE, DashboardR>;
-  /** Where the daily release check keeps its last answer (`update-check.ts`). */
   readonly updateCheckStore: UpdateCheckStore;
+  readonly appsHost?: typeof selfHostAppAddress | undefined;
 }) =>
   Effect.gen(function* () {
     const { skills, egress, executorServices, dashboard } = options;
@@ -81,18 +95,15 @@ export const selfHostRouteMap = <DashboardE, DashboardR>(options: {
       options.updateCheckStore,
     );
     const auth = yield* SelfHostAuth.pipe(Effect.provide(executorServices));
+    const serverId = yield* serverIdentity(
+      "self-host",
+      yield* Config.NonEmptyString("EXECUTOR_INSTALL_ID"),
+    );
     const analytics = yield* selfHostAnalytics;
-    /** Requests and background schedules record through this instance's sink unless it opted out. */
-    const usage = yield* Effect.provide(UsageStore, executorServices);
-    /** Usage records are a local feature, kept whether or not analytics is enabled. */
-    const observed = <A, E, R>(effect: Effect.Effect<A, E, R>) => {
-      const recorded = usage.available
-        ? effect.pipe(Effect.provideService(UsageStore, usage))
-        : effect;
-      return analytics === undefined
-        ? recorded
-        : recorded.pipe(Effect.provideService(ProductAnalytics, analytics.product));
-    };
+    const observed = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+      analytics === undefined
+        ? effect
+        : effect.pipe(Effect.provideService(ProductAnalytics, analytics.product));
     const scheduler = yield* Effect.gen(function* () {
       const executor = yield* Effect.flatten(HostedExecutor);
       const authorize = yield* ScheduledAuthority;
@@ -104,16 +115,13 @@ export const selfHostRouteMap = <DashboardE, DashboardR>(options: {
         runner: "self-host",
         concurrency,
       });
-      // The worker's polling fibers inherit the observer it starts with.
       return yield* analytics === undefined
         ? worker
         : worker.pipe(Effect.provideService(ScheduleObservation, analytics.schedules));
     }).pipe(Effect.provide(executorServices));
-    // A span per wake, named as Cloud's coordinator wake, shows which write asked for setup.
     const wake = scheduler.wakeWebhookSources.pipe(
       Effect.withSpan("schedule.wake", { attributes: { "executor.schedule.wake": "change" } }),
     );
-    // Member setup links accounts and redeploys the default Executor app; it wakes webhook sources.
     yield* drainProvisioning(selfHostProvisioningServices).pipe(
       Effect.catch(() => Effect.logWarning("Provisioning queue processing failed")),
       Effect.repeat(Schedule.spaced("1 second")),
@@ -121,19 +129,32 @@ export const selfHostRouteMap = <DashboardE, DashboardR>(options: {
       Effect.provide(executorServices),
       Effect.forkScoped,
     );
-    // The account callback the executor's sign-ins send, so the document lists the same one.
     const clientMetadata = yield* clientMetadataSetting({
       origin: auth.origin,
       oauthRedirectUri: Option.getOrUndefined((yield* authSettings).oauthRedirectUri),
     });
     const addresses = appAddresses(auth.origin, yield* appUiBaseUrl(auth.origin));
-    const appUi = hostedAppUi(addresses);
+    const executor = yield* Effect.flatten(HostedExecutor).pipe(Effect.provide(executorServices));
+    const appUi = hostedAppUi(addresses, undefined, options.appsHost?.ui(executor));
+    const appView = Layer.succeed(
+      HostedExecutor,
+      Effect.succeed(options.appsHost?.view(executor) ?? executor),
+    );
     const mcp = yield* selfHostMcp.pipe(Effect.provide(HttpServer.layerServices));
-    const document = lazyHostedApiDocument(() => executorSelfHostApiDocument(auth.origin));
+    const document = lazyHostedApiDocument(() =>
+      executorSelfHostApiDocument(auth.origin, options.appsHost !== undefined),
+    );
     const api = selfHostApi(document).pipe(
+      HttpRouter.provideRequest(appView),
+      Layer.provide(appView),
       Layer.provide(frameworkDocumentation(Effect.succeed(skills))),
+      Layer.provide(
+        options.newFormatReference === undefined
+          ? Layer.empty
+          : newFormatFrameworkDocumentation(Effect.succeed(options.newFormatReference)),
+      ),
       HttpRouter.provideRequest(localSourceFormatter),
-      Layer.provide(appUi.dashboard),
+      Layer.provide(appUi.dashboard.pipe(Layer.provide(appView))),
       HttpRouter.provideRequest(auth.appSessions),
       HttpRouter.provideRequest(
         catalogLive(
@@ -141,29 +162,50 @@ export const selfHostRouteMap = <DashboardE, DashboardR>(options: {
           egress,
           clientMetadata,
           auth.origin,
-          // The official feed unless the operator names another or turns it off.
           yield* catalogFeedSetting,
         ),
       ),
       Layer.provide(hostedMiddlewareLive),
-      // Organization middleware reads the product's removal tombstones when it is built.
       Layer.provide(executorServices),
       HttpRouter.provideRequest(executorServices),
       Layer.provide(auth.identity),
       Layer.provide(auth.apiIdentity),
       Layer.provide(auth.mcpIdentity),
     );
+    const appsHostApi =
+      options.appsHost === undefined
+        ? Layer.empty
+        : Layer.mergeAll(
+            options.appsHost.api(executor),
+            options.appsHost.records(executor),
+            options.appsHost.accounts(executor),
+          ).pipe(
+            Layer.provide(hostedMiddlewareLive),
+            Layer.provide(executorServices),
+            HttpRouter.provideRequest(executorServices),
+            Layer.provide(auth.identity),
+            Layer.provide(auth.apiIdentity),
+          );
+    const passThrough = options.appsHost?.passThrough(executor);
+    const passThroughRoutes =
+      passThrough === undefined
+        ? []
+        : [
+            HttpRouter.add("*", "/mcp/apps/:slug", passThrough),
+            HttpRouter.add("*", "/org/:organization/mcp/apps/:slug", passThrough),
+            HttpRouter.add(
+              "GET",
+              "/.well-known/oauth-protected-resource/mcp/apps/:slug",
+              mcpAppProtectedResource,
+            ),
+          ];
     const mcpRoutes = Layer.mergeAll(
       HttpRouter.add("*", "/mcp", mcp.http),
       HttpRouter.add("*", "/org/:organization/mcp", mcp.http),
+      ...passThroughRoutes,
       HttpRouter.add("GET", mcpWhoamiPath, mcpWhoami),
       HttpRouter.add("GET", "/.well-known/oauth-protected-resource", mcpProtectedResource),
       HttpRouter.add("GET", "/.well-known/oauth-protected-resource/mcp", mcpProtectedResource),
-      HttpRouter.add(
-        "GET",
-        "/.well-known/oauth-protected-resource/org/:organization/mcp",
-        mcpProtectedResource,
-      ),
       HttpRouter.add("GET", "/.well-known/oauth-authorization-server", mcpAuthorizationServer),
       HttpRouter.add(
         "GET",
@@ -174,19 +216,8 @@ export const selfHostRouteMap = <DashboardE, DashboardR>(options: {
       HttpRouter.provideRequest(executorServices),
       HttpRouter.provideRequest(auth.mcpIdentity),
     );
-    // Git builds namespaces from the same publishing domain as the API; it is provided here, not
-    // inherited, so a route group added later cannot silently fall back to the default.
-    const domain = yield* publishingDomain;
-    const authoring = Layer.mergeAll(
-      gitRoutes.pipe(
-        HttpRouter.provideRequest(
-          hostedAppGitAccess.pipe(Layer.provide(Layer.succeed(PublishingDomain, domain))),
-        ),
-      ),
-      // This server's own public catalog, readable by other servers and the CLI. It lists only apps
-      // published here, never the upstream catalog Add app also shows.
-      registryRoutes,
-    ).pipe(
+    const authoring = gitRoutes.pipe(
+      HttpRouter.provideRequest(hostedAppGitAccess),
       HttpRouter.provideRequest(executorServices),
       Layer.provide(auth.identity),
       Layer.provide(auth.apiIdentity),
@@ -195,15 +226,17 @@ export const selfHostRouteMap = <DashboardE, DashboardR>(options: {
       publishedSkillRoutes(Effect.succeed(skills)),
       authoring,
       api,
+      appsHostApi,
       browserTelemetry.pipe(HttpRouter.provideRequest(auth.identity)),
       HttpRouter.add("*", "/api/webhooks/:appId/:subscriptionId", hostedWebhookCallback).pipe(
         HttpRouter.provideRequest(executorServices),
       ),
-      // A file link carries its own authority, so it is served outside the API's credentials.
-      HttpRouter.add("*", "/api/file-links/*", hostedFileLink).pipe(
-        HttpRouter.provideRequest(executorServices),
-      ),
       HttpRouter.add("*", "/api/auth/*", auth.handler),
+      HttpRouter.add(
+        "GET",
+        executorServerIdentityPath,
+        serverIdentityResponse(serverId, sameOrigins(auth.origin), publicIdentityCache),
+      ),
       HttpRouter.add("GET", "/api/self-host/update", selfHostUpdateStatus(update)).pipe(
         HttpRouter.provideRequest(auth.identity),
       ),
@@ -226,9 +259,14 @@ export const selfHostRouteMap = <DashboardE, DashboardR>(options: {
       Layer.mergeAll(
         HttpRouter.add("GET", "/api", apiChallenge),
         HttpRouter.add("GET", "/.well-known/oauth-protected-resource/api", apiProtectedResource),
+        HttpRouter.add(
+          "GET",
+          "/.well-known/oauth-protected-resource/api/desktop",
+          desktopProtectedResource,
+        ),
       ).pipe(HttpRouter.provideRequest(auth.apiIdentity)),
-      // Resolved on the server so opening an app never renders an intermediate dashboard page.
       HttpRouter.add("GET", "/app-auth", appUi.signIn(dashboard)).pipe(
+        HttpRouter.provideRequest(appView),
         HttpRouter.provideRequest(auth.appSessions),
         HttpRouter.provideRequest(executorServices),
         HttpRouter.provideRequest(auth.identity),
@@ -245,6 +283,8 @@ export const selfHostRouteMap = <DashboardE, DashboardR>(options: {
       HttpRouter.add("GET", appSignInCallbackPath, appUi.callback),
       HttpRouter.add("GET", "/_executor/assets/:version/*", appUi.asset),
       HttpRouter.add("GET", "/_executor/version", appUi.versions),
+      HttpRouter.add("GET", appMenuBarRoute, appUi.menuBar),
+      HttpRouter.add("GET", appIconRoute, appUi.icon),
       HttpRouter.add("POST", "/_executor/api/telemetry/traces", appUi.telemetry("traces")),
       HttpRouter.add("POST", "/_executor/api/telemetry/logs", appUi.telemetry("logs")),
       HttpRouter.add("GET", "/_executor/*", notFound),
@@ -254,12 +294,22 @@ export const selfHostRouteMap = <DashboardE, DashboardR>(options: {
       HttpRouter.add("GET", "*", appUi.page),
     ).pipe(
       Layer.provide(appUi.originAccess.layer),
+      HttpRouter.provideRequest(appView),
       HttpRouter.provideRequest(auth.appSessions),
       HttpRouter.provideRequest(executorServices),
     );
-    const apps = yield* HttpRouter.toHttpEffect(appRoutes).pipe(
+    const appsToday = yield* HttpRouter.toHttpEffect(appRoutes).pipe(
       Effect.provideService(Layer.CurrentMemoMap, yield* Layer.makeMemoMap),
     );
+    const apps =
+      options.appsHost === undefined
+        ? appsToday
+        : options.appsHost.forward(
+            executor,
+            appUi.address,
+            yield* Layer.build(Layer.mergeAll(auth.appSessions, executorServices, appView)),
+            yield* Layer.build(Layer.mergeAll(auth.appSessions, executorServices)),
+          )(appsToday);
     const product = yield* HttpRouter.toHttpEffect(productRoutes).pipe(
       Effect.provideService(Layer.CurrentMemoMap, yield* Layer.makeMemoMap),
       Effect.map((handler) => handler.pipe(Effect.provideService(ScheduleWakeup, wake))),
@@ -267,7 +317,6 @@ export const selfHostRouteMap = <DashboardE, DashboardR>(options: {
     const routes = HttpRouter.add(
       "*",
       "*",
-      // Server-rendered pages read the product API through this same dispatch, in-process.
       withHostPipeline(
         Effect.gen(function* () {
           const request = yield* HttpServerRequest.HttpServerRequest;

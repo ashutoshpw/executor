@@ -1,0 +1,29 @@
+{
+  "protocol": 16,
+  "previous": 15,
+  "messages": {},
+  "unchanged": [
+    "invocation",
+    "request",
+    "response",
+    "requirements",
+    "catalog",
+    "catalogSummary",
+    "sharedCatalog",
+    "skills",
+    "elicitationRequest",
+    "elicitationReply",
+    "workflowStep",
+    "workflowStepReply",
+    "workflowControl",
+    "cacheCommand",
+    "cacheReply",
+    "blobCommand",
+    "blobReply",
+    "accountCheck",
+    "accounts",
+    "migrate"
+  ],
+  "references": {},
+  "shared": {}
+}

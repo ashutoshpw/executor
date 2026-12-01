@@ -81,6 +81,12 @@ const protocol15: AppProtocol = {
   accounts: (accounts) => accounts,
 };
 
+const protocol16: AppProtocol = {
+  ...protocol15,
+  version: 16,
+  nodeEntry: nodeAppEntry(16),
+};
+
 /** The accounts of an invocation with `change` applied to each, in both scopes. */
 const mapAccounts = (
   accounts: ResolvedAccounts,
@@ -372,6 +378,7 @@ const protocols: ReadonlyMap<number, AppProtocol> = new Map(
     protocol13,
     protocol14,
     protocol15,
+    protocol16,
   ].map((protocol) => [protocol.version, protocol]),
 );
 

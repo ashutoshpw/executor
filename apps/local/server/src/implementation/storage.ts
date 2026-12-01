@@ -1,4 +1,3 @@
-/** Local PGlite driver composition and additive schema setup. */
 import { makeExecutorStorage } from "@executor-js/sdk/core";
 import { createDataStepJournal } from "@executor-js/app-management/data-steps";
 import { startupPhase } from "./startup-diagnostics.ts";
@@ -7,21 +6,6 @@ import { Context, Effect, FileSystem, Layer, Path } from "effect";
 import { SqlClient } from "effect/sql";
 import * as Migrator from "effect/sql/Migrator";
 
-/**
- * The accounts linked to each app's requirements, as hosted keeps them, without an organization or
- * an access policy: an app link has no `subject` and is used for every call and the app's
- * background work; a user link has the local subject, `local`. Links are keyed by requirement. A
- * plain requirement has at most one link per scope, kept by linking under the app's lock; many()
- * any number. Removing the app or the account removes its links, but an account with an app link
- * is refused first (`AccountLinkedToApp`, and the account removal hook). Local has one subject, so
- * no `linked_by` is kept.
- *
- * Profiles are converted once: each enabled profile that is not being removed links the existing
- * accounts it selected to the requirement it selected them for, as user links, dated by the oldest
- * such profile. A plain requirement links only the account it used, its first existing one, as SDK
- * 4.0.13 reads it. Profiles whose account set SDK 4.0.13 planned as a copy of the app are skipped;
- * data step `10_profile_app_copies` links their accounts to the copy.
- */
 const appAccountLinks = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient;
   yield* sql`create table local_app_account_links (
@@ -62,37 +46,8 @@ const appAccountLinks = Effect.gen(function* () {
     on conflict do nothing`;
 });
 
-/**
- * Files apps keep by handle, as hosted keeps them: one row per file, shared by the owner's apps by
- * content. The table is new and empty, and nothing else refers to it. Local has no organizations,
- * so there are no settings: every file lives the default lifetime.
- */
-const fileHandles = Effect.gen(function* () {
-  const sql = yield* SqlClient.SqlClient;
-  yield* sql`create table if not exists local_file_handles (
-    id text primary key,
-    owner text not null,
-    state text not null check (state in ('pending', 'complete', 'deleting')),
-    sha256 text check (sha256 is null or sha256 ~ '^[0-9a-f]{64}$'),
-    size bigint check (size is null or size >= 0),
-    content_type text not null,
-    created_at timestamp with time zone not null default now(),
-    expires_at timestamp with time zone not null,
-    creator_app_id text,
-    check (state = 'pending' or state = 'deleting' or (sha256 is not null and size is not null))
-  )`;
-  yield* sql`create unique index if not exists local_file_handles_owner_sha256
-    on local_file_handles (owner, sha256) where state = 'complete'`;
-  yield* sql`create index if not exists local_file_handles_expiry on local_file_handles (expires_at)`;
-});
-
-/**
- * Local product tables beside the SDK schema, each applied once and recorded in the same SQL
- * transaction. Append new steps; never change one that has shipped.
- */
 const migrateLocalProduct = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient;
-  // Effect's Postgres migrator probes with ::regclass; create its journal explicitly first.
   yield* sql`create table if not exists private_local_migrations (
     migration_id integer primary key,
     created_at timestamp with time zone not null default now(),
@@ -102,15 +57,11 @@ const migrateLocalProduct = Effect.gen(function* () {
     table: "private_local_migrations",
     loader: Migrator.fromRecord({
       "1_data_steps": createDataStepJournal("private_local"),
-      // Runs after SDK 4.0.13, which keeps the profiles and plans their copies.
       "2_app_account_links": appAccountLinks,
-      // Additive: file handles for `ctx.blobs`; nothing else reads or changes them.
-      "3_file_handles": fileHandles,
     }),
   });
 });
 
-/** Open persistent Effect SQL resources in the host scope and preserve existing records. */
 export const openStorage = (directory: string) =>
   Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;

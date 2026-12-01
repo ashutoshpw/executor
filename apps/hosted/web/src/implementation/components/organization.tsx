@@ -70,42 +70,15 @@ const OrganizationRouteContext = createContext<{
   readonly id: OrganizationId | undefined;
   readonly name: string | undefined;
   readonly unavailable: boolean;
-  /** Whether the page may render; see `useGuardedPreload`. */
   readonly released: boolean;
   readonly metadataFailed: boolean;
   readonly retry: () => void;
 } | null>(null);
-/** The route's role when a route context exists; loading placeholders can render without one. */
-export function useOrganizationRouteRole(): OrganizationAccess["role"] | undefined {
-  return useContext(OrganizationRouteContext)?.role;
-}
-/** The URL target is immediately usable by page requests, independently of sidebar metadata. */
 export function useOrganizationRoute() {
   const value = useContext(OrganizationRouteContext);
   if (value === null) throw new Error("Organization route context is missing");
   return value;
 }
-/** Moves to another organization's Home page, as the organization switcher does. */
-export function useSwitchOrganization() {
-  const registry = useContext(RegistryContext);
-  const navigate = useNavigate();
-  return async (item: { readonly id: OrganizationId; readonly slug: string }) => {
-    const previous = registry.get(organizationTargetAtom(OrganizationSlug.make(item.slug)));
-    if (previous !== undefined && previous !== item.id) {
-      window.location.assign(`/org/${encodeURIComponent(item.slug)}`);
-      return;
-    }
-    registry.set(organizationTargetAtom(OrganizationSlug.make(item.slug)), item.id);
-    await navigate({
-      to: "/org/$organizationSlug",
-      params: { organizationSlug: item.slug },
-    });
-  };
-}
-/**
- * Show only content errors; keep the dashboard and navigation mounted. A refusal shows itself;
- * until access succeeds, a server render shows `pending` instead of the page.
- */
 export function OrganizationContent({
   children,
   pending,
@@ -136,7 +109,6 @@ export function OrganizationContent({
     pending
   );
 }
-/** Native organization settings need verified metadata, but their wait stays inside the page. */
 export function OrganizationDetailsBoundary({
   children,
   pending,
@@ -160,17 +132,14 @@ export function OrganizationDetailsBoundary({
     );
   return organization === null ? pending : children;
 }
-/** Verified details when available; missing metadata must not hide static page content. */
 export function useOrganizationDetails() {
   return useContext(OrganizationContext);
 }
-/** Settings use verified organization metadata; request handlers still enforce current access. */
 export function useOrganization() {
   const value = useContext(OrganizationContext);
   if (value === null) throw new Error("Organization context is missing");
   return value;
 }
-/** Safe message for membership mutations. */
 export function organizationError(cause: Cause.Cause<OrganizationFailed | Schema.SchemaError>) {
   return Option.match(Cause.findErrorOption(cause), {
     onSome: Match.type<OrganizationFailed | Schema.SchemaError>().pipe(
@@ -183,7 +152,6 @@ export function organizationError(cause: Cause.Cause<OrganizationFailed | Schema
   });
 }
 
-/** Explicit creation, never an implicitly provisioned global organization. Children head the form. */
 export function CreateOrganization({
   onCreated,
   children,
@@ -195,7 +163,6 @@ export function CreateOrganization({
   const state = useAtomValue(createOrganizationAtom);
   const [error, setError] = useState<string | null>(null);
   const [name, setName] = useState("");
-  // The handle follows the name until someone edits it.
   const [handle, setHandle] = useState<string | null>(null);
   return (
     <OrganizationForm
@@ -242,7 +209,6 @@ export function CreateOrganization({
   );
 }
 
-/** Restore only bare-root visits; explicit organization and consent links keep their own destinations. */
 export function OrganizationResumeBoundary({ children }: { readonly children: ReactNode }) {
   const { pathname } = useLocation();
   const session = Option.getOrUndefined(AsyncResult.value(useAtomValue(sessionAtom)));
@@ -254,7 +220,6 @@ export function OrganizationResumeBoundary({ children }: { readonly children: Re
   );
 }
 
-/** A saved ID is enough to enter; membership and sidebar metadata resolve in the destination. */
 function ResumeOrganization({
   userId,
   children,
@@ -268,7 +233,7 @@ function ResumeOrganization({
     children
   ) : (
     <Navigate
-      to="/org/$organizationSlug"
+      to="/org/$organizationSlug/apps"
       params={{ organizationSlug: organization }}
       state={{ organizationResume: { organization, reference: organization, userId } }}
       replace
@@ -276,7 +241,6 @@ function ResumeOrganization({
   );
 }
 
-/** Keep query keys unchanged when verified aliases identify the same organization. */
 function useOrganizationQueryReference(routeReference: OrganizationReference) {
   const [retained, setRetained] = useState(routeReference);
   const retainedTarget = useAtomValue(organizationTargetAtom(retained));
@@ -284,34 +248,22 @@ function useOrganizationQueryReference(routeReference: OrganizationReference) {
   const sameOrganization =
     routeReference === retained || (retainedTarget !== undefined && retainedTarget === routeTarget);
   const reference = sameOrganization ? retained : routeReference;
-  // A different or unknown destination resets before children render. A canonical
-  // URL replacement keeps the existing atoms and their in-flight requests.
   if (reference !== retained) setRetained(reference);
   return reference;
 }
 
-/**
- * The reads an organization page starts with, from its URL alone. A server render waits for the
- * access check before it renders the page, so without these the page's reads would start only
- * after access settles. The boundary starts them with the check, and a document whose access
- * does not succeed carries none of their values. The browser renders the page while access loads
- * and needs no list.
- */
 export type OrganizationPageReads = (
   organization: OrganizationReference,
   params: Readonly<Record<string, unknown>>,
-  /** The route's validated search, for a page whose reads the address's query names. */
   search?: Readonly<Record<string, unknown>>,
 ) => ReadonlyArray<Atom.Atom<unknown>>;
 
 declare module "@tanstack/react-router" {
   interface StaticDataRouteOption {
-    /** Started by the organization boundary together with its access check. */
     readonly organizationReads?: OrganizationPageReads;
   }
 }
 
-/** The API refused this user the organization, as opposed to failing to answer. */
 const refused = (access: Atom.Type<ReturnType<typeof accessAtom>>) =>
   AsyncResult.isFailure(access) &&
   Option.match(Cause.findErrorOption(access.cause), {
@@ -323,7 +275,6 @@ const refused = (access: Atom.Type<ReturnType<typeof accessAtom>>) =>
       ),
   });
 
-/** Start page reads from the URL immediately. Access and organization controls resolve alongside them. */
 export function OrganizationBoundary({
   slug,
   children,
@@ -365,8 +316,6 @@ export function OrganizationBoundary({
   useEffect(() => {
     if (!rejectedResume || resume === undefined) return;
     forgetOrganization(resume.userId, resume.organization);
-    // `/` resumes from the memory the document was served with. Forget that copy too, or `/`
-    // would reopen the rejected organization and never reach the chooser.
     const saved = registry.get(lastOrganizationAtom);
     if (saved?.user === resume.userId && saved.organization === resume.organization)
       registry.set(lastOrganizationAtom, null);
@@ -395,9 +344,10 @@ export function OrganizationBoundary({
       document.removeEventListener("visibilitychange", remember);
     };
   }, [access, session]);
+  const routeId = target ?? (AsyncResult.isSuccess(access) ? access.value.organization : undefined);
   const organization =
-    AsyncResult.isSuccess(organizations) && target !== undefined
-      ? organizations.value.find((item) => item.id === target)
+    AsyncResult.isSuccess(organizations) && routeId !== undefined
+      ? organizations.value.find((item) => item.id === routeId)
       : undefined;
   const canonicalSlug = organization?.slug;
   useEffect(() => {
@@ -455,7 +405,7 @@ export function OrganizationBoundary({
         organization: reference,
         slug,
         role: checked?.role,
-        id: target,
+        id: routeId,
         name: organization?.name,
         unavailable,
         released,
@@ -473,7 +423,6 @@ export function OrganizationBoundary({
   );
 }
 
-/** Resolve a destination when root restoration has no usable recent organization. */
 export function OrganizationEntry({ allowCreate = true }: { readonly allowCreate?: boolean }) {
   const organizations = useAtomValue(organizationsAtom);
   const navigate = useNavigate();
@@ -488,7 +437,7 @@ export function OrganizationEntry({ allowCreate = true }: { readonly allowCreate
   const only = organizations.value.length === 1 ? organizations.value[0] : undefined;
   if (only)
     return (
-      <Navigate to="/org/$organizationSlug" params={{ organizationSlug: only.slug }} replace />
+      <Navigate to="/org/$organizationSlug/apps" params={{ organizationSlug: only.slug }} replace />
     );
   return (
     <HostedEntry
@@ -499,7 +448,10 @@ export function OrganizationEntry({ allowCreate = true }: { readonly allowCreate
           <div className="flex flex-col gap-2">
             {organizations.value.map((organization) => (
               <Button key={organization.id} variant="outline" asChild>
-                <Link to="/org/$organizationSlug" params={{ organizationSlug: organization.slug }}>
+                <Link
+                  to="/org/$organizationSlug/apps"
+                  params={{ organizationSlug: organization.slug }}
+                >
                   {organization.name}
                 </Link>
               </Button>
@@ -510,7 +462,7 @@ export function OrganizationEntry({ allowCreate = true }: { readonly allowCreate
           (allowCreate ? (
             <CreateOrganization
               onCreated={({ slug }) =>
-                navigate({ to: "/org/$organizationSlug", params: { organizationSlug: slug } })
+                navigate({ to: "/org/$organizationSlug/apps", params: { organizationSlug: slug } })
               }
             >
               <h2>Create an organization</h2>
@@ -525,7 +477,6 @@ export function OrganizationEntry({ allowCreate = true }: { readonly allowCreate
   );
 }
 
-/** Resource-based invitation returns resolve their exact organization, never a default. */
 export function OrganizationDestination({
   organization,
 }: {
@@ -539,7 +490,7 @@ export function OrganizationDestination({
     : undefined;
   if (!target && organizations.waiting) return <Spinner />;
   return target ? (
-    <Navigate to="/org/$organizationSlug" params={{ organizationSlug: target.slug }} replace />
+    <Navigate to="/org/$organizationSlug/apps" params={{ organizationSlug: target.slug }} replace />
   ) : (
     <EmptyState
       title="Unable to open this organization"
@@ -554,7 +505,6 @@ export function OrganizationDestination({
     />
   );
 }
-/** Compact organization mark shared by the switcher and organization pickers. */
 export function OrganizationAvatar({
   name,
   logo,
@@ -574,12 +524,11 @@ export function OrganizationAvatar({
   );
 }
 
-/** Organization picker shared by cloud and self-host. */
 export function OrganizationSwitcher({ allowCreate = true }: { readonly allowCreate?: boolean }) {
   const organizations = useAtomValue(organizationsAtom);
   const organization = useContext(OrganizationContext);
   const route = useOrganizationRoute();
-  const switchOrganization = useSwitchOrganization();
+  const registry = useContext(RegistryContext);
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [creating, setCreating] = useState(false);
@@ -637,7 +586,18 @@ export function OrganizationSwitcher({ allowCreate = true }: { readonly allowCre
                     return;
                   }
                   setOpen(false);
-                  await switchOrganization(item);
+                  const previous = registry.get(
+                    organizationTargetAtom(OrganizationSlug.make(item.slug)),
+                  );
+                  if (previous !== undefined && previous !== item.id) {
+                    window.location.assign(`/org/${encodeURIComponent(item.slug)}/apps`);
+                    return;
+                  }
+                  registry.set(organizationTargetAtom(OrganizationSlug.make(item.slug)), item.id);
+                  await navigate({
+                    to: "/org/$organizationSlug/apps",
+                    params: { organizationSlug: item.slug },
+                  });
                 }}
               >
                 <OrganizationAvatar name={item.name} logo={item.logo} />
@@ -674,7 +634,7 @@ export function OrganizationSwitcher({ allowCreate = true }: { readonly allowCre
             onCreated={async ({ slug }) => {
               setCreating(false);
               await navigate({
-                to: "/org/$organizationSlug",
+                to: "/org/$organizationSlug/apps",
                 params: { organizationSlug: slug },
               });
             }}
