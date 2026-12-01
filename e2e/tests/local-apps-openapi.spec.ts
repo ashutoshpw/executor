@@ -29,44 +29,6 @@ const PendingApproval = Schema.Struct({
   requestId: Schema.String,
 });
 
-const composedOpenapiClientApp = (api: string) => ({
-  path: "index.ts",
-  content: `import { Accounts, McpServer, Provider } from "apps";
-import { OpenApi } from "apps/openapi";
-import { Effect, Layer } from "effect";
-import { McpProtocol } from "effect/ai";
-import { HttpClient, HttpClientRequest } from "effect/http";
-
-export const accounts = Accounts.declare({
-  user: {
-    stripe: Provider.apiKey({ name: "Stripe", label: "Stripe key", hosts: [${JSON.stringify(new URL(api).host)}] }),
-  },
-});
-
-const Stripe = OpenApi.tools({
-  prefix: "stripe",
-  description: "Stripe customers, charges and refunds.",
-  source: { url: ${JSON.stringify(`${api}/openapi.json`)} },
-  allowedOrigin: ${JSON.stringify(api)},
-  http: Effect.map(accounts.user.stripe.mine, (account) =>
-    account.http.pipe(HttpClient.mapRequest(HttpClientRequest.setHeader("x-openapi-composed", "1"))),
-  ),
-  operations: { allow: ["GetCustomers", "PostRefunds", "GetAway"] },
-});
-
-export const app = Layer.mergeAll(Stripe).pipe(
-  Layer.provide(
-    McpServer.layerHttpRequestScoped({
-      name: "Stripe tools",
-      version: "1.0.0",
-      path: "/mcp",
-      protocols: [McpProtocol.v2026_07_28],
-    }),
-  ),
-);
-`,
-});
-
 layer(TestLive, { excludeTestServices: true })("Local app host, OpenAPI tools", (it) => {
   it.effect(scenarios.localAppsHostOpenapiTools.title, (context) =>
     withCase(
@@ -281,7 +243,10 @@ layer(TestLive, { excludeTestServices: true })("Local app host, OpenAPI tools", 
           {
             owner: "local",
             name: "Composed OpenAPI client",
-            files: [openapiToolsManifest, composedOpenapiClientApp(shop.url)],
+            files: [
+              openapiToolsManifest,
+              openapiToolsApp(shop.url, [], { accountScope: "user", composeClient: true }),
+            ],
           },
           headers,
         );
