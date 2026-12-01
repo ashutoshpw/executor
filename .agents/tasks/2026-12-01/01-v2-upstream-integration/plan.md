@@ -28,10 +28,10 @@ The checkout's `AGENTS.md` points to `notes/coding-style.md`, `notes/project-ori
 ## Steps
 
 - [x] Create the named branch from the pinned `origin/v2` base and record task ownership.
-- [ ] Merge upstream and reviewed local candidate; record conflict decisions.
-- [ ] Reconcile schema migrations and add named E2E coverage for both prior ledgers.
-- [ ] Verify preservation/configuration boundaries and live app protocol output.
-- [ ] Format, run focused E2E and static checks, commit, and verify ancestry/cleanliness.
+- [x] Merge upstream and reviewed local candidate; record conflict decisions.
+- [x] Reconcile schema migrations and add named E2E coverage for both prior ledgers.
+- [x] Verify preservation/configuration boundaries and live app protocol output.
+- [x] Format, run focused E2E and static checks, commit, and verify ancestry/cleanliness.
 
 ## Acceptance criteria
 

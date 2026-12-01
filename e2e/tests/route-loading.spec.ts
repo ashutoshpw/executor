@@ -49,6 +49,7 @@ const drawn = (page: Page) =>
 
 const refuseScripts = (path: string) => {
   const pathname = path.split("?")[0];
+
   return replaceResponses(`*${path}`, (response) => {
     if (new URL(response.url).pathname !== pathname) return "unchanged";
     const contentType = response.headers["content-type"];
@@ -79,6 +80,7 @@ const firstPaint = (page: Page, path: string) =>
       heading,
       screenshot,
     }))
+
     .finally(() => page.goto("about:blank"));
 
 const readyPaint = (page: Page, path: string, ready: (page: Page) => Promise<unknown>) =>
@@ -134,6 +136,7 @@ layer(HostedLive, { excludeTestServices: true })("Route loading", (it) => {
           readonly allowed: ReadonlyArray<string>;
           readonly ready?: ((page: Page) => Promise<unknown>) | undefined;
           readonly viewport?: typeof desktop | undefined;
+
           readonly fit?: boolean | undefined;
         }) =>
           Effect.gen(function* () {
@@ -185,10 +188,12 @@ layer(HostedLive, { excludeTestServices: true })("Route loading", (it) => {
               label,
               path,
               allowed: [signIn],
+
               ready: (page) => page.getByRole("textbox").first().waitFor(),
               viewport,
               fit: !cloud,
             });
+
         if (!cloud)
           for (const viewport of [desktop, phone]) {
             const joined = yield* browser.use(
@@ -220,6 +225,7 @@ layer(HostedLive, { excludeTestServices: true })("Route loading", (it) => {
           path: "/account/profile",
           allowed: ["Profile"],
         });
+
         yield* checkPaint({
           label: "MCP consent",
           path: "/mcp/authorize?client_id=client_route_loading&response_type=code&redirect_uri=http%3A%2F%2F127.0.0.1%2Fcallback",
@@ -237,15 +243,17 @@ layer(HostedLive, { excludeTestServices: true })("Route loading", (it) => {
           path: `/org/${slug}/approvals`,
           allowed: ["Approvals"],
         });
+
         yield* checkPaint({
           label: "Entry",
           path: "/",
-          allowed: [cloud ? "Opening Executor" : "Apps"],
+          allowed: [cloud ? "Opening Executor" : "Home"],
+
           ready: cloud
             ? undefined
             : (page) =>
                 page
-                  .waitForURL(`**/org/${slug}/apps`)
+                  .waitForURL(`**/org/${slug}`)
                   .then(() =>
                     Promise.all(
                       ["Loading organization", "Loading app search"].map((label) =>

@@ -216,18 +216,18 @@ export const toEffectRuntime = (
         Effect.tap((found) => Effect.annotateCurrentSpan("storage.blob.found", found)),
         Effect.withSpan("storage.blob.exists"),
       ),
+    putStream: (key, body, options) =>
+      blobs.putStream(key, body, options).pipe(
+        Effect.withSpan("storage.blob.put", {
+          attributes: options?.size === undefined ? {} : { "storage.blob.size": options.size },
+        }),
+      ),
     put: (key, body) => tracedPut(blobs, key, body),
     remove: (key) => blobs.remove(key).pipe(Effect.withSpan("storage.blob.remove")),
     removeAll: (keys) =>
       blobs.removeAll(keys).pipe(
         Effect.withSpan("storage.blob.remove_all", {
           attributes: { "storage.blob.keys": keys.length },
-        }),
-      ),
-    putStream: (key, body, options) =>
-      blobs.putStream(key, body, options).pipe(
-        Effect.withSpan("storage.blob.put", {
-          attributes: options?.size === undefined ? {} : { "storage.blob.size": options.size },
         }),
       ),
     list: (folder, options) =>

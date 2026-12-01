@@ -1,8 +1,3 @@
-/**
- * The Files page lists the files an organization's apps keep, and the file routes honor the same
- * visibility. Owners and admins reach every complete file of the organization; a member reaches
- * the files of apps they can use, and none that no app created. Only owners and admins delete.
- */
 import { expect, layer } from "@effect/vitest";
 import { Effect, FileSystem, Redacted, Schema } from "effect";
 import { HttpClient, HttpClientRequest } from "effect/http";
@@ -45,7 +40,6 @@ const Key = Schema.Struct({ id: Schema.String, key: Schema.RedactedFromValue(Sch
 const Failure = Schema.Struct({ _tag: Schema.String });
 const Stored = Schema.Struct({ id: Schema.String });
 
-/** A fresh organization owned by the scenario's owner, for the cross-organization checks. */
 const createOrganization = (name: string) =>
   Effect.gen(function* () {
     const api = yield* Api;
@@ -60,7 +54,6 @@ const createOrganization = (name: string) =>
     );
   });
 
-/** An API key of `session`'s user pinned to `organization`, deleted with the scenario. */
 const keyFor = (session: Session, organization: string) =>
   Effect.gen(function* () {
     const api = yield* Api;
@@ -78,7 +71,6 @@ const keyFor = (session: Session, organization: string) =>
     return Redacted.value(key.key);
   });
 
-/** One raw request against this host or a link: the status and the answer's bytes. */
 const raw = (
   method: "GET" | "PUT",
   url: string,
@@ -98,7 +90,6 @@ const raw = (
     }),
   ).pipe(Effect.provideService(HttpClient.TracerPropagationEnabled, false));
 
-/** A GET of a link with the answer's headers, for the checks on how a download is served. */
 const fetchWithHeaders = (url: string, headers: Record<string, string> = {}) =>
   Effect.scoped(
     Effect.gen(function* () {
@@ -119,7 +110,6 @@ const text = (bytes: Uint8Array) => new TextDecoder().decode(bytes);
 const tagOf = (response: { readonly body: unknown }) =>
   Effect.map(body(Failure, response as never), (failure) => failure._tag);
 
-/** The user-content folder of an organization's owner, under the server's data directory. */
 const folderOf = (organization: string) =>
   Effect.map(
     Target,
@@ -146,7 +136,7 @@ layer(HostedLive, { excludeTestServices: true })("Organization files", (it) => {
           a2: `second file of A ${unique}`,
           upload: `uploaded over HTTP ${unique}`,
         };
-        // Created in this order, so the listing shows them in the reverse.
+
         const a1 = (yield* appA.capture("captureText", { text: texts.a1, contentType: "text/x-a" }))
           .handle;
         const b1 = (yield* appB.capture("captureText", { text: texts.b1, contentType: "text/x-b" }))
@@ -167,7 +157,7 @@ layer(HostedLive, { excludeTestServices: true })("Organization files", (it) => {
         const newestFirst = [upload.id, a2.id, b1.id, a1.id];
 
         const list = (as: Session, query = "") => api.request(as, "GET", `${prefix}/files${query}`);
-        /** Every page of a listing, one request per page, with the files that are this scenario's. */
+
         const everything = (as: Session, query = "", limit = 100) =>
           Effect.gen(function* () {
             const ids: string[] = [];
@@ -190,7 +180,6 @@ layer(HostedLive, { excludeTestServices: true })("Organization files", (it) => {
             return { ids, mine: ids.filter((id) => mine.has(id)), pages, first: first! };
           });
 
-        // The owner sees every file, newest first, with what the page shows about each.
         const owner = yield* everything(actors.owner);
         expect(owner.mine).toEqual(newestFirst);
         expect(owner.first.canDelete).toBe(true);
@@ -216,18 +205,16 @@ layer(HostedLive, { excludeTestServices: true })("Organization files", (it) => {
           expect(entry.expiresAt).toMatch(/Z$/u);
         }
 
-        // An admin sees the same files, including those of an app they cannot use.
         const admin = yield* everything(actors.admin);
         expect(admin.mine).toEqual(newestFirst);
         expect(admin.first.canDelete).toBe(true);
 
-        // A member sees the files of apps they can use, and no file without a creator app.
         const member = yield* everything(actors.member);
         expect(member.mine).toEqual([a2.id, a1.id]);
         expect(member.first.canDelete).toBe(false);
         expect(member.first.apps.map((app) => app.id)).toContain(appA.id);
         expect(member.first.apps.map((app) => app.id)).not.toContain(appB.id);
-        // One file by handle answers with the entry the listing shows, under the same visibility.
+
         const details = (as: Session, id: string) =>
           api.request(as, "GET", `${prefix}/files/${id}/details`);
         for (const as of [actors.owner, actors.admin])
@@ -241,13 +228,13 @@ layer(HostedLive, { excludeTestServices: true })("Organization files", (it) => {
         const unknownFile = yield* details(actors.member, "00000000-0000-4000-8000-000000000000");
         expect(unknownFile.status).toBe(404);
         expect(yield* tagOf(unknownFile)).toBe("FileNotFound");
-        // A file of an app the member cannot use, and one no app created, read as missing.
+
         for (const id of [b1.id, upload.id]) {
           const hiddenFile = yield* details(actors.member, id);
           expect(hiddenFile.status, `a member reads ${id}`).toBe(404);
           expect(hiddenFile.body).toEqual(unknownFile.body);
         }
-        // A filter on an app they cannot use is empty, as it is for an app that does not exist.
+
         const hidden = yield* body(
           Page,
           yield* list(actors.member, `?app=${encodeURIComponent(appB.id)}`),
@@ -256,7 +243,7 @@ layer(HostedLive, { excludeTestServices: true })("Organization files", (it) => {
         expect(hidden.next).toBeNull();
         const missing = yield* body(Page, yield* list(actors.member, "?app=app_missing"));
         expect(missing.files).toEqual([]);
-        // The owner's filter narrows to one app.
+
         const onlyA = yield* body(
           Page,
           yield* list(actors.owner, `?limit=100&app=${encodeURIComponent(appA.id)}`),
@@ -264,7 +251,6 @@ layer(HostedLive, { excludeTestServices: true })("Organization files", (it) => {
         expect(onlyA.files.length).toBeGreaterThanOrEqual(2);
         expect(onlyA.files.every((file) => file.app?.id === appA.id)).toBe(true);
 
-        // Pages of one follow each other without gaps or repeats, and a bad cursor is refused.
         const paged = yield* everything(actors.owner, "", 1);
         expect(paged.mine).toEqual(newestFirst);
         expect(paged.pages).toBe(paged.ids.length);
@@ -273,7 +259,7 @@ layer(HostedLive, { excludeTestServices: true })("Organization files", (it) => {
           "not-a-cursor",
           Buffer.from("{}").toString("base64url"),
           Buffer.from(JSON.stringify({ t: "yesterday", i: "x" })).toString("base64url"),
-          // Shaped like a timestamp but not one Postgres accepts.
+
           Buffer.from(JSON.stringify({ t: "2026-99-99 00:00:00", i: "x" })).toString("base64url"),
           Buffer.from(JSON.stringify({ t: "2026-02-30 00:00:00", i: "x" })).toString("base64url"),
           Buffer.from(JSON.stringify({ t: "2026-01-01 25:00:00", i: "x" })).toString("base64url"),
@@ -289,7 +275,6 @@ layer(HostedLive, { excludeTestServices: true })("Organization files", (it) => {
         expect((yield* list(actors.owner, "?limit=0")).status).toBe(400);
         expect((yield* list(actors.owner, "?limit=101")).status).toBe(400);
 
-        // Another organization has its own files, and a non-member cannot list this one's.
         const other = yield* createOrganization("Files other");
         const otherList = yield* api.request(
           actors.owner,
@@ -301,18 +286,15 @@ layer(HostedLive, { excludeTestServices: true })("Organization files", (it) => {
           (yield* api.request(actors.member, "GET", `/api/organizations/${other.id}/files`)).status,
         ).toBe(403);
 
-        // Members cannot delete, even a file of an app they use; the file stays readable.
         const refused = yield* api.request(actors.member, "DELETE", `${prefix}/files/${a1.id}`);
         expect(refused.status).toBe(403);
         expect(yield* tagOf(refused)).toBe("OrganizationForbidden");
         expect((yield* appA.call("stat", { id: a1.id })).value).toMatchObject({
           handle: { id: a1.id },
         });
-        // An app still deletes only what it stored: app A cannot remove app B's file.
+
         expect((yield* appA.failure("remove", { id: b1.id }))._tag).toBe("BlobNotFound");
 
-        // An admin deletes any file, including an app's they cannot use. The app can no longer
-        // read it and its object is removed.
         const folder = yield* folderOf(organization);
         expect(yield* fs.readDirectory(folder)).toContain(b1.id);
         expect(
@@ -324,7 +306,7 @@ layer(HostedLive, { excludeTestServices: true })("Organization files", (it) => {
         const again = yield* api.request(actors.admin, "DELETE", `${prefix}/files/${b1.id}`);
         expect(again.status).toBe(404);
         expect(yield* tagOf(again)).toBe("FileNotFound");
-        // An owner deletes a file that no app created, and another organization's id is unknown.
+
         expect(
           (yield* api.request(actors.owner, "DELETE", `${prefix}/files/${upload.id}`)).status,
         ).toBe(204);
@@ -335,7 +317,7 @@ layer(HostedLive, { excludeTestServices: true })("Organization files", (it) => {
             `/api/organizations/${other.id}/files/${a1.id}`,
           )).status,
         ).toBe(404);
-        // Clean up what this scenario kept in the shared organization.
+
         for (const id of [a1.id, a2.id])
           expect((yield* api.request(actors.owner, "DELETE", `${prefix}/files/${id}`)).status).toBe(
             204,
@@ -373,8 +355,7 @@ layer(HostedLive, { excludeTestServices: true })("Organization files", (it) => {
         const upload = yield* Schema.decodeUnknownEffect(Schema.fromJsonString(Stored))(
           text(stored.bytes),
         );
-        // A file a member uploads has no creator app either, so the member cannot fetch it back:
-        // this is the decided rule, administrators reach it.
+
         const memberStored = yield* raw("PUT", `${prefix}/files`, {
           headers: { authorization: `Bearer ${memberKey}` },
           body: new TextEncoder().encode(`member upload ${unique}`),
@@ -402,7 +383,7 @@ layer(HostedLive, { excludeTestServices: true })("Organization files", (it) => {
             expect(text(served.bytes)).toBe(file.text);
           }
         }
-        // The owner's credential downloads any file of the organization.
+
         for (const file of files) {
           const served = yield* raw("GET", `${prefix}/files/${file.id}`, {
             headers: { authorization: `Bearer ${ownerKey}` },
@@ -411,8 +392,6 @@ layer(HostedLive, { excludeTestServices: true })("Organization files", (it) => {
           expect(text(served.bytes)).toBe(file.text);
         }
 
-        // A member reaches only the files of apps they can use, by link and by download. A file
-        // they cannot reach answers exactly as a file that does not exist.
         const unknown = "00000000-0000-4000-8000-000000000000";
         const absent = yield* mint(actors.member, unknown);
         expect(absent.status).toBe(404);
@@ -443,9 +422,6 @@ layer(HostedLive, { excludeTestServices: true })("Organization files", (it) => {
         });
         expect(unknownDownload.status).toBe(404);
 
-        // The dashboard mints with its cookie session and names the organization by slug before
-        // it has verified the ID. The link then downloads the exact bytes with no credential. A
-        // request that leaves the organization out reaches the route as "undefined" and is refused.
         const bySlug = yield* api.request(
           actors.owner,
           "POST",
@@ -465,13 +441,9 @@ layer(HostedLive, { excludeTestServices: true })("Organization files", (it) => {
         );
         expect(withoutOrganization.status).toBe(403);
 
-        // A link minted before stays valid until it expires, whoever fetches it: a link is a
-        // bearer secret the minting caller was entitled to.
         const early = yield* body(Link, yield* mint(actors.owner, b.id));
         expect(text((yield* raw("GET", early.url)).bytes)).toBe(content.b);
 
-        // The Files page previews a PDF and a Markdown file from a minted link, so a link must
-        // return exactly the stored bytes, kept an inert download whatever the type says.
         const pdfBytes = new Uint8Array([
           ...new TextEncoder().encode("%PDF-1.4\n"),
           0xff,
@@ -483,9 +455,7 @@ layer(HostedLive, { excludeTestServices: true })("Organization files", (it) => {
         const markdownBytes = new TextEncoder().encode(
           `# Preview ${unique}\n\n<script>alert(1)</script>\n\n![remote](https://example.invalid/x.png)\n`,
         );
-        // Files an app stored are attributed to it, so the visibility rule applies to them; the
-        // files uploaded with a key have no creator app. Text bytes are what a tool can store.
-        // Each file has its own bytes, so none is the same stored object as another.
+
         const markdownFor = (owner: string) =>
           new TextEncoder().encode(`${text(markdownBytes)}\nowner: ${owner}\n`);
         const asciiPdf = new TextEncoder().encode(`%PDF-1.4\n%%EOF ${unique}\n`);
@@ -528,7 +498,7 @@ layer(HostedLive, { excludeTestServices: true })("Organization files", (it) => {
         );
         for (const [index, file] of previewed.entries()) {
           const id = ids[index]!;
-          // The listing carries the type and size the drawer decides on before it fetches.
+
           expect(listed.get(id)).toMatchObject({
             contentType: file.contentType,
             size: file.bytes.length,
@@ -540,8 +510,7 @@ layer(HostedLive, { excludeTestServices: true })("Organization files", (it) => {
           expect(served.headers["content-disposition"]).toMatch(/^attachment/u);
           expect(served.headers["x-content-type-options"]).toBe("nosniff");
           expect(served.headers["content-security-policy"]).toContain("sandbox");
-          // A member links the files of an app they can use, and gets the not-found answer for
-          // the private app's file and for files no app created.
+
           const asMember = yield* mint(actors.member, id);
           if (file.member) {
             expect(asMember.status, `a member links ${file.via} ${id}`).toBe(200);
@@ -553,9 +522,6 @@ layer(HostedLive, { excludeTestServices: true })("Organization files", (it) => {
           }
         }
 
-        // The Files page plays video and audio straight from a minted link, so the link must
-        // answer a range with 206 and the stored media type, and the whole file with 200. The
-        // dashboard asks for four hours; the host honors it and clamps nothing below the maximum.
         const box = (type: string, payload: Uint8Array) => {
           const out = new Uint8Array(8 + payload.length);
           new DataView(out.buffer).setUint32(0, out.length);
@@ -625,7 +591,7 @@ layer(HostedLive, { excludeTestServices: true })("Organization files", (it) => {
           expect(whole.status).toBe(200);
           expect(whole.headers["content-type"]).toBe(file.contentType);
           expect(Buffer.from(whole.bytes).equals(Buffer.from(file.bytes))).toBe(true);
-          // The dashboard mints by organization slug with its cookie session.
+
           const bySlugMedia = yield* api.request(
             actors.owner,
             "POST",

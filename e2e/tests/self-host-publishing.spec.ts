@@ -1,4 +1,3 @@
-/** A self-host server keeps its own public app catalog, beside the upstream registry Add app also lists. */
 import { expect, layer } from "@effect/vitest";
 import { Effect, Exit, Layer, Schema } from "effect";
 import { HttpClient, HttpClientRequest } from "effect/http";
@@ -10,11 +9,7 @@ import { App, Organization, Resource } from "../support/contracts.ts";
 import { withApps } from "../support/apps-release.ts";
 import { startFreshSelfHost } from "../support/managed-server.ts";
 import { Target } from "../support/platform.ts";
-import {
-  registryCatalog,
-  registryPublication,
-  registryUpstream,
-} from "../support/registry-upstream.ts";
+import { registryPublication, registryUpstream } from "../support/registry-upstream.ts";
 import { scenarios } from "../test-plan.ts";
 
 const Workspace = Schema.Struct({ revision: Schema.Struct({ commit: Schema.String }) });
@@ -28,7 +23,7 @@ const Authoring = Schema.Struct({
   canPublish: Schema.Boolean,
   namespace: Schema.NullOr(Schema.String),
 });
-/** Compared whole, so a changed readiness shape fails here. */
+
 const Readiness = Schema.Struct({ publication: Schema.Unknown });
 const Copy = Schema.Struct({
   id: Schema.String,
@@ -36,7 +31,6 @@ const Copy = Schema.Struct({
 });
 const Snapshot = Schema.Struct({ publication: Publication });
 
-/** One fresh server, its owner and organization, and a client that reaches only that server. */
 const freshServer = (environment: Readonly<Record<string, string>>) =>
   Effect.gen(function* () {
     const target = yield* Target;
@@ -58,7 +52,7 @@ const freshServer = (environment: Readonly<Record<string, string>>) =>
       Schema.NonEmptyArray(Organization),
       yield* api.request(owner, "GET", "/api/auth/organization/list"),
     );
-    /** Deploy an app whose package.json carries `name`, and return it with its commit. */
+
     const deploy = (organizationId: string, name: string, marker: string) =>
       Effect.gen(function* () {
         const prefix = `/api/organizations/${organizationId}`;
@@ -104,15 +98,13 @@ const freshServer = (environment: Readonly<Record<string, string>>) =>
       api
         .request(owner, "GET", `/api/organizations/${organizationId}/apps/${app}/workspace/display`)
         .pipe(Effect.flatMap((response) => body(Readiness, response)));
-    /** A request with no credentials, as another server or the current CLI makes it. */
+
     const anonymous = (path: string) =>
       Effect.scoped(
         Effect.gen(function* () {
           const client = yield* HttpClient.HttpClient;
           const response = yield* client.execute(
-            HttpClientRequest.get(new URL(path, origin)).pipe(
-              HttpClientRequest.setHeaders(currentClient),
-            ),
+            HttpClientRequest.get(new URL(path, origin), { headers: currentClient }),
           );
           return {
             status: response.status,
@@ -143,13 +135,17 @@ layer(TestLive, { excludeTestServices: true })("Self-host publishing", (it) => {
         context,
         Effect.gen(function* () {
           const registry = yield* registryUpstream;
-          const server = yield* freshServer({ EXECUTOR_REGISTRY_URL: registry.origin });
+
+          yield* registry.publish([registryPublication]);
+          const server = yield* freshServer({
+            EXECUTOR_PUBLISHING_DOMAIN: "executor.invalid",
+            EXECUTOR_REGISTRY_URL: registry.origin,
+          });
           const { api, owner, origin, organization } = server;
           const suffix = randomUUID().slice(0, 8);
           const prefix = `/api/organizations/${organization.id}`;
-          const name = `@${organization.slug}.executor.community/notes-${suffix}`;
+          const name = `@${organization.slug}.executor.invalid/notes-${suffix}`;
 
-          // A plain member and a second organization.
           const invitation = yield* api.request(
             owner,
             "POST",
@@ -178,7 +174,7 @@ layer(TestLive, { excludeTestServices: true })("Self-host publishing", (it) => {
           });
           expect(created.status, JSON.stringify(created.body)).toBe(200);
           const other = yield* body(Organization, created);
-          // An administrator of the second organization who belongs to no other.
+
           const adminInvitation = yield* api.request(
             owner,
             "POST",
@@ -196,7 +192,6 @@ layer(TestLive, { excludeTestServices: true })("Self-host publishing", (it) => {
             })).status,
           ).toBe(200);
 
-          // The owner may publish, and the name sits under the organization's slug on the domain.
           const original = yield* server.deploy(organization.id, name, `first ${suffix}`);
           const authoring = yield* body(
             Authoring,
@@ -204,16 +199,14 @@ layer(TestLive, { excludeTestServices: true })("Self-host publishing", (it) => {
           );
           expect(authoring).toEqual({
             canPublish: true,
-            namespace: `${organization.slug}.executor.community`,
+            namespace: `${organization.slug}.executor.invalid`,
           });
           expect((yield* server.readiness(organization.id, original.app.id)).publication).toEqual({
             status: "ready",
             manifest: { name, description: `first ${suffix}` },
           });
 
-          // A name the upstream already lists is not this server's to publish, and the repair keeps
-          // the label. Another label in the same scope publishes below.
-          const taken = `@${organization.slug}.executor.community/taken-${suffix}`;
+          const taken = `@${organization.slug}.executor.invalid/taken-${suffix}`;
           yield* registry.list({ ...registryPublication, name: taken, commit: "c".repeat(40) });
           const shadow = yield* server.deploy(organization.id, taken, `shadow ${suffix}`);
           expect(
@@ -221,7 +214,7 @@ layer(TestLive, { excludeTestServices: true })("Self-host publishing", (it) => {
           ).toMatchObject({
             status: "blocked",
             issue: { reason: "name-taken", name: taken },
-            suggestedName: expect.stringContaining(`@${organization.slug}.executor.community/`),
+            suggestedName: expect.stringContaining(`@${organization.slug}.executor.invalid/`),
           });
           const shadowed = yield* server.publish(
             owner,
@@ -235,11 +228,9 @@ layer(TestLive, { excludeTestServices: true })("Self-host publishing", (it) => {
             reason: "conflict",
           });
 
-          // An administrator of another organization cannot publish in this one's scope, through
-          // either organization's routes.
           const foreign = yield* server.deploy(
             other.id,
-            `@${organization.slug}.executor.community/foreign-${suffix}`,
+            `@${organization.slug}.executor.invalid/foreign-${suffix}`,
             `foreign ${suffix}`,
           );
           const wrongScope = yield* api.request(
@@ -261,7 +252,6 @@ layer(TestLive, { excludeTestServices: true })("Self-host publishing", (it) => {
           );
           expect(wrongOrganization.status, JSON.stringify(wrongOrganization.body)).toBe(403);
 
-          // A member is refused every publishing operation, whatever the interface shows.
           for (const refused of [
             yield* server.publish(member, organization.id, original.app.id, original.commit),
             yield* api.request(member, "GET", `${prefix}/app-publications/published`),
@@ -269,7 +259,6 @@ layer(TestLive, { excludeTestServices: true })("Self-host publishing", (it) => {
           ])
             expect(refused.status, JSON.stringify(refused.body)).toBe(403);
 
-          // The owner publishes; the server's public catalog lists it without credentials.
           const published = yield* server.publish(
             owner,
             organization.id,
@@ -281,7 +270,7 @@ layer(TestLive, { excludeTestServices: true })("Self-host publishing", (it) => {
           const listing = yield* server.anonymous("/api/registry/apps");
           expect(listing.status).toBe(200);
           expect(listing.headers["access-control-allow-origin"]).toBe("*");
-          // Only what is published here: the upstream listing is not mirrored.
+
           expect(listing.json).toMatchObject([{ name, commit: original.commit }]);
           expect(JSON.stringify(listing.json)).not.toContain(registryPublication.name);
           const source = yield* server.anonymous(
@@ -297,22 +286,19 @@ layer(TestLive, { excludeTestServices: true })("Self-host publishing", (it) => {
             reason: "not-found",
           });
 
-          // The upstream later publishes the same name: this server's listing still wins in the
-          // catalog, which shows the name once.
           yield* registry.list({ ...registryPublication, name, commit: "b".repeat(40) });
-          // The upstream's full listing is cached for minutes once read, so the outage below only
-          // shows through if nothing has read it yet. Only named reads have reached it so far.
+
           expect(
             (yield* registry.paths).filter((path) => path === "/api/registry/apps"),
             "no full upstream listing was read before the outage",
           ).toEqual([]);
-          // The authenticated catalog keeps listing this server's apps when the upstream is down.
+
           yield* registry.outage(true);
           const degraded = yield* server.catalog(other.id);
           expect(degraded.status, JSON.stringify(degraded.body)).toBe(200);
           expect(degraded.body).toMatchObject([{ name }]);
           expect(degraded.body).toHaveLength(1);
-          // Asking for the upstream's own name still reports its failure.
+
           const named = yield* server.catalog(other.id, registryPublication.name);
           expect(named.status).toBe(400);
           expect(yield* body(Failure, named)).toEqual({
@@ -320,17 +306,16 @@ layer(TestLive, { excludeTestServices: true })("Self-host publishing", (it) => {
             reason: "status",
             status: 503,
           });
-          // Once it is back, the full catalog lists both, sorted by name.
+
           yield* registry.outage(false);
           const both = yield* server.catalog(other.id);
           expect(both.status, JSON.stringify(both.body)).toBe(200);
           const entries = yield* body(Schema.Array(Publication), both);
           expect(entries.map((entry) => entry.name)).toEqual(
-            [...registryCatalog.map((listing) => listing.name), taken, name].sort(),
+            [registryPublication.name, taken, name].sort(),
           );
           expect(entries.find((entry) => entry.name === name)?.commit).toBe(original.commit);
 
-          // Another organization installs the local listing; the copy points back at this server.
           const installed = yield* api.request(
             owner,
             "POST",
@@ -347,7 +332,6 @@ layer(TestLive, { excludeTestServices: true })("Self-host publishing", (it) => {
           expect(local.origin).toBe(new URL(origin).origin);
           expect(local.pathname).toBe("/api/registry/source");
 
-          // An upstream listing installs too, and its copy points at the upstream.
           const external = yield* api.request(
             owner,
             "POST",
@@ -357,11 +341,18 @@ layer(TestLive, { excludeTestServices: true })("Self-host publishing", (it) => {
               name: `Upstream ${suffix}`,
             },
           );
-          expect(external.status, JSON.stringify(external.body)).toBe(200);
+          expect(
+            external.status,
+            JSON.stringify({
+              body: external.body,
+              upstreamPaths: (yield* registry.paths).map(
+                (path) => new URL(path, registry.origin).pathname,
+              ),
+            }),
+          ).toBe(200);
           const upstreamCopy = yield* body(Copy, external);
           expect(new URL(upstreamCopy.copiedFrom?.reference ?? "").origin).toBe(registry.origin);
 
-          // Unpublishing removes the listing and leaves the installed copy alone.
           const removed = yield* server.unpublish(owner, organization.id, name);
           expect(removed.status, JSON.stringify(removed.body)).toBe(200);
           expect((yield* server.anonymous("/api/registry/apps")).json).toEqual([]);
@@ -392,7 +383,6 @@ layer(TestLive, { excludeTestServices: true })("Self-host publishing", (it) => {
           const scope = `${organization.slug}.apps.test`;
           const name = `@${scope}/domain-${randomUUID().slice(0, 8)}`;
 
-          // The scope in the dashboard's authoring controls, the API and the readiness check.
           const first = yield* server.deploy(organization.id, name, "configured domain");
           const authoring = yield* body(
             Authoring,
@@ -413,9 +403,8 @@ layer(TestLive, { excludeTestServices: true })("Self-host publishing", (it) => {
           expect(yield* body(Publication, published)).toEqual({ name, commit: first.commit });
           expect((yield* server.anonymous("/api/registry/apps")).json).toMatchObject([{ name }]);
 
-          // A name on the default domain is not this server's scope, and the repair offers its own.
           const label = `foreign-${randomUUID().slice(0, 8)}`;
-          const foreign = `@${organization.slug}.executor.community/${label}`;
+          const foreign = `@${organization.slug}.executor.invalid/${label}`;
           const other = yield* server.deploy(organization.id, foreign, "default domain");
           expect((yield* server.readiness(organization.id, other.app.id)).publication).toEqual({
             status: "blocked",
@@ -423,7 +412,6 @@ layer(TestLive, { excludeTestServices: true })("Self-host publishing", (it) => {
             suggestedName: `@${scope}/${label}`,
           });
 
-          // A value that is not a domain stops the server rather than naming every package wrongly.
           const refused = yield* Effect.exit(
             startFreshSelfHost(yield* Target, {
               ...environment,
@@ -433,7 +421,7 @@ layer(TestLive, { excludeTestServices: true })("Self-host publishing", (it) => {
           expect(Exit.isFailure(refused), "an invalid publishing domain starts no server").toBe(
             true,
           );
-          // The server says why in its own output, which the failure carries.
+
           expect(JSON.stringify(refused)).toContain("EXECUTOR_PUBLISHING_DOMAIN must be");
         }),
       ),

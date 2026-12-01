@@ -33,24 +33,27 @@ layer(WelcomeEmailTarget.layer, { excludeTestServices: true })("Cloud welcome em
         const welcomes = yield* target.welcome(email);
         expect(welcomes).toHaveLength(1);
         const welcome = welcomes[0];
-        expect(welcome?.from).toBe('"Rhys at Executor" <rhys@executor.sh>');
+        expect(welcome?.from).toMatch(/^"Executor" <no-reply@[^>]+>$/u);
+        expect(welcome?.from).not.toContain("executor.sh");
         expect(welcome?.text).toBe(`Hey Taylor,
 
-I'm Rhys, founder of Executor. Thanks for signing up!
+Thanks for signing up for Executor.
 
 Here's a prompt you can hand to your agent to get started:
 
 "Add the Executor MCP server at ${target.origin}/mcp, then read the Executor docs at ${target.origin}/docs and work out how you can best use Executor to help me."
 
-This is an email directly from me. If you reply, it comes straight to my inbox. I'd love to hear from you if you need any help or have feedback.
+The source for this project is available at https://github.com/ashutoshpw/executor.
 
 I hope you enjoy Executor.
 
 Best,
-Rhys`);
+Executor`);
         expect(welcome?.html).toContain("<p>Hey Taylor,</p>");
         expect(welcome?.html).toContain(`read the Executor docs at ${target.origin}/docs`);
-        expect(welcome?.html).toContain("<p>Best,<br>Rhys</p>");
+        expect(welcome?.html).toContain("<p>Best,<br>Executor</p>");
+        expect(welcome?.text).not.toContain("rhys@executor.sh");
+        expect(welcome?.html).not.toContain("rhys@executor.sh");
         expect(welcome?.text).not.toContain("unsubscribe");
         expect(welcome?.html).not.toContain("unsubscribe");
         const { browser: link, token } = yield* target.links(email);

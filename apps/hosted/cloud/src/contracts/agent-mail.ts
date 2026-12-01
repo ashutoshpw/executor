@@ -1,9 +1,9 @@
 import { Schema } from "effect";
 
-export const agentMailStack = "executor-agent-mail";
+export const agentMailStack = "ashutoshpw-executor-agent-mail";
 export const agentMailStage = "shared";
 
-export const agentMailZone = "executor.engineering";
+export const agentMailZone = "executor.invalid";
 export const agentMailDomain = `agents.${agentMailZone}`;
 
 export const agentMailRetentionSeconds = 24 * 60 * 60;

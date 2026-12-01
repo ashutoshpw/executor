@@ -1,13 +1,6 @@
-/**
- * Additive hosted storage for user-content file handles and each organization's lifetime setting.
- * Both tables are new and empty, so the running server never reads them and nothing is rewritten.
- * The handle rows carry no foreign keys: owners are opaque SDK owners, and an organization's files
- * are retired by the sweep rather than cascaded away under a lock.
- */
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 
-/** Run under the hosted migration lock after Better Auth has created its organization table. */
 export const migrateFileHandles = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient;
   yield* sql`create table if not exists hosted_file_handles (
@@ -32,12 +25,6 @@ export const migrateFileHandles = Effect.gen(function* () {
   )`;
 });
 
-/**
- * Additive: the Files page lists an organization's complete files newest first. The index is
- * partial, so it holds only readable files, and only the Files page reads it. It builds inside the
- * migration transaction, whose lock and statement timeouts fail the deploy instead of waiting
- * behind live writes; the table is at most one release old, so the build is short.
- */
 export const migrateFileHandleListing = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient;
   yield* sql`create index if not exists hosted_file_handles_owner_created

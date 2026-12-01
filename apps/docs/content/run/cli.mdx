@@ -13,15 +13,54 @@ Install the beta release with `npm i -g executor@beta` (Node 14.18.0 or newer; a
 
 ## Install and start
 
+This fork has not published an npm package, Homebrew formula, or CLI release
+archives yet. Build a local CLI archive from the public `v2` source:
+
 <ReleaseCommand product="cli" />
 
-<ReleaseCommand product="cli-script" />
-
-<ReleaseCommand product="cli-windows" />
-
-<ReleaseCommand product="cli-homebrew" />
-
 After installing with the standalone script or Homebrew, follow any `PATH` instructions and open a new terminal. Check the installed version, then start Executor:
+`executor` starts Executor in the background, opens the dashboard in your
+browser and exits. Executor keeps running until you stop it; see
+[The background Executor](#the-background-executor). Executor is one executable
+with its runtime, dashboard, Git and workerd beside it; no source checkout, Node
+or Bun is needed to run it.
+
+When fork releases are published, the npm launcher and standalone installers
+will download only this repository's tagged release assets. Set
+`EXECUTOR_RELEASE_REPOSITORY` to another owned GitHub repository or
+`EXECUTOR_DOWNLOAD_URL` to an operator-controlled mirror. The installer
+requires an explicit version until the fork publishes channel metadata.
+
+The install script keeps each release in `~/.executor/v2/runtime/versions/`,
+points `~/.executor/v2/runtime/current` at the one in use and links
+`~/.local/bin/executor` to it. It never edits your shell profile: if
+`~/.local/bin` is not on your `PATH`, it prints the line to add. On Windows the
+script adds `%USERPROFILE%\.executor\v2\runtime\current` to your user `PATH`.
+Pass a version to install that release. The archive must already be published
+under the configured release repository.
+
+If `executor --version` still shows v1, your shell is finding an older install.
+Run `type -a executor` on macOS or Linux, or `where.exe executor` on Windows,
+to see which executable takes priority. Remove the old install with the package
+manager that installed it, then open a new terminal. For example, use
+`bun remove -g executor` for an old Bun install. This does not delete your data.
+
+On first launch, Executor saves its API and encryption keys in macOS Keychain,
+Windows Credential Manager, or Linux Secret Service. Unlock the credential store
+and allow Executor access when asked. If there is no credential store on the
+first launch, for example on a Linux server without GNOME Keyring, Executor saves
+the keys to `keys.json` in its data directory instead. The file is readable only
+by your user. Keep that directory private. If a credential store exists but
+access is denied, for example because you dismissed the prompt or the store is
+locked, Executor stops without writing `keys.json`. Start it again to be asked
+again. Where no prompt can appear, such as over SSH, unlock the store first: on
+Linux run `gnome-keyring-daemon --unlock`, on macOS `security unlock-keychain`.
+
+To use `keys.json` on a new data directory even when a credential store works,
+set `EXECUTOR_KEY_STORAGE=file` for its first start. Set
+`EXECUTOR_KEY_STORAGE=os` to require the credential store and never fall back to
+`keys.json`. Executor never switches an existing directory's key storage: a
+value that does not match the directory stops startup and changes nothing.
 
 ```bash
 executor --version
@@ -33,6 +72,17 @@ With the default service settings, `executor` starts the background Executor if 
 - **npm launcher:** Keeps Node.js 14.18.0 or newer on `PATH` to launch the native runtime. The first time a version runs, it downloads that release's platform archive from the public GitHub release, verifies its SHA-256 checksum against the npm manifest, and caches it in `~/.executor/v2/launcher/<version>`. Set `EXECUTOR_DOWNLOAD_URL` to point at a release mirror.
 - **Install script:** Keeps each release under `~/.executor/v2/runtime/versions/`, points `~/.executor/v2/runtime/current` at the active version, and links `~/.local/bin/executor` to it on macOS and Linux (printing `PATH` instructions if `~/.local/bin` is not already on your `PATH`, without editing your shell profile). On Windows, the script adds `%USERPROFILE%\.executor\v2\runtime\current` to your user `PATH` (unless `EXECUTOR_NO_MODIFY_PATH` is set) and instructs you to open a new terminal. Pass a version argument to install a specific release, for example `curl -fsSL https://executor.sh/docs/install.sh | sh -s -- 2.0.0-beta.79`.
 - **Desktop app:** If you prefer a window over a browser tab, install the desktop app — it shares the same background server and `~/.executor/v2/cli` data directory by default (desktop can override its directory).
+| Executor 1 | Executor 2 |
+| --- | --- |
+| `executor web` | `executor` starts the background Executor if needed and opens the dashboard. |
+| `executor open` | `executor service pair` prints a connection link for the background Executor. |
+| `executor daemon run` | `executor service start` starts the background Executor without opening a browser. It runs until `executor service stop`. |
+| `executor install`, `executor service install` | Nothing to install. `executor` or `executor service start` starts the background Executor, which runs until you stop it; it does not start with your computer. |
+| `executor service uninstall` | Nothing to remove. `executor service stop` stops the background Executor. |
+| `executor tools` | `executor search` and `executor describe`. |
+| `executor call`, `executor resume`, `executor mcp`, `executor login` | Executor 2 has commands with these names; see [Use your tools from a shell](#use-your-tools-from-a-shell). |
+| `executor server` | No server profiles. Commands take `--host` and remember the host you signed in to last; `executor service rotate-key` replaces `executor server rotate-token`. |
+| `executor docs` | Open the [docs in this fork's source](https://github.com/ashutoshpw/executor/tree/v2/apps/docs). |
 
 <ReleaseDesktopLink />
 
@@ -80,6 +130,31 @@ If `executor --version` still prints v1, another installation is earlier on your
 Back up the Local data directory (default `~/.executor/v2/cli`) together with its matching key source: the OS credential, the `keys.json` inside the directory, or both original supplied keys, according to how the installation was configured. Update with `executor upgrade` or roll back a standalone install with `executor upgrade --rollback`. See [Upgrade and migrate from Executor 1](/docs/run/cli/upgrade) and [Background server and key storage](/docs/run/cli/background-server#back-up-your-data-and-keys).
 
 ## Limits
+On a terminal it asks before installing; `--yes` skips the question. Without a
+terminal, as for agents and CI, it installs without asking. Installing an older
+release needs the version and confirmation, or `--yes` without a terminal. If
+you run Executor through `npx`, `bunx` or `pnpm dlx`, there is nothing to
+upgrade. This fork has no published npm package or Homebrew tap; do not use
+`npx executor@beta`. Archive upgrades require a matching published GitHub release,
+and this repository has no release assets yet. When Executor cannot tell which
+package manager installed it, it prints the install command for each one instead
+of guessing.
+
+The upgrade replaces the files the background Executor runs from, so
+`executor upgrade` and `executor upgrade --rollback` stop it first and start it
+again on the new version afterwards. If the upgrade fails or you cancel it, the
+old version starts again. If the new version does not start, the upgrade still
+succeeds and tells you to run `executor service start`. A release from before
+the background Executor, which `--rollback` or an older version can install,
+has no `executor service`: run `executor serve`, or `executor`, and keep it
+running. A background Executor from a development build keeps running. Executor
+never updates itself without being asked.
+
+The desktop app shares the background Executor with the command line. It
+checks for updates in the background and asks before restarting to install one.
+Beta installs follow beta releases and move to stable when it is newer. On
+Linux, only the AppImage updates itself; install a newer `.deb` over the
+existing package.
 
 - Running `npm i -g executor` without `@beta` installs Executor v1 (`1.6.11`), which does not support apps or Executor 2 commands.
 - Linux installs require glibc (musl distributions such as Alpine are not supported) and system CA certificates installed.

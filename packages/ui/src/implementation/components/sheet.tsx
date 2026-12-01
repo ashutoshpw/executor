@@ -13,7 +13,7 @@ const MAX_PERCENT = 95;
 const MIN_PIXELS = 360;
 const DEFAULT_PIXELS = 720;
 const KEYBOARD_STEP_PERCENT = 5;
-/** Below this viewport width the sheet stays full width and cannot be resized. */
+
 const RESIZE_MIN_VIEWPORT = 640;
 
 function readStoredPercent(key: string): number | null {
@@ -23,7 +23,6 @@ function readStoredPercent(key: string): number | null {
     const value = Number(raw);
     return Number.isFinite(value) ? value : null;
   } catch {
-    // Storage can be blocked (private mode, site data cleared); fall back to the default.
     return null;
   }
 }
@@ -32,9 +31,7 @@ function writeStoredPercent(key: string, value: number | null) {
   try {
     if (value === null) window.localStorage.removeItem(key);
     else window.localStorage.setItem(key, String(value));
-  } catch {
-    // Storage is unavailable; the width simply is not remembered.
-  }
+  } catch {}
 }
 
 function percentBounds(viewport: number) {
@@ -51,7 +48,6 @@ function defaultPercent(viewport: number) {
   return clampPercent((Math.min(DEFAULT_PIXELS, viewport) / viewport) * 100, viewport);
 }
 
-/** Width of a resizable sheet as a percentage of the viewport, remembered in localStorage. */
 function useResizableWidth(storageKey: string | undefined, enabled: boolean) {
   const [viewport, setViewport] = React.useState(() =>
     typeof window === "undefined" ? 1280 : window.innerWidth,
@@ -103,7 +99,6 @@ function SheetResizeHandle({ resize }: { resize: ReturnType<typeof useResizableW
     resize.commit();
   };
 
-  // Restore text selection if the sheet unmounts mid-drag.
   React.useEffect(
     () => () => {
       if (dragging.current) document.body.style.userSelect = previousUserSelect.current;
@@ -161,12 +156,10 @@ function SheetResizeHandle({ resize }: { resize: ReturnType<typeof useResizableW
   );
 }
 
-/** Sheet root: a modal panel docked to the right edge, on the Dialog primitive. */
 function Sheet({ ...props }: React.ComponentProps<typeof DialogPrimitive.Root>) {
   return <DialogPrimitive.Root data-slot="sheet" {...props} />;
 }
 
-/** Sheet content: full height, slides in from the right, traps focus and closes on Esc. */
 function SheetContent({
   className,
   children,
@@ -175,9 +168,8 @@ function SheetContent({
   storageKey,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
-  /** Show a drag handle on the left edge; the width is kept as a percentage of the viewport. */
   resizable?: boolean;
-  /** localStorage key that remembers the resized width across openings. */
+
   storageKey?: string;
 }) {
   const resize = useResizableWidth(storageKey, resizable);
@@ -214,7 +206,6 @@ function SheetContent({
   );
 }
 
-/** Sheet header: the title area, leaving room for the close button. */
 function SheetHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
@@ -225,7 +216,6 @@ function SheetHeader({ className, ...props }: React.ComponentProps<"div">) {
   );
 }
 
-/** Sheet title primitive. */
 function SheetTitle({ className, ...props }: React.ComponentProps<typeof DialogPrimitive.Title>) {
   return (
     <DialogPrimitive.Title
@@ -236,7 +226,6 @@ function SheetTitle({ className, ...props }: React.ComponentProps<typeof DialogP
   );
 }
 
-/** Sheet description primitive. */
 function SheetDescription({
   className,
   ...props

@@ -83,7 +83,7 @@ const check = Effect.gen(function* () {
             return;
           if (
             label === `support${path.sep}lost-connections.ts` &&
-            specifier === "node:diagnostics_channel"
+            (specifier === "node:diagnostics_channel" || specifier === "undici")
           )
             return;
           if (label === `tests${path.sep}lost-connections.spec.ts` && specifier === "node:tls")

@@ -3,6 +3,7 @@ import { Argument, Command } from "effect/cli";
 import { HttpClient, HttpClientRequest } from "effect/http";
 import { PreviewNumber, previewBrowserOrigin, previewRepository } from "../contracts/pr-preview.ts";
 import { previewOrigin, previewOwner, previewSlug } from "../contracts/pr-preview-selection.ts";
+import { configuredPrPreviewDomain } from "../infrastructure/fork-config.ts";
 import { previewAction } from "./pr-preview-decision.ts";
 import { TestStageFailed } from "../contracts/test-stage-lifetime.ts";
 import { withStageAdmin } from "./test-stage-inventory.ts";
@@ -55,8 +56,10 @@ const stale = Command.make("stale", {}, () =>
 const verify = Command.make("verify", { number }, ({ number }) =>
   Effect.gen(function* () {
     const client = yield* HttpClient.HttpClient;
-    const deployment = previewOrigin(number);
-    const origin = previewBrowserOrigin(number);
+    const domain = yield* configuredPrPreviewDomain;
+
+    const deployment = previewOrigin(number, domain);
+    const origin = previewBrowserOrigin(number, domain);
     for (const path of ["/health", "/login", "/api/auth/get-session"]) {
       const response = yield* client.get(`${path === "/health" ? deployment : origin}${path}`);
       if (response.status !== 200)

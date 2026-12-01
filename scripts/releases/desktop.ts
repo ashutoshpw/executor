@@ -3,7 +3,13 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 import { Console, Effect, FileSystem, Path, Schema } from "effect";
 import { Hex } from "effect/encoding";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
-import { desktopUpdateFeed, desktopUpdateFile, nativePlatform, release } from "./config.ts";
+import {
+  desktopUpdateFeed,
+  desktopUpdateFile,
+  nativePlatform,
+  release,
+  requireForkDesktopAppId,
+} from "./config.ts";
 import { developerIdMac, unsignedMac } from "./macos-signing.ts";
 import { installNodeRuntime } from "./node-runtime.ts";
 import { smokePackagedCollector } from "./standalone.ts";
@@ -63,7 +69,10 @@ const build = Effect.gen(function* () {
         ),
       );
   const notarize = process.argv.includes("--notarize");
-  const signing = yield* notarize || process.argv.includes("--sign")
+  const signingRequested = notarize || process.argv.includes("--sign");
+
+  const appId = signingRequested ? requireForkDesktopAppId() : release.desktop.appId;
+  const signing = yield* signingRequested
     ? developerIdMac({
         entitlements: path.join(root, "scripts/releases/entitlements.mac.plist"),
         notarize,
@@ -104,8 +113,7 @@ const build = Effect.gen(function* () {
       private: true,
       main: "main.cjs",
       description: "Executor desktop",
-      homepage: release.cloudOrigin,
-      author: { name: "Useful Software", email: "rhys@executor.sh" },
+      homepage: release.cloudOrigin ?? release.homepage,
       license: "MIT",
     }),
   );
@@ -121,7 +129,7 @@ const build = Effect.gen(function* () {
       ),
     );
   const config = {
-    appId: release.desktop.appId,
+    appId,
     productName: release.desktop.productName,
     icon: path.join(root, "apps/local/desktop/assets/icon.png"),
     electronVersion: electron.devDependencies.electron,

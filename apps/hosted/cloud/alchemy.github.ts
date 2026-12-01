@@ -7,6 +7,12 @@ import { stackState } from "./src/infrastructure/state.ts";
 import { productionSocialCallbackOrigin } from "./src/infrastructure/deploy-settings.ts";
 import { BrowserOrigin, browserOriginSetting } from "./src/infrastructure/stage.ts";
 import {
+  configuredForkProductDomain,
+  configuredTelemetryDatasetPrefix,
+  forkBillingScope,
+  forkDeploymentScope,
+} from "./src/infrastructure/fork-config.ts";
+import {
   type ExecutorShOwner,
   executorShSetting,
 } from "./src/infrastructure/executor-sh-setting.ts";
@@ -39,8 +45,6 @@ const productionSecrets = [
   "OAUTH_PROXY_SECRET",
   "PLANETSCALE_API_TOKEN",
   "PLANETSCALE_API_TOKEN_ID",
-  "POSTHOG_PERSONAL_API_KEY",
-  "SENTRY_AUTH_TOKEN",
 ] as const;
 
 const nonEmptySecret = (name: string) =>
@@ -64,180 +68,87 @@ const productionVariables = [
   "PLANETSCALE_DATABASE_NAME",
   "PLANETSCALE_ORGANIZATION",
   "PLANETSCALE_REGION",
-  "POSTHOG_ENABLED",
-  "POSTHOG_HOST",
-  "POSTHOG_INGEST_HOST",
-  "POSTHOG_INTERNAL_USER_IDS",
-  "POSTHOG_ORGANIZATION_ID",
-  "SENTRY_ENABLED",
-  "SENTRY_ORG",
-  "SENTRY_TEAM",
-  "SENTRY_URL",
 ] as const;
 
 export default Alchemy.Stack(
   "executor-next-ci",
   {
     providers: Layer.mergeAll(GitHub.providers(), Cloudflare.providers()),
+
     state: stackState,
   },
   Effect.gen(function* () {
+    yield* forkDeploymentScope.pipe(Effect.orDie);
     const owner = yield* Config.NonEmptyString("GITHUB_OWNER");
     const name = yield* Config.NonEmptyString("GITHUB_REPOSITORY_NAME");
     const accountId = yield* Config.NonEmptyString("CLOUDFLARE_ACCOUNT_ID");
-    const publicName = yield* Config.NonEmptyString("PUBLIC_GITHUB_REPOSITORY_NAME").pipe(
-      Config.withDefault("executor"),
-    );
-    const publicBranch = yield* Config.NonEmptyString("PUBLIC_EXPORT_BRANCH").pipe(
-      Config.withDefault("v2"),
-    );
+    if (owner.toLowerCase() !== "ashutoshpw" || name.toLowerCase() !== "executor")
+      return yield* Effect.die(
+        new Error(
+          "This fork CI stack may only manage the verified public repository ashutoshpw/executor.",
+        ),
+      );
     const runnerMode = yield* Config.Literals(["blacksmith", "desktop"], "CI_RUNNER_MODE").pipe(
       Config.withDefault("blacksmith" as const),
     );
-    const repository = yield* GitHub.Repository("Repository", {
-      owner,
-      name,
-      description: "Executor SDK, app framework, and local product",
-      visibility: "private",
-      defaultBranch: "main",
-      hasIssues: true,
-      hasProjects: true,
-      hasWiki: false,
-      hasDiscussions: false,
-      allowSquashMerge: true,
-      allowMergeCommit: false,
-      allowRebaseMerge: false,
-      allowAutoMerge: false,
-      deleteBranchOnMerge: true,
-    }).pipe(retain());
-
-    const target = { owner, repository: name };
-
-    const production = "production";
-
-    yield* GitHub.Environment("ProductionEnvironment", {
-      ...target,
-      name: production,
-      deploymentBranchPolicy: { customBranchPolicies: ["main"] },
-    }).pipe(retain());
-
-    const deployToken = yield* Cloudflare.ApiToken.AccountApiToken("DeployToken", {
-      name: `executor-next-ci-${name}`,
-      accountId,
-      policies: [
-        {
-          effect: "allow",
-          permissionGroups: [
-            "Workers Scripts Write",
-            "Workers Observability Write",
-            "Workers R2 Storage Write",
-            "Hyperdrive Write",
-            "Account Settings Read",
-            "Secrets Store Write",
-            "Account: SSL and Certificates Write",
-          ],
-          resources: { [`com.cloudflare.api.account.${accountId}`]: "*" },
-        },
-        {
-          effect: "allow",
-          permissionGroups: ["SSL and Certificates Write", "Workers Routes Write"],
-          resources: {
-            [`com.cloudflare.api.account.${accountId}`]: {
-              "com.cloudflare.api.account.zone.*": "*",
-            },
-          },
-        },
-      ],
-    }).pipe(retain());
-
-    yield* GitHub.Secret("CloudflareApiToken", {
-      ...target,
-      name: "CLOUDFLARE_API_TOKEN",
-      value: deployToken.value,
-    }).pipe(retain());
-    yield* GitHub.Variable("CloudflareAccountId", {
-      ...target,
-      name: "CLOUDFLARE_ACCOUNT_ID",
-      value: accountId,
-    }).pipe(retain());
-
-    yield* GitHub.Variable("CiRunnerMode", {
-      ...target,
-      name: "CI_RUNNER_MODE",
-      value: runnerMode,
-    }).pipe(retain());
-
-    yield* Config.Redacted("PUBLIC_EXPORT_TOKEN").pipe(
-      Effect.flatMap((value) =>
-        GitHub.Secret("PublicExportToken", {
-          ...target,
-          name: "PUBLIC_EXPORT_TOKEN",
-          value,
-        }).pipe(retain()),
-      ),
-    );
-
-    yield* Effect.forEach(productionSecrets, (secret) =>
-      Config.Redacted(secret).pipe(
-        Effect.flatMap((value) =>
-          GitHub.Secret(`production-${secret}`, {
-            ...target,
-            name: secret,
-            value,
-            environment: production,
-          }).pipe(retain()),
-        ),
-      ),
-    );
-
-    yield* Effect.forEach(productionVariables, (variable) =>
-      Config.NonEmptyString(variable).pipe(
-        Effect.flatMap((value) =>
-          GitHub.Variable(`production-${variable}`, {
-            ...target,
-            name: variable,
-            value,
-            environment: production,
-          }).pipe(retain()),
-        ),
-      ),
-    );
-
-    yield* GitHub.Variable("production-OAUTH_PROXY_PRODUCTION_URL", {
-      ...target,
-      name: "OAUTH_PROXY_PRODUCTION_URL",
-      value: productionSocialCallbackOrigin,
-      environment: production,
-    }).pipe(retain());
-
     const browserOrigin: BrowserOrigin = yield* browserOriginSetting;
-    yield* GitHub.Variable("production-CLOUD_BROWSER_ORIGIN", {
-      ...target,
-      name: "CLOUD_BROWSER_ORIGIN",
-      value: browserOrigin,
-      environment: production,
-    }).pipe(retain());
-
+    const productDomain = yield* configuredForkProductDomain;
     const executorSh: ExecutorShOwner = yield* executorShSetting;
-    yield* GitHub.Variable("production-CLOUD_EXECUTOR_SH", {
-      ...target,
-      name: "CLOUD_EXECUTOR_SH",
-      value: executorSh,
-      environment: production,
-    }).pipe(retain());
-
-    const v1Key = yield* Config.Redacted("V1_WORKOS_API_KEY").pipe(
-      Config.option,
-      Effect.map(Option.filter((value) => Redacted.value(value) !== "")),
+    if (executorSh !== "v1")
+      return yield* Effect.die(
+        new Error(
+          "This fork does not own executor.sh. Keep CLOUD_EXECUTOR_SH=v1; production route and custom-domain changes are disabled.",
+        ),
+      );
+    const callbackOrigin = yield* productionSocialCallbackOrigin;
+    yield* forkBillingScope.pipe(Effect.orDie);
+    const posthogEnabled = yield* Config.Boolean("POSTHOG_ENABLED").pipe(Config.withDefault(false));
+    const sentryEnabled = yield* Config.Boolean("SENTRY_ENABLED").pipe(Config.withDefault(false));
+    const configuredSecrets = [
+      ...productionSecrets,
+      ...(posthogEnabled ? (["POSTHOG_PERSONAL_API_KEY"] as const) : []),
+      ...(sentryEnabled ? (["SENTRY_AUTH_TOKEN"] as const) : []),
+    ] as const;
+    const secretValues = yield* Effect.forEach(configuredSecrets, (secret) =>
+      Config.Redacted(secret).pipe(Effect.map((value) => ({ secret, value }))),
     );
+    const variableValues = yield* Effect.forEach(productionVariables, (variable) =>
+      Config.NonEmptyString(variable).pipe(Effect.map((value) => ({ variable, value }))),
+    );
+    const reportingVariables: Array<{ readonly variable: string; readonly value: string }> = [
+      { variable: "POSTHOG_ENABLED", value: String(posthogEnabled) },
+      { variable: "SENTRY_ENABLED", value: String(sentryEnabled) },
+      { variable: "EXECUTOR_FORK_BILLING_SCOPE", value: "ashutoshpw/executor" },
+      { variable: "EXECUTOR_FORK_PRODUCT_DOMAIN", value: productDomain },
+      { variable: "EXECUTOR_FORK_OAUTH_CALLBACK_ORIGIN", value: callbackOrigin },
+      {
+        variable: "EXECUTOR_TELEMETRY_DATASET_PREFIX",
+        value: yield* configuredTelemetryDatasetPrefix,
+      },
+    ];
+    if (posthogEnabled) {
+      for (const variable of [
+        "POSTHOG_HOST",
+        "POSTHOG_INGEST_HOST",
+        "POSTHOG_ORGANIZATION_ID",
+      ] as const) {
+        const value = yield* Config.NonEmptyString(variable);
+        reportingVariables.push({ variable, value });
+      }
+      reportingVariables.push({
+        variable: "POSTHOG_INTERNAL_USER_IDS",
+        value: yield* Config.String("POSTHOG_INTERNAL_USER_IDS").pipe(Config.withDefault("")),
+      });
+    }
+    if (sentryEnabled) {
+      for (const variable of ["SENTRY_ORG", "SENTRY_TEAM", "SENTRY_URL"] as const) {
+        const value = yield* Config.NonEmptyString(variable);
+        reportingVariables.push({ variable, value });
+      }
+    }
+    const allVariableValues = [...variableValues, ...reportingVariables];
+    const v1Key = yield* nonEmptySecret("V1_WORKOS_API_KEY");
     if (Option.isNone(v1Key)) return yield* Effect.die(new Error(missingV1WorkosKey));
-    yield* GitHub.Secret("production-V1_WORKOS_API_KEY", {
-      ...target,
-      name: "V1_WORKOS_API_KEY",
-      value: v1Key.value,
-      environment: production,
-    }).pipe(retain());
-
     const credentials = (names: { readonly clientId: string; readonly clientSecret: string }) =>
       Effect.all([nonEmptySecret(names.clientId), nonEmptySecret(names.clientSecret)]);
     const [githubId, githubSecret] = yield* credentials(firstPartyGitHubSettings);
@@ -265,6 +176,124 @@ export default Alchemy.Stack(
           ] as const)
         : []),
     ] as const;
+    const v1Forward = yield* nonEmptySecret(v1McpForwardSecretName);
+    const v1Handoff = yield* nonEmptySecret(v1SessionHandoffSecretName);
+
+    const repository = yield* GitHub.Repository("Repository", {
+      owner,
+      name,
+      description: "Executor SDK, app framework, and local product",
+      visibility: "public",
+      defaultBranch: "v2",
+      hasIssues: false,
+
+      allowSquashMerge: true,
+      allowMergeCommit: false,
+      allowRebaseMerge: false,
+      allowAutoMerge: false,
+      deleteBranchOnMerge: true,
+    }).pipe(retain());
+
+    const target = { owner, repository: name };
+
+    const production = "production";
+
+    const deployToken = yield* Cloudflare.ApiToken.AccountApiToken("DeployToken", {
+      name: `executor-next-ci-${name}`,
+      accountId,
+      policies: [
+        {
+          effect: "allow",
+          permissionGroups: [
+            "Workers Scripts Write",
+
+            "Workers Observability Write",
+            "Workers R2 Storage Write",
+            "Hyperdrive Write",
+            "Account Settings Read",
+
+            "Secrets Store Write",
+
+            "Account: SSL and Certificates Write",
+          ],
+          resources: { [`com.cloudflare.api.account.${accountId}`]: "*" },
+        },
+        {
+          effect: "allow",
+          permissionGroups: ["SSL and Certificates Write", "Workers Routes Write"],
+
+          resources: {
+            [`com.cloudflare.api.account.${accountId}`]: {
+              "com.cloudflare.api.account.zone.*": "*",
+            },
+          },
+        },
+      ],
+    }).pipe(retain());
+
+    yield* GitHub.Secret("CloudflareApiToken", {
+      ...target,
+      name: "CLOUDFLARE_API_TOKEN",
+      value: deployToken.value,
+    }).pipe(retain());
+    yield* GitHub.Variable("CloudflareAccountId", {
+      ...target,
+      name: "CLOUDFLARE_ACCOUNT_ID",
+      value: accountId,
+    }).pipe(retain());
+
+    yield* GitHub.Variable("CiRunnerMode", {
+      ...target,
+      name: "CI_RUNNER_MODE",
+      value: runnerMode,
+    }).pipe(retain());
+
+    yield* Effect.forEach(secretValues, ({ secret, value }) =>
+      GitHub.Secret(`production-${secret}`, {
+        ...target,
+        name: secret,
+        value,
+        environment: production,
+      }).pipe(retain()),
+    );
+
+    yield* Effect.forEach(allVariableValues, ({ variable, value }) =>
+      GitHub.Variable(`production-${variable}`, {
+        ...target,
+        name: variable,
+        value,
+        environment: production,
+      }).pipe(retain()),
+    );
+
+    yield* GitHub.Variable("production-OAUTH_PROXY_PRODUCTION_URL", {
+      ...target,
+      name: "OAUTH_PROXY_PRODUCTION_URL",
+      value: callbackOrigin,
+      environment: production,
+    }).pipe(retain());
+
+    yield* GitHub.Variable("production-CLOUD_BROWSER_ORIGIN", {
+      ...target,
+      name: "CLOUD_BROWSER_ORIGIN",
+      value: browserOrigin,
+      environment: production,
+    }).pipe(retain());
+
+    yield* GitHub.Variable("production-CLOUD_EXECUTOR_SH", {
+      ...target,
+      name: "CLOUD_EXECUTOR_SH",
+      value: executorSh,
+      environment: production,
+    }).pipe(retain());
+
+    yield* GitHub.Secret("production-V1_WORKOS_API_KEY", {
+      ...target,
+      name: "V1_WORKOS_API_KEY",
+      value: v1Key.value,
+      environment: production,
+    }).pipe(retain());
+
     yield* Effect.forEach(firstPartySecrets, ([secret, value]) =>
       GitHub.Secret(`production-${secret}`, {
         ...target,
@@ -274,7 +303,6 @@ export default Alchemy.Stack(
       }).pipe(retain()),
     );
 
-    const v1Forward = yield* nonEmptySecret(v1McpForwardSecretName);
     if (Option.isSome(v1Forward))
       yield* GitHub.Secret(`production-${v1McpForwardSecretName}`, {
         ...target,
@@ -283,7 +311,6 @@ export default Alchemy.Stack(
         environment: production,
       }).pipe(retain());
 
-    const v1Handoff = yield* nonEmptySecret(v1SessionHandoffSecretName);
     if (Option.isSome(v1Handoff))
       yield* GitHub.Secret(`production-${v1SessionHandoffSecretName}`, {
         ...target,
@@ -292,21 +319,8 @@ export default Alchemy.Stack(
         environment: production,
       }).pipe(retain());
 
-    const publicRuleset = yield* GitHub.Ruleset("PublicExport", {
-      owner,
-      repository: publicName,
-      name: `export-${publicBranch}`,
-      enforcement: "active",
-      target: "branch",
-      conditions: { include: [`refs/heads/${publicBranch}`] },
-      rules: { deletion: true, nonFastForward: true },
-    }).pipe(retain());
-
     return {
       repository: `${owner}/${name}`,
-      publicRepository: `${owner}/${publicName}`,
-      publicBranch,
-      publicRulesetId: publicRuleset.rulesetId,
       repositoryId: repository.repoId,
       environments: [production],
       deployTokenId: deployToken.tokenId,

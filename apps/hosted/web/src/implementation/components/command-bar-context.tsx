@@ -15,7 +15,7 @@ import { Search01Icon } from "@hugeicons/core-free-icons";
 const CommandBarContext = createContext<{
   readonly open: boolean;
   readonly setOpen: (open: boolean) => void;
-  /** Takes focus back to the element that had it when the bar opened. */
+
   readonly restoreFocus: (event: Event) => void;
 } | null>(null);
 
@@ -25,17 +25,12 @@ export function useCommandBar() {
   return value;
 }
 
-/** Whether the keyboard event comes from an editor that owns Ctrl/Cmd+K itself. */
 function inEditor(target: EventTarget | null) {
   return (
     target instanceof Element && target.closest(".cm-editor, [contenteditable='true']") !== null
   );
 }
 
-/**
- * Holds the open state and listens for Ctrl+K / Cmd+K anywhere in the signed-in dashboard. It sits
- * above the pages, so an open palette survives the pending dashboard frame becoming the resolved one.
- */
 function OwnCommandBarProvider({ children }: { readonly children: ReactNode }) {
   const [open, setOpenState] = useState(false);
   const openRef = useRef(false);
@@ -48,10 +43,8 @@ function OwnCommandBarProvider({ children }: { readonly children: ReactNode }) {
     setOpenState(next);
   }, []);
   const restoreFocus = useCallback((event: Event) => {
-    // The palette unmounts when closed, so return focus explicitly.
     event.preventDefault();
-    // On a phone the trigger lives in the Menu sheet, which closes when it is used; the Menu button
-    // is where the visitor was.
+
     const target =
       opener.current instanceof HTMLElement && opener.current.isConnected
         ? opener.current
@@ -73,16 +66,14 @@ function OwnCommandBarProvider({ children }: { readonly children: ReactNode }) {
   return <CommandBarContext.Provider value={value}>{children}</CommandBarContext.Provider>;
 }
 
-/** Provides the command bar once; a frame inside an existing provider shares the outer one. */
 export function CommandBarProvider({ children }: { readonly children: ReactNode }) {
   const outer = useContext(CommandBarContext);
   return outer === null ? <OwnCommandBarProvider>{children}</OwnCommandBarProvider> : children;
 }
 
-/** The sidebar search button; it shows the platform's shortcut once the browser is known. */
 export function CommandBarTrigger() {
   const { setOpen } = useCommandBar();
-  // The server render and hydration show the generic hint; the browser's own follows.
+
   const mac = useSyncExternalStore(
     () => () => {},
     () => /mac|iphone|ipad/i.test(navigator.platform),

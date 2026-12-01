@@ -5,19 +5,15 @@ import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import { Search01Icon } from "@hugeicons/core-free-icons";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./dialog.tsx";
 
-/** One runnable entry of the command palette. */
 export interface CommandPaletteItem {
   readonly id: string;
   readonly label: string;
-  /** Extra words that also match the query, such as the destination's section. */
+
   readonly keywords?: string;
   readonly icon?: IconSvgElement;
-  /** Right-aligned secondary text. */
+
   readonly hint?: string;
-  /**
-   * Runs the command. One that can fail returns a promise of the message to show: the palette stays
-   * open and ignores further selections until it settles, and closes only when there is no message.
-   */
+
   // oxlint-disable-next-line typescript/no-invalid-void-type -- most commands are synchronous and return nothing
   readonly onSelect: () => void | Promise<string | undefined>;
 }
@@ -25,14 +21,10 @@ export interface CommandPaletteItem {
 export interface CommandPaletteGroup {
   readonly heading: string;
   readonly items: ReadonlyArray<CommandPaletteItem>;
-  /** Shown in the group's place while it has no items, such as "Loading apps…". */
+
   readonly status?: string | undefined;
 }
 
-/**
- * Scores how well a query matches a text; a lower number is a better match and `null` is none.
- * Substrings beat scattered letters, and earlier substrings beat later ones.
- */
 export function matchScore(query: string, text: string): number | null {
   const needle = query.trim().toLowerCase();
   if (needle.length === 0) return 0;
@@ -51,7 +43,6 @@ export function matchScore(query: string, text: string): number | null {
   return 1000 + spread;
 }
 
-/** Filters and orders each group by match quality, dropping groups with no match. */
 function filterGroups(groups: ReadonlyArray<CommandPaletteGroup>, query: string) {
   return groups
     .map((group) => ({
@@ -68,10 +59,6 @@ function filterGroups(groups: ReadonlyArray<CommandPaletteGroup>, query: string)
     .filter((group) => group.items.length > 0 || group.status !== undefined);
 }
 
-/**
- * A searchable list of commands in a dialog. The caller owns what the commands do; selecting one
- * runs it and closes the palette.
- */
 export function CommandPalette({
   open,
   onOpenChange,
@@ -87,7 +74,7 @@ export function CommandPalette({
   readonly placeholder?: string;
   readonly title?: string;
   readonly footer?: ReactNode;
-  /** Where focus goes on close; by default the element focused before the palette opened. */
+
   readonly onCloseAutoFocus?: (event: Event) => void;
 }) {
   return (
@@ -101,7 +88,7 @@ export function CommandPalette({
         <DialogDescription className="sr-only">
           Search pages, apps and actions. Use the arrow keys to choose and Enter to open.
         </DialogDescription>
-        {/* Mounted only while open, so the query and selection start fresh every time. */}
+        {}
         <PaletteBody
           groups={groups}
           placeholder={placeholder}
@@ -137,7 +124,7 @@ function PaletteBody({
 
   useEffect(() => {
     if (!current) return;
-    // The scroll container is the listbox; keep the active row within it.
+
     listRef.current?.querySelector("[data-active=true]")?.scrollIntoView({ block: "nearest" });
   }, [current]);
 

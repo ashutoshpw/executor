@@ -1,4 +1,4 @@
-const REPO = "UsefulSoftwareCo/executor";
+const REPO = "ashutoshpw/executor";
 
 export const GITHUB_REPO_URL = `https://github.com/${REPO}`;
 

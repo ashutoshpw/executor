@@ -20,9 +20,11 @@ import {
 import { Connection } from "@executor-js/mcp-auth/connections";
 import { localBearer, localRequest } from "./auth.ts";
 import type { ServerConfig } from "../contracts/config.ts";
+
 import { LocalMcpAuthUnavailable, LocalMcpUnauthorized, type LocalMcpOAuth } from "./mcp-oauth.ts";
 import {
   eventsHandler,
+  fileBackend,
   makeMcp,
   refusedMcpRequest,
   type McpBackend,
@@ -37,16 +39,12 @@ import {
   type Executor,
   type ToolInvocationOptions,
 } from "@executor-js/sdk/core";
+import { FileTransferHost } from "@executor-js/sdk/blobs";
+import { appsHostPassThrough, appsHostPlane } from "@executor-js/apps-host";
+import { localOperator } from "./apps-host.ts";
+import { AppSlug } from "@executor-js/sdk/core";
 import { appVersion, versionRequirementAccounts } from "./app-accounts.ts";
 import { localOwner } from "./owners.ts";
-import {
-  appListOf,
-  appsHostBackend,
-  appsHostPassThrough,
-  appsHostPlane,
-} from "@executor-js/apps-host";
-import { localAppsHostCalls, localOperator } from "./apps-host.ts";
-import { AppSlug } from "@executor-js/sdk/core";
 import { SqlClient } from "effect/sql";
 import { appGrant } from "@executor-js/apps-host/mcp-grants";
 import { Context, Effect, Schema } from "effect";
@@ -54,6 +52,14 @@ import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 
 const grantedBackend = (sql: SqlClient.SqlClient, executor: Executor, principal: string) =>
   ({
+    files: fileBackend({
+      transfer: Effect.sync(() => executor[FileTransferHost]),
+      owner: localOwner,
+      organization: "local",
+      subject: "local",
+    }),
+    appEventDefinitions: (input) => executor.events.definitions(input),
+
     findEventSubscription: (key) => executor.events.find({ ...key, principal }),
     subscribeEvent: ({ key, target, ...input }) =>
       executor.events.subscribe({
@@ -70,7 +76,7 @@ const grantedBackend = (sql: SqlClient.SqlClient, executor: Executor, principal:
     bundleSkills: (input, options) => executor.skills.bundle(input, options),
     readSkill: (input) => executor.skills.read(input),
     authorizeElicitation: () => Effect.void,
-    listApps: (input = {}) => appListOf(executor)(input),
+    listApps: (input = {}) => executor.apps.list(input),
     listAccounts: (input) =>
       executor.apps.get({ app: input.app }).pipe(
         Effect.flatMap((app) => appVersion(executor, app, input.version)),
@@ -121,14 +127,10 @@ export const localMcpBackend = <G extends Error>(
       Effect.flatMap(accounts),
       Effect.map((accounts) => ({ ...input, accounts })),
     );
-  const local: McpBackend<Error | G | GrantForbidden> = {
+  return {
     ...restricted,
     listSkills: (input, options) =>
       resolved(input, true).pipe(Effect.flatMap((input) => restricted.listSkills(input, options))),
-    bundleSkills: (input, options) =>
-      resolved(input, true).pipe(
-        Effect.flatMap((input) => restricted.bundleSkills(input, options)),
-      ),
     readSkill: (input) =>
       resolved(input, true).pipe(Effect.flatMap((input) => restricted.readSkill(input))),
     listTools: (input, options) =>
@@ -140,9 +142,6 @@ export const localMcpBackend = <G extends Error>(
     callTool: (input, options) =>
       resolved(input, false).pipe(Effect.flatMap((input) => restricted.callTool(input, options))),
   };
-  return appsHostPlane(executor) === undefined
-    ? local
-    : appsHostBackend(executor, local, localAppsHostCalls(current));
 };
 
 export const localMcp = (
@@ -164,12 +163,19 @@ export const localMcp = (
         listTools: () => Effect.fail(new LocalMcpUnauthorized()),
         searchableTools: () => Effect.fail(new LocalMcpUnauthorized()),
         searchTools: () => Effect.fail(new LocalMcpUnauthorized()),
+        eventDefinitions: () => Effect.fail(new LocalMcpUnauthorized()),
+        appEventDefinitions: () => Effect.fail(new LocalMcpUnauthorized()),
         callTool: () => Effect.fail(new LocalMcpUnauthorized()),
         resumeInvocation: () => Effect.fail(new LocalMcpUnauthorized()),
         authorizeElicitation: () => Effect.fail(new ElicitationFailed({ reason: "forbidden" })),
         findEventSubscription: () => Effect.fail(new LocalMcpUnauthorized()),
         subscribeEvent: () => Effect.fail(new LocalMcpUnauthorized()),
         unsubscribeEvent: () => Effect.fail(new LocalMcpUnauthorized()),
+        files: {
+          stat: () => Effect.fail(new LocalMcpUnauthorized()),
+          read: () => Effect.fail(new LocalMcpUnauthorized()),
+          organization: Effect.fail(new LocalMcpUnauthorized()),
+        },
       }),
     });
     const Caller = Context.Reference<string | undefined>("local/McpCaller", {
@@ -211,30 +217,10 @@ export const localMcp = (
         searchableTools: (input, options) =>
           Effect.flatMap(RequestBackend, (b) => b.searchableTools(input, options)),
         searchTools: (input) => Effect.flatMap(RequestBackend, (b) => b.searchTools(input)),
-        ...(appsPlatform
-          ? {
-              eventDefinitions: () =>
-                Effect.flatMap(RequestBackend, (b) => b.eventDefinitions?.() ?? Effect.succeed([])),
-              describeTool: (
-                input: Parameters<NonNullable<McpBackend<Error>["describeTool"]>>[0],
-              ) =>
-                Effect.flatMap(
-                  RequestBackend,
-                  (b) => b.describeTool?.(input) ?? Effect.succeed(undefined),
-                ),
-              acceptsUnlistedTools: (
-                app: Parameters<NonNullable<McpBackend<Error>["acceptsUnlistedTools"]>>[0],
-              ) =>
-                Effect.flatMap(
-                  RequestBackend,
-                  (b) => b.acceptsUnlistedTools?.(app) ?? Effect.succeed(false),
-                ),
-            }
-          : {}),
-        resumeLostQuestion: (caller, requestId) =>
+        appEventDefinitions: (input) =>
           Effect.flatMap(
             RequestBackend,
-            (b) => b.resumeLostQuestion?.(caller, requestId) ?? Effect.succeed(undefined),
+            (b) => b.appEventDefinitions?.(input) ?? Effect.fail(new LocalMcpUnauthorized()),
           ),
         callTool: (input, options) =>
           Effect.flatMap(RequestBackend, (b) => b.callTool(input, options)),
@@ -247,6 +233,11 @@ export const localMcp = (
         subscribeEvent: (input) => Effect.flatMap(RequestBackend, (b) => b.subscribeEvent(input)),
         unsubscribeEvent: (input) =>
           Effect.flatMap(RequestBackend, (b) => b.unsubscribeEvent(input)),
+        files: {
+          stat: (input) => Effect.flatMap(RequestBackend, (b) => b.files.stat(input)),
+          read: (input) => Effect.flatMap(RequestBackend, (b) => b.files.read(input)),
+          organization: Effect.flatMap(RequestBackend, (b) => b.files.organization),
+        },
       },
       caller,
       mode,
@@ -270,6 +261,7 @@ export const localMcp = (
         if (refusal !== undefined) return yield* new GrantForbidden({ refusal });
         return grant;
       });
+
     const refusals = {
       AuthForbidden: refusedMcpRequest,
       GrantForbidden: refusedMcpRequest,
@@ -278,6 +270,7 @@ export const localMcp = (
     } as const;
     const http = Effect.gen(function* () {
       const request = yield* localRequest(config.port, config.browserOrigin);
+
       const address = requestedMcpAddress(new URL(request.url, oauth.origin));
       if (address === undefined) return oauth.invalidAddress;
       const current = authorized(
@@ -328,7 +321,7 @@ export const localMcp = (
         { headers: { "cache-control": "no-store" } },
       );
     }).pipe(Effect.catchTags(refusals));
-    const appsHost = appsHostPlane(executor) !== undefined;
+    const appsHost = appsPlatform && appsHostPlane(executor) !== undefined;
     const passThrough = appsHost ? appsHostPassThrough(executor) : undefined;
     const passThroughResource = (slug: AppSlug) => mcpResource(oauth.origin, appMcpAddress(slug));
     const passThroughMetadataUrl = (slug: AppSlug) =>

@@ -13,18 +13,22 @@ import { Config, Effect, Layer, Option, Redacted, Schema } from "effect";
 import { testStage } from "./stage.ts";
 import { InvocationTelemetry } from "./invocation-telemetry.ts";
 import { sqlTracing } from "../implementation/sql-tracing.ts";
+import { configuredTelemetryDatasetPrefix } from "./fork-config.ts";
 
 const binding = "EXECUTOR_TELEMETRY";
 
 export const telemetryDatasets = Effect.gen(function* () {
   const shared = Option.isSome(yield* testStage.pipe(Effect.orDie));
   const owner = shared ? "test" : yield* Stage;
+  const prefix = yield* configuredTelemetryDatasetPrefix;
+  const datasetPrefix = `${prefix}-${owner}`;
   return {
     shared,
+    prefix,
     names: {
-      traces: `executor-next-${owner}-traces`,
-      logs: `executor-next-${owner}-logs`,
-      metrics: `executor-next-${owner}-metrics`,
+      traces: `${datasetPrefix}-traces`,
+      logs: `${datasetPrefix}-logs`,
+      metrics: `${datasetPrefix}-metrics`,
     },
   };
 });
@@ -39,7 +43,8 @@ export const telemetryExport = Effect.gen(function* () {
 
 export const telemetryResources = Effect.gen(function* () {
   const stage = yield* Stage;
-  const { shared, names } = yield* telemetryDatasets;
+
+  const { shared, prefix, names } = yield* telemetryDatasets;
   const dataset = (
     id: string,
     name: string,
@@ -81,7 +86,7 @@ export const telemetryResources = Effect.gen(function* () {
     },
   ]) {
     yield* Axiom.Monitor(monitor.id, {
-      name: `Executor ${stage}: ${monitor.title}`,
+      name: `Executor ${prefix} ${stage}: ${monitor.title}`,
       type: "Threshold",
       aplQuery: monitor.query,
       operator: "Above",
@@ -94,14 +99,14 @@ export const telemetryResources = Effect.gen(function* () {
     });
   }
   const ingest = yield* Axiom.ApiToken("TelemetryIngest", {
-    name: `executor-next-${stage}-ingest`,
+    name: `${prefix}-${stage}-ingest`,
     datasetCapabilities: {
       [names.traces]: { ingest: ["create"] },
       [names.logs]: { ingest: ["create"] },
       [names.metrics]: { ingest: ["create"] },
     },
   });
-  return { names, traces, logs, metrics, ingest };
+  return { prefix, names, traces, logs, metrics, ingest };
 });
 
 const platformLogs = {
@@ -123,9 +128,9 @@ export const cloudObservability = Effect.gen(function* () {
   };
   if (!(yield* telemetryExport)) return { observability: native };
   const stage = yield* Stage;
-  const { names, traces, ingest } = yield* telemetryResources;
+  const { prefix, names, traces, ingest } = yield* telemetryResources;
   const destination = yield* Cloudflare.Workers.ObservabilityDestination("PlatformTraces", {
-    name: `executor-next-${stage}-platform-traces`,
+    name: `${prefix}-${stage}-platform-traces`,
     url: traces.otelTracesEndpoint,
     headers: {
       authorization: ingest.token.pipe(Output.map((token) => `Bearer ${Redacted.value(token)}`)),

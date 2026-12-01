@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Keeps one issue for a red release matrix on main. `.github/workflows/release-artifacts.yml` runs
-# it in the `report` job of each check and each build dispatched from main, with NEEDS
-# holding the jobs' results. The job continues on error, so this script never makes a run red.
+# Optionally keeps one issue for a red release matrix on the configured branch. GitHub Issues are
+# disabled by default because they are disabled for this fork's repository. When explicitly
+# enabled, this helper continues on error and never makes a release run red.
 #
 # - The run's pace job did not pass: the matrix never ran, so it does nothing.
-# - A newer matrix run on main has finished, by the rule scripts/releases/beta-due.ts uses (a
+# - A newer matrix run on the configured branch has finished, by the rule scripts/releases/beta-due.ts uses (a
 #   check, a repository dispatch, whose pace job passed, or a build, not cancelled): that result
 #   decides, so it does nothing.
 # - Every matrix job passed: closes the open issue, noting the green run in its body.
@@ -14,8 +14,19 @@
 # It never re-runs, reverts or mentions anyone: backticks and @ are removed from log text.
 set -euo pipefail
 
+if [[ "${EXECUTOR_ENABLE_GITHUB_ISSUES:-false}" != true ]]; then
+  echo "GitHub Issues are disabled for this fork; no issue API was called."
+  exit 0
+fi
+
+branch="${EXECUTOR_RELEASE_BRANCH:-v2}"
+if [[ ! "$branch" =~ ^[A-Za-z0-9._-]+$ ]]; then
+  echo "EXECUTOR_RELEASE_BRANCH must be a simple branch name." >&2
+  exit 2
+fi
+
 label=release-matrix-red
-title="Executor releases is failing on main"
+title="Executor releases is failing on $branch"
 server_repo="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
 run_url="$server_repo/actions/runs/$GITHUB_RUN_ID"
 
@@ -25,7 +36,7 @@ if [[ "$pace" != success && "$pace" != skipped ]]; then
   exit 0
 fi
 
-# Whether a finished check or build on main tested the matrix: a check whose pace job passed, or
+# Whether a finished check or build on the configured branch tested the matrix: a check whose pace job passed, or
 # any build. Prints its releases job's conclusion, or nothing when it tested nothing.
 verdict() {
   local id=$1 kind=$2 jobs
@@ -37,12 +48,12 @@ verdict() {
 }
 
 created="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --jq .created_at)"
-finished="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/release-artifacts.yml/runs?branch=main&status=completed&per_page=100" \
+finished="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/release-artifacts.yml/runs?branch=$branch&status=completed&per_page=100" \
   --jq '[.workflow_runs[] | select(.conclusion != "cancelled" and (.event == "repository_dispatch" or .display_title == "Executor releases (build)"))
     | {id, created_at, event: (if .event == "repository_dispatch" then "check" else "build" end), head_sha, html_url}]')"
 for id in $(jq -r --arg created "$created" '.[] | select(.created_at > $created) | "\(.id):\(.event)"' <<< "$finished"); do
   if [[ -n "$(verdict "${id%%:*}" "${id##*:}")" ]]; then
-    echo "Matrix run ${id%%:*} on main, created after this one, has finished, so its result decides the issue."
+    echo "Matrix run ${id%%:*} on $branch, created after this one, has finished, so its result decides the issue."
     exit 0
   fi
 done
@@ -127,7 +138,7 @@ for row in $(jq -r --arg created "$first_created" '.[] | select(.created_at < $c
 done
 
 {
-  echo "Executor releases is red on main. Fix the cause: do not re-run or revert to get it green. This issue closes when a later run on main passes; to test a fix that touches no release path, dispatch Executor releases from main with channel build."
+  echo "Executor releases is red on $branch. Fix the cause: do not re-run or revert to get it green. This issue closes when a later run on $branch passes."
   echo
   echo "- Latest failure: $run_url on $GITHUB_SHA"
   echo "- First failure: $first_url on $first_sha"
@@ -161,6 +172,6 @@ if [[ -n "$issue" ]]; then
   echo "Updated #$issue with $run_url."
 else
   gh label create "$label" --repo "$GITHUB_REPOSITORY" --color B60205 \
-    --description "The release matrix on main is red" --force > /dev/null
+    --description "The release matrix on $branch is red" --force > /dev/null
   gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --label "$label" --body-file "$RUNNER_TEMP/issue.md"
 fi

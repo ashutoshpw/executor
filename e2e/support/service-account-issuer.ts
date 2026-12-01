@@ -9,13 +9,12 @@ import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
 import { Clock, Deferred, Effect, Layer } from "effect";
 import { HttpRouter, HttpServer, HttpServerRequest, HttpServerResponse } from "effect/http";
 
-/** What the service read from one token request. */
 export interface ObservedAssertion {
   readonly grantType: string | null;
-  /** The request's form field names, so a stray `client_id` or `scope` shows. */
+
   readonly fields: ReadonlyArray<string>;
   readonly contentType: string | undefined;
-  /** Whether the request carried client authentication of its own (the key is the credential). */
+
   readonly authenticatedClient: boolean;
   readonly signatureValid: boolean;
   readonly alg: unknown;
@@ -25,9 +24,9 @@ export interface ObservedAssertion {
   readonly sub: unknown;
   readonly scope: unknown;
   readonly aud: unknown;
-  /** Seconds the assertion's `iat` is behind the service's clock; negative when it is ahead. */
+
   readonly issuedAge: number | undefined;
-  /** Seconds the assertion is valid for. */
+
   readonly lifetime: number | undefined;
 }
 
@@ -52,26 +51,20 @@ const decodeSegment = (segment: string): Record<string, unknown> => {
   }
 };
 
-/** Seconds an `iat` may be ahead of the service's clock, as providers allow for clock drift. */
 const futureTolerance = 5;
-/** The longest an assertion may be valid for, as providers allow. */
+
 const maxLifetime = 3600;
 
-/**
- * Token issuance and resource access use actual HTTP; renewal is visible through the token
- * generation. Like a real provider it refuses an assertion that is expired, issued in its future,
- * valid for over an hour, or addressed to another audience or issuer.
- */
 export const serviceAccountIssuer = Effect.gen(function* () {
   const address = yield* Deferred.make<string>();
   const trusted = pair();
   const unrelated = pair();
   const publicKey = createPublicKey(trusted.publicKey);
   let expiresIn = 3600;
-  /** The token endpoint's own URL, which an assertion must name as its audience. */
+
   let tokenUrl = "";
   let reject: "invalid_grant" | "unauthorized_client" | "server_error" | undefined;
-  /** The service's clock minus the host's, in seconds; negative is a provider behind the host. */
+
   let clockOffset = 0;
   let requests = 0;
   let generation = 0;
@@ -187,10 +180,7 @@ export const serviceAccountIssuer = Effect.gen(function* () {
   return {
     origin,
     tokenUrl,
-    /**
-     * A key file as a provider issues it. `privateKey: "unrelated"` is a valid key the service does
-     * not trust; `pkcs1` is the same trusted key in RSA PKCS#1 form, which Executor refuses.
-     */
+
     keyJson: (
       options: {
         readonly tokenUri?: string;
@@ -213,7 +203,7 @@ export const serviceAccountIssuer = Effect.gen(function* () {
         token_uri: options.tokenUri ?? tokenUrl,
         universe_domain: "example.test",
       }),
-    /** The private key's PEM body, to prove it never appears anywhere Executor shows. */
+
     privateKeyMarkers: [
       "PRIVATE KEY",
       trusted.privateKey.split("\n")[1] ?? "",
@@ -222,7 +212,7 @@ export const serviceAccountIssuer = Effect.gen(function* () {
     configure: (input: {
       expiresIn?: number;
       reject?: typeof reject | "none";
-      /** Seconds the service's clock is ahead (positive) of or behind (negative) the host's. */
+
       clockOffset?: number;
     }) =>
       Effect.sync(() => {

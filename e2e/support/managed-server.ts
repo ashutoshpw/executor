@@ -60,9 +60,13 @@ export const OperatorSettings = Schema.Struct({
   SSO_CLIENT_ID: Schema.optionalKey(Schema.NonEmptyString),
   SSO_CLIENT_SECRET: Schema.optionalKey(Schema.NonEmptyString),
   SSO_ALLOWED_DOMAINS: Schema.optionalKey(Schema.NonEmptyString),
+
   EXECUTOR_OAUTH_CLIENT_METADATA_URL: Schema.optionalKey(Schema.NonEmptyString),
-  EXECUTOR_BUILD_VERSION: Schema.optionalKey(Schema.NonEmptyString),
+
   EXECUTOR_NPM_REGISTRY: Schema.optionalKey(Schema.NonEmptyString),
+
+  EXECUTOR_APPS_FRAMEWORK_DISABLED: Schema.optionalKey(Schema.String),
+  EXECUTOR_BUILD_VERSION: Schema.optionalKey(Schema.NonEmptyString),
   EXECUTOR_TEST_APPS_HOST_SHIPPED_VENDOR: Schema.optionalKey(Schema.NonEmptyString),
   EXECUTOR_TEST_COMPILER_UNAVAILABLE: Schema.optionalKey(Schema.Literals(["all", "retained", ""])),
   EXECUTOR_CATALOG_COPY_REBUILD_SCOPE: Schema.optionalKey(Schema.String),
@@ -73,7 +77,9 @@ export const OperatorSettings = Schema.Struct({
   EXECUTOR_OAUTH_GOOGLE_CLIENT_ID: Schema.optionalKey(Schema.String),
   EXECUTOR_OAUTH_GOOGLE_CLIENT_SECRET: Schema.optionalKey(Schema.String),
   EXECUTOR_OAUTH_SLACK_CLIENT_ID: Schema.optionalKey(Schema.String),
+
   EXECUTOR_OAUTH_SLACK_CLIENT_SECRET: Schema.optionalKey(Schema.String),
+  EXECUTOR_FILE_HANDLE_SWEEP_SECONDS: Schema.optionalKey(Schema.String),
 });
 export const serverProcessFile = "server-process.json";
 export const ServerProcess = Schema.Struct({ processGroup: Schema.Number });

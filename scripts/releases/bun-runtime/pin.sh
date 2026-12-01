@@ -13,7 +13,7 @@ set -euo pipefail
 release="$1"
 here="$(dirname "$0")"
 pins="$here/SHA256SUMS"
-repository="${GITHUB_REPOSITORY:-UsefulSoftwareCo/executor-next}"
+repository="${GITHUB_REPOSITORY:-ashutoshpw/executor}"
 # The files that decide the runtime's bytes: the patch, the toolchain and the build's settings.
 inputs=(
   scripts/releases/bun-runtime/lockdown.patch

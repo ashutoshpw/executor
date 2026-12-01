@@ -1,20 +1,13 @@
-/**
- * A self-host instance's operator SSO against the disposable identity provider. A self-host
- * instance requires HTTPS for its provider, so the provider serves a certificate made for this
- * scenario, and only the instance and this helper trust it.
- */
 import { Effect, FileSystem, Schedule, Schema } from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { driver } from "./platform.ts";
 import { cookieOf } from "./self-host-instance.ts";
 
-/** The client the provider issues tokens to; see `apps/hosted/testing/sso-idp.ts`. */
 const clientId = "synthetic-sso-client";
 const clientSecret = "synthetic-sso-secret";
-/** The only address domain the instance admits. */
+
 export const ssoDomain = "sso.example.test";
 
-/** Start the provider over HTTPS and describe how an instance reaches it. */
 export const selfHostSsoProvider = Effect.gen(function* () {
   const fs = yield* FileSystem.FileSystem,
     processes = yield* ChildProcessSpawner.ChildProcessSpawner;
@@ -65,32 +58,28 @@ export const selfHostSsoProvider = Effect.gen(function* () {
       },
     ),
   );
-  // `issuer` is the HTTPS origin the instance reaches; `origin` is the same provider's plain
-  // loopback listener, which this helper drives because it does not trust the certificate.
-  const { origin: plainOrigin, issuer: origin } = yield* fs
+  const { issuer, plainOrigin } = yield* fs
     .readFileString(`${directory}/sso-idp.json`)
     .pipe(
       Effect.flatMap(
         Schema.decodeUnknownEffect(
-          Schema.fromJsonString(Schema.Struct({ origin: Schema.String, issuer: Schema.String })),
+          Schema.fromJsonString(
+            Schema.Struct({ issuer: Schema.String, plainOrigin: Schema.String }),
+          ),
         ),
       ),
       Effect.retry({ schedule: Schedule.spaced("100 millis"), times: 100 }),
     );
   const StartedSignIn = Schema.Struct({ url: Schema.optionalKey(Schema.String) });
   return {
-    /** What an operator sets so an instance admits people from the provider. */
     environment: {
-      SSO_DISCOVERY_URL: `${origin}/.well-known/openid-configuration`,
+      SSO_DISCOVERY_URL: `${issuer}/.well-known/openid-configuration`,
       SSO_CLIENT_ID: clientId,
       SSO_CLIENT_SECRET: clientSecret,
       SSO_ALLOWED_DOMAINS: ssoDomain,
       NODE_EXTRA_CA_CERTS: certificate,
     },
-    /**
-     * Sign in through the instance as `email`, following the browser's redirects by hand. The
-     * cookie is empty when the instance refused the person.
-     */
+
     signIn: (instance: string, email: string) =>
       Effect.gen(function* () {
         yield* driver("choose the identity", () =>
@@ -113,8 +102,8 @@ export const selfHostSsoProvider = Effect.gen(function* () {
           ),
         );
         if (started.url === undefined) return { cookie: "", location: undefined };
-        // The provider's address as the instance knows it; the plain listener serves the same routes.
-        const authorize = started.url.replace(origin, plainOrigin);
+
+        const authorize = started.url.replace(issuer, plainOrigin);
         const returned = yield* driver("authenticate at the identity provider", () =>
           fetch(authorize, { redirect: "manual" }).then(
             (response) => response.headers.get("location") ?? undefined,

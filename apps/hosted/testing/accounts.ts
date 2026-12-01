@@ -25,6 +25,8 @@ export const testAccountAuth = (settings: {
   readonly secret: Redacted.Redacted<string>;
   readonly cookiePrefix: string;
   readonly database: BetterAuthOptions["database"];
+
+  readonly productPlugins?: BetterAuthOptions["plugins"];
 }) => {
   const base = authOptions(
     {
@@ -44,6 +46,8 @@ export const testAccountAuth = (settings: {
     session: { ...base.session, expiresIn: 3600 },
     plugins: [
       ...base.plugins,
+      ...(settings.productPlugins ?? []),
+
       organization({ disableOrganizationDeletion: true }),
       {
         ...helpers,
@@ -75,13 +79,18 @@ export const provisionTestAccount = (
         throw new Error("Organization helpers unavailable");
       const organizations = await ctx.adapter.findMany({
         model: "organization",
-        ...(input.host === "cloud"
-          ? { where: [{ field: "slug", value: input.organization }] }
-          : {}),
+        where: [{ field: "slug", value: input.organization }],
         limit: 2,
       });
       if (organizations.length > 1) throw new Error("Ambiguous organization");
       const existing = organizations[0];
+
+      if (
+        existing === undefined &&
+        input.host === "self-host" &&
+        (await ctx.adapter.count({ model: "organization" })) > 0
+      )
+        throw new Error("Self-host organization mismatch");
       const organization = Schema.decodeUnknownSync(Organization)(
         existing === undefined
           ? await test.saveOrganization(
@@ -122,6 +131,21 @@ export const provisionTestAccount = (
       } else if (Schema.decodeUnknownSync(Member)(member).role !== input.role) {
         throw new Error("Existing fixture role differs");
       }
+
+      if (
+        input.host === "self-host" &&
+        input.role === "owner" &&
+        (await ctx.adapter.count({ model: "selfHostInstance" })) === 0
+      )
+        await ctx.adapter.create({
+          model: "selfHostInstance",
+          data: {
+            key: "instance",
+            ownerUserId: user.id,
+            primaryOrganizationId: organization.id,
+            createdAt: new Date(),
+          },
+        });
       const login = await test.login({ userId: user.id });
       const cookie = login.headers.get("cookie");
       if (cookie === null) throw new Error("Session cookie missing");

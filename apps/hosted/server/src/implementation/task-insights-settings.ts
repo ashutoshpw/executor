@@ -1,10 +1,3 @@
-/**
- * The organization's task insights setting: stored per organization, with arguments and responses
- * on by default for an organization that never saved one. A database that cannot be read means
- * nothing is recorded.
- * The recorder reads it for every tool call through a short cache; a save replaces the cached value
- * at once, so a change reaches new calls immediately on this server.
- */
 import { Clock, Effect, Schema } from "effect";
 import { SqlClient } from "effect/sql";
 import { HttpApiBuilder } from "effect/http-api";
@@ -36,20 +29,14 @@ const RetentionRow = Schema.Struct({
   retention_days: TaskArgumentRetentionDays,
 });
 
-const decodeKeys = (text: string) =>
-  Schema.decodeUnknownEffect(ExtraKeys)(text).pipe(Effect.orElseSucceed(() => []));
+const decodeKeys = (text: string) => Schema.decodeUnknownEffect(ExtraKeys)(text);
 
-/** What the recorder applies when the setting cannot be read: nothing is recorded. */
 const recordingOff: TaskInsightsSettingsFields = {
   ...defaultTaskInsightsSettings,
   recordArguments: false,
   recordResponses: false,
 };
 
-/**
- * The setting for an organization. An organization that never chose one gets the defaults.
- * Failures are the caller's: the recorder treats them as recording off.
- */
 export const readTaskInsightsSettings = (sql: SqlClient.SqlClient, organizationId: string) =>
   sql`select record_arguments, record_responses, retention_days, extra_masked_keys
     from hosted_organization_task_settings where organization_id = ${organizationId}`.pipe(
@@ -68,10 +55,6 @@ export const readTaskInsightsSettings = (sql: SqlClient.SqlClient, organizationI
     ),
   );
 
-/**
- * How long each organization with a setting keeps arguments, for the sweep that removes older
- * ones. Organizations without a row keep the default.
- */
 export const taskArgumentRetention = (sql: SqlClient.SqlClient) =>
   sql`select organization_id, retention_days from hosted_organization_task_settings`.pipe(
     Effect.flatMap(Schema.decodeUnknownEffect(Schema.Array(RetentionRow))),
@@ -87,14 +70,10 @@ const cached = new Map<
   string,
   { readonly until: number; readonly settings: TaskInsightsSettingsFields | undefined }
 >();
-/**
- * Bumped for an organization each time its setting is saved. A reader that started before a save
- * must not write its older value over the saved one, so it caches only if the number is unchanged.
- */
+
 const generations = new Map<string, number>();
 const generationOf = (organizationId: string) => generations.get(organizationId) ?? 0;
 
-/** A saved setting is what the recorder applies from now on, not after the cache expires. */
 const publishTaskInsightsSettings = (
   organizationId: string,
   settings: TaskInsightsSettingsFields,
@@ -105,10 +84,6 @@ const publishTaskInsightsSettings = (
     cached.set(organizationId, { until: now + cacheMillis, settings });
   });
 
-/**
- * The setting the recorder applies to a call, read through a short cache, or undefined when the
- * database cannot be read.
- */
 export const readableRecordingSettings = (organizationId: string) =>
   Effect.gen(function* () {
     const now = yield* Clock.currentTimeMillis;
@@ -123,21 +98,19 @@ export const readableRecordingSettings = (organizationId: string) =>
             Effect.flatMap((sql) => readTaskInsightsSettings(sql, organizationId)),
             Effect.orElseSucceed(() => undefined),
           );
-    if (generationOf(organizationId) === started)
-      cached.set(organizationId, {
-        until: now + (settings === undefined ? failureCacheMillis : cacheMillis),
-        settings,
-      });
+    if (generationOf(organizationId) !== started) return cached.get(organizationId)?.settings;
+    cached.set(organizationId, {
+      until: now + (settings === undefined ? failureCacheMillis : cacheMillis),
+      settings,
+    });
     return settings;
   });
 
-/** The setting the recorder applies to a call; a database that cannot be read means not recording. */
 export const recordingSettings = (organizationId: string) =>
   readableRecordingSettings(organizationId).pipe(
     Effect.map((settings) => settings ?? recordingOff),
   );
 
-/** Trim, drop empty and repeated names (in any case), and check the bounds. */
 export const normalizeMaskedKeys = (keys: ReadonlyArray<string>) => {
   const names = new Map<string, string>();
   for (const key of keys) {
@@ -156,7 +129,6 @@ const view = (fields: TaskInsightsSettingsFields, available: boolean): TaskInsig
 
 const database = Effect.flatten(GroupDatabase);
 
-/** What changed, without the names of masked keys: only that they changed and how many there are. */
 const auditChange = (before: TaskInsightsSettingsFields, after: TaskInsightsSettingsFields) =>
   JSON.stringify({
     ...(before.recordArguments === after.recordArguments
@@ -178,7 +150,6 @@ const auditChange = (before: TaskInsightsSettingsFields, after: TaskInsightsSett
         }),
   });
 
-/** Typed handlers; only owners and admins read or change the setting. */
 export const hostedTaskInsightsSettingsHandlers = HttpApiBuilder.group(
   HostedApi,
   "taskInsightsSettings",
@@ -203,61 +174,69 @@ export const hostedTaskInsightsSettingsHandlers = HttpApiBuilder.group(
           const extraMaskedKeys = normalizeMaskedKeys(payload.extraMaskedKeys);
           if (extraMaskedKeys === undefined) return yield* new TaskInsightsSettingsInvalid();
           const sql = yield* database;
-          const unavailable = Effect.mapError(() => new GroupsUnavailable());
-          const before = yield* readTaskInsightsSettings(sql, access.organization).pipe(
-            unavailable,
-          );
-          const next: TaskInsightsSettingsFields = {
-            recordArguments: payload.recordArguments,
-            // A caller from before responses existed leaves the stored choice alone.
-            recordResponses: payload.recordResponses ?? before.recordResponses,
-            retentionDays: payload.retentionDays,
-            extraMaskedKeys,
-          };
-          yield* sql
-            .withTransaction(
-              Effect.gen(function* () {
-                yield* sql`insert into hosted_organization_task_settings
-                (organization_id, record_arguments, record_responses, retention_days, extra_masked_keys)
-                values (${access.organization}, ${next.recordArguments}, ${next.recordResponses},
-                  ${next.retentionDays},
-                  ${JSON.stringify(next.extraMaskedKeys)})
-                on conflict (organization_id) do update
-                  set record_arguments = excluded.record_arguments,
-                    record_responses = excluded.record_responses,
-                    retention_days = excluded.retention_days,
-                    extra_masked_keys = excluded.extra_masked_keys,
-                    updated_at = now()`;
-                const change = auditChange(before, next);
-                if (change !== "{}") {
-                  const actor = yield* CurrentUserId;
-                  yield* sql`insert into hosted_organization_setting_audit
-                  (id, organization_id, actor_user_id, setting, change)
-                  values (${crypto.randomUUID()}, ${access.organization}, ${actor ?? "unknown"},
-                    ${"task_insights"}, ${change})`;
-                }
-              }),
-            )
-            .pipe(unavailable);
-          yield* publishTaskInsightsSettings(access.organization, next);
           const store = yield* UsageStore;
-          // Turning one kind of recording off removes what was stored of that kind, now rather
-          // than after retention. The other kind stays.
-          if (before.recordArguments && !next.recordArguments)
-            yield* store.scrubArguments(
-              { byOrganization: new Map([[access.organization, 0]]) },
-              { arguments: true },
-            );
-          if (before.recordResponses && !next.recordResponses)
-            yield* store.scrubArguments(
-              { byOrganization: new Map([[access.organization, 0]]) },
-              { response: true },
-            );
-          // A shorter retention applies to both now, not at the next scheduled sweep.
-          if (next.retentionDays < before.retentionDays)
-            yield* store.scrubArguments({
-              byOrganization: new Map([[access.organization, next.retentionDays]]),
-            });
+          const unavailable = Effect.mapError(() => new GroupsUnavailable());
+          const next = yield* store.withRecordingLock(
+            access.organization,
+            Effect.gen(function* () {
+              const before = yield* readTaskInsightsSettings(sql, access.organization).pipe(
+                unavailable,
+              );
+              const next: TaskInsightsSettingsFields = {
+                recordArguments: payload.recordArguments,
+
+                recordResponses: payload.recordResponses ?? before.recordResponses,
+                retentionDays: payload.retentionDays,
+                extraMaskedKeys,
+              };
+              yield* sql
+                .withTransaction(
+                  Effect.gen(function* () {
+                    yield* sql`insert into hosted_organization_task_settings
+                    (organization_id, record_arguments, record_responses, retention_days, extra_masked_keys)
+                    values (${access.organization}, ${next.recordArguments}, ${next.recordResponses},
+                      ${next.retentionDays},
+                      ${JSON.stringify(next.extraMaskedKeys)})
+                    on conflict (organization_id) do update
+                      set record_arguments = excluded.record_arguments,
+                        record_responses = excluded.record_responses,
+                        retention_days = excluded.retention_days,
+                        extra_masked_keys = excluded.extra_masked_keys,
+                        updated_at = now()`;
+                    const change = auditChange(before, next);
+                    if (change !== "{}") {
+                      const actor = yield* CurrentUserId;
+                      yield* sql`insert into hosted_organization_setting_audit
+                      (id, organization_id, actor_user_id, setting, change)
+                      values (${crypto.randomUUID()}, ${access.organization}, ${actor ?? "unknown"},
+                        ${"task_insights"}, ${change})`;
+                    }
+                  }),
+                )
+                .pipe(unavailable);
+              yield* publishTaskInsightsSettings(access.organization, next);
+
+              const disabledFields = {
+                arguments: !next.recordArguments,
+                response: !next.recordResponses,
+              };
+              if (disabledFields.arguments || disabledFields.response)
+                yield* store
+                  .scrubArguments(
+                    { byOrganization: new Map([[access.organization, 0]]) },
+                    disabledFields,
+                  )
+                  .pipe(unavailable);
+
+              if (next.retentionDays < before.retentionDays)
+                yield* store
+                  .scrubArguments({
+                    byOrganization: new Map([[access.organization, next.retentionDays]]),
+                  })
+                  .pipe(unavailable);
+              return next;
+            }),
+          );
           return view(next, store.available);
         }),
       ),

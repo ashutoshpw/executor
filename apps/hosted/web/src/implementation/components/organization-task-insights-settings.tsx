@@ -34,7 +34,6 @@ const retentionChoices = [7, 30, 90] as const satisfies readonly TaskArgumentRet
 const actionClass =
   "organization-setting-action flex items-center gap-2.5 text-[12px] [&_>_button]:h-7.5 [&_>_button]:py-0 [&_>_button]:px-[12px] [&_>_button]:text-[12px] [&_>_button]:bg-transparent [&_>_button]:shadow-none max-[640px]:[&_>_button]:min-h-10";
 
-/** Comma separated names, trimmed, empty entries dropped, repeats (in any case) removed. */
 export const parseKeys = (text: string): readonly string[] => {
   const seen = new Set<string>();
   const keys: string[] = [];
@@ -47,14 +46,9 @@ export const parseKeys = (text: string): readonly string[] => {
   return keys;
 };
 
-/**
- * Whether tool call arguments are kept with task records, for how long, and which extra names are
- * masked. Only owners and admins can read it, so members see no card.
- */
 export function OrganizationTaskInsightsSettings({ disabled }: { readonly disabled: boolean }) {
   const organization = useOrganization();
-  // The role is unknown until the membership check ends, and members may not read the setting, so
-  // nothing is fetched (and no card shown) until the role is known to be owner or admin.
+
   if (organization.role !== "owner" && organization.role !== "admin") return null;
   return <AdminTaskInsightsSettings disabled={disabled} />;
 }

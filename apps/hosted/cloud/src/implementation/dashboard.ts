@@ -3,11 +3,11 @@ import type { DocumentApi } from "@executor-js/dashboard-start/document-api";
 import { hostedDocumentContext } from "@executor-js/hosted-server/document";
 import type { ResourceOrigins } from "@executor-js/hosted-server";
 import { Effect } from "effect";
-import { HttpServerRequest, HttpServerResponse } from "effect/http";
 import type { DashboardRenderer } from "../contracts/dashboard.ts";
 import type { CloudEntryPage } from "../contracts/entry.ts";
 import type { CloudDocumentContext } from "@executor-js/hosted-cloud-web/document";
 import dashboardRoutes from "@executor-js/hosted-cloud-web/routes" with { type: "json" };
+import { HttpServerRequest, HttpServerResponse } from "effect/http";
 
 export interface CloudPageHosts {
   readonly resourceOrigins: ResourceOrigins;

@@ -1,8 +1,13 @@
 import { Config, Duration, Effect, Option, Schedule, Schema } from "effect";
 import { HttpClient, HttpClientRequest, type HttpClientError } from "effect/http";
+import { configuredTelemetryDatasetPrefix } from "./fork-config.ts";
 import { productionStage } from "./stage.ts";
+export const deployEventsDatasetVariable = "EXECUTOR_DEPLOY_EVENTS_DATASET";
 
-export const deployEventsDataset = `executor-next-${productionStage}-deploys`;
+export const deployEventsDataset = configuredTelemetryDatasetPrefix.pipe(
+  Effect.map((prefix) => `${prefix}-${productionStage}-deploys`),
+);
+
 export const deployEventsTokenSecret = "AXIOM_DEPLOY_EVENTS_TOKEN";
 export const deployEventsUrlVariable = "AXIOM_DEPLOY_EVENTS_URL";
 

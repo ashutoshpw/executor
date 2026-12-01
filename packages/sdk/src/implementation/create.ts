@@ -40,7 +40,16 @@ import { makeDeclarationCache, makeDeclarations } from "./declarations.ts";
 import { makeListings } from "./listings.ts";
 import { makeToolSearch } from "./tool-search.ts";
 import { makeEvents } from "./events.ts";
-import { AppEventSink, RuntimeProtocolFailed, type Runtime } from "../contracts/runtime.ts";
+import {
+  AppEventSink,
+  InvocationBlobs,
+  RuntimeProtocolFailed,
+  type Runtime,
+} from "../contracts/runtime.ts";
+import { BlobUnavailable } from "apps/contracts";
+import { makeBlobControl } from "./blob-control.ts";
+import { FileTransferHost, type FileTransfer } from "../contracts/file-handles.ts";
+import { makeFileLinks } from "./file-links.ts";
 
 export const createExecutor = (
   options: ExecutorOptions,
@@ -77,11 +86,39 @@ export const createExecutor = (
             Effect.mapError(() => new RuntimeProtocolFailed({ reason: "data" })),
           ),
     };
+
     const base = toEffectRuntime(options.runtime, options.blobs, cache);
+
+    const userContent = options.userContent;
+
+    const links =
+      userContent === undefined || options.secret === undefined
+        ? undefined
+        : yield* makeFileLinks({ secret: options.secret, origin });
+    const fileTransfer: FileTransfer | undefined =
+      userContent === undefined ? undefined : { userContent, links };
+    const fileControl: typeof InvocationBlobs.Service =
+      userContent === undefined
+        ? undefined
+        : (app, actor) =>
+            makeBlobControl({
+              userContent,
+              links,
+              actor,
+              app,
+              owner: storedApp(db, { app: AppId.make(app) }).pipe(
+                Effect.map((stored) => stored.owner),
+                Effect.mapError(() => new BlobUnavailable()),
+              ),
+            });
+    const withFiles = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+      Effect.provideService(effect, InvocationBlobs, fileControl);
     const runtime: Runtime = {
       ...base,
-      call: (input) => base.call(input).pipe(Effect.provideService(AppEventSink, sink)),
-      mutate: (input) => base.mutate(input).pipe(Effect.provideService(AppEventSink, sink)),
+      call: (input) => base.call(input).pipe(Effect.provideService(AppEventSink, sink), withFiles),
+      mutate: (input) =>
+        base.mutate(input).pipe(Effect.provideService(AppEventSink, sink), withFiles),
+      query: (input) => base.query(input).pipe(withFiles),
       webhook: (input) => base.webhook(input).pipe(Effect.provideService(AppEventSink, sink)),
     };
     const firstPartyClients = new Map(
@@ -160,6 +197,7 @@ export const createExecutor = (
       workflows.controls,
       options.hooks,
     );
+    const owners = makeOwners(db, oauth.revokeGrant, options.ownerRevocationBudget);
     const connections = makeAccountConnections(db, credentials, crypto, options.hooks);
     const { add, replaceCredentials, ...accountOperations } = makeAccounts(
       db,
@@ -206,6 +244,7 @@ export const createExecutor = (
     return {
       [WebhookSourceHost]: { tick: webhookSources.tick },
       [WorkflowHost]: workflows.host,
+      [FileTransferHost]: fileTransfer,
       [RepositoryHost]: {
         request: (input, request) =>
           Effect.gen(function* () {
@@ -290,8 +329,28 @@ export const createExecutor = (
             ),
         activate: (input) => apps.activate(input).pipe(Effect.tap((app) => activated(app.id))),
         checkCredentials,
+        owners: makeOwners(db, oauth.revokeGrant, options.ownerRevocationBudget),
       },
-      owners: makeOwners(db, oauth.revokeGrant, options.ownerRevocationBudget),
+      owners: {
+        ...owners,
+
+        remove: (input) =>
+          owners
+            .remove(input)
+            .pipe(
+              Effect.tap(() =>
+                userContent === undefined
+                  ? Effect.void
+                  : userContent.handles
+                      .retireOwner(input.owner)
+                      .pipe(
+                        Effect.catch(() =>
+                          Effect.logWarning("An owner's files could not be retired yet"),
+                        ),
+                      ),
+              ),
+            ),
+      },
       publications: catalog.publications,
       registry: catalog.registry,
       skills: makeSkills(db, runtime, crypto, declarations, blobs),

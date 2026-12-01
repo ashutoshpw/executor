@@ -1,5 +1,4 @@
 import { sourceDisplay, sourceDisplayFile } from "./implementation/source-display.ts";
-import { newFormatDeployFacts } from "@executor-js/sdk/core";
 import {
   AppAccessDenied,
   AppIdentity,
@@ -93,7 +92,12 @@ const writeIdentity = AppIdentity.pipe(
       : Effect.fail(new AppAccessDenied({ reason: "forbidden" })),
   ),
 );
+
 type ManagementHost = Effect.Success<Context.Service.Shape<typeof AppManagementHost>>;
+const catalogRegistry = (executor: Executor): Executor["registry"] => ({
+  ...executor.registry,
+  list: executor.publications.catalog,
+});
 const capabilitiesOf = (
   host: ManagementHost,
   apps: ReadonlyArray<App>,
@@ -280,11 +284,6 @@ export const appManagementHandlers = <I extends HttpApiMiddleware.AnyId, S, Id e
           return {
             app: yield* projectApp(host, deployed.app, identity),
             version: deployed.version,
-            ...(deployed.accountChanges === undefined
-              ? deployed.warnings === undefined
-                ? {}
-                : { warnings: deployed.warnings }
-              : newFormatDeployFacts(deployed)),
           };
         }),
       )
@@ -298,7 +297,7 @@ export const appManagementHandlers = <I extends HttpApiMiddleware.AnyId, S, Id e
               : {
                   ...payload.from,
                   package: yield* packageNameFromRevision(
-                    host.executor.registry,
+                    catalogRegistry(host.executor),
                     yield* clientRevision,
                     payload.from.package,
                   ),
@@ -361,13 +360,8 @@ export const appManagementHandlers = <I extends HttpApiMiddleware.AnyId, S, Id e
       .handle("catalog", ({ query }) =>
         Effect.gen(function* () {
           const host = yield* Effect.flatten(AppManagementHost);
-          // The catalog layers this executor's own listings over an upstream's, so it is read
-          // through publications; a client on an earlier wire revision sees it as it did.
           return yield* registryForRevision(
-            {
-              ...host.executor.registry,
-              list: (input = {}) => host.executor.publications.catalog(input),
-            },
+            catalogRegistry(host.executor),
             yield* clientRevision,
           ).list(query);
         }),
@@ -389,7 +383,9 @@ export const appManagementHandlers = <I extends HttpApiMiddleware.AnyId, S, Id e
       .handle("unpublish", ({ payload }) =>
         Effect.gen(function* () {
           const identity = yield* writeIdentity;
+
           const host = yield* Effect.flatten(AppManagementHost);
+
           const { publishing } = yield* host.executor.publications.status();
           const fullName = scopedNameFor(payload.package);
           if (publishing && Option.isSome(fullName) && (yield* clientRevision) < 1)
@@ -443,6 +439,7 @@ export const registryRoutes = (() => {
       ),
     ),
   );
+
   const anyOrigin = HttpRouter.middleware(HttpMiddleware.cors({ allowedMethods: ["GET"] })).layer;
   return Layer.mergeAll(
     HttpApiBuilder.layer(api).pipe(
@@ -480,6 +477,7 @@ export const gitRoutes = (() => {
       ...(identity.readOwner === null ? {} : { owner: identity.readOwner }),
       ids: identity.appIds,
     })).filter((app) => app.slug === slug);
+
     const match = matches[0];
     if (matches.length !== 1 || match === undefined)
       return yield* new AppAccessDenied({ reason: "forbidden" });

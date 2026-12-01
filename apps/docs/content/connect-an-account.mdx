@@ -12,8 +12,8 @@ An **account** is one saved set of credentials for one **provider**. On **Local*
 There are two kinds of credential, and the provider decides which it accepts:
 
 - **Secrets**: fields you paste, such as an API token, or an email and a key.
-- **OAuth**: browser sign-in or a client ID and secret for machine-to-machine access.
-  Executor stores and renews the resulting tokens.
+- **OAuth**: browser sign-in, a client ID and secret for machine-to-machine access, or a
+  service account key. Executor stores and renews the resulting tokens.
 
 ## From the dashboard
 
@@ -55,6 +55,17 @@ choose **Change** next to OAuth client, and enter the replacement. Completing a 
 replaces credentials on the existing account. On Cloud or Self-host, if you also choose
 to register or update an organization OAuth client, Executor can save that client
 before starting provider sign-in. If sign-in rejects the client, **Update client details** opens the form again.
+A provider that signs in with a service account, such as a Google service account, asks
+for the account's JSON key instead, and for the email of a user to impersonate when it
+uses domain-wide delegation. Executor signs in with the key, stores it encrypted, and
+never shows it to apps or back to you. The key must belong to the provider's token
+endpoint; a key for another one is refused before anything is sent.
+
+If saved OAuth client details are wrong, open **Advanced** below the Connect button,
+choose **Change** next to OAuth client, and enter the replacement. Executor saves manual client details
+only after a successful sign-in. A failed replacement keeps the previous client
+and account. If browser sign-in rejects the client, **Update client details**
+opens the form again.
 
 You name an account after it connects. Executor names each new account
 `Default`, then `Default 2`, and so on when that name is already in use for the

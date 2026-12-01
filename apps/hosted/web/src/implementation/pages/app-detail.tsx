@@ -335,12 +335,15 @@ export function AppDetailPage({
   tool,
   openApp,
   appsHost = false,
+  listingHref,
 }: {
   readonly appsHost?: boolean;
   readonly appId: AppId;
   readonly view?: AppView | undefined;
   readonly tool?: string | undefined;
   readonly openApp?: (app: App) => ReactNode;
+
+  readonly listingHref?: string;
 }) {
   const { organization, role, slug: organizationSlug } = useOrganizationRoute();
   const navigate = useNavigate();
@@ -448,7 +451,12 @@ export function AppDetailPage({
           <>
             {canUse && openApp?.(app)}
             {canManage && (role === "owner" || role === "admin") ? (
-              <PublishApp app={app} atoms={appManagement(organization)} Failure={HostedFailure} />
+              <PublishApp
+                app={app}
+                atoms={appManagement(organization)}
+                Failure={HostedFailure}
+                listingHref={listingHref}
+              />
             ) : (
               <Button
                 variant="outline"

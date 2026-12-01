@@ -129,6 +129,13 @@ export const executorShHostname = (workersOf: {
   Effect.gen(function* () {
     const owner = yield* executorShSetting.pipe(Effect.orDie);
     const production = Option.getOrUndefined(yield* stageName) === productionStage;
+    if (production && owner !== "v1")
+      return yield* Effect.die(
+        new Error(
+          "CLOUD_EXECUTOR_SH manages the upstream executor.sh domain and is disabled for this fork.",
+        ),
+      );
+
     if (owner === "v1" && (production || workersOf.edge === undefined)) return;
     const { accountId } = yield* yield* Cloudflare.CloudflareEnvironment;
     const zoneId = (zone: string) =>

@@ -165,7 +165,7 @@ function BrowserInstallDialog({
           <DesktopDownload
             targets={dialogTargets}
             fallback={desktopDownloadPage}
-            source={desktopReleaseSource("2")}
+            source={desktopReleaseSource("2", import.meta.env.VITE_EXECUTOR_RELEASE_REPOSITORY)}
             className="shrink-0 flex-col items-start gap-3 whitespace-nowrap"
             otherClassName={cn(dashboardDownloadOther, "self-start")}
             otherListClassName={cn(dashboardDownloadOtherList, "left-0 translate-x-0")}

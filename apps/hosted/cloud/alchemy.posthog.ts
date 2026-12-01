@@ -24,22 +24,37 @@ import {
 import { stackState } from "./src/infrastructure/state.ts";
 import { usageReports } from "./src/infrastructure/usage-reports.ts";
 import { cloudHosts } from "./src/infrastructure/stage.ts";
+import { forkDeploymentScope } from "./src/infrastructure/fork-config.ts";
 
 export default Alchemy.Stack(
   "executor-next-posthog",
   {
-    providers: postHogProviderCredentials(
-      Layer.mergeAll(
-        postHogProjectProvider(),
-        postHogReportProviders(),
-        postHogExperimentProvider(),
-        retiredExperimentProvider(),
-        RandomProvider(),
-      ),
+    providers: Layer.unwrap(
+      Config.Boolean("POSTHOG_ENABLED")
+        .pipe(Config.withDefault(false))
+        .pipe(Effect.orDie)
+        .pipe(
+          Effect.map((enabled) =>
+            enabled
+              ? postHogProviderCredentials(
+                  Layer.mergeAll(
+                    postHogProjectProvider(),
+                    postHogReportProviders(),
+                    postHogExperimentProvider(),
+                    retiredExperimentProvider(),
+                    RandomProvider(),
+                  ),
+                )
+              : Layer.empty,
+          ),
+        ),
     ),
     state: stackState,
   },
   Effect.gen(function* () {
+    if (!(yield* Config.Boolean("POSTHOG_ENABLED").pipe(Config.withDefault(false))))
+      return { configured: false } as const;
+    yield* forkDeploymentScope.pipe(Effect.orDie);
     const stage = yield* Stage;
     const organizationId = yield* Config.NonEmptyString("POSTHOG_ORGANIZATION_ID");
     const uiHost = yield* Config.NonEmptyString("POSTHOG_HOST");

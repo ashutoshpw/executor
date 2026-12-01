@@ -111,6 +111,9 @@ export const hostedHandlers = Layer.mergeAll(
   hostedUsageHandlers,
   hostedTasksHandlers,
   hostedTaskInsightsSettingsHandlers,
+  hostedUsageHandlers,
+  hostedTasksHandlers,
+  hostedTaskInsightsSettingsHandlers,
   hostedToolCallHandlers,
   HttpApiBuilder.group(HostedApi, "viewer", (handlers) =>
     handlers.handle("get", () =>

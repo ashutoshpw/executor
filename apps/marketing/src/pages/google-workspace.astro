@@ -121,3 +121,24 @@ const services = [
     </footer>
   </body>
 </html>
+import Layout from "../layouts/Layout.astro";
+---
+
+<Layout
+  title="Google Workspace status — Executor"
+  description="Google OAuth is not configured for this fork."
+  noindex
+>
+  <main class="mx-auto max-w-180 px-6 py-20">
+    <h1 class="text-3xl font-semibold">Google Workspace is not configured</h1>
+    <p class="mt-6">
+      This fork has no configured Google OAuth client or hosted service. An operator must set up
+      its own Google project, consent screen, privacy notice, and support destination before
+      enabling Google sign-in or publishing a user-data disclosure.
+    </p>
+    <p class="mt-4">
+      Project source:
+      <a href="https://github.com/ashutoshpw/executor">github.com/ashutoshpw/executor</a>.
+    </p>
+  </main>
+</Layout>

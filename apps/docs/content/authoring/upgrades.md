@@ -6,7 +6,7 @@ slug: "/build/upgrades"
 
 Declare `dependencies.apps` in `package.json`. Pin it to the exact version reported by your target host to keep rebuilds on that framework release. Check the version with `executor apps framework` or `tools.executor.framework.release` over MCP.
 
-**The command that matters most:** run `executor apps framework` against your target host and copy its `version` (for example `0.0.1-beta.148`) verbatim into `dependencies.apps`.
+**The command that matters most:** run `executor apps framework` against your target host and copy its `version` (for example `0.0.1-beta.148-fork.1`) verbatim into `dependencies.apps`.
 
 **Prerequisites:** an existing app you can edit and deploy. See [Build an app](/docs/build) for host selection.
 
@@ -52,7 +52,7 @@ Check the host's version, then use these files to update a GitHub app from pre-`
 
 ```bash
 executor apps framework
-# { "version": "0.0.1-beta.148" }
+# { "version": "0.0.1-beta.148-fork.1" }
 ```
 
 ```json package.json
@@ -60,7 +60,7 @@ executor apps framework
   "name": "github-issues-app",
   "private": true,
   "dependencies": {
-    "apps": "0.0.1-beta.148"
+    "apps": "0.0.1-beta.148-fork.1"
   }
 }
 ```

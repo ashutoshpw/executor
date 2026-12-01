@@ -624,6 +624,7 @@ const suiteConfigs: Record<string, () => Promise<unknown>> = {
   "cloud-deploy-origin.config.ts": () => import("./cloud-deploy-origin.config.ts"),
   "cloud-apps-host-tables.config.ts": () => import("./cloud-apps-host-tables.config.ts"),
   "cloud-recheck-hook-refused.config.ts": () => import("./cloud-recheck-hook-refused.config.ts"),
+  "deploy-events-scope.config.ts": () => import("./deploy-events-scope.config.ts"),
   "deploy-decision.config.ts": () => import("./deploy-decision.config.ts"),
   "dashboard-file-names.config.ts": () => import("./dashboard-file-names.config.ts"),
   "database-connections.config.ts": () => import("./database-connections.config.ts"),
@@ -702,16 +703,18 @@ const separateSuites = Effect.gen(function* () {
     .readFileString(path.join(root, "package.json"))
     .pipe(Effect.flatMap(Schema.decodeUnknownEffect(Schema.fromJsonString(PackageScripts))));
   const workflowDirectory = path.join(root, ".github", "workflows");
-  const workflows = yield* Effect.forEach(
-    (yield* fs.readDirectory(workflowDirectory)).filter((name) => name.endsWith(".yml")).sort(),
-    (name) =>
-      fs.readFileString(path.join(workflowDirectory, name)).pipe(
-        Effect.map((text) => ({
-          label: `${/^name:\s*(.+)$/m.exec(text)?.[1]?.trim() ?? name} (.github/workflows/${name})`,
-          text,
-        })),
-      ),
-  );
+  const workflows = (yield* fs.exists(workflowDirectory))
+    ? yield* Effect.forEach(
+        (yield* fs.readDirectory(workflowDirectory)).filter((name) => name.endsWith(".yml")).sort(),
+        (name) =>
+          fs.readFileString(path.join(workflowDirectory, name)).pipe(
+            Effect.map((text) => ({
+              label: `${/^name:\s*(.+)$/m.exec(text)?.[1]?.trim() ?? name} (.github/workflows/${name})`,
+              text,
+            })),
+          ),
+      )
+    : [];
   const suites = new Map<string, Suite>();
   const checksText =
     workflows.find(({ label }) => label.endsWith("(.github/workflows/checks.yml)"))?.text ?? "";

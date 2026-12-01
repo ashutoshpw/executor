@@ -32,6 +32,7 @@ export class SourceRejected extends Schema.TaggedError<SourceRejected>()("Source
 }) {}
 
 export class LoginFailed extends Schema.TaggedError<LoginFailed>()("LoginFailed", {
+  signIn: Schema.Literals(["api", "mcp"]),
   reason: Schema.Literals([
     "host",
     "unsupported",
@@ -39,6 +40,7 @@ export class LoginFailed extends Schema.TaggedError<LoginFailed>()("LoginFailed"
     "denied",
     "expired",
     "token",
+    "context",
     "storage",
   ]),
 }) {}
@@ -76,3 +78,7 @@ export class PageNotBuiltLocally extends Schema.TaggedError<PageNotBuiltLocally>
     detail: Schema.String,
   },
 ) {}
+
+export class FilesFailed extends Schema.TaggedError<FilesFailed>()("FilesFailed", {
+  reason: Schema.Literals(["terminal", "exists", "not-a-file", "checksum"]),
+}) {}

@@ -58,6 +58,7 @@ export const fetchTrace = (input: {
       return yield* new FlamechartFailed({ message: "Invalid stage slug" });
     if (!/^[a-f0-9]{32}$/.test(input.traceId))
       return yield* new FlamechartFailed({ message: "Invalid trace ID" });
+    const dataset = yield* Config.NonEmptyString("E2E_AXIOM_DATASET");
     const token = yield* Config.Redacted("AXIOM_TOKEN");
     const organization = yield* Config.option(Config.NonEmptyString("AXIOM_ORG_ID"));
     const request = yield* HttpClientRequest.post(

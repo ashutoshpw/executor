@@ -12,12 +12,6 @@ import { maxServiceAccountKeyLength } from "../contracts/oauth-clients.ts";
 /** An RFC 7523 assertion's default lifetime, below the hour providers allow at most. */
 export const assertionLifetimeSeconds = 3300;
 
-/**
- * How far an assertion's `iat` is set behind the host's clock. Providers refuse an `iat` in their
- * future (Google answers `invalid_grant`, "Invalid JWT"), so a host clock a few seconds ahead would
- * otherwise fail to sign in. `exp` follows `iat`, so the lifetime stays within the hour providers
- * allow at most.
- */
 export const assertionBackdateSeconds = 60;
 
 export class ServiceAccountKeyInvalid extends Schema.TaggedError<ServiceAccountKeyInvalid>()(
@@ -33,7 +27,7 @@ export class ServiceAccountKeyInvalid extends Schema.TaggedError<ServiceAccountK
       "token_uri_invalid",
       "signing_failed",
     ]),
-    /** The name of the key file's field, never its value. */
+
     field: Schema.optional(Schema.String),
   },
 ) {}
@@ -41,19 +35,14 @@ export class ServiceAccountKeyInvalid extends Schema.TaggedError<ServiceAccountK
 const invalid = (reason: ServiceAccountKeyInvalid["reason"], field?: string) =>
   new ServiceAccountKeyInvalid({ reason, ...(field === undefined ? {} : { field }) });
 
-/** A pasted key file, reduced to what signing needs plus the token endpoint it names. */
 export type ParsedServiceAccountKey = OAuthJwtBearerKey & { readonly tokenUri: string };
 
 const stringField = (file: Readonly<Record<string, unknown>>, field: string) => {
   const value = file[field];
-  // Pasted keys carry stray whitespace; `iss` and `kid` must match the provider's value exactly.
+
   return typeof value === "string" && value.trim() !== "" ? value.trim() : undefined;
 };
 
-/**
- * Read a service account key file. Fields Executor does not sign with, such as the project and
- * client IDs, are dropped here and never stored.
- */
 export const parseServiceAccountKey = (
   text: string,
 ): Effect.Effect<ParsedServiceAccountKey, ServiceAccountKeyInvalid> =>
@@ -74,7 +63,7 @@ export const parseServiceAccountKey = (
     const tokenUri = stringField(file, "token_uri");
     if (tokenUri === undefined) return yield* invalid("missing_field", "token_uri");
     if (!URL.canParse(tokenUri)) return yield* invalid("token_uri_invalid", "token_uri");
-    // RSA PKCS#1 keys (`BEGIN RSA PRIVATE KEY`) and encrypted ones are not what providers issue.
+
     if (!privateKey.includes("-----BEGIN PRIVATE KEY-----"))
       return yield* invalid("not_pkcs8", "private_key");
     const privateKeyId = stringField(file, "private_key_id");
@@ -94,7 +83,6 @@ const pemBody = (pem: string) =>
 
 const rsaSigning = { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" } as const;
 
-/** The signing key for a PKCS#8 PEM; only RSA keys sign RS256. */
 export const importSigningKey = (pem: string): Effect.Effect<CryptoKey, ServiceAccountKeyInvalid> =>
   Effect.gen(function* () {
     const der = Base64.decode(pemBody(pem));
@@ -116,7 +104,7 @@ export const signAssertion = (input: {
   readonly key: CryptoKey;
   readonly clientEmail: string;
   readonly privateKeyId?: string | undefined;
-  /** The user to act for, when the key has domain-wide delegation. */
+
   readonly subject?: string | undefined;
   readonly scope: string;
   readonly audience: string;

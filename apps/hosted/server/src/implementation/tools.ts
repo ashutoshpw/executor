@@ -38,6 +38,7 @@ import {
   recordCallDetails,
 } from "./tool-call-log.ts";
 import { HostedExecutor } from "../contracts/executor.ts";
+import { CurrentUsage } from "../contracts/product-analytics.ts";
 import { CurrentUserId, Forbidden } from "../contracts/auth.ts";
 import { CurrentPolicy } from "../contracts/authorization.ts";
 import {
@@ -259,18 +260,23 @@ export const hostedToolHandlers = HttpApiBuilder.group(HostedApi, "tools", (hand
     )
     .handle("answer", ({ params, payload }) =>
       Effect.gen(function* () {
-        const { issuer } = yield* reviewedTool(params.app, params.requestId);
+        const { issuer, invocation } = yield* reviewedTool(params.app, params.requestId);
         const response = yield* Schema.decodeUnknownEffect(ApprovalResponse)(payload.response).pipe(
           Effect.mapError(() => new RequestInvalid()),
         );
         const executor = yield* Effect.flatten(HostedExecutor);
-        const logged = yield* loggedToolResume(
-          params.requestId,
-          executor.tools.resume(
-            { requestId: params.requestId, owner: yield* currentOwner, response },
-            { issuer },
-          ),
-        );
+        const usage = yield* CurrentUsage;
+        const resumed = executor.tools
+          .resume({ requestId: params.requestId, owner: yield* currentOwner, response }, { issuer })
+
+          .pipe(
+            Effect.provideService(CurrentUsage, {
+              ...usage,
+              app_id: invocation.app,
+              tool_name: invocation.tool,
+            }),
+          );
+        const logged = yield* loggedToolResume(params.requestId, resumed);
         const result = yield* logged.exit;
         const succeeded = result.status === "completed" && result.toolError !== true;
         if (result.status === "already-consumed") return { status: "unavailable" as const };

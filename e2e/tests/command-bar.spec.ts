@@ -53,7 +53,7 @@ export default defineApp({}, { tools: router({ status: query({ input: object({})
         );
         expect(neighbourResponse.status).toBe(200);
         const neighbour = yield* body(Organization, neighbourResponse);
-        // Self-host has no organization removal; its server is isolated to this scenario.
+
         yield* Effect.addFinalizer(() =>
           api.request(actors.owner, "DELETE", `/api/organizations/${neighbour.id}`).pipe(
             Effect.tap((response) =>

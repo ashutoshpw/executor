@@ -77,7 +77,7 @@ http.createServer((req, res) => {
 ```json
 {
   "dependencies": {
-    "apps": "0.0.1-beta.148"
+    "apps": "0.0.1-beta.148-fork.1"
   }
 }
 ```

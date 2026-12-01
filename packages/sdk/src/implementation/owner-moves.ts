@@ -208,12 +208,17 @@ export const makeOwnerMoves = (db: Query, credentials: Credentials): OwnerMoves 
             ),
           );
           if (Option.isSome(grant) && !isFirstPartyGrant(grant.value))
-            copies.push({
-              owner: account.owner,
-              issuer: oauthClientIssuer(grant.value.server),
-              provider: account.provider,
-              copy: grant.value.client,
-            });
+            if (
+              Option.isSome(grant) &&
+              !isFirstPartyGrant(grant.value) &&
+              grant.value.grant !== "jwt_bearer"
+            )
+              copies.push({
+                owner: account.owner,
+                issuer: oauthClientIssuer(grant.value.server),
+                provider: account.provider,
+                copy: grant.value.client,
+              });
         }
         const attempts: Array<{ id: OAuthAttemptId; record: JsonObject }> = [];
         for (const row of yield* query(() =>

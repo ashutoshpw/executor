@@ -1,11 +1,17 @@
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import { Config, Effect, Redacted, Schema } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
+import {
+  configuredTestStageDomain,
+  forkDeploymentScope,
+} from "../src/infrastructure/fork-config.ts";
 
 const configure = Effect.scoped(
   Effect.gen(function* () {
     const stage = yield* Config.NonEmptyString("ALCHEMY_STAGE");
     const origin = yield* Config.NonEmptyString("BETTER_AUTH_URL");
+    yield* forkDeploymentScope.pipe(Effect.orDie);
+    const domain = yield* configuredTestStageDomain.pipe(Effect.orDie);
     const branch = yield* Config.NonEmptyString("TEST_STAGE_DATABASE_BRANCH");
     const control = yield* Config.String("TEST_STAGE_FIXTURE_CONTROL").pipe(
       Effect.flatMap(
@@ -23,7 +29,7 @@ const configure = Effect.scoped(
     if (
       !/^test-(?:e2e|perf)-[a-z0-9-]+$/.test(stage) ||
       branch !== stage ||
-      origin !== `https://${stage.slice(5)}.executor.engineering` ||
+      origin !== `https://${stage.slice(5)}.${domain}` ||
       receiver === null ||
       receiver.origin !== control.origin ||
       receiver.protocol !== "http:" ||

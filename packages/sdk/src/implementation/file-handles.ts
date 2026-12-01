@@ -1,14 +1,3 @@
-/**
- * SQL-backed file-handle metadata over the product's Postgres. The table is created by the
- * product's own migration (`hosted_file_handles`, `local_file_handles`); its name is the only
- * thing that differs between products.
- *
- *   id          the handle id, also the object's key suffix
- *   owner       the owning organization or user, as the SDK names owners
- *   state       pending (reserved, bytes streaming), complete (readable), deleting (hidden)
- *   sha256/size set once complete
- *   expires_at  the file's end of life; for a pending row, when its reservation is abandoned
- */
 import { Clock, Effect, Schema } from "effect";
 import { SqlClient } from "effect/sql";
 import {
@@ -31,11 +20,6 @@ const fallbackContentType = "application/octet-stream";
 const mediaType =
   /^[A-Za-z0-9!#$&^_.+-]+\/[A-Za-z0-9!#$&^_.+-]+(?:\s*;\s*[A-Za-z0-9!#$&^_.+-]+=(?:[A-Za-z0-9!#$&^_.+-]+|"[\x20\x21\x23-\x5b\x5d-\x7e]*"))*$/u;
 
-/**
- * A content type that is safe to store and to send back as `Content-Type`: a parseable media type
- * in printable ASCII, at most 255 characters. Anything else, including a value with CR or LF, is
- * `application/octet-stream`, so one file's metadata can never make it unservable.
- */
 export const safeContentType = (value: string | undefined | null): string =>
   value !== undefined && value !== null && value.length <= 255 && mediaType.test(value.trim())
     ? value.trim()
@@ -53,7 +37,6 @@ const Row = Schema.Struct({
 });
 type Row = typeof Row.Type;
 
-/** Every column a handle needs, with times as ISO strings and the size as text. */
 const columns = (
   sql: SqlClient.SqlClient,
 ) => sql`id, owner, sha256, size::text as size, content_type,
@@ -81,7 +64,6 @@ const stored = (row: Row): StoredFileHandle => ({
   createdAt: row.created_at,
 });
 
-/** Storage failures keep their operation for diagnosis, never their driver text or parameters. */
 const unavailable = (operation: string) => (cause: unknown) =>
   Effect.logWarning("File handle storage failed").pipe(
     Effect.annotateLogs({
@@ -93,13 +75,8 @@ const unavailable = (operation: string) => (cause: unknown) =>
     Effect.andThen(Effect.fail(new BlobUnavailable())),
   );
 
-/**
- * The current time as the store reads it, from the process's clock rather than the database's:
- * every lifetime is judged on one clock, which a test host can move.
- */
 const now = Clock.currentTimeMillis.pipe(Effect.map((millis) => new Date(millis).toISOString()));
 
-/** File-handle metadata in `table`, created by the product's migration. */
 export const makeFileHandleStore = (options: {
   readonly sql: SqlClient.SqlClient;
   readonly table: string;
@@ -114,7 +91,6 @@ export const makeFileHandleStore = (options: {
   const exec = (operation: string, query: Effect.Effect<unknown, unknown>) =>
     query.pipe(Effect.asVoid, Effect.catch(unavailable(operation)));
 
-  /** Publish a pending row, or join the owner's identical file. One attempt, in one transaction. */
   const commitOnce = (input: Parameters<FileHandleStore["commit"]>[0]) =>
     sql.withTransaction(
       Effect.gen(function* () {
@@ -131,9 +107,7 @@ export const makeFileHandleStore = (options: {
           yield* sql`update ${table}
             set expires_at = greatest(expires_at, ${at}::timestamptz + (${input.ttlSeconds} * interval '1 second'))
             where id = ${hit.id}`;
-          // The runner already wrote this row's object. Retire the row instead of deleting it so
-          // the sweep, which owns cleanup, removes the object and then the row. A 'deleting' row
-          // is never served, and never a dedupe target, which both require 'complete'.
+
           yield* sql`update ${table} set state = 'deleting' where id = ${input.id}`;
           const found = yield* sql`select ${columns(sql)} from ${table} where id = ${hit.id}`;
           return { row: yield* Schema.decodeUnknownEffect(Row)(found[0]), deduped: true };
@@ -173,8 +147,6 @@ export const makeFileHandleStore = (options: {
       ),
     commit: (input) =>
       commitOnce(input).pipe(
-        // A concurrent commit of the same bytes can win the unique index between the check and
-        // the update; the retry then finds the winner and joins it.
         Effect.retry({
           times: 1,
           while: (error) => !Schema.is(BlobNotFound)(error) && !Schema.is(BlobTooLarge)(error),

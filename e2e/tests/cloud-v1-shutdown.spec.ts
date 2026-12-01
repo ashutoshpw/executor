@@ -232,6 +232,7 @@ layer(HostedLive, { excludeTestServices: true })("Cloud after v1's shutdown", (i
         const nothing = yield* initializeAt(`${edge}/${unknown}/mcp`, authKitToken());
         expect(nothing.status).toBe(404);
         expect(nothing.challenge).toBeNull();
+        expect(nothing.text).toContain(`Connect at ${mcpOrigin}/mcp instead.`);
 
         const signedIn = yield* consentTo(actors.owner, `${edge}/${moved.slug}/mcp`);
         expect(signedIn.status).toBe(200);

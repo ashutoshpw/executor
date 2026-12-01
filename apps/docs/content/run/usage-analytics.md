@@ -58,10 +58,6 @@ duration. Tool calls made by schedules and workflows are recorded too, under the
 schedule or workflow name. It is written to `usage.duckdb` in the data directory and is not sent
 to PostHog or anywhere else. Tool inputs and outputs are never recorded.
 
-Usage insights need DuckDB, which runs only when self-host is started directly
-with Bun or Node. The Docker image cannot load it, so there the home page shows
-usage insights as unavailable and no record is kept.
-
 The record is kept whether or not the variables above are set, because usage
 insights are a local feature. To remove the history, stop Executor and delete
 `usage.duckdb`; it is created again on the next start.

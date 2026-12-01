@@ -5,7 +5,6 @@ import {
   faqs,
   GITHUB_URL,
   markdownResponse,
-  pricingTiers,
   tagline,
   introduction,
   taglineBuild,
@@ -17,9 +16,8 @@ import {
   appParts,
   appDefinition,
 } from "../content/site-copy";
-import { testimonials } from "../content/testimonials";
 import { appStructure } from "../content/app-structure";
-import { appOrigin, siteOrigin } from "../content/site-origin.ts";
+import { siteOrigin } from "../content/site-origin.ts";
 import { docsOverviewMarkdown, setupLinksMarkdown } from "../content/docs-overview.ts";
 
 const machineSummaries = [
@@ -28,26 +26,11 @@ const machineSummaries = [
   ["Pricing", `${siteOrigin}/pricing.md`],
   ["llms.txt", `${siteOrigin}/llms.txt`],
   ["GitHub", GITHUB_URL],
-  ["Cloud", `${siteOrigin}/`],
 ] as const;
 
 const capabilityLines = capabilities.map(
   ({ title, body, comingSoon }, i) =>
     `${i + 1}. **${title}**${comingSoon ? " _(coming soon)_" : ""} — ${body}`,
-);
-
-const pricingLines = pricingTiers(appOrigin).map(
-  ({ name, price, audience, featuresLabel, features, cta }) =>
-    [
-      `### ${name} — ${price}`,
-      "",
-      audience,
-      "",
-      ...(featuresLabel === undefined ? [] : [`${featuresLabel}:`, ""]),
-      ...features.map((f) => `- ${f}`),
-      "",
-      cta,
-    ].join("\n"),
 );
 
 const faqLines = faqs.map(({ question, answer }) => `### ${question}\n\n${answer}`);
@@ -110,9 +93,9 @@ ${appStructure.caption}
 
 ## Deploying
 
-Deploy your app as one project. Executor builds and hosts it, connects the accounts
-it needs, and retains its source and version history. Change the code and deploy
-again as your needs change.
+This fork does not publish a hosted Cloud service. Run the software locally or
+on infrastructure you control, and review the self-hosting docs before exposing
+an instance to users.
 
 ## What you get
 
@@ -126,7 +109,6 @@ client secrets remain with the host. Apps can require approval before a tool run
 
 ## Ways to run it
 
-- **Cloud:** run your tools without managing a server. ${siteOrigin}/
 - **Desktop:** run Executor on your computer, with local apps and private app pages.
 - **CLI:** run the local server from your terminal.
 - **Self-hosted:** run the hosted server on infrastructure you control.
@@ -136,15 +118,7 @@ app pages. Cloud app pages and hosted app data are still in development.
 
 ## Pricing
 
-Start free, pay per member. Full details: ${siteOrigin}/pricing.md
-
-${pricingLines.join("\n\n")}
-
-## What people say
-
-From people using Executor to connect their agents to their tools.
-
-${testimonials.map((t) => `- ${t.name} (@${t.handle}): "${t.text}" https://x.com/${t.handle}/status/${t.id}`).join("\n")}
+This fork does not publish hosted plans or pricing. See ${siteOrigin}/pricing.md for status.
 
 ## FAQ
 

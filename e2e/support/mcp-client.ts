@@ -22,10 +22,14 @@ const make = Effect.gen(function* () {
         readonly whileApproving?: Effect.Effect<void, unknown>;
         readonly answer?: Readonly<Record<string, unknown>>;
         readonly origin?: string;
+
         readonly path?: string;
+
+        readonly clientName?: string;
       } = {},
     ) =>
       Effect.gen(function* () {
+        const mcpPath = options.path ?? "/mcp";
         const requests: { method: string; protocol: string | null; status: number }[] = [];
         const bodies: Array<{
           readonly method: string;
@@ -37,7 +41,7 @@ const make = Effect.gen(function* () {
           Effect.sync(
             () =>
               new Client(
-                { name: "executor-e2e", version: "1" },
+                { name: options.clientName ?? "executor-e2e", version: "1" },
                 options.mode === "native" ? { capabilities: { elicitation: { form: {} } } } : {},
               ),
           ),
@@ -79,7 +83,7 @@ const make = Effect.gen(function* () {
                       Effect.flatMap(Schema.decodeUnknownEffect(Schema.fromJsonString(Rpc))),
                     )
                   : {};
-              yield* evidence.sending({ method: request.method, path: "/mcp", traceId, spanId });
+              yield* evidence.sending({ method: request.method, path: mcpPath, traceId, spanId });
               const response = yield* driver("MCP HTTP request", (signal) =>
                 fetch(request, {
                   signal: AbortSignal.any([signal, request.signal]),
@@ -95,7 +99,7 @@ const make = Effect.gen(function* () {
               yield* evidence.request(
                 {
                   method: request.method,
-                  path: "/mcp",
+                  path: mcpPath,
                   status: response.status,
                   durationMs: ended - started,
                   traceId,
@@ -136,9 +140,7 @@ const make = Effect.gen(function* () {
               );
             }),
           );
-        const endpoint = new URL(
-          `${options.origin ?? target.metadata.origin}${options.path ?? "/mcp"}`,
-        );
+        const endpoint = new URL(`${options.origin ?? target.metadata.origin}${mcpPath}`);
         if (options.connection !== undefined)
           endpoint.searchParams.set("connection", options.connection);
         if (options.mode !== undefined) endpoint.searchParams.set("elicitation_mode", options.mode);
@@ -153,7 +155,7 @@ const make = Effect.gen(function* () {
         const compatible: Omit<StreamableHTTPClientTransport, "sessionId"> = transport;
         yield* Effect.addFinalizer(() =>
           evidence.json(`mcp-${label}.json`, {
-            client: { name: "executor-e2e", version: "1" },
+            client: { name: options.clientName ?? "executor-e2e", version: "1" },
             server: client.getServerVersion(),
             capabilities: client.getServerCapabilities(),
             requests,

@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 export const proxyPort = 5394;
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
-const canonical = new Set(["executor-next", "executor"]);
+const canonical = new Set(["executor"]);
 
 export const checkoutLabel = (directory = root) => {
   const name = basename(directory);

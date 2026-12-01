@@ -5227,7 +5227,7 @@ export const scenarios = plan({
     fixtures: "actors",
     file: "credential-placement.spec.ts",
     title:
-      "Executor for Google is offered to providers on Google's endpoints whose scopes it allows, once its credentials are set, and a self-host operator's own Google client still signs in gmail.modify",
+      "Executor for Google is offered to providers on Google's endpoints whose scopes it allows, once its credentials are set",
     targets: {
       "self-host": scheduled,
       cloud: na(
@@ -10408,7 +10408,8 @@ export const scenarios = plan({
   mcpExecuteHintedReadTimedOut: {
     fixtures: "actors",
     file: "mcp-execute-failures.spec.ts",
-    title: "MCP tools their server labels read-only are offered as retries after they time out",
+    title:
+      "MCP tools only their server labels read-only are not offered as retries after they time out",
     targets: {
       "self-host": scheduled,
       cloud: na("The silent MCP server is a loopback listener."),
@@ -12145,7 +12146,8 @@ export const scenarios = plan({
   invitationRedemption: {
     fixtures: "actors",
     file: "invitation-redemption.spec.ts",
-    title: "self-host invitation links admit the intended role exactly once",
+    title:
+      "self-host invitation links admit the intended role exactly once without replacing accounts",
     targets: {
       local: na("Self-host invitation signup."),
       "self-host": scheduled,
@@ -12350,7 +12352,7 @@ export const scenarios = plan({
   },
   addAppRegistry: {
     file: "add-app-registry.spec.ts",
-    title: "Add app lists catalog apps and never reads the public registry",
+    title: "Add app lists public registry apps beside catalog apps",
     targets: {
       "self-host": scheduled,
       cloud: na("Cloud serves the registry from its own database instead of a remote origin."),
@@ -12759,7 +12761,6 @@ export const scenarios = plan({
       cloud: na("Not yet run on Cloud."),
     },
   },
-
   selfHostAppsAccountCheckFailures: {
     fixtures: "actors",
     file: "self-host-apps-account-check.spec.ts",
@@ -16447,7 +16448,6 @@ export const scenarios = plan({
       ),
     },
   },
-
   cloudAppsReadOnlyResend: {
     fixtures: "actors",
     file: "cloud-apps-read-only-resend.spec.ts",
@@ -16466,7 +16466,6 @@ export const scenarios = plan({
       ),
     },
   },
-
   localAppsHostTodayReadFails: {
     file: "local-apps-host-4.spec.ts",
     title:
@@ -18246,7 +18245,6 @@ export const scenarios = plan({
       ),
     },
   },
-
   skillFolderValidation: {
     fixtures: "actors",
     file: "skill-folder-validation.spec.ts",
@@ -18259,7 +18257,6 @@ export const scenarios = plan({
       ),
     },
   },
-
   skillFolderPaths: {
     fixtures: "actors",
     file: "skill-folder-paths.spec.ts",
@@ -18409,7 +18406,6 @@ export const scenarios = plan({
       local: na("The shared schedule view is exercised through the hosted API."),
     },
   },
-
   scheduleLoading: {
     fixtures: "actors",
     file: "hosted-schedule-browser.spec.ts",
@@ -19532,6 +19528,548 @@ export const scenarios = plan({
     file: "cloud-change-email.spec.ts",
     title: "Cloud changes a user's email only after the current and new addresses return codes",
     targets: cloudOnboarding,
+  },
+  usageInsights: {
+    fixtures: "actors",
+    file: "usage-insights.spec.ts",
+    title:
+      "Usage insights count each agent's tool calls and failures for admins and only a member's own calls for members",
+    targets: {
+      "self-host": scheduled,
+      cloud: na("Usage is recorded by the self-host store; Cloud reports it unavailable"),
+      local: na("Hosted deployment API scenario"),
+    },
+  },
+  usageInsightsAutomation: {
+    fixtures: "actors",
+    file: "usage-insights.spec.ts",
+    title:
+      "Usage insights count the tool calls schedules and workflows make as their own agents, with members seeing only what runs for them",
+    targets: {
+      "self-host": scheduled,
+      cloud: na("Usage is recorded by the self-host store; Cloud reports it unavailable"),
+      local: na("Hosted deployment API scenario"),
+    },
+  },
+  usageInsightsRange: {
+    fixtures: "actors",
+    file: "usage-insights.spec.ts",
+    title: "The Home page keeps its selected range in the address and signing in opens Home",
+    targets: {
+      "self-host": scheduled,
+      cloud: na("Shared Home page and search validation; covered on self-host"),
+      local: na("Hosted organization Home page"),
+    },
+  },
+  taskInsightsGrouping: {
+    fixtures: "actors",
+    file: "task-insights.spec.ts",
+    title:
+      "Task insights group tool calls that share a task ID from the request metadata or the taskId argument and list them in order with their apps, tools and outcomes",
+    targets: {
+      "self-host": scheduled,
+      cloud: na("Usage is recorded by the self-host store; Cloud reports it unavailable"),
+      local: na("Hosted deployment API scenario"),
+    },
+  },
+  taskInsightsArguments: {
+    fixtures: "actors",
+    legacyStorage: true,
+    file: "task-insights.spec.ts",
+    title:
+      "Task insights keep tool arguments by default with credentials masked and the size capped, and delete them when the organization turns recording off",
+    targets: {
+      "self-host": scheduled,
+      cloud: na("Usage is recorded by the self-host store; Cloud reports it unavailable"),
+      local: na("Hosted deployment API scenario"),
+    },
+  },
+  taskInsightsResponses: {
+    fixtures: "actors",
+    file: "task-insights.spec.ts",
+    title:
+      "Task insights keep tool responses by default masked and capped, with real media saved as organization files and other text left as text, and delete them when the organization turns response recording off",
+    targets: {
+      "self-host": scheduled,
+      cloud: na("Usage is recorded by the self-host store; Cloud reports it unavailable"),
+      local: na("Hosted deployment API scenario"),
+    },
+  },
+  taskInsightsAccess: {
+    fixtures: "actors",
+    file: "task-insights.spec.ts",
+    title:
+      "Members cannot read tasks or change the task insights setting and another organization sees none of this organization's tasks",
+    targets: {
+      "self-host": scheduled,
+      cloud: na("Usage is recorded by the self-host store; Cloud reports it unavailable"),
+      local: na("Hosted deployment API scenario"),
+    },
+  },
+  appBlobHandles: {
+    fixtures: "actors",
+    file: "blob-handles.spec.ts",
+    title:
+      "An app turns a URL into a file handle host-side, reads exact ranges, dedupes per organization, hides the file from other organizations and deletes it, and the organization's Blob setting sets the lifetime",
+    targets: {
+      "self-host": scheduled,
+      cloud: na(
+        "Cloud's runner writes a UserContent bucket that managed local Cloud does not provide; run `bun run e2e:deployed` against a stage to cover it.",
+      ),
+      local: na("Hosted app API fixture; the Node adapter is exercised by self-host."),
+    },
+  },
+  appBlobHandleExpiry: {
+    fixtures: "actors",
+    file: "blob-handles.spec.ts",
+    title:
+      "Expired file handles are denied at once and removed from the store by the sweep, while live ones stay readable",
+    serverEnvironment: { EXECUTOR_FILE_HANDLE_SWEEP_SECONDS: "3600" },
+    targets: {
+      "self-host": scheduled,
+      cloud: na("Advances the wall clock of a runner-owned product process."),
+      local: na("Hosted app API fixture; the Node adapter is exercised by self-host."),
+    },
+  },
+  appBlobHandleTransfers: {
+    fixtures: "actors",
+    file: "blob-handles.spec.ts",
+    title:
+      "Empty files, concurrent identical transfers and a stalled upstream all end in one whole file handle",
+    serverEnvironment: {
+      EXECUTOR_FILE_HANDLE_SWEEP_SECONDS: "1",
+      EXECUTOR_FILE_HANDLE_PENDING_SECONDS: "6",
+    },
+    targets: {
+      "self-host": scheduled,
+      cloud: na("Needs a Cloud UserContent bucket and the runner's filesystem store."),
+      local: na("Hosted app API fixture; the Node adapter is exercised by self-host."),
+    },
+  },
+  mcpFileResourceLinks: {
+    fixtures: "actors",
+    file: "mcp-file-resources.spec.ts",
+    title:
+      "An app tool's file handle becomes a resource_link, and resources/read returns the exact bytes as text or base64",
+    serverEnvironment: { EXECUTOR_FILE_RESOURCE_READ_BYTES: "65536" },
+    targets: {
+      "self-host": scheduled,
+      cloud: na(
+        "Cloud's runner writes a UserContent bucket that managed local Cloud does not provide; run `bun run e2e:deployed` against a stage to cover it.",
+      ),
+      local: na("Hosted app API fixture; the Node adapter is exercised by self-host."),
+    },
+  },
+  mcpFileResourceAuthorization: {
+    fixtures: "actors",
+    file: "mcp-file-resources.spec.ts",
+    title:
+      "Resource reads are refused for other organizations, forged and deleted handles, and scoped connections get no files",
+    serverEnvironment: { EXECUTOR_FILE_RESOURCE_READ_BYTES: "65536" },
+    targets: {
+      "self-host": scheduled,
+      cloud: na(
+        "Cloud's runner writes a UserContent bucket that managed local Cloud does not provide; run `bun run e2e:deployed` against a stage to cover it.",
+      ),
+      local: na("Hosted app API fixture; the Node adapter is exercised by self-host."),
+    },
+  },
+  mcpFileResourceExpiry: {
+    fixtures: "actors",
+    file: "mcp-file-resources.spec.ts",
+    title: "An expired file reads as not found through resources/read and gets no link",
+    serverEnvironment: {
+      EXECUTOR_FILE_RESOURCE_READ_BYTES: "65536",
+      EXECUTOR_FILE_HANDLE_SWEEP_SECONDS: "3600",
+    },
+    targets: {
+      "self-host": scheduled,
+      cloud: na("Advances the wall clock of a runner-owned product process."),
+      local: na("Hosted app API fixture; the Node adapter is exercised by self-host."),
+    },
+  },
+  mcpFileResourceOversize: {
+    fixtures: "actors",
+    file: "mcp-file-resources.spec.ts",
+    title:
+      "A file over the resource read limit fails with a typed error that names a working signed link",
+    serverEnvironment: { EXECUTOR_FILE_RESOURCE_READ_BYTES: "65536" },
+    targets: {
+      "self-host": scheduled,
+      cloud: na(
+        "Cloud's runner writes a UserContent bucket that managed local Cloud does not provide; run `bun run e2e:deployed` against a stage to cover it.",
+      ),
+      local: na("Hosted app API fixture; the Node adapter is exercised by self-host."),
+    },
+  },
+  fileDownloadRanges: {
+    fixtures: "actors",
+    file: "file-transfer.spec.ts",
+    title:
+      "A file link serves exact ranges and conditional requests without a credential, whether an API caller or an app minted it",
+    targets: {
+      "self-host": scheduled,
+      cloud: na(
+        "Cloud's runner writes a UserContent bucket that managed local Cloud does not provide; run `bun run e2e:deployed` against a stage to cover it.",
+      ),
+      local: na("Hosted app API fixture; the local routes are covered by the files CLI scenario."),
+    },
+  },
+  fileLinkRejection: {
+    fixtures: "actors",
+    file: "file-transfer.spec.ts",
+    title:
+      "Tampered and wrong-operation file links, other organizations, retired files, removed members and expired links are refused",
+    targets: {
+      "self-host": scheduled,
+      cloud: na("Advances the wall clock of a runner-owned product process."),
+      local: na("Hosted fixture: membership and organizations do not exist locally."),
+    },
+  },
+  fileUpload: {
+    fixtures: "actors",
+    file: "file-transfer.spec.ts",
+    title:
+      "An uploaded file becomes a deduped handle within the size limit, by credential or by upload link",
+    targets: {
+      "self-host": scheduled,
+      cloud: na("Needs a Cloud UserContent bucket and the runner's filesystem store."),
+      local: na("Hosted fixture; the local routes are covered by the files CLI scenario."),
+    },
+  },
+  organizationFiles: {
+    fixtures: "actors",
+    file: "organization-files.spec.ts",
+    title:
+      "The Files page lists an organization's files by role and app use, reads one by handle under the same visibility, pages them, and lets only owners and admins delete",
+    targets: {
+      "self-host": scheduled,
+      cloud: na(
+        "Cloud's runner writes a UserContent bucket that managed local Cloud does not provide; run `bun run e2e:deployed` against a stage to cover it.",
+      ),
+      local: na("Hosted organization API; local has no organizations or Files page."),
+    },
+  },
+  organizationFileDownloads: {
+    fixtures: "actors",
+    file: "organization-files.spec.ts",
+    title:
+      "A member downloads and links only files of apps they can use, as an owner or admin may any file of the organization",
+    targets: {
+      "self-host": scheduled,
+      cloud: na(
+        "Cloud's runner writes a UserContent bucket that managed local Cloud does not provide; run `bun run e2e:deployed` against a stage to cover it.",
+      ),
+      local: na("Hosted organization API; local has no organizations."),
+    },
+  },
+  organizationFilePreviews: {
+    fixtures: "actors",
+    file: "organization-file-previews.spec.ts",
+    title:
+      "The Files page previews images, text, HTML, CSV, TSV and Excel workbooks in its drawer, keeps the open file in its address, cuts long text with a note and leaves other types to download",
+    targets: {
+      "self-host": scheduled,
+      cloud: na(
+        "Cloud's runner writes a UserContent bucket that managed local Cloud does not provide; run `bun run e2e:deployed` against a stage to cover it.",
+      ),
+      local: na("Hosted organization API; local has no organizations or Files page."),
+    },
+  },
+  fileCliRoundTrip: {
+    fixtures: "actors",
+    file: "file-transfer.spec.ts",
+    title:
+      "executor files put then get round-trips a file, resumes a partial download and refuses a corrupt one",
+    targets: {
+      "self-host": scheduled,
+      cloud: na("Needs a Cloud UserContent bucket and the runner's filesystem store."),
+      local: na("Hosted fixture; the CLI's local path is covered by the local files scenario."),
+    },
+  },
+  localFiles: {
+    file: "file-transfer.spec.ts",
+    title:
+      "The local server stores files from the files CLI and serves them to its API key and to signed links",
+    targets: {
+      local: scheduled,
+      "self-host": na("The hosted routes are covered by the organization scenarios."),
+      cloud: na("The hosted routes are covered by the organization scenarios."),
+    },
+  },
+  commandBar: {
+    fixtures: "actors",
+    file: "command-bar.spec.ts",
+    title:
+      "The command bar opens with Ctrl+K or its trigger, filters, navigates and closes with Escape",
+    targets: {
+      "self-host": scheduled,
+      cloud: scheduled,
+      local: na("Local has no hosted dashboard frame."),
+    },
+  },
+  darkPages: {
+    fixtures: "actors",
+    file: "theme-pages.spec.ts",
+    title: "Dashboard pages stay readable in the dark theme",
+    targets: {
+      "self-host": scheduled,
+      cloud: scheduled,
+      local: na("Local has no hosted dashboard frame."),
+    },
+  },
+  lightPages: {
+    fixtures: "actors",
+    file: "theme-pages.spec.ts",
+    title: "Dashboard pages stay readable in the light theme",
+    targets: {
+      "self-host": scheduled,
+      cloud: scheduled,
+      local: na("Local has no hosted dashboard frame."),
+    },
+  },
+  appHostFramework: {
+    fixtures: "actors",
+    file: "app-host-framework.spec.ts",
+    title:
+      "The self-host product builds an app pinned to its own apps version from files it serves, even when the registry lacks that version, while apps pinned to a published release still install from the registry",
+    targets: {
+      "self-host": scheduled,
+      cloud: na(
+        "Cloud's compiler already serves its checkout's framework to a test stage from EXECUTOR_APPS_VERSION; production installs published releases.",
+      ),
+      local: na("Local runs the same build in the local scenario."),
+    },
+  },
+  localAppHostFramework: {
+    file: "app-host-framework.spec.ts",
+    title:
+      "A local app declaring the checkout's apps version, as every scaffold does, builds from files the server serves even when the registry lacks that version",
+    targets: {
+      local: scheduled,
+      "self-host": na("Self-host runs the same build in the hosted scenario."),
+      cloud: na(
+        "Cloud serves its framework only to a test stage deployed with EXECUTOR_APPS_VERSION; the Cloud compiler scenarios cover it.",
+      ),
+    },
+  },
+  themeToggle: {
+    fixtures: "actors",
+    file: "theme-toggle.spec.ts",
+    title:
+      "the account menu switches the dashboard between light, dark and system themes and remembers the choice",
+    targets: {
+      "self-host": scheduled,
+      cloud: managedCloud,
+      local: na("The local dashboard has no account menu."),
+    },
+  },
+  credentialHostsAdded: {
+    fixtures: "actors",
+    file: "credential-hosts.spec.ts",
+    title:
+      "an account lists the hosts an app added after it was connected, the refusal says to reconnect, and reconnecting allows them",
+    targets: {
+      "self-host": scheduled,
+      cloud: na("Reaches loopback fixture hosts, which Cloud app Workers refuse as private."),
+      local: na("Hosted app routes; local shares the same account health and outbound code."),
+    },
+  },
+  oauthServiceAccount: {
+    fixtures: "actors",
+    file: "oauth-service-account.spec.ts",
+    title:
+      "Service account JWT bearer connects with a pasted key, signs a verified assertion, caches the token and renews with the same key",
+    targets: {
+      "self-host": scheduled,
+      cloud: na("Uses a scoped loopback token service."),
+      local: na("Exercises shared OAuth through the hosted API."),
+    },
+  },
+  oauthServiceAccountErrors: {
+    fixtures: "actors",
+    file: "oauth-service-account.spec.ts",
+    title:
+      "Service account JWT bearer refuses malformed keys, mismatched token endpoints and token endpoint errors without leaking the key",
+    targets: {
+      "self-host": scheduled,
+      cloud: na("Uses a scoped loopback token service."),
+      local: na("Exercises shared OAuth through the hosted API."),
+    },
+  },
+  oauthServiceAccountReconnect: {
+    fixtures: "actors",
+    file: "oauth-service-account.spec.ts",
+    title: "Service account JWT bearer asks to reconnect when the token endpoint refuses the key",
+    targets: {
+      "self-host": scheduled,
+      cloud: na("Uses a scoped loopback token service."),
+      local: na("Exercises shared OAuth through the hosted API."),
+    },
+  },
+  oauthServiceAccountRenewal: {
+    fixtures: "actors",
+    file: "oauth-service-account.spec.ts",
+    title:
+      "Service account JWT bearer holds a long-lived token, then renews once for concurrent reads",
+    targets: {
+      "self-host": scheduled,
+      cloud: na("Uses a scoped loopback token service."),
+      local: na("Exercises shared OAuth through the hosted API."),
+    },
+  },
+  oauthServiceAccountClock: {
+    fixtures: "actors",
+    file: "oauth-service-account.spec.ts",
+    title:
+      "Service account JWT bearer backdates its assertion for a provider clock behind the host's",
+    targets: {
+      "self-host": scheduled,
+      cloud: na("Uses a scoped loopback token service."),
+      local: na("Exercises shared OAuth through the hosted API."),
+    },
+  },
+  organizationSettingsTabs: {
+    fixtures: "actors",
+    file: "organization-settings-tabs.spec.ts",
+    title: "Organization settings group their cards in tabs that the address selects",
+    targets: {
+      "self-host": scheduled,
+      cloud: scheduled,
+      local: na("Organization settings are hosted only."),
+    },
+  },
+  selfHostSsoAutoJoin: {
+    file: "self-host-sso.spec.ts",
+    title:
+      "On a self-host instance with SSO, a new allowlisted person joins the setup organization as a member, and an existing person who belongs only to another organization is not added to it, while a disallowed domain is refused",
+    targets: {
+      "self-host": scheduled,
+      cloud: na("Cloud customers configure SSO per organization."),
+      local: na("Local has no hosted sign-in."),
+    },
+  },
+  multiOrganization: {
+    fixtures: "actors",
+    file: "multi-organization.spec.ts",
+    title:
+      "self-host lets only the instance owner create organizations, each isolated, joined by invitation",
+    targets: {
+      local: na("Self-host organization administration."),
+      "self-host": scheduled,
+      cloud: na("Cloud lets every user create organizations."),
+    },
+  },
+  instanceOwnershipTransfer: {
+    file: "multi-organization.spec.ts",
+    title:
+      "self-host instance ownership moves to an organization administrator, who alone creates organizations afterwards",
+    targets: {
+      local: na("Self-host organization administration."),
+      "self-host": scheduled,
+      cloud: na("Cloud has no instance owner."),
+    },
+  },
+  organizationMcpUrls: {
+    fixtures: "actors",
+    file: "organization-mcp-urls.spec.ts",
+    title:
+      "self-host agent prompts and install instructions name the organization and its own MCP URL",
+    targets: {
+      local: na("Local has no organizations."),
+      "self-host": scheduled,
+      cloud: na("Self-host organization pages; Cloud shares the pages but is not run here."),
+    },
+  },
+  legacyInstanceOwner: {
+    fixtures: "actors",
+    legacyStorage: true,
+    file: "legacy-instance-owner.spec.ts",
+    title:
+      "upgrading a self-host instance records the setup organization's owner as the only one who can create organizations",
+    targets: {
+      "self-host": scheduled,
+      cloud: na("Cloud has no instance owner."),
+      local: na("Local has no organizations."),
+    },
+  },
+  selfHostPublishing: {
+    file: "self-host-publishing.spec.ts",
+    title:
+      "Self-host organizations publish apps to the server's own public catalog, which Add app shows beside the upstream registry",
+    targets: {
+      "self-host": scheduled,
+      cloud: na("Cloud publishing is covered by packageScopes; it has no upstream registry."),
+      local: na("Local does not publish apps."),
+    },
+  },
+  selfHostPublishingDomain: {
+    file: "self-host-publishing.spec.ts",
+    title:
+      "A self-host server publishes under its configured domain and refuses to start with an invalid one",
+    targets: {
+      "self-host": scheduled,
+      cloud: na(
+        "Cloud uses the upstream executor.community namespace; this fork has no hosted Cloud deployment.",
+      ),
+      local: na("Local does not publish apps."),
+    },
+  },
+  onboardingAccountsFirst: {
+    file: "cloud-onboarding-experiment.spec.ts",
+    title:
+      "Cloud onboarding experiment accounts_first connects accounts, then the assistant, then sends the first prompt",
+    targets: { ...cloudOnboarding, cloud: managedCloud },
+  },
+  onboardingRequiredAccountsFirst: {
+    file: "cloud-onboarding-skip-experiment.spec.ts",
+    title:
+      "Cloud onboarding skip experiment required keeps accounts_first setup until both steps are done",
+    targets: { ...cloudOnboarding, cloud: managedCloud },
+  },
+  onboardingRequiredAssistantFirst: {
+    file: "cloud-onboarding-skip-experiment.spec.ts",
+    title:
+      "Cloud onboarding skip experiment required keeps assistant_first setup until both steps are done",
+    targets: { ...cloudOnboarding, cloud: managedCloud },
+  },
+  mcpOrganizationOAuth: {
+    fixtures: "actors",
+    file: "mcp-organization-oauth.spec.ts",
+    title: "MCP OAuth for an organization's own MCP URL pins the grant to that organization",
+    targets: {
+      "self-host": scheduled,
+      cloud: scheduled,
+      local: na("Local has no organizations."),
+    },
+  },
+  personalAccountsOriginPartialMigration: {
+    fixtures: "actors",
+    legacyStorage: true,
+    file: "personal-accounts-migration.spec.ts",
+    title:
+      "upgrading an origin hosted ledger through group-account cleanup preserves its recorded ID and commits compatibility before personal-account conversion",
+    targets: {
+      "self-host": scheduled,
+      local: na("Local has no organization members or shared accounts."),
+      cloud: na(
+        "Legacy rows need a runner-owned database; Cloud cases share one Worker and database.",
+      ),
+    },
+  },
+  personalAccountsOriginCompleteMigration: {
+    fixtures: "actors",
+    legacyStorage: true,
+    file: "personal-accounts-migration.spec.ts",
+    title:
+      "upgrading a completed origin hosted ledger keeps converted accounts intact and reconciles late shared accounts after committing compatibility",
+    targets: {
+      "self-host": scheduled,
+      local: na("Local has no organization members or shared accounts."),
+      cloud: na(
+        "Legacy rows need a runner-owned database; Cloud cases share one Worker and database.",
+      ),
+    },
   },
 });
 

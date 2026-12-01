@@ -3,7 +3,6 @@ import { parseTasksSearch } from "@executor-js/hosted-web/contracts/navigation";
 import { defaultRange } from "@executor-js/hosted-web/pages/home";
 import { TasksPage } from "@executor-js/hosted-web/pages/tasks";
 
-/** The tool calls agents made for each task; owners and admins only. */
 export const Route = createFileRoute("/org/$organizationSlug/tasks/")({
   validateSearch: parseTasksSearch,
   component: Tasks,

@@ -94,7 +94,7 @@ export default defineApp({}, {
           yield* arrival("/held");
           yield* killRuntime;
           const lost = yield* Fiber.join(call);
-          expect(lost.status, lost.text).toBe(502);
+          expect(lost.status, lost.text).toBe(422);
           expect(
             yield* Schema.decodeUnknownEffect(Schema.fromJsonString(Failure))(lost.text),
           ).toMatchObject({
@@ -260,7 +260,7 @@ export default defineApp({}, { tools: router({
             tool: "ready",
             input: {},
           });
-          expect(unsent.status, unsent.text).toBe(502);
+          expect(unsent.status, unsent.text).toBe(422);
           const unsentBody = yield* Schema.decodeUnknownEffect(
             Schema.fromJsonString(
               Schema.Struct({

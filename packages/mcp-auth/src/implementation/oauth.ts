@@ -34,8 +34,10 @@ import {
   appMcpOAuthResources,
   type McpApp,
   mcpOAuthResources,
+  mcpOrganizationResources,
   OAuthResourceProvisioningFailed,
   recordedTarget,
+  type OrganizationHandle,
   type ResourceOrigins,
   legacyMcpTarget,
 } from "../contracts/grant.ts";
@@ -96,6 +98,9 @@ const AuthorizeRequest = Schema.StructWithRest(
   }),
   [Schema.Record(Schema.String, Schema.Unknown)],
 );
+const OrganizationResourceRequest = Schema.Struct({
+  resource: Schema.Union([Schema.String, Schema.Array(Schema.String)]),
+});
 const selected = defineRequestState<{ userId: string; id: GrantId } | null>(() => null);
 interface AuthEndpoint {
   readonly path?: string;
@@ -169,6 +174,10 @@ export interface GrantOAuthOptions {
     userId: string,
     required?: string,
   ) => Effect.Effect<string, APIError>;
+  readonly organizationResource?: (
+    context: GenericEndpointContext,
+    handle: OrganizationHandle,
+  ) => Effect.Effect<string | undefined, APIError>;
   readonly checkResource: (
     context: GenericEndpointContext,
     userId: string,
@@ -385,6 +394,23 @@ export const grantOAuthPlugins = (settings: GrantOAuthOptions) => {
       }) as typeof adapter.findOne,
     };
   };
+  const seedOrganizationResources = (
+    context: OAuthResourceSeedContext,
+    organization: OrganizationHandle,
+  ) =>
+    seedOAuthResources(context, {
+      ...options,
+      resources: mcpOrganizationResources(resourceOrigins.mcp, organization),
+    });
+  const namedOrganization = (context: GenericEndpointContext, handle: OrganizationHandle) =>
+    Effect.gen(function* () {
+      if (settings.organizationResource === undefined)
+        return yield* Effect.fail(new APIError("BAD_REQUEST"));
+      const resource = yield* settings.organizationResource(context, handle);
+      if (resource === undefined) return undefined;
+      yield* authCall(() => seedOrganizationResources(context.context, handle));
+      return resource;
+    });
   const get = (context: GenericEndpointContext, id: GrantId) =>
     authCall(() =>
       context.context.adapter.findOne({ model: "mcpGrant", where: [{ field: "id", value: id }] }),
@@ -1255,19 +1281,52 @@ export const grantOAuthPlugins = (settings: GrantOAuthOptions) => {
         named.kind !== "mcp" || passThrough !== undefined
           ? named
           : connection === undefined
-            ? { kind: "mcp", mode: chosen.mode ?? named.mode }
-            : { kind: "mcp", mode: chosen.mode ?? named.mode, connection: connection.id };
+            ? {
+                kind: "mcp",
+                mode: chosen.mode ?? named.mode,
+                ...(named.organization === undefined ? {} : { organization: named.organization }),
+              }
+            : {
+                kind: "mcp",
+                mode: chosen.mode ?? named.mode,
+                connection: connection.id,
+                ...(named.organization === undefined ? {} : { organization: named.organization }),
+              };
       const policy =
         connection !== undefined
           ? connectionGrantPlaceholder
           : policyHeader === undefined
             ? GrantPolicy.make({ kind: "all" })
             : yield* parse(Schema.fromJsonString(GrantPolicy), policyHeader);
+
       yield* requireServable(policy, target);
+      const namedOrganizationResource =
+        target.kind === "mcp" && target.organization !== undefined
+          ? yield* namedOrganization(ctx, target.organization)
+          : undefined;
+      if (
+        target.kind === "mcp" &&
+        target.organization !== undefined &&
+        namedOrganizationResource === undefined
+      )
+        return yield* Effect.fail(
+          new APIError("FORBIDDEN", { message: "This organization is not available." }),
+        );
+      const boundOrganization = bound?.organization ?? namedOrganizationResource;
+      if (
+        boundOrganization !== undefined &&
+        connection !== undefined &&
+        connection.resource !== boundOrganization
+      )
+        return yield* Effect.fail(
+          new APIError("FORBIDDEN", {
+            message: "This connection belongs to another organization.",
+          }),
+        );
       const organization = yield* settings.selectResource(
         ctx,
         userId,
-        connection?.resource ?? bound?.organization,
+        boundOrganization ?? connection?.resource,
       );
       const row = yield* authCall(() =>
         ctx.context.adapter.create({
@@ -1306,7 +1365,10 @@ export const grantOAuthPlugins = (settings: GrantOAuthOptions) => {
       return (
         target !== undefined &&
         target.kind !== "desktop" &&
-        (target.kind !== "mcp" || target.app === undefined)
+        (target.kind !== "mcp" || target.app === undefined) &&
+        (settings.organizationResource !== undefined ||
+          target.kind !== "mcp" ||
+          target.organization === undefined)
       );
     },
     session: browserSession,
@@ -1810,6 +1872,29 @@ export const grantOAuthPlugins = (settings: GrantOAuthOptions) => {
             const named = { ...input.value, resource };
             return { context: post ? { body: named } : { query: named } };
           }),
+        },
+
+        {
+          matcher: (ctx: { path?: string }) => ctx.path === "/oauth2/authorize",
+          handler: createAuthMiddleware((ctx) =>
+            runAuth(
+              Effect.gen(function* () {
+                const input = Schema.decodeUnknownOption(OrganizationResourceRequest)(
+                  ctx.method === "POST" ? ctx.body : ctx.query,
+                );
+                if (Option.isNone(input)) return;
+                const { resource } = input.value;
+                const target = grantTarget(
+                  resourceOrigins,
+                  typeof resource === "string" ? [resource] : resource,
+                );
+
+                if (target?.kind !== "mcp" || target.organization === undefined) return;
+                if (settings.organizationResource === undefined) return;
+                yield* namedOrganization(ctx, target.organization);
+              }),
+            ),
+          ),
         },
         {
           matcher: (ctx: { path?: string }) => ctx.path === "/oauth2/consent",

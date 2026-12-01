@@ -10,14 +10,20 @@ import {
   previewSlug,
   previewStatusLine,
 } from "./src/contracts/pr-preview-selection.ts";
+import { stackState } from "./src/infrastructure/state.ts";
+import {
+  configuredPrPreviewDomain,
+  forkDeploymentScope,
+} from "./src/infrastructure/fork-config.ts";
 
 export default Alchemy.Stack(
   "executor-pr-preview-comments",
   {
     providers: Layer.mergeAll(GitHub.providers(), Cloudflare.providers()),
-    state: Cloudflare.state(),
+    state: stackState,
   },
   Effect.gen(function* () {
+    yield* forkDeploymentScope.pipe(Effect.orDie);
     const number = yield* Config.Number("PREVIEW_NUMBER").pipe(
       Effect.flatMap(Schema.decodeUnknownEffect(PreviewNumber)),
     );
@@ -47,6 +53,10 @@ export default Alchemy.Stack(
       "cleanup-failed":
         "Cleanup failed. Scheduled reconciliation will retry; resources may still exist.",
     };
+    const hasOpenPreview = status !== "closed" && status !== "stacked" && status !== "unneeded";
+    const previewUrl = hasOpenPreview
+      ? previewOrigin(number, yield* configuredPrPreviewDomain.pipe(Effect.orDie))
+      : undefined;
     const run = yield* Config.String("GITHUB_RUN_ID").pipe(
       Effect.flatMap(
         Schema.decodeUnknownEffect(Schema.String.check(Schema.isPattern(/^[0-9]+$/u))),
@@ -60,9 +70,7 @@ export default Alchemy.Stack(
         `${previewCommentMarker}\n${previewStatusLine(status)}`,
         "### Executor preview",
         descriptions[status],
-        ...(status === "closed" || status === "stacked" || status === "unneeded"
-          ? []
-          : [`[Open preview](${previewOrigin(number)})`]),
+        ...(previewUrl === undefined ? [] : [`[Open preview](${previewUrl})`]),
         `Commit: [${sha.slice(0, 7)}](https://github.com/${repository}/commit/${sha}) · [Workflow run](https://github.com/${repository}/actions/runs/${run})`,
         "Sent from my Codex",
       ].join("\n\n"),

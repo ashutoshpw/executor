@@ -17,16 +17,11 @@ const imageFits = [
   { value: "actual", label: "Actual size" },
 ] as const;
 
-/** A faint checkerboard, so transparent pixels read as transparent. */
 const checkerboard = {
   background:
     "repeating-conic-gradient(color-mix(in oklab, var(--foreground) 7%, transparent) 0% 25%, transparent 0% 50%) 50% / 16px 16px",
 } as const;
 
-/**
- * Show an image straight from its signed link, without buffering it. The browser decodes it in an
- * img element, where an SVG's scripts do not run; the file is never inlined or framed.
- */
 export function ImageViewer({ mintLink }: { readonly mintLink: () => Promise<string> }) {
   const [url, setUrl] = useState<string>();
   const [size, setSize] = useState<{ readonly width: number; readonly height: number }>();
@@ -47,9 +42,7 @@ export function ImageViewer({ mintLink }: { readonly mintLink: () => Promise<str
     return () => {
       cancelled = true;
     };
-    // The link is minted once per opened file; the caller's closure may change every render.
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [mintLink]);
 
   if (failure !== undefined) return <Notice>{failure}</Notice>;
   return (
@@ -80,7 +73,7 @@ export function ImageViewer({ mintLink }: { readonly mintLink: () => Promise<str
             <img
               src={url}
               alt="Preview of the file"
-              // No referrer: the link is a bearer secret.
+
               referrerPolicy="no-referrer"
               decoding="async"
               onLoad={(event) => {
@@ -111,7 +104,6 @@ const delimitedViews = [
   { value: "raw", label: "Raw" },
 ] as const;
 
-/** CSV or TSV as a table, or as its text. The first row is the header. */
 export function DelimitedViewer({
   bytes,
   contentType,
@@ -121,7 +113,7 @@ export function DelimitedViewer({
   readonly bytes: ArrayBuffer;
   readonly contentType: string;
   readonly delimiter: Delimiter;
-  /** Why the file is cut short, or undefined when it is whole. */
+
   readonly truncation: string | undefined;
 }) {
   const truncated = truncation !== undefined;
@@ -132,7 +124,7 @@ export function DelimitedViewer({
   );
   const rows = useMemo(() => {
     const parsed = parseDelimited(text, delimiter);
-    // The last row of a cut file may be partial.
+
     if (truncated) parsed.pop();
     return parsed;
   }, [text, delimiter, truncated]);
@@ -172,7 +164,6 @@ type Opened =
   | { readonly status: "ready"; readonly workbook: Workbook }
   | { readonly status: "error"; readonly message: string };
 
-/** A workbook's sheets as tabs over one grid, with spreadsheet column letters and row numbers. */
 export function XlsxViewer({ bytes }: { readonly bytes: ArrayBuffer }) {
   const [opened, setOpened] = useState<Opened>({ status: "loading" });
   const [active, setActive] = useState(0);
@@ -181,7 +172,6 @@ export function XlsxViewer({ bytes }: { readonly bytes: ArrayBuffer }) {
     let cancelled = false;
     void (async () => {
       try {
-        // The reader and its zip library load only when a workbook opens.
         const reader = await import("./xlsx-reader.ts");
         const workbook = await reader.readWorkbook(bytes);
         if (!cancelled) setOpened({ status: "ready", workbook });
@@ -233,7 +223,6 @@ export function XlsxViewer({ bytes }: { readonly bytes: ArrayBuffer }) {
 function SheetGrid({ workbook, index }: { readonly workbook: Workbook; readonly index: number }) {
   const [sheet, setSheet] = useState<Sheet | string>();
   useEffect(() => {
-    // Parsed after the tab paints, so a large sheet does not delay the switch.
     const timer = setTimeout(() => {
       try {
         setSheet(workbook.readSheet(index));
@@ -272,21 +261,16 @@ function SheetGrid({ workbook, index }: { readonly workbook: Workbook; readonly 
   );
 }
 
-/** What `ExtraPreview` shows: an image by its link, or fetched bytes of a text-like kind. */
 export type ExtraPreviewProps =
   | { readonly kind: "image"; readonly mintLink: () => Promise<string> }
   | {
       readonly kind: "text" | "csv" | "tsv" | "xlsx";
       readonly bytes: ArrayBuffer;
       readonly contentType: string;
-      /** Why the bytes are cut short, or undefined when they are whole. */
+
       readonly truncation: string | undefined;
     };
 
-/**
- * The viewers for images, text, CSV, TSV and workbooks. They live in one module that the drawer
- * loads only in a browser, so the server render and the Cloud Workers do not carry it.
- */
 export function ExtraPreview(props: ExtraPreviewProps) {
   if (props.kind === "image") return <ImageViewer mintLink={props.mintLink} />;
   if (props.kind === "xlsx") return <XlsxViewer bytes={props.bytes} />;

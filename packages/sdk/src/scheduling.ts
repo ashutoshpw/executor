@@ -1,4 +1,6 @@
-export { ScheduleObservation } from "./contracts/scheduler.ts";
+export { AutomationToolObservation, ScheduleObservation } from "./contracts/scheduler.ts";
+
+export type { AutomationToolCall } from "./contracts/scheduler.ts";
 export { startScheduleWorker } from "./implementation/schedule-worker.ts";
 export {
   ScheduleWorkerOptions,

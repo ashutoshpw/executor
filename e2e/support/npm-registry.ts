@@ -171,7 +171,7 @@ interface Staged {
   readonly entries: (base: string) => Record<string, typeof JsonObject.Type>;
 }
 
-const lockedReply = (staged: Staged) =>
+const lockedReply = (staged: Staged, serveStaged = true) =>
   Effect.gen(function* () {
     const { lock, read } = yield* lockedPackages;
     const archives = new Map(
@@ -206,13 +206,13 @@ const lockedReply = (staged: Staged) =>
             },
           ]),
         ),
-        ...(name === "apps" ? staged.entries(base) : {}),
+        ...(name === "apps" && serveStaged ? staged.entries(base) : {}),
       },
     });
     const largeArchivePath = tarballPath(largeModulePackage.name, largeModulePackage.version);
     const largeArchive = yield* largeModuleArchive;
     const replies: Replies = (url, base) => {
-      const own = staged.at(url);
+      const own = serveStaged ? staged.at(url) : undefined;
       if (own !== undefined)
         return Effect.succeed({
           status: 200,
@@ -541,7 +541,13 @@ const loopback = ({ port, version }: { readonly port: number; readonly version: 
   version,
 });
 
-export const lockedNpmRegistry = serveRegistry("127.0.0.1", lockedReply).pipe(Effect.map(loopback));
+export const lockedNpmRegistry = serveRegistry("127.0.0.1", (staged) =>
+  lockedReply(staged, true),
+).pipe(Effect.map(loopback));
+
+export const publishedOnlyNpmRegistry = serveRegistry("127.0.0.1", (staged) =>
+  lockedReply(staged, false),
+).pipe(Effect.map(loopback));
 
 export const localNpmRegistry = serveRegistry("127.0.0.1", forwardingReply).pipe(
   Effect.map(loopback),

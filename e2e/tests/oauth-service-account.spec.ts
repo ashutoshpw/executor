@@ -33,7 +33,6 @@ const delegate = "delegate@example.test";
 const jwtBearer = "urn:ietf:params:oauth:grant-type:jwt-bearer";
 
 layer(HostedLive, { excludeTestServices: true })("Service account OAuth", (it) => {
-  /** An app whose provider signs in with a service account key; `subject` says what the form asks. */
   const deployApp = (
     tokenUrl: string,
     origin: string,
@@ -66,7 +65,6 @@ export default defineApp({user: { accounts:{service} }},async({user: { accounts 
       return app;
     });
 
-  /** Start a connection for the app's service requirement and submit the pasted key. */
   const connect = (appId: string, payload: Record<string, unknown>, account?: string) =>
     Effect.gen(function* () {
       const api = yield* Api,
@@ -111,7 +109,7 @@ export default defineApp({user: { accounts:{service} }},async({user: { accounts 
           label: "Reporting",
           client: { serviceAccountKey: issuer.keyJson(), subject: delegate },
         });
-        // Connections belong to their owner; another member cannot complete one.
+
         expect(
           (yield* api.request(actors.member, "POST", path, {
             method: "serviceAccount",
@@ -127,7 +125,6 @@ export default defineApp({user: { accounts:{service} }},async({user: { accounts 
             .pipe(Effect.orDie),
         );
 
-        // One request carried a signed assertion, and nothing else: the key is the credential.
         const connected = yield* issuer.metrics;
         expect(connected.requests).toBe(1);
         expect(connected.observed).toEqual([
@@ -149,12 +146,10 @@ export default defineApp({user: { accounts:{service} }},async({user: { accounts 
           },
         ]);
         const [assertion] = connected.observed;
-        // The assertion is backdated so a host clock a little ahead is not refused, and it stays
-        // within the hour providers allow. The service refuses any other window.
+
         expect(assertion?.issuedAge).toBeGreaterThanOrEqual(60);
         expect(assertion?.issuedAge).toBeLessThan(120);
 
-        // The app sees the access token and nothing of the key, and the token is cached.
         const shown: unknown[] = [started.body];
         for (let attempt = 0; attempt < 2; attempt++) {
           const read = yield* call();
@@ -173,7 +168,7 @@ export default defineApp({user: { accounts:{service} }},async({user: { accounts 
         );
         for (const marker of [...issuer.privateKeyMarkers, "eyJ"])
           expect(JSON.stringify(shown).includes(marker), marker).toBe(false);
-        // Connecting from the app linked the account to it, once.
+
         expect(yield* linkedAccountIds(actors.owner, `${prefix}/apps/${app.id}`)).toEqual([
           completed.account.id,
         ]);
@@ -183,8 +178,6 @@ export default defineApp({user: { accounts:{service} }},async({user: { accounts 
           ),
         );
 
-        // A token this short is inside the host's renewal window as soon as it is saved. A
-        // reconnect that enters no key signs in again with the key the grant keeps.
         yield* issuer.configure({ expiresIn: 20 });
         const reconnected = yield* connect(app.id, {}, completed.account.id);
         expect(reconnected.started.status, JSON.stringify(reconnected.started.body)).toBe(200);
@@ -196,7 +189,7 @@ export default defineApp({user: { accounts:{service} }},async({user: { accounts 
         const value = yield* body(Read, renewed);
         expect(value.authenticated).toBe(true);
         expect(value.generation).toBeGreaterThan(beforeRenewal.generation);
-        // The renewal signed a new assertion with the grant's key and the connection's user.
+
         const after = yield* issuer.metrics;
         expect(after.requests).toBeGreaterThan(beforeRenewal.requests);
         expect(after.observed.at(-1)).toMatchObject({
@@ -207,8 +200,7 @@ export default defineApp({user: { accounts:{service} }},async({user: { accounts 
           aud: issuer.tokenUrl,
           authenticatedClient: false,
         });
-        // A service that refuses the key for this client keeps the grant: the renewed token is
-        // still valid, so the call's renewal ahead of expiry fails and the call uses that token.
+
         yield* issuer.configure({ reject: "unauthorized_client" });
         const requests = (yield* issuer.metrics).requests;
         const kept = yield* call();
@@ -236,7 +228,7 @@ export default defineApp({user: { accounts:{service} }},async({user: { accounts 
               yield* api.request(actors.owner, "GET", `${prefix}/inventory`),
             );
           });
-        // The baseline must include the asynchronously provisioned personal account.
+
         yield* managementApp(actors.owner);
         const before = (yield* inventory()).accounts.map((account) => account.id).sort();
         const shown: unknown[] = [];
@@ -252,7 +244,6 @@ export default defineApp({user: { accounts:{service} }},async({user: { accounts 
             shown.push(started.body);
           });
 
-        // Everything refused before a request is sent: the key is checked first.
         const entered = (text: string, subject?: string) => ({
           serviceAccountKey: text,
           ...(subject === undefined ? {} : { subject }),
@@ -269,7 +260,7 @@ export default defineApp({user: { accounts:{service} }},async({user: { accounts 
           { reason: "token_url_mismatch" },
         );
         yield* refused(required, entered(issuer.keyJson()), { reason: "subject_required" });
-        // An OAuth client, the automatic client or nothing at all is not a key.
+
         yield* refused(optional, { clientId: "synthetic-client" }, { reason: "invalid_client" });
         yield* refused(optional, { automatic: true }, { reason: "invalid_client" });
         const none = yield* connect(optional.id, {});
@@ -277,7 +268,6 @@ export default defineApp({user: { accounts:{service} }},async({user: { accounts 
         expect(none.started.body).toMatchObject({ reason: "invalid_client" });
         expect((yield* issuer.metrics).requests).toBe(0);
 
-        // The service refuses what reaches it, and Executor reports its error code.
         yield* refused(optional, entered(issuer.keyJson({ privateKey: "unrelated" })), {
           reason: "token_exchange",
           cause: { stage: "jwtBearer", status: 400, providerError: "invalid_grant" },
@@ -291,7 +281,6 @@ export default defineApp({user: { accounts:{service} }},async({user: { accounts 
         yield* refused(optional, entered(issuer.keyJson()), { reason: "service_unavailable" });
         expect((yield* issuer.metrics).requests).toBe(3);
 
-        // No refusal saved an account, and none repeated the key or the assertion.
         expect((yield* inventory()).accounts.map((account) => account.id).sort()).toEqual(before);
         const text = JSON.stringify(shown);
         for (const marker of [...issuer.privateKeyMarkers, "eyJ"])
@@ -309,7 +298,7 @@ export default defineApp({user: { accounts:{service} }},async({user: { accounts 
         const issuer = yield* serviceAccountIssuer;
         const prefix = `/api/organizations/${actors.organization.id}`;
         const app = yield* deployApp(issuer.tokenUrl, issuer.origin, "optional", "Revoked key");
-        // The token is inside the renewal window as soon as it is saved.
+
         yield* issuer.configure({ expiresIn: 20 });
         const { started } = yield* connect(app.id, {
           client: { serviceAccountKey: issuer.keyJson() },
@@ -321,7 +310,7 @@ export default defineApp({user: { accounts:{service} }},async({user: { accounts 
             .request(actors.owner, "DELETE", `${prefix}/accounts/${completed.account.id}`)
             .pipe(Effect.orDie),
         );
-        // The provider no longer accepts the key, such as one an administrator disabled.
+
         yield* issuer.configure({ reject: "invalid_grant" });
         const refused = yield* api.request(
           actors.owner,
@@ -361,7 +350,6 @@ export default defineApp({user: { accounts:{service} }},async({user: { accounts 
             return yield* body(Read, read);
           });
 
-        // A token that lives an hour is held, however often it is read.
         yield* issuer.configure({ expiresIn: 3600 });
         const first = yield* connect(app.id, { client: { serviceAccountKey: issuer.keyJson() } });
         expect(first.started.status, JSON.stringify(first.started.body)).toBe(200);
@@ -374,8 +362,6 @@ export default defineApp({user: { accounts:{service} }},async({user: { accounts 
         for (let attempt = 0; attempt < 5; attempt++) expect((yield* call()).generation).toBe(1);
         expect((yield* issuer.metrics).requests).toBe(1);
 
-        // Reconnecting with a token the host must renew at once, then reading concurrently:
-        // one assertion reaches the service, and every read sees the token it issued.
         yield* issuer.configure({ expiresIn: 20 });
         const again = yield* connect(app.id, {}, completed.account.id);
         expect(again.started.status, JSON.stringify(again.started.body)).toBe(200);
@@ -391,7 +377,7 @@ export default defineApp({user: { accounts:{service} }},async({user: { accounts 
         expect(reads.every((read) => read.authenticated)).toBe(true);
         expect(new Set(reads.map((read) => read.generation)).size).toBe(1);
         expect(reads[0]?.generation).toBe(before.generation + 1);
-        // The renewed token is the long-lived one: later reads send nothing.
+
         expect((yield* call()).generation).toBe(before.generation + 1);
         expect((yield* issuer.metrics).requests).toBe(after.requests);
       }),
@@ -408,7 +394,6 @@ export default defineApp({user: { accounts:{service} }},async({user: { accounts 
         const prefix = `/api/organizations/${actors.organization.id}`;
         const app = yield* deployApp(issuer.tokenUrl, issuer.origin, "optional", "Clock");
 
-        // A provider clock 30 seconds behind the host's would refuse an assertion issued "now".
         yield* issuer.configure({ clockOffset: -30 });
         const behind = yield* connect(app.id, { client: { serviceAccountKey: issuer.keyJson() } });
         expect(behind.started.status, JSON.stringify(behind.started.body)).toBe(200);
@@ -421,7 +406,6 @@ export default defineApp({user: { accounts:{service} }},async({user: { accounts 
         const accepted = (yield* issuer.metrics).observed.at(-1);
         expect(accepted?.issuedAge).toBeGreaterThanOrEqual(30);
 
-        // One far behind is refused with the provider's own answer, and nothing is saved.
         yield* issuer.configure({ clockOffset: -600 });
         const far = yield* connect(
           app.id,

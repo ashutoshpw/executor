@@ -3,11 +3,11 @@
   "version": "2.0.0-beta.80",
   "private": true,
   "description": "Run Executor locally and connect your agents to your apps.",
-  "homepage": "https://executor.sh",
+  "homepage": "https://github.com/ashutoshpw/executor",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/UsefulSoftwareCo/executor.git"
+    "url": "https://github.com/ashutoshpw/executor.git"
   },
   "type": "module",
   "engines": {

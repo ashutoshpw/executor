@@ -369,7 +369,7 @@ layer(HostedLive, { excludeTestServices: true })("Dashboard read batches", (it) 
         expect(found).toBe(200);
         expect(missing).toBeGreaterThanOrEqual(400);
         expect(missing).toBeLessThan(500);
-        expect(failed).toBe(502);
+        expect(failed).toBe(422);
 
         const spans: Array<unknown> = [];
         for (const [position, { route, traceId, read }] of reads.entries()) {

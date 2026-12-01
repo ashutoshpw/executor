@@ -41,7 +41,6 @@ type ListApps = (input: {
   readonly ids?: readonly AppId[];
 }) => Effect.Effect<readonly App[], StorageError>;
 type HealthAccount = Pick<StoredAccount, "id" | "provider" | "credentialGeneration"> & {
-  /** As stored; `report` and `listHealth` read the column without decoding it. */
   readonly allowedHosts: unknown;
 };
 type CheckRow = {
@@ -62,11 +61,6 @@ const checkedSlot = (app: App, account: Pick<HealthAccount, "provider">) =>
     .map(([slot, required]) => ({ slot, required }))
     .sort((a, b) => (a.slot < b.slot ? -1 : a.slot > b.slot ? 1 : 0))[0];
 
-/**
- * The hosts the app's active deployment declares for this account's provider that the account was
- * not connected for. An account connected without hosts follows the app's declaration, so none are
- * pending. Reconnecting grants them.
- */
 const pendingHosts = (
   app: App,
   provider: StoredAccount["provider"],

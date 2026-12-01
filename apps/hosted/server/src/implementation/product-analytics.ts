@@ -13,7 +13,7 @@ import {
 const observeTool = <A extends ToolCallResult | ToolResumeResult, E, R>(
   properties: UsageProperties,
   work: Effect.Effect<A, E, R>,
-  /** The call's input, for the host's own usage records only; never for analytics. */
+
   input?: unknown,
 ) =>
   Effect.gen(function* () {
@@ -54,11 +54,11 @@ const observeTool = <A extends ToolCallResult | ToolResumeResult, E, R>(
           if (status !== "approval-required") {
             const completion = toolCompletion(exit.value);
             yield* recordUsage("tool_execution_completed", { ...timed, status, ...completion });
-            // A repeated or late answer did not run the tool, so it is not another call.
+
             const replayed =
               status === "already-consumed" ||
               (status === "failed" && "reason" in exit.value && exit.value.reason === "expired");
-            // Only a completed call has a response: failures and replays record none.
+
             if (!replayed)
               yield* record(
                 completion,

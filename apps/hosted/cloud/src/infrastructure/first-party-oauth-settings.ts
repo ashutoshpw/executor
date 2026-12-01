@@ -15,23 +15,15 @@ export const firstPartySlackSettings = {
 
 export const firstPartyGitHubItem = "Executor.sh GitHub App";
 
-const storedBy =
-  "and run `bun run ci:deploy`, which stores them in the GitHub production environment that " +
-  "`.github/workflows/deploy.yml` passes to the Worker";
-
 export const missingFirstPartyGitHubClient =
   `${firstPartyGitHubSettings.clientId} and ${firstPartyGitHubSettings.clientSecret} are required ` +
-  "on the production stage (v2), which offers v1's Executor.sh GitHub App as its `github` OAuth " +
-  `client: add \`${firstPartyGitHubSettings.clientId}=op://Agents/${firstPartyGitHubItem}/username\` ` +
-  `and \`${firstPartyGitHubSettings.clientSecret}=op://Agents/${firstPartyGitHubItem}/credential\` ` +
-  `to .env.ci.op ${storedBy}.`;
+  "on the production stage (v2). Configure a fork-owned GitHub App registered to the operator-owned " +
+  "callback origin, then provide its ID and secret in .env.fork-ci.op before running `bun run ci:deploy`.";
 
 export const partialFirstPartyGoogleClient =
-  `Set ${firstPartyGoogleSettings.clientId} and ${firstPartyGoogleSettings.clientSecret} in ` +
-  ".env.ci.op together, from the Agents vault item `Google OAuth - Production` (`username` and " +
-  "`credential`), or set neither.";
+  `Set ${firstPartyGoogleSettings.clientId} and ${firstPartyGoogleSettings.clientSecret} together ` +
+  "in .env.fork-ci.op using a fork-owned Google OAuth client, or set neither.";
 
 export const partialFirstPartySlackClient =
-  `Set ${firstPartySlackSettings.clientId} and ${firstPartySlackSettings.clientSecret} in ` +
-  ".env.ci.op together, from the Executor vault item `Slack OAuth - Production` (`username` and " +
-  "`credential`), or set neither.";
+  `Set ${firstPartySlackSettings.clientId} and ${firstPartySlackSettings.clientSecret} together ` +
+  "in .env.fork-ci.op using a fork-owned Slack OAuth client, or set neither.";

@@ -6,6 +6,7 @@ description: "Connect an MCP client with browser sign-in, a personal access toke
 The dashboard's **Connections** page shows these commands with your own
 endpoint already filled in. Open it at `/org/<your-organization>/connect` on
 **Cloud** and **Self-host**, or **Connections** (`/connections`) in the **Local** dashboard. Copy the endpoint for your running server into your MCP client. For hosted OAuth, your client must be able to reach the server and you need membership in the organization you select.
+self-host, or **Connect** in the local dashboard. This fork has no hosted service.
 
 Verify the connection by finding and running an available read tool in an app the connection can use, with its required account linked.
 
@@ -14,6 +15,9 @@ Verify the connection by finding and running an available read tool in an app th
 | **Cloud** | `https://mcp.executor.sh/mcp` (separate from the dashboard origin `https://app.executor.sh`) |
 | **Self-host** | `<your origin>/mcp` |
 | **Local** | `http://127.0.0.1:4312/mcp` |
+| Hosted | Use the MCP origin published by your operator; this fork publishes none. |
+| Self-host | `<your origin>/mcp` |
+| Local | `http://127.0.0.1:4312/mcp` |
 
 On **Cloud** and **Self-host**, you can also connect with a [personal access token](/docs/api-keys#connect-an-mcp-client) as the `Authorization: Bearer` header on `<mcp-origin>/org/<organization>/mcp`. The **Personal access token** tab on an organization's **Connections** page shows that address filled in.
 
@@ -54,9 +58,14 @@ Marketplace availability depends on your Codex environment.
 
 The IDE extension does not support plugins. For the IDE extension, Self-host,
 or a scoped connection, add the MCP server directly:
+This fork has no ChatGPT plugin listing or hosted endpoint. Add your self-hosted or operator-provided MCP URL through **Plugins → Add → Add custom MCP server**. Name it **Executor**, enter your endpoint, choose **OAuth**, then click **Create as a plugin** and **Connect**. Sign in and approve access.
+
+## Codex
+
+This fork has no Codex plugin listing. Add your self-hosted or operator-provided MCP URL directly:
 
 ```bash
-codex mcp add executor --url 'https://mcp.executor.sh/mcp'
+codex mcp add executor --url 'https://<your-origin>/mcp'
 codex mcp login executor
 ```
 
@@ -73,7 +82,7 @@ Claude Code has its own command. `--scope user` adds Executor for every project.
 <Steps>
   <Step title="Add the server">
     ```bash
-    claude mcp add --transport http --scope user executor 'https://mcp.executor.sh/mcp'
+    claude mcp add --transport http --scope user executor 'https://<your-origin>/mcp'
     ```
   </Step>
   <Step title="Run /mcp inside Claude Code">
@@ -91,7 +100,7 @@ Use the installer. It detects the client and writes its configuration for you.
 <CodeGroup>
 
 ```bash Installer
-npx add-mcp 'https://mcp.executor.sh/mcp' --transport http --name executor
+npx add-mcp 'https://<your-origin>/mcp' --transport http --name executor
 ```
 
 ```json By hand
@@ -99,7 +108,7 @@ npx add-mcp 'https://mcp.executor.sh/mcp' --transport http --name executor
   "mcpServers": {
     "executor": {
       "type": "http",
-      "url": "https://mcp.executor.sh/mcp"
+      "url": "https://<your-origin>/mcp"
     }
   }
 }
@@ -194,7 +203,7 @@ signed-in hosted browser or a paired Local browser. A URL with
 For browser approvals, use:
 
 ```bash
-claude mcp add --transport http --scope user executor 'https://mcp.executor.sh/mcp?elicitation_mode=browser'
+claude mcp add --transport http --scope user executor 'https://<your-origin>/mcp?elicitation_mode=browser'
 ```
 
 OAuth keeps the mode you approved until you connect again with a new grant. A
@@ -202,6 +211,14 @@ hosted personal access token defaults to automatic and accepts
 `?elicitation_mode=model`, `?elicitation_mode=native`, or
 `?elicitation_mode=browser` in its MCP URL; the bare Local server key defaults to
 model mode. See [what happens when a tool requests approval](/docs/concepts/tools-and-approvals#what-happens-when-a-tool-requests-approval) for each mode.
+
+## Files
+
+When a tool returns a file, the result carries a `resource_link` that the client
+can read with `resources/read`. Clients differ in how much of this they support:
+some show the link, some read it for the agent, some ignore it. The signed
+download link in a too-large read error and the `executor files get` command work
+with any client. See [The MCP endpoint](/mcp#files).
 
 ## Files
 

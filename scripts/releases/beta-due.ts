@@ -3,6 +3,7 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 import { Clock, Config, Console, Effect, FileSystem, Schema, Stream } from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { publishingFailures, releaseWorkflow } from "./publishing-steps.ts";
+import { release as releaseConfig } from "./config.ts";
 
 const hour = 60 * 60 * 1000;
 const gap = 6 * hour;
@@ -158,6 +159,17 @@ NodeRuntime.runMain(
     const fs = yield* FileSystem.FileSystem;
     const output = yield* Config.String("GITHUB_OUTPUT");
     const repository = yield* Config.String("GITHUB_REPOSITORY");
+    const branch = yield* Config.String("EXECUTOR_RELEASE_BRANCH").pipe(Config.withDefault("v2"));
+    const packageName = releaseConfig.npmPackage;
+    if (packageName === undefined)
+      return yield* new BetaGateFailed({
+        message:
+          "Set EXECUTOR_NPM_PACKAGE to a confirmed fork-owned package before running beta release decisions; no npm request was made.",
+      });
+    if (repository.toLowerCase() !== releaseConfig.repository.toLowerCase())
+      return yield* new BetaGateFailed({
+        message: `GITHUB_REPOSITORY is ${repository}; release config targets ${releaseConfig.repository}. Refusing to inspect a different repository.`,
+      });
     const event = yield* Config.String("GITHUB_EVENT_NAME");
     if (!["push", "schedule", "workflow_dispatch", "workflow_run"].includes(event))
       return yield* new BetaGateFailed({
@@ -172,12 +184,10 @@ NodeRuntime.runMain(
         Effect.map((manifest) => manifest.version),
       );
     const version = yield* readVersion("apps/cli/package.json");
-    const apps = yield* readVersion("packages/apps/package.json");
     if (!/^2\.0\.0-beta\.\d+$/.test(version))
       return yield* new BetaGateFailed({
-        message: `Betas only follow 2.0.0-beta.N, and main records ${version}.`,
+        message: `Betas only follow 2.0.0-beta.N, and ${branch} records ${version}.`,
       });
-
     const runs = yield* succeed("gh", [
       "run",
       "list",
@@ -188,7 +198,7 @@ NodeRuntime.runMain(
       "-e",
       "workflow_dispatch",
       "-b",
-      "main",
+      branch,
       "-L",
       String(runLimit),
       "--json",
@@ -196,14 +206,7 @@ NodeRuntime.runMain(
     ]).pipe(Effect.flatMap(Schema.decodeUnknownEffect(Schema.fromJsonString(Schema.Array(Run)))));
     const registry = yield* succeed("npm", [
       "view",
-      "executor",
-      "time",
-      "dist-tags",
-      "--json",
-    ]).pipe(Effect.flatMap(Schema.decodeUnknownEffect(Registry)));
-    const appsRegistry = yield* succeed("npm", [
-      "view",
-      "apps",
+      packageName,
       "time",
       "dist-tags",
       "--json",
@@ -268,7 +271,7 @@ NodeRuntime.runMain(
         requests++;
         const listed = yield* succeed("gh", [
           "api",
-          `repos/${repository}/actions/workflows/${releaseWorkflow}/runs?event=workflow_dispatch&branch=main&per_page=${pageSize}&page=${page}`,
+          `repos/${repository}/actions/workflows/${releaseWorkflow}/runs?event=workflow_dispatch&branch=${branch}&per_page=${pageSize}&page=${page}`,
           "--jq",
           '[.workflow_runs[] | {databaseId: .id, status, conclusion: (.conclusion // ""), headSha: .head_sha, createdAt: .created_at, startedAt: .run_started_at, updatedAt: .updated_at, attempt: .run_attempt, url: .html_url, displayTitle: .display_title}] | @json',
         ]).pipe(Effect.flatMap(Schema.decodeUnknownEffect(RunsPage)));
@@ -312,17 +315,17 @@ NodeRuntime.runMain(
       if (published !== undefined) {
         if (registry["dist-tags"].beta !== version)
           return yield* new BetaGateFailed({
-            message: `npm lists executor@${version}, but its beta tag names ${registry["dist-tags"].beta}. Inspect the last release before publishing another.`,
+            message: `npm lists ${packageName}@${version}, but its beta tag names ${registry["dist-tags"].beta}. Inspect the last release before publishing another.`,
           });
         const release = yield* releaseCommit;
         if (release !== "" && (yield* commitsSince(release)) === "0")
-          return wait(`No commits on main since ${version}.`);
+          return wait(`No commits on ${branch} since ${version}.`);
         const age = now - Date.parse(published);
         if (!manual && age < gap)
           return wait(
-            `executor@${version} was published ${ago(age)}; the next beta waits six hours.`,
+            `${packageName}@${version} was published ${ago(age)}; the next beta waits six hours.`,
           );
-        return act("bump", `main has commits after ${version}, published ${ago(age)}.`);
+        return act("bump", `${branch} has commits after ${version}, published ${ago(age)}.`);
       }
 
       const attempts: Array<Attempt> = [];
@@ -339,13 +342,14 @@ NodeRuntime.runMain(
         if (run.conclusion === "success" || attempts.length === 2) break;
       }
       const latest = attempts[0];
-      if (latest === undefined) return act("dispatch", `executor@${version} is not on npm yet.`);
+      if (latest === undefined)
+        return act("dispatch", `${packageName}@${version} is not on npm yet.`);
       const last = latest.run;
       if (last.conclusion === "success") {
         const release = yield* releaseCommit;
         if (release === "")
           return yield* new BetaGateFailed({
-            message: `main has no "Release ${version}" commit, so the gate cannot tell whether ${last.url} released it.`,
+            message: `${branch} has no "Release ${version}" commit, so the gate cannot tell whether ${last.url} released it.`,
           });
         const contains = yield* command("git", [
           "merge-base",
@@ -359,15 +363,15 @@ NodeRuntime.runMain(
           });
         if (contains.exitCode === 0)
           return yield* new BetaGateFailed({
-            message: `${last.url} concluded success for executor@${version}, but npm does not list it. Another run would do the same, so the gate stops until someone inspects that run's publish job and the registry. After fixing the cause, dispatch Executor releases with channel beta (RELEASING.md, "Publish beta").`,
+            message: `${last.url} concluded success for ${packageName}@${version}, but npm does not list it. Another run would do the same, so the gate stops until someone inspects that run's publish job and the registry. After fixing the cause, dispatch Executor releases with channel beta (RELEASING.md, "Publish beta").`,
           });
-        return act("dispatch", `executor@${version} is not on npm yet.`);
+        return act("dispatch", `${packageName}@${version} is not on npm yet.`);
       }
       const counted = yield* failedInLastDay;
       if (counted.failed >= dailyAttempts || !counted.known)
         return {
           ...hold(
-            `executor@${version} is not on npm, and ${counted.failed >= dailyAttempts ? `at least ${counted.failed} publishing attempts failed in the last day` : `how many publishing attempts failed in the last day could not be counted within ${countRequests} requests, so it holds`}; at most ${dailyAttempts} a day are started, so the next waits until fewer than ${dailyAttempts} fall in the last 24 hours. The last is ${last.url}. To publish now, inspect the failures and dispatch Executor releases with channel beta by hand (RELEASING.md, "Publish beta").`,
+            `${packageName}@${version} is not on npm, and ${counted.failed >= dailyAttempts ? `at least ${counted.failed} publishing attempts failed in the last day` : `how many publishing attempts failed in the last day could not be counted within ${countRequests} requests, so it holds`}; at most ${dailyAttempts} a day are started, so the next waits until fewer than ${dailyAttempts} fall in the last 24 hours. The last is ${last.url}. To publish now, inspect the failures and dispatch Executor releases with channel beta by hand (RELEASING.md, "Publish beta").`,
           ),
           exhausted: counted.failed >= dailyAttempts,
         };
@@ -392,20 +396,20 @@ NodeRuntime.runMain(
             : undefined;
         const rerun = {
           decision: "rerun",
-          reason: `${last.url} failed in a step that publishes executor@${version} (${where}); re-running its failed jobs from its artifacts.`,
+          reason: `${last.url} failed in a step that publishes ${packageName}@${version} (${where}); re-running its failed jobs from its artifacts.`,
           warning: false,
           run: last,
         } satisfies Decision;
         if (built !== undefined)
           return {
             ...hold(
-              `Not re-running ${last.url} (commit ${last.headSha}): it built executor@${built}, which was already on npm when the run was created, and failed at "${refusalStep}", so re-running it cannot publish executor@${version}. Inspect it; if it is a dispatch that started before the version bump reached main, publish executor@${version} by dispatching Executor releases from main with channel beta by hand (RELEASING.md, "Publish beta").`,
+              `Not re-running ${last.url} (commit ${last.headSha}): it built ${packageName}@${built}, which was already on npm when the run was created, and failed at "${refusalStep}", so re-running it cannot publish ${packageName}@${version}. Inspect it; if it is a dispatch that started before the version bump reached ${branch}, publish ${packageName}@${version} by dispatching Executor releases from ${branch} with channel beta by hand (RELEASING.md, "Publish beta").`,
             ),
             otherwise: rerun,
           };
         if (last.attempt === 1) return rerun;
         return hold(
-          `${last.url} failed to publish executor@${version} again after a re-run (${where}). It may hold a public draft or tag, so a new run cannot replace it; inspect it (RELEASING.md, "Publish beta").`,
+          `${last.url} failed to publish ${packageName}@${version} again after a re-run (${where}). It may hold a public draft or tag, so a new run cannot replace it; inspect it (RELEASING.md, "Publish beta").`,
         );
       }
       const twice = attempts.length === 2 && attempts[1]?.run.conclusion !== "success";
@@ -413,13 +417,13 @@ NodeRuntime.runMain(
       if (manual || !twice)
         return act(
           "dispatch",
-          `executor@${version} is not on npm; ${last.url} failed before publishing, so it is published again (${failedToday} of ${dailyAttempts} attempts today failed).`,
+          `${packageName}@${version} is not on npm; ${last.url} failed before publishing, so it is published again (${failedToday} of ${dailyAttempts} attempts today failed).`,
         );
       const moved = head !== last.headSha && (yield* commitsSince(last.headSha)) !== "0";
       if (since >= backOff && (moved || since >= stale))
         return act(
           "dispatch",
-          `executor@${version} is not on npm after two or more failed attempts in a row; the last, ${last.url}, started ${ago(since)}${moved ? " and main has moved since" : ""} (${failedToday} of ${dailyAttempts} attempts today failed).`,
+          `${packageName}@${version} is not on npm after two or more failed attempts in a row; the last, ${last.url}, started ${ago(since)}${moved ? ` and ${branch} has moved since` : ""} (${failedToday} of ${dailyAttempts} attempts today failed).`,
         );
       if (moved) {
         const green = (yield* succeed("gh", [
@@ -430,7 +434,7 @@ NodeRuntime.runMain(
           "-w",
           "ci.yml",
           "-b",
-          "main",
+          branch,
           "-e",
           "push",
           "-s",
@@ -456,11 +460,11 @@ NodeRuntime.runMain(
         if (green !== undefined && after)
           return act(
             "dispatch",
-            `executor@${version} is not on npm after two or more failed attempts in a row; the last, ${last.url}, failed before publishing, and CI passed on ${green.headSha.slice(0, 9)} after it (${green.url}), so it is published again (${failedToday} of ${dailyAttempts} attempts today failed).`,
+            `${packageName}@${version} is not on npm after two or more failed attempts in a row; the last, ${last.url}, failed before publishing, and CI passed on ${green.headSha.slice(0, 9)} after it (${green.url}), so it is published again (${failedToday} of ${dailyAttempts} attempts today failed).`,
           );
       }
       return hold(
-        `executor@${version} is not on npm after two or more failed attempts in a row; the last is ${last.url}, ${ago(since)}. The next attempt waits for CI to pass on a newer main commit (at most ${dailyAttempts} failed attempts a day), or for six hours after it and a new commit on main, or a day; dispatch this workflow to retry now.`,
+        `${packageName}@${version} is not on npm after two or more failed attempts in a row; the last is ${last.url}, ${ago(since)}. The next attempt waits for CI to pass on a newer ${branch} commit (at most ${dailyAttempts} failed attempts a day), or for six hours after it and a new commit on ${branch}, or a day; dispatch this workflow to retry now.`,
       );
     });
 
@@ -475,7 +479,7 @@ NodeRuntime.runMain(
         "-e",
         "repository_dispatch",
         "-b",
-        "main",
+        branch,
         "-L",
         "100",
         "--json",
@@ -509,15 +513,14 @@ NodeRuntime.runMain(
         latest = { run, passed: releases.conclusion === "success" };
         break;
       }
-      const dispatchBuild =
-        "dispatch Executor releases from main with channel build (gh workflow run release-artifacts.yml --ref main -f channel=build)";
+      const dispatchBuild = `dispatch Executor releases from ${branch} with channel build (gh workflow run release-artifacts.yml --ref ${branch} -f channel=build)`;
       if (latest === undefined)
         return hold(
-          `No release matrix run on main has finished testing among the last ${checks.length} checks and the builds, so no beta can show it passed. To start one, ${dispatchBuild}${untested[0] === undefined ? "" : `, or re-run ${untested[0].url}, which tested nothing`}.`,
+          `No release matrix run on ${branch} has finished testing among the last ${checks.length} checks and the builds, so no beta can show it passed. To start one, ${dispatchBuild}${untested[0] === undefined ? "" : `, or re-run ${untested[0].url}, which tested nothing`}.`,
         );
       if (!latest.passed)
         return hold(
-          `The newest finished release matrix run on main, ${latest.run.url}, failed its releases job on ${latest.run.headSha}. No beta publishes until a later run passes: fix the cause, then ${dispatchBuild}, or merge the fix. Its issue is labelled release-matrix-red.`,
+          `The newest finished release matrix run on ${branch}, ${latest.run.url}, failed its releases job on ${latest.run.headSha}. No beta publishes until a later run passes: fix the cause, then ${dispatchBuild}, or merge the fix. Its issue is labelled release-matrix-red.`,
         );
       return undefined;
     });
@@ -527,11 +530,7 @@ NodeRuntime.runMain(
       decided.decision === "bump" || decided.decision === "dispatch"
         ? ((yield* matrixGate) ?? decided)
         : decided;
-    const result =
-      (gated.decision === "bump" || gated.decision === "dispatch") &&
-      appsRegistry.time[apps] === undefined
-        ? hold(`apps@${apps} is not on npm yet; the deploy from main publishes it.`)
-        : gated;
+    const result = gated;
 
     const dueSince = Effect.gen(function* () {
       const release = yield* releaseCommit;

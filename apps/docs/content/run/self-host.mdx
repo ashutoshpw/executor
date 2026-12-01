@@ -10,6 +10,107 @@ Pull and start `ghcr.io/usefulsoftwareco/executor-selfhost:2.0.0-beta.79` with a
 **Prerequisites:** Docker on Linux AMD64 or ARM64 (or Docker Desktop running Linux containers on macOS/Windows). For remote access beyond localhost, place a TLS reverse proxy in front of `127.0.0.1:4400` and set `BETTER_AUTH_URL` (for a trusted private network without TLS, see [Plain HTTP on a LAN](/docs/run/self-host/deploy#plain-http-on-a-lan)).
 
 **You'll know it worked when** `docker logs executor-v2` prints `Executor is ready at http://localhost:4400`, `curl -sf http://127.0.0.1:4400/health` returns `{"status":"ok"}`, and `http://localhost:4400` shows **Set up Executor**.
+No environment variables are needed for local Docker or a Railway service with a
+public domain. On first boot, Executor generates separate session and encryption
+keys and saves them in the data volume. Later boots reuse those files.
+
+These settings override the defaults:
+
+| Variable                             | Required | Purpose                                                                  |
+| ------------------------------------ | -------- | ------------------------------------------------------------------------ |
+| `BETTER_AUTH_URL`                    | no       | Public origin. Defaults to Railway's HTTPS domain, then `http://localhost:4400` (or `PORT`). |
+| `BETTER_AUTH_SECRET`                 | no       | Override the saved session secret. At least 32 characters. Rotating it signs everyone out. |
+| `EXECUTOR_ENCRYPTION_KEY`            | no       | Override the saved credential encryption key. Exactly 64 hexadecimal characters. |
+| `EXECUTOR_ENVIRONMENT`               | no       | Label for this deployment. The default is `self-host`.                   |
+| `EXECUTOR_APP_UI_BASE_URL`           | no       | HTTPS origin that serves app web pages. See below.                       |
+| `EXECUTOR_APPS_ALLOW_PRIVATE_FETCH`  | no       | Let app code reach your private network. See below.                      |
+| `EXECUTOR_TRUSTED_PROXIES`           | no       | Comma-separated addresses of your reverse proxies, so rate limits count each client behind them. List only proxies. See below. |
+| `EXECUTOR_APPS_FRAMEWORK_DISABLED` | no | Install every `apps` release from npm, including the version this image ships. See below. |
+| `EXECUTOR_APP_WORKERS` | no | Most app and data Workers kept loaded at once. The default is `64`. See below. |
+| `EXECUTOR_APP_WORKER_IDLE_SECONDS` | no | Unload an app or data Worker not called for this long; `0` keeps idle Workers loaded up to the limit. The default is `300`. See below. |
+| `EXECUTOR_OAUTH_CLIENT_METADATA_URL` | no       | Identify Executor to OAuth services by a client metadata document instead of registering a client. Off by default. See below. |
+| `EXECUTOR_CATALOG_URL`               | no       | `index.json` of the official app feed that onboarding and **Add app** list. The default is `https://catalog.executor.sh/index.json`; `off` lists only the built-in Executor app, for an instance without outbound internet access. |
+| `EXECUTOR_REGISTRY_URL`              | no       | Origin of the upstream app registry whose apps **Add app** lists beside the apps published on this server. It is read-only: this server never republishes upstream listings. The default is `https://api.executor.sh`. |
+| `EXECUTOR_PUBLISHING_DOMAIN`         | no       | Domain after an organization's slug in published package names. Defaults to reserved `executor.invalid` for local-only use. Set a domain you control before exposing a public catalog. A malformed value stops the server at startup. |
+| `EXECUTOR_TOOL_LISTING_FRESH_SECONDS` | no     | Reuse an app's evaluated tool list this long before refreshing it in the background. The default is `30`. |
+| `EXECUTOR_TOOL_LISTING_RENEW_SECONDS` | no     | Renew the tool lists search serves in the background once they are this old. The default is `86400`. |
+| `EXECUTOR_TOOL_LISTING_MAX_AGE_SECONDS` | no  | Never serve an evaluated tool list older than this; `0` evaluates every list. The default is `604800`. |
+| `EXECUTOR_TOOL_LISTING_LOAD_SECONDS` | no     | Stop evaluating an app's tool list after this long when no request is waiting for it; capped at the maximum age. The default is `45`. |
+| `EXECUTOR_EVALUATION_MEMORY_MB`      | no       | Memory for kept tool lists and app declarations. The default is `256`.  |
+| `EXECUTOR_NPM_REGISTRY`              | no       | npm registry that app builds install packages from. The default is `https://registry.npmjs.org`. |
+| `DO_NOT_TRACK` or `EXECUTOR_DISABLE_ANALYTICS` | no | Set to `1` to turn off anonymous usage analytics and feedback. See [usage analytics](/run/usage-analytics). |
+| `SSO_DISCOVERY_URL`                  | no       | OIDC discovery document. Leave it empty to keep SSO off.                 |
+| `SSO_CLIENT_ID`, `SSO_CLIENT_SECRET` | no       | Credentials for that identity provider.                                  |
+| `SSO_ALLOWED_DOMAINS`                | no       | Comma-separated email domains allowed to join through SSO.               |
+
+Organization admins can publish apps from this server. Without an explicit domain, names use
+`executor.invalid`, a reserved suffix for local-only identifiers. Set
+`EXECUTOR_PUBLISHING_DOMAIN` to a domain you control before exposing names in a public catalog.
+The server refuses to publish a name the read-only upstream registry already lists. Its catalog is served at
+`/api/registry/apps` and lists only apps published here, so other servers and the CLI can
+read it without signing in. Changing `EXECUTOR_PUBLISHING_DOMAIN` renames every listing, because
+names follow the organization's current scope; apps already installed keep their source.
+
+App code runs in an isolate whose `fetch` reaches only public addresses, the same
+as Executor Cloud. Requests to your own `BETTER_AUTH_URL` origin go straight to
+the server and do not use the network. Thus the bundled Executor app works when
+that origin resolves to a private address, such as a Tailscale name. To let app
+code reach other private addresses, set `EXECUTOR_APPS_ALLOW_PRIVATE_FETCH=true`.
+The default is `false`. Every app in the instance shares that network position,
+so grant it deliberately.
+
+The image ships the `apps` framework it was built with, and an app that
+declares exactly that version in its `package.json` builds from the image's own
+files instead of installing the version from npm. Every other version installs
+from the npm registry as before. Set `EXECUTOR_APPS_FRAMEWORK_DISABLED=true` to
+install every version from npm. A Node host run from a source checkout serves the
+checkout's `packages/apps/dist` (run `bun run apps:build` first), or the built package that
+`EXECUTOR_APPS_FRAMEWORK_DIR` names; the image ignores that variable.
+
+Each app runs in its own Worker for each set of accounts it is called with, and
+each loaded Worker holds its own memory. The server keeps at most
+`EXECUTOR_APP_WORKERS` of them loaded. When more are needed, it unloads the
+ones idle longest; their next call loads them again, which takes longer than a
+call to a loaded Worker. A Worker that is still handling a call is never
+unloaded. Raise the limit if many apps are used at the same time and the
+server has memory to spare; lower it on a small machine.
+
+A Worker that has not been called for `EXECUTOR_APP_WORKER_IDLE_SECONDS`
+(five minutes by default) is unloaded even below the limit, so an app called
+once does not keep its memory. Raise it if apps are called every few minutes
+and the slower first call matters more than memory. Set it to `0` to keep idle
+Workers loaded until the limit unloads them.
+
+Apps with a database also run their calls in a data Worker, for the accounts
+they were last called with. Data Workers count against `EXECUTOR_APP_WORKERS`
+too, so a call of such an app can keep two Workers loaded.
+
+`BETTER_AUTH_URL` must match the scheme, host and port you actually use. If it
+does not, browser sign-in is rejected as an invalid origin. Railway detection uses `RAILWAY_PUBLIC_DOMAIN`. Origins are never inferred
+from a request header. Set `BETTER_AUTH_URL` when you use a custom domain.
+
+On a home or office network without TLS, set `BETTER_AUTH_URL` to the plain HTTP
+address you open, such as `http://192.168.1.20:4400`. Browsers give such a page no
+secure context, and the dashboard does not need one. App web pages still need an
+HTTPS origin; see [Serving app web pages](#serving-app-web-pages).
+
+Keep `<BETTER_AUTH_URL>/api/oauth/callback` reachable; connecting a provider
+account by OAuth uses it. The SSO callback is
+`<BETTER_AUTH_URL>/api/auth/callback/sso`.
+
+Executor registers its own OAuth client with each service that offers dynamic
+registration. Services that accept an OAuth client ID metadata document, such as
+many MCP servers, can identify Executor by a public document instead. Set
+`EXECUTOR_OAUTH_CLIENT_METADATA_URL` to `<BETTER_AUTH_URL>/oauth/client-metadata.json`
+and Executor serves that document. It lists a callback on the document's own origin,
+since some services accept no other: `EXECUTOR_OAUTH_CALLBACK_URL` when it is on that
+origin, otherwise `/api/oauth/callback` there. The service fetches it
+from the internet, so turn this on only when that URL is reachable publicly over
+HTTPS. Startup fails for any other address on your own origin. Clients your users
+already registered or entered stay in use when you turn this on.
+
+The bundled telemetry collector records traces by default. You can export to your own collector instead. See
+[Tracing](/run/tracing).
 
 ## Run it
 
@@ -76,6 +177,14 @@ Set `BETTER_AUTH_URL`, reverse-proxy trust (`EXECUTOR_TRUSTED_PROXIES`), Worker 
 ## Deploy on Railway
 
 Deploy the published image on Railway with a `/app/data` volume, matching `PORT`, and `/health` check, completing first-run setup before opening the origin to untrusted users. See [Deploy, proxy, and tune self-host](/docs/run/self-host/deploy#deploy-on-railway).
+```bash
+image="${EXECUTOR_SELFHOST_IMAGE:?Set an image reference you control, or build one from this fork's source}"
+docker run -d --name executor-v2 --init --restart unless-stopped \
+  -p 127.0.0.1:4400:4400 -v executor-v2-data:/app/data \
+  -e BETTER_AUTH_URL=https://<machine>.<tailnet>.ts.net:4443 \
+  "$image"
+tailscale serve --bg --https=4443 http://127.0.0.1:4400
+```
 
 ## Private access with Tailscale
 

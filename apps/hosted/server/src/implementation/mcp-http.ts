@@ -8,7 +8,7 @@ import { CurrentUserId, callerSpanAttributes } from "../contracts/auth.ts";
 import { recordAuthFailure } from "./auth-telemetry.ts";
 import {
   restrictMcpBackend,
-  grantRefusal,
+  deliveryRefusal,
   unrecordedRefusal,
   GrantForbidden,
   McpWhoami,
@@ -68,9 +68,16 @@ import { patGrantOf } from "./mcp-oauth.ts";
 type HostedBackend = Effect.Success<typeof hostedMcpBackend>;
 type RequestError =
   | GrantForbidden
-  | Effect.Error<ReturnType<HostedBackend[keyof HostedBackend]>>
+  | Effect.Error<ReturnType<HostedBackend[Exclude<keyof HostedBackend, "files">]>>
+  | Effect.Error<ReturnType<HostedBackend["files"]["read"]>>
   | Effect.Error<ReturnType<McpAuthentication["Service"]["authenticate"]>>;
+
 const unavailable = () => Effect.fail(new McpUnauthorized());
+const noFiles: McpBackend<RequestError>["files"] = {
+  stat: unavailable,
+  read: unavailable,
+  organization: unavailable(),
+};
 const callStateLimit = 256;
 const accountsKey = (accounts: AppAccounts | undefined) => [
   accounts?.user === undefined,
@@ -97,12 +104,14 @@ const RequestBackend = Context.Reference<McpBackend<RequestError>>("hosted/McpRe
     listTools: unavailable,
     searchableTools: unavailable,
     searchTools: unavailable,
+    eventDefinitions: unavailable,
     callTool: unavailable,
     resumeInvocation: unavailable,
     authorizeElicitation: () => Effect.fail(new ElicitationFailed({ reason: "forbidden" })),
     findEventSubscription: unavailable,
     subscribeEvent: unavailable,
     unsubscribeEvent: unavailable,
+    files: noFiles,
   }),
 });
 const RequestMode = Context.Reference<ApprovalMode | undefined>("hosted/McpRequestMode", {
@@ -131,6 +140,11 @@ const requestBackend = (appsHost: boolean): McpBackend<RequestError> => ({
   searchableTools: (input, options) =>
     Effect.flatMap(RequestBackend, (backend) => backend.searchableTools(input, options)),
   searchTools: (input) => Effect.flatMap(RequestBackend, (backend) => backend.searchTools(input)),
+  appEventDefinitions: (input) =>
+    Effect.flatMap(
+      RequestBackend,
+      (backend) => backend.appEventDefinitions?.(input) ?? Effect.succeed([]),
+    ),
   callTool: (input, options) =>
     Effect.flatMap(RequestBackend, (backend) => backend.callTool(input, options)),
   ...(appsHost
@@ -171,6 +185,11 @@ const requestBackend = (appsHost: boolean): McpBackend<RequestError> => ({
     Effect.flatMap(RequestBackend, (backend) => backend.subscribeEvent(input)),
   unsubscribeEvent: (input) =>
     Effect.flatMap(RequestBackend, (backend) => backend.unsubscribeEvent(input)),
+  files: {
+    stat: (input) => Effect.flatMap(RequestBackend, (backend) => backend.files.stat(input)),
+    read: (input) => Effect.flatMap(RequestBackend, (backend) => backend.files.read(input)),
+    organization: Effect.flatMap(RequestBackend, (backend) => backend.files.organization),
+  },
 });
 
 export const makeHostedMcp = (
@@ -201,18 +220,11 @@ export const makeHostedMcp = (
         ),
     },
   }).pipe(Effect.orDie);
-
-export const requestedMcpOrganization = (url: URL): OrganizationReference | undefined => {
-  const match = /^\/org\/([^/]+)\/mcp$/.exec(url.pathname);
-  if (match === null) return undefined;
-  const reference = Schema.decodeUnknownOption(OrganizationReference)(
-    decodeURIComponent(match[1] ?? ""),
-  );
-  return Option.getOrUndefined(reference);
-};
+export const requestedMcpOrganization = (address: McpAddress): OrganizationReference | undefined =>
+  Option.getOrUndefined(Schema.decodeUnknownOption(OrganizationReference)(address.organization));
 
 export const mcpAccessRefusal = (access: McpAccess, address: McpAddress) =>
-  grantRefusal(access.grant) ??
+  deliveryRefusal(access.grant, address) ??
   (Option.isSome(patGrantOf(access.grant.id)) ? unrecordedRefusal(address) : undefined);
 
 export const mcpSessionKey = ({ userId, clientId, access, grant }: McpAccess) =>
@@ -444,7 +456,7 @@ export const mcpChallenge = Effect.gen(function* () {
 });
 
 const invalidAddress = HttpServerResponse.jsonUnsafe(
-  { error: "Unsupported elicitation_mode or connection." },
+  { error: "Unsupported organization, elicitation_mode or connection." },
   { status: 400 },
 );
 
@@ -470,7 +482,7 @@ export const authenticatedMcp = <E, R>(
       auth.authenticate(
         new Headers(request.headers),
         namedApprovalMode(url),
-        requestedMcpOrganization(url),
+        requestedMcpOrganization(address),
       ),
     ).pipe(Effect.provideService(BearerHashes, hashes));
     if (Result.isSuccess(access))

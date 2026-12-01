@@ -1,4 +1,3 @@
-/** The account menu switches the dashboard between light, dark and system themes. */
 import { expect, layer } from "@effect/vitest";
 import { Effect } from "effect";
 import type { Page } from "playwright";
@@ -58,7 +57,6 @@ layer(HostedLive, { excludeTestServices: true })("Theme toggle", (it) => {
         ).toBe("true");
         yield* browser.checkpoint("Account menu in dark mode");
 
-        // The pre-paint script sets the class before the document finishes parsing.
         yield* browser.use("Reload while dark is chosen", (page) =>
           page.reload({ waitUntil: "domcontentloaded" }),
         );
@@ -90,7 +88,7 @@ layer(HostedLive, { excludeTestServices: true })("Theme toggle", (it) => {
         );
         expect(yield* browser.use("System follows a dark system", isDark)).toBe(true);
         expect(yield* browser.use("System clears the stored choice", stored)).toBeNull();
-        // The browser delivers the media change event after emulation resolves.
+
         yield* browser.use("Switch the system to light", (page) =>
           page
             .emulateMedia({ colorScheme: "light" })

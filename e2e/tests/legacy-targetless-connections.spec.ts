@@ -241,6 +241,7 @@ layer(TestLive, { excludeTestServices: true })("Legacy targetless hosted connect
         const legacy = [ids.pending, ids.reconnect, ids.defaulted];
         const [current] = yield* legacyStorage([
           currentVersion,
+
           { sql: `DELETE FROM private_hosted_migrations WHERE migration_id >= 9` },
           { sql: `DROP TABLE hosted_oauth_client_groups, hosted_oauth_client_access` },
           { sql: `DELETE FROM private_hosted_migrations WHERE migration_id >= 8` },

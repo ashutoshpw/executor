@@ -7,17 +7,13 @@ description: Build and deploy Executor apps with tools, storage, UI, accounts an
 
 An app is TypeScript source with a default `defineApp` export from `apps`.
 Its `package.json` declares the exact `apps` version it uses, which
-`framework.release` returns. App authors use ordinary async functions; Effect stays inside
-the framework. An app's installed name is separate from its source definition.
+`framework.release` returns. App authors use ordinary async functions; Effect stays inside the framework. An app's installed name is separate from its source definition.
+
+This fork serves its framework from the host's source checkout and does not currently publish a fork-owned `apps` package or CLI to npm. Do not install upstream packages with the same names as replacements. Repository development uses the local workspace; external type-checking requires a fork package release configured by its operator.
 
 ## Choose how to work
 
-With a shell, prefer the **local CLI path** in [deploy.md](deploy.md): keep the
-source in a directory, edit it with your file tools, and deploy with
-`executor apps` (npm `executor@beta`). The pinned `apps` package from npm
-supplies types and `framework-reference.json`, so writing code needs no MCP.
-Use MCP only to connect accounts and call the deployed app. Without a shell,
-build through `execute`; source then travels as data inside tool calls.
+With a shell, prefer the **local CLI path** in [deploy.md](deploy.md): keep source in a directory, edit it with your file tools, and deploy with `executor apps`. Build the CLI from this source checkout; the fork has no published npm launcher. Use MCP only to connect accounts and call the deployed app. Without a shell, build through `execute`; source then travels as data inside tool calls.
 
 ## Read only the topics needed
 
@@ -36,53 +32,28 @@ build through `execute`; source then travels as data inside tool calls.
 | Upgrade an app to a newer `apps` version                     | [upgrades/0.0.1-beta.90.md](upgrades/0.0.1-beta.90.md) |
 | Upgrade an app from before `apps@0.0.1-beta.38`              | [upgrades/0.0.1-beta.38.md](upgrades/0.0.1-beta.38.md) |
 
-For an existing app, read its current source and the reference for the part
-being changed. Tools generated from an MCP server, OpenAPI definition or GraphQL
-schema are a starting point; when one is missing or wrong, write your own tool
-beside it with the same account ([integrations.md](integrations.md#custom-tools-beside-generated-ones)).
+For an existing app, read its current source and the reference for the part being changed. Tools generated from MCP, OpenAPI or GraphQL are a starting point; when one is missing or wrong, write your own beside it with the same account ([integrations.md](integrations.md#custom-tools-beside-generated-ones)).
 
-Load files through the MCP `skills` tool using the returned app slug,
-version and content revision, for example
+Load files through the MCP `skills` tool using the returned app slug, version and content revision, for example
 `{ app: "executor", name: "app-authoring", file: "ui.md", version, revision }`.
-The management app's `skills.list` and `skills.read` read with the caller's
-linked accounts.
+The management app's `skills.list` and `skills.read` use the caller's linked accounts.
 
 ## Discover exact contracts
 
-Use `tools.search` inside `execute` to find callable app tools. It returns their
-exact paths, one-line descriptions and input types. Read a tool's output type
-and whole description with `tools.search.describe({ paths })`. Discover
-`framework.search` and `framework.describe` on this Executor app to inspect library functions and methods. These queries
-return generated signatures, related types, examples and documentation links.
-Framework functions are imports or methods used in app source, not MCP tools.
+Use `tools.search` inside `execute` to find callable app tools. It returns exact paths, descriptions and input types; read an output type and full description with `tools.search.describe({ paths })`. Use `framework.search` and `framework.describe` on this Executor app to inspect library functions and methods. They return signatures, related types, examples and documentation links. Framework functions are imports or methods used in app source, not MCP tools.
 
-Call `framework.search({ query: { text } })`, then `framework.describe({ query: { symbol, version, digest } })`
-with a symbol it returns. Start with `apps.defineApp`, `apps.query`, `DatabaseTable.insert`, or `apps/react.useAppQuery`.
-Both take their input under `query`, unlike `tools.search({ query: "send email" })`,
-whose `query` is a plain string.
+Call `framework.search({ query: { text } })`, then `framework.describe({ query: { symbol, version, digest } })` with a returned symbol. Start with `apps.defineApp`, `apps.query`, `DatabaseTable.insert`, or `apps/react.useAppQuery`. Both take input under `query`, unlike `tools.search({ query: "send email" })`, whose `query` is a plain string.
 The reference identifies its exact framework version and content digest. Keep
-that identity on subsequent reads. Do not assume a host reference describes a
-different pinned `apps` package; that package ships `framework-reference.json`.
+that identity on subsequent reads. Do not assume a host reference describes a different pinned `apps` package; that package ships `framework-reference.json`.
 
-Hosted management calls require an explicit organization. Discover and call
-`context.get({})` first. Local management calls have no organization parameter.
-Read each discovered signature; do not guess route arguments.
+Hosted management calls require an explicit organization. Discover and call `context.get({})` first. Local management calls have no organization parameter. Read each discovered signature; do not guess route arguments.
 
 ## Build and verify
 
-Use output schemas for typed results. Import server declarations as types only
-in browser code. Put shared schemas in a separate file. Read the relevant
-reference for return shapes and behavior instead of deploying probe apps.
+Use output schemas for typed results. Import server declarations as types only in browser code. Put shared schemas in a separate file. Read the relevant reference for return shapes and behavior instead of deploying probe apps.
 
-Deploying compiles TypeScript but does not replace a type check or prove that
-the page renders. Verify the requested behavior on the authenticated app page (`/org/<slug>/apps/<appId>`).
-If browser access is unavailable, report exactly what remains unverified.
-Never put credentials in source, browser code or tool arguments. Use the secure
-account connection flow described in `accounts.md`.
+Deploying compiles TypeScript but does not replace a type check or prove that the page renders. Verify behavior on the authenticated app page (`/org/<slug>/apps/<appId>`); if browser access is unavailable, report what remains unverified. Never put credentials in source, browser code or tool arguments. Use the secure account connection flow in `accounts.md`.
 
 ## Send feedback
 
-Before your final reply, send feedback with the Executor app's `feedback.submit`
-tool if anything about Executor slowed you down, confused you or was missing,
-or if something worked especially well. Skip it if there is nothing worth
-reporting. The executor skill's `feedback.md` says what to write.
+Before your final reply, send feedback with the Executor app's `feedback.submit` tool if anything about Executor slowed you down, confused you or was missing, or if something worked especially well. Skip it if there is nothing worth reporting. The executor skill's `feedback.md` says what to write.

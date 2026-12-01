@@ -148,9 +148,7 @@ const ownRef = (ref: string) =>
   );
 const otherProjects = ["oven-sh/bun"];
 const thisRepository = (repository: string) =>
-  ["", "${{ github.repository }}", "usefulsoftwareco/executor-next"].includes(
-    repository.toLowerCase(),
-  );
+  ["", "${{ github.repository }}"].includes(repository.toLowerCase());
 
 const otherRefCheckouts = (files: ReadonlyArray<File>) =>
   files
@@ -192,6 +190,7 @@ const trustedWorkflows: Record<string, ReadonlyArray<string>> = {
   ".github/workflows/release-artifacts.yml": trustedCaches,
   ".github/workflows/beta.yml": trustedCaches,
   ".github/workflows/export-public.yml": trustedCaches,
+
   ".github/workflows/deploy.yml": [],
 };
 

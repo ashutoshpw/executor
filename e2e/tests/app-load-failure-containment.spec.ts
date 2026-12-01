@@ -71,7 +71,7 @@ layer(HostedLive, { excludeTestServices: true })("App load failure containment",
           "GET",
           `${prefix}/apps/${failing.id}/workflows`,
         );
-        expect(failed.status, JSON.stringify(failed.body)).toBe(502);
+        expect(failed.status, JSON.stringify(failed.body)).toBe(422);
         expect(yield* body(EvaluationFailure, failed)).toEqual({
           _tag: "AppEvaluationFailed",
           app: failing.id,
@@ -132,13 +132,13 @@ layer(HostedLive, { excludeTestServices: true })("App load failure containment",
         const statuses = Object.fromEntries(answers.map(({ id, status }) => [label(id), status]));
         expect(statuses).toEqual({
           "organization.inventory organization": 200,
-          [`workflows.definitions ${failing.id}`]: 502,
-          [`skills.list ${failing.id}`]: 502,
-          [`tools.index ${failing.id}`]: 502,
+          [`workflows.definitions ${failing.id}`]: 422,
+          [`skills.list ${failing.id}`]: 422,
+          [`tools.index ${failing.id}`]: 422,
           [`workflows.definitions ${working.id}`]: 200,
           [`tools.index ${working.id}`]: 200,
         });
-        for (const answer of answers.filter(({ status }) => status === 502))
+        for (const answer of answers.filter(({ status }) => status === 422))
           expect(answer.text, label(answer.id)).toContain("SYNTHETIC_LOAD_FAILURE");
 
         yield* openThroughBrowser(

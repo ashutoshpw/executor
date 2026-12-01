@@ -1,6 +1,11 @@
 import { CopyButton } from "./code.tsx";
+import type { PromptOrganization } from "./connect.tsx";
 
-export const newAppPrompt = (description: string, endpoint?: string) =>
+export const newAppPrompt = (
+  description: string,
+  endpoint?: string,
+  organization?: PromptOrganization,
+) =>
   [
     "Help me build a new Executor app.",
     "",
@@ -9,13 +14,32 @@ export const newAppPrompt = (description: string, endpoint?: string) =>
       : `What it should do: ${description.trim()}`,
     "",
     "Start with the Executor app's executor skill, then follow its app-authoring skill. Ask me anything you need, including which accounts it uses, then write and deploy the app and help me connect my accounts.",
-    ...(endpoint === undefined
-      ? []
-      : [
+    ...connectionInstructions(endpoint, organization),
+  ].join("\n");
+
+export const agentSetupPrompt = (endpoint?: string, organization?: PromptOrganization) =>
+  [
+    "Help me add a service to Executor as an app. Ask me which service I want to connect.",
+    "",
+    "Start with the Executor app's executor skill, then follow its app-authoring skill. Read the service's API and authentication documentation, ask me how I sign in and anything else you need, then write and deploy the app and help me connect my account.",
+    ...connectionInstructions(endpoint, organization),
+  ].join("\n");
+
+const connectionInstructions = (
+  endpoint: string | undefined,
+  organization: PromptOrganization | undefined,
+) =>
+  endpoint === undefined
+    ? []
+    : organization === undefined
+      ? [
           "",
           `If you are not connected to Executor yet, connect to its MCP server at ${endpoint} first.`,
-        ]),
-  ].join("\n");
+        ]
+      : [
+          "",
+          `Use your Executor connection for the ${organization.name} organization (${organization.slug}) at ${endpoint}. If you are not connected to Executor, or your Executor connection is for a different organization, connect to ${endpoint} first.`,
+        ];
 
 export function AgentSetupPrompt({
   title,

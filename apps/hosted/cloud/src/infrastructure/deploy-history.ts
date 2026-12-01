@@ -52,10 +52,12 @@ const DeployRun = Schema.Struct({
   run_attempt: Schema.Number,
   event: Schema.String,
   status: Schema.String,
+  head_branch: Schema.String,
   head_sha: Schema.String,
   created_at: Schema.DateTimeUtcFromString,
   updated_at: Schema.DateTimeUtcFromString,
 });
+
 export type DeployRun = typeof DeployRun.Type;
 
 const DeployRuns = Schema.Struct({
@@ -82,8 +84,8 @@ const Jobs = Schema.Struct({
   ),
 });
 
-const runsPath = (repository: string) =>
-  `repos/${repository}/actions/workflows/${deployWorkflow}/runs?branch=main&exclude_pull_requests=true`;
+const runsPath = (repository: string, branch: string) =>
+  `repos/${repository}/actions/workflows/${deployWorkflow}/runs?branch=${encodeURIComponent(branch)}&exclude_pull_requests=true`;
 
 export const listSpanOf = (time: DateTime.Utc) => {
   const span = Duration.toMillis(listSpan);
@@ -104,13 +106,14 @@ const searchTime = (time: DateTime.Utc) => DateTime.formatIso(time).replace(/\.\
 
 const runsCreatedIn = (repository: string, start: DateTime.Utc) =>
   Effect.gen(function* () {
+    const branch = yield* Config.String("GITHUB_DEFAULT_BRANCH").pipe(Config.withDefault("v2"));
     const last = DateTime.subtract(DateTime.addDuration(start, listSpan), { seconds: 1 });
     const created = encodeURIComponent(`${searchTime(start)}..${searchTime(last)}`);
     const runs = new Map<number, DeployRun>();
     for (let page = 1; ; page++) {
       const { total_count, workflow_runs } = yield* githubGet(
         DeployRuns,
-        `${runsPath(repository)}&created=${created}&per_page=100&page=${page}`,
+        `${runsPath(repository, branch)}&created=${created}&per_page=100&page=${page}`,
       );
       if (total_count > listLimit)
         return yield* Effect.die(

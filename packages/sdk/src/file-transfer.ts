@@ -1,4 +1,3 @@
-/** Moving user-content files over HTTP: serving, uploading, and redeeming signed links. */
 export {
   FileLengthRequired,
   FileTooLarge,
@@ -24,5 +23,5 @@ export {
   type IssuedFileLink,
 } from "./implementation/file-links.ts";
 export { digestStreamSha256 } from "./implementation/digest-stream.ts";
-/** The typed failures of a file operation, as apps see them. */
+
 export { BlobError, BlobExpired, BlobNotFound, BlobUnavailable } from "apps/contracts";

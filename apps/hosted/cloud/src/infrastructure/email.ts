@@ -6,26 +6,34 @@ import { Config, Effect, Option, Redacted, Schema } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
 import { cloudEmulators } from "./emulators.ts";
 import { testStage } from "./stage.ts";
+import { configuredOwnedDomain } from "./fork-config.ts";
 import {
   EmailDeliveryFailed,
   type SendAuthEmail,
   type SendWelcomeEmail,
 } from "../contracts/email.ts";
+import { isUpstreamExecutorDomain } from "./fork-config.ts";
 
 const emailDomain = Config.String("AUTH_EMAIL_DOMAIN").pipe(
-  Config.withDefault("executor.sh"),
-  Effect.flatMap(
-    Schema.decodeUnknownEffect(
-      Schema.String.check(
-        Schema.makeFilter(
-          (value) =>
-            value.length <= 253 &&
-            value.split(".").length >= 2 &&
-            value.split(".").every((label) => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(label)),
-          { message: "AUTH_EMAIL_DOMAIN must be a lowercase DNS domain" },
-        ),
-      ),
-    ),
+  Config.withDefault("executor.invalid"),
+  Effect.flatMap((domain) =>
+    isUpstreamExecutorDomain(domain)
+      ? Effect.fail(
+          new Error("AUTH_EMAIL_DOMAIN must be operator-owned, not an upstream Executor domain."),
+        )
+      : Schema.decodeUnknownEffect(
+          Schema.String.check(
+            Schema.makeFilter(
+              (value) =>
+                value.length <= 253 &&
+                value.split(".").length >= 2 &&
+                value
+                  .split(".")
+                  .every((label) => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(label)),
+              { message: "AUTH_EMAIL_DOMAIN must be a lowercase DNS domain" },
+            ),
+          ),
+        )(domain),
   ),
 );
 
@@ -33,7 +41,8 @@ export const authEmailInfrastructure = Effect.gen(function* () {
   if ((yield* AlchemyContext).dev || Option.isSome(yield* testStage)) return;
   if (!(yield* Config.Boolean("AUTH_EMAIL_PROVISION_SUBDOMAIN").pipe(Config.withDefault(false))))
     return;
-  const domain = yield* emailDomain;
+
+  const domain = yield* configuredOwnedDomain("AUTH_EMAIL_DOMAIN");
   const zoneId = yield* Config.String("CLOUDFLARE_ZONE_ID");
   yield* Cloudflare.Email.SendingSubdomain("AuthEmailDomain", { zoneId, name: domain }).pipe(
     retain(),
@@ -42,7 +51,8 @@ export const authEmailInfrastructure = Effect.gen(function* () {
 
 export const cloudEmail = Effect.gen(function* () {
   const from = `no-reply@${yield* emailDomain}`;
-  const founder = "rhys@executor.sh";
+  const welcomeReplyTo = yield* Config.String("AUTH_EMAIL_WELCOME_REPLY_TO").pipe(Config.option);
+
   const runtime = yield* Cloudflare.Worker;
   const environment = yield* Cloudflare.WorkerEnvironment;
   const emulators = yield* cloudEmulators;
@@ -63,9 +73,13 @@ export const cloudEmail = Effect.gen(function* () {
           );
         })
       : undefined;
+  if (capture === undefined && from.endsWith("@executor.invalid"))
+    return yield* Effect.die(
+      new Error("Production email requires an explicitly configured fork-owned AUTH_EMAIL_DOMAIN."),
+    );
   if (capture !== undefined) {
     const sender =
-      (address: string): SendAuthEmail =>
+      (replyTo?: string): SendAuthEmail =>
       (email) =>
         Effect.scoped(
           Effect.gen(function* () {
@@ -75,8 +89,8 @@ export const cloudEmail = Effect.gen(function* () {
               headers: { authorization: `Bearer ${mail.token}` },
             }).pipe(
               HttpClientRequest.bodyJson({
-                from: address,
-                ...(address === founder ? { reply_to: founder } : {}),
+                from,
+                ...(replyTo === undefined ? {} : { reply_to: replyTo }),
                 ...(email.headers === undefined ? {} : { headers: Redacted.value(email.headers) }),
                 to: email.to,
                 subject: email.subject,
@@ -94,11 +108,11 @@ export const cloudEmail = Effect.gen(function* () {
           Effect.provide(FetchHttpClient.layer),
           Effect.mapError(() => new EmailDeliveryFailed()),
         );
-    return { send: sender(from), welcome: sender(founder) };
+    return { send: sender(), welcome: sender(Option.getOrUndefined(welcomeReplyTo)) };
   }
 
   const binding = yield* Cloudflare.Email.SendEmail("AuthEmail", {
-    allowedSenderAddresses: [from, founder],
+    allowedSenderAddresses: [from],
   });
   const client = yield* Cloudflare.Email.Send(binding);
   const send: SendAuthEmail = (email) =>
@@ -119,8 +133,8 @@ export const cloudEmail = Effect.gen(function* () {
   const welcome: SendWelcomeEmail = (email) =>
     Effect.suspend(() =>
       client.send({
-        from: { name: "Rhys at Executor", email: founder },
-        replyTo: founder,
+        from: { name: "Executor", email: from },
+        ...(Option.isSome(welcomeReplyTo) ? { replyTo: welcomeReplyTo.value } : {}),
         to: email.to,
         subject: email.subject,
         text: Redacted.value(email.text),

@@ -51,14 +51,14 @@ Schedules, webhooks, and workflows cannot prompt for input. The MCP adapter reje
 
 ## Example
 
-Both actions below return simulated results and call no refund or archive service. Save these files in `./review-refunds` (replacing `0.0.1-beta.148` with the `version` reported by `executor apps framework` if your host reports a different release):
+Both actions below return simulated results and call no refund or archive service. Save these files in `./review-refunds` (replacing `0.0.1-beta.148-fork.1` with the `version` reported by `executor apps framework` if your host reports a different release):
 
 ```json review-refunds/package.json
 {
   "name": "review-refunds",
   "private": true,
   "dependencies": {
-    "apps": "0.0.1-beta.148"
+    "apps": "0.0.1-beta.148-fork.1"
   }
 }
 ```

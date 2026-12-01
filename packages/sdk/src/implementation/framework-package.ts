@@ -1,7 +1,5 @@
-/** A built `apps` package read from disk as the files an npm archive of it would hold. */
 import { Effect, FileSystem, Option, Path, Schema } from "effect";
 
-/** The package directory is missing, incomplete or unreadable. */
 export class FrameworkPackageUnavailable extends Schema.TaggedError<FrameworkPackageUnavailable>()(
   "FrameworkPackageUnavailable",
   { directory: Schema.String, reason: Schema.String },
@@ -15,17 +13,11 @@ const PackageManifest = Schema.fromJsonString(
   }),
 );
 
-/** The package's own version and its files, by package-relative path with `/` separators. */
 export interface FrameworkPackage {
   readonly version: string;
   readonly files: Readonly<Record<string, string>>;
 }
 
-/**
- * Read the staged package `bun run apps:build` writes to `packages/apps/dist`. Like `npm pack`,
- * it holds `package.json` and what the manifest's `files` lists, so a build's source maps and
- * other leftovers are not served as framework files.
- */
 export const readFrameworkPackage = (directory: string) =>
   Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
@@ -62,12 +54,6 @@ export const readFrameworkPackage = (directory: string) =>
     ),
   );
 
-/**
- * The `packages/apps/dist` of the checkout that holds `from`, found by walking up to the nearest
- * directory with `packages/apps/package.json`. The same call works from a source file and from a
- * bundle in a package's `dist/`, which sit at different depths. None when `from` is not inside a
- * checkout, as in a packaged install.
- */
 export const checkoutFrameworkDirectory = (from: string) =>
   Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;

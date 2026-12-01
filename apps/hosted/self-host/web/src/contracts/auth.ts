@@ -23,6 +23,59 @@ const liveConfiguration = browserOnly(
   ),
 );
 
+const InstanceOwnership = Schema.Struct({ instanceOwner: Schema.Boolean });
+
+export const instanceOwnerAtom = browserOnly(
+  BrowserAtoms.atom(
+    authRequest((options) => authClient.$fetch<unknown>("/self-host/me", options)).pipe(
+      Effect.flatMap(Schema.decodeUnknownEffect(InstanceOwnership)),
+      Effect.map((ownership) => ownership.instanceOwner),
+      Effect.catchTag("SchemaError", () =>
+        Effect.fail(
+          new AuthFailed({ message: "Unable to load your account. Reload to try again." }),
+        ),
+      ),
+    ),
+  ),
+);
+
+const TransferCandidates = Schema.Struct({
+  candidates: Schema.Array(
+    Schema.Struct({ id: Schema.String, name: Schema.String, email: Schema.String }),
+  ),
+});
+export type TransferCandidate = (typeof TransferCandidates.Type)["candidates"][number];
+
+export const transferCandidatesAtom = browserOnly(
+  BrowserAtoms.atom(
+    authRequest((options) =>
+      authClient.$fetch<unknown>("/self-host/transfer-candidates", options),
+    ).pipe(
+      Effect.flatMap(Schema.decodeUnknownEffect(TransferCandidates)),
+      Effect.map((view) => view.candidates),
+      Effect.catchTag("SchemaError", () =>
+        Effect.fail(
+          new AuthFailed({ message: "Unable to load the people you can transfer to. Reload." }),
+        ),
+      ),
+    ),
+  ),
+);
+
+export const transferOwnershipAtom = BrowserAtoms.fn((userId: string, get) =>
+  authRequest((options) =>
+    authClient.$fetch("/self-host/transfer-ownership", {
+      ...options,
+      method: "POST",
+      body: { userId },
+    }),
+  ).pipe(
+    Effect.withSpan("ui.auth.transfer-ownership"),
+    Effect.tap(() => Effect.sync(() => get.refresh(instanceOwnerAtom))),
+    Effect.asVoid,
+  ),
+);
+
 const entryConfiguration = Atom.make<Option.Option<SignInSettings>>(Option.none()).pipe(
   Atom.serializable({ key: "self-host:sign-in-settings", schema: Schema.Option(SignInSettings) }),
   Atom.keepAlive,
@@ -90,6 +143,7 @@ export const selfHostSignInAtom = BrowserAtoms.fn((input: SelfHostSignIn, get) =
       Effect.sync(() => {
         invalidate(get, sessionAtom);
         get.refresh(configurationAtom);
+        get.refresh(instanceOwnerAtom);
       }),
     ),
     Effect.asVoid,

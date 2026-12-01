@@ -85,7 +85,7 @@ const json = <S extends Schema.Top>(schema: S, text: string, what: string) =>
   );
 
 export const npmTags = (at: Endpoints, name: string) =>
-  getOnce(`${at.npm}/-/package/${name}/dist-tags`).pipe(
+  getOnce(`${at.npm}/-/package/${encodeURIComponent(name)}/dist-tags`).pipe(
     Effect.flatMap((text) =>
       text === undefined
         ? Effect.succeed(undefined)
@@ -105,7 +105,7 @@ export const npmTags = (at: Endpoints, name: string) =>
   );
 
 export const npmArchive = (at: Endpoints, name: string, version: string) =>
-  get(at, `${at.npm}/${name}/${version}`).pipe(
+  get(at, `${at.npm}/${encodeURIComponent(name)}/${version}`).pipe(
     Effect.flatMap((text) =>
       text === undefined
         ? Effect.succeed(undefined)
@@ -126,7 +126,7 @@ export const npmArchive = (at: Endpoints, name: string, version: string) =>
   );
 
 export const npmPublishedAt = (at: Endpoints, name: string, version: string) =>
-  get(at, `${at.npm}/${name}`).pipe(
+  get(at, `${at.npm}/${encodeURIComponent(name)}`).pipe(
     Effect.flatMap((text) =>
       text === undefined
         ? Effect.succeed(undefined)

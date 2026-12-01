@@ -35,6 +35,7 @@ import { EvaluatedCommandJson, EvaluatedReplyJson } from "@executor-js/app-data/
 import { makeAppRunner } from "./app-runner.ts";
 import { runnerReply } from "./remote-app-runner.ts";
 import { credentialFetch, credentialKey } from "./credential-handles.ts";
+import { hostUserContentStore } from "./host-user-content.ts";
 import {
   defaultAppWorkerLimit,
   defaultAppWorkerIdleSeconds,
@@ -43,7 +44,7 @@ import {
 } from "./app-worker-residency.ts";
 import { isPrivateHostname } from "@executor-js/utils/url-policy";
 import { defaultNpmRegistry } from "@executor-js/utils/release-version";
-import { compileWorkerApp } from "../workerd-build.ts";
+import { compileWorkerApp, type WorkerHost } from "../workerd-build.ts";
 import { assembleWorkerBundle } from "./worker-build-storage.ts";
 import { declarationFailed } from "./worker-source-map.ts";
 import {
@@ -87,6 +88,7 @@ interface DataEntrypoint {
     load: () => Promise<typeof FacetBundle.Type>,
     elicit: Callback | null,
     controls: Callback | null,
+    blobs: Callback | null,
   ): Promise<unknown>;
   cancel(id: string): Promise<void>;
   unload(identity: string): Promise<boolean>;
@@ -121,7 +123,11 @@ interface Environment {
   readonly PUBLIC_FETCH: HttpService;
   readonly SELF_ORIGIN: string;
   readonly SELF?: HttpService;
+
   readonly NPM_REGISTRY: string;
+
+  readonly APPS_FRAMEWORK_VERSION: string;
+  readonly APPS_FRAMEWORK: HttpService;
   readonly LOADER: WorkerLoader;
   readonly APP_WORKERS?: number | null;
   readonly APP_WORKER_IDLE_SECONDS?: number | null;
@@ -184,6 +190,37 @@ const OutboundProps = Schema.Struct({
   hostApi: Schema.optionalKey(HostApiCheck),
 });
 type OutboundProps = typeof OutboundProps.Type;
+
+const FrameworkFiles = Schema.fromJsonString(Schema.Record(Schema.String, Schema.String));
+
+const frameworkFiles = new WeakMap<Environment, Readonly<Record<string, string>>>();
+const compileHost = (env: Environment): WorkerHost => ({
+  ...(env.NPM_REGISTRY === "" ? {} : { registry: env.NPM_REGISTRY }),
+  ...(env.APPS_FRAMEWORK_VERSION === ""
+    ? {}
+    : {
+        apps: {
+          version: env.APPS_FRAMEWORK_VERSION,
+          files: Effect.gen(function* () {
+            const kept = frameworkFiles.get(env);
+            if (kept !== undefined) return kept;
+            const response = yield* Effect.tryPromise(() =>
+              env.APPS_FRAMEWORK.fetch(new Request("https://framework.invalid/framework.json")),
+            );
+            if (!response.ok) return yield* Effect.fail("unavailable");
+            const files = yield* Schema.decodeUnknownEffect(FrameworkFiles)(
+              yield* Effect.tryPromise(() => response.text()),
+            );
+            frameworkFiles.set(env, files);
+            return files;
+          }).pipe(
+            Effect.mapError(
+              () => new RuntimeBuildFailed({ stage: "dependencies", dependency: "apps" }),
+            ),
+          ),
+        },
+      }),
+});
 const credentials = (env: Environment) => credentialKey(env.CREDENTIAL_SECRET);
 export class AppOutbound extends WorkerEntrypoint<Environment> {
   async fetch(request: Request): Promise<Response> {
@@ -255,13 +292,15 @@ const runner = (env: Environment, context: Pick<ExecutionContext, "waitUntil" | 
         try: () => env.DATA.getByName(app).unload(identity),
         catch: (cause) => cause,
       }),
+
     outbound: appOutbound(context),
+    userContent: hostUserContentStore(env.HOST),
     credentialKey: credentials(env),
     data: (app) => ({
-      invoke: (input, load, elicit, controls) =>
+      invoke: (input, load, elicit, controls, blobs) =>
         Effect.map(
           supervisorCall(env, app, (supervisor) =>
-            supervisor.invoke(input, load, elicit, controls),
+            supervisor.invoke(input, load, elicit, controls, blobs),
           ),
           ({ value, resent }) =>
             resent && typeof value === "object" && value !== null
@@ -328,12 +367,12 @@ class AppApi extends RpcTarget {
         const compiled = yield* compileWorkerApp(
           request.files,
           {
-            ...(this.#env.NPM_REGISTRY === "" ? {} : { registry: this.#env.NPM_REGISTRY }),
+            ...compileHost(this.#env),
             ...(this.#env.APPS_PRIVATE_FETCH
               ? {}
               : { tarballFetch: publicTarballFetch(this.#env.PUBLIC_FETCH) }),
           },
-          request.public ?? [],
+          request.public,
         );
         const { bundle, framework, ui, sourceMap } = compiled;
         const requirements = yield* runner(this.#env, this.#context)
@@ -385,7 +424,7 @@ class AppApi extends RpcTarget {
     return this.#run(
       runnerReply(
         Schema.decodeUnknownEffect(Schema.fromJsonString(WorkerInvocation))(value).pipe(
-          Effect.flatMap(({ elicitation, workflowControls, ...invocation }) =>
+          Effect.flatMap(({ elicitation, workflowControls, blobs, ...invocation }) =>
             runner(this.#env, this.#context).invoke(invocation, {
               load: async () =>
                 Schema.decodeUnknownSync(Schema.fromJsonString(LoadedWorkerBuild))(
@@ -401,6 +440,12 @@ class AppApi extends RpcTarget {
                 ? async (input) =>
                     Schema.decodeUnknownSync(encodedJson)(
                       await callbacks.control(JSON.stringify(input)),
+                    )
+                : null,
+              blobs: blobs
+                ? async (input) =>
+                    Schema.decodeUnknownSync(encodedJson)(
+                      await callbacks.blobs(JSON.stringify(input)),
                     )
                 : null,
             }),
@@ -445,10 +490,11 @@ export class AppDataSupervisor extends DurableObject<Environment> {
     load: () => Promise<typeof FacetBundle.Type>,
     elicit: Callback | null,
     controls: Callback | null,
+    blobs: Callback | null = null,
   ) {
     this.#received += 1;
     const result = Effect.runPromise(
-      (await this.#supervisor).invoke(input, load, elicit, controls),
+      (await this.#supervisor).invoke(input, load, elicit, controls, blobs),
     );
     this.ctx.waitUntil(
       result.then(

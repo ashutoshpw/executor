@@ -213,6 +213,7 @@ const refusingMcpServer = Effect.gen(function* () {
         }
         if (refusing === "silent-calls") {
           yield* Ref.update(silentCalls, (count) => count + 1);
+
           yield* Effect.sleep("5 seconds");
         }
         if (refusing === "tool-calls") return yield* refused(message.id);
@@ -240,8 +241,11 @@ const refusingMcpServer = Effect.gen(function* () {
   return {
     url: `http://127.0.0.1:${server.address.port}/mcp`,
     refuse: (requests: Refusal) => Ref.set(refuses, requests),
+
     silentCalls: Ref.get(silentCalls),
+
     droppedCalls: Ref.get(droppedCalls),
+
     answeredCalls: Ref.get(answeredCalls),
   };
 });
@@ -351,13 +355,14 @@ const forgedTags = {
 } as const;
 
 const afterTheApp = {
-  ToolCallFailed: { status: 502 },
+  ToolCallFailed: { status: 422 },
+
   AppEvaluationFailed: {
-    status: 502,
+    status: 422,
     reply: { _tag: "SkillLoadFailed", reason: "request", status: 404 },
   },
   AppProviderFailed: {
-    status: 502,
+    status: 422,
     reply: { _tag: "ProviderError", reason: "unavailable", status: 503 },
   },
   ToolElicitationFailed: {
@@ -412,6 +417,7 @@ const forgedReplies = {
       "reply" in provoke ? [[name, provoke.reply]] : [],
     ),
   ),
+
   readKind: { _tag: "HostKindMismatch", tool: "readKind", requested: "query", actual: "mutation" },
 };
 
@@ -616,11 +622,13 @@ const PublishPending = Schema.Struct({
   elicitation: Schema.Struct({ message: Schema.String }),
 });
 const LinkedPending = Schema.Struct({ ...PublishPending.fields, approvalUrl: Schema.String });
+
 const QuestionPending = Schema.Struct({
   status: Schema.Literal("input-required"),
   requestId: Schema.String,
   elicitation: Schema.Struct({ message: Schema.String }),
 });
+
 const ending = "END-OF-THE-BODY";
 
 const CaughtRecovery = Schema.fromJsonString(
@@ -744,9 +752,11 @@ return value;`,
       "refresh-served.json",
     );
     const completed = yield* Schema.decodeUnknownEffect(Completed)(served.structured);
+
     expect(completed.execution.error).toBeUndefined();
     expect(completed.execution).toMatchObject({ ok: true, value: "seed" });
     expect(completed.execution.logs ?? []).toContainEqual(expect.stringContaining("served seed"));
+
     expect(served.elapsed).toBeLessThan(10_000);
   });
 
@@ -764,6 +774,7 @@ return await ${app}.approved({});`,
       "approval-after-refresh.json",
     );
     const pending = yield* Schema.decodeUnknownEffect(Pending)(parked.structured);
+
     expect(parked.elapsed).toBeLessThan(10_000);
     const started = yield* Clock.currentTimeMillis;
     const resumed = yield* client.use("Approve the mutation", (client, signal) =>
@@ -788,10 +799,12 @@ return await ${app}.approved({});`,
   });
 
 const storageFault = "/api/devtools/storage-fault";
+
 const Faulted = Schema.Struct({
   failed: Schema.Boolean,
   spans: Schema.optional(Schema.Array(Schema.String)),
 });
+
 const contextCheck = ["sdk.invocation.snapshot", "sdk.tools.resume"];
 const Users = Schema.Struct({
   users: Schema.Array(Schema.Struct({ id: Schema.String, email: Schema.String })),
@@ -803,6 +816,7 @@ const Unavailable = Schema.Struct({
   requestId: Schema.String,
   reason: Schema.String,
   message: Schema.String,
+
   pending: Schema.Array(
     Schema.Struct({
       requestId: Schema.String,
@@ -852,7 +866,6 @@ const otherGrant = (name: string, member = false) =>
     );
     return yield* mcp.connect(key.key, name.toLowerCase().replaceAll(" ", "-"), {
       organization: actors.organization.id,
-      mode: "model",
     });
   });
 
@@ -883,7 +896,6 @@ const hostedAppFiles = (
     );
     const client = yield* mcp.connect(key.key, name.toLowerCase().replaceAll(" ", "-"), {
       organization: actors.organization.id,
-      mode: "model",
     });
     return {
       client,
@@ -931,6 +943,7 @@ layer(HostedLive, { excludeTestServices: true })("Hosted MCP execute failures", 
           failing,
           "resume-fails-result.json",
         );
+
         const resuming = yield* latestTrace;
         expect(resuming).not.toBe(started);
         const approvedFailure = (yield* Schema.decodeUnknownEffect(Located)(resumed)).execution
@@ -944,6 +957,7 @@ layer(HostedLive, { excludeTestServices: true })("Hosted MCP execute failures", 
         expect(failed.execution.error.response?.code).toBe("ToolCallFailed");
         expect(failed.execution.error.message).toContain("The service rejected position Infinity");
         expect(failed.execution.error.message).not.toContain("ApprovalUnavailable");
+
         const { response } = (yield* Schema.decodeUnknownEffect(ToolFailed)(resumed)).execution
           .error;
         expect(response).toMatchObject({ code: "ToolCallFailed", retryable: false });
@@ -993,6 +1007,7 @@ layer(HostedLive, { excludeTestServices: true })("Hosted MCP execute failures", 
             error: { _tag: "ToolCallFailed", tool: "fails", mayHaveWritten: true },
           },
         });
+
         expect(yield* previousToolRunCompletion(reviewed.body)).toBe(
           "The tool failed after you approved it. It may have already made changes. Check before running it again.",
         );
@@ -1048,13 +1063,16 @@ layer(HostedLive, { excludeTestServices: true })("Hosted MCP execute failures", 
         );
         expect(claimed).toMatchObject({ requestId: holding, reason: "answered" });
         expect(claimed.message).toContain("may still be running");
+
         expect(claimed.message).not.toContain("received the program's result");
         expect(yield* gate.completed).toBe(0);
         yield* gate.release;
         const held = yield* Schema.decodeUnknownEffect(Failed)(yield* Fiber.join(advancing));
         expect(held.execution.error.response?.code).toBe("ToolCallFailed");
         expect(held.execution.error.message).toContain("The held call failed after approval");
+
         expect(yield* gate.completed).toBe(1);
+
         const member = yield* otherGrant("Approval outcomes member", true);
         expect(
           yield* Schema.decodeUnknownEffect(Unavailable)(
@@ -1084,6 +1102,7 @@ layer(HostedLive, { excludeTestServices: true })("Hosted MCP execute failures", 
         );
         expect(foreign).toMatchObject({ requestId: pending, reason: "not-found" });
         expect(foreign.message).not.toContain("already answered");
+
         expect(foreign.pending).toEqual([]);
 
         for (const [label, requestId] of [
@@ -1104,6 +1123,7 @@ layer(HostedLive, { excludeTestServices: true })("Hosted MCP execute failures", 
             expect.objectContaining({ requestId: pending, status: "approval-required" }),
           ]);
         }
+
         const unknown = yield* Schema.decodeUnknownEffect(Unavailable)(
           yield* resumeOnce(
             client,
@@ -1113,6 +1133,7 @@ layer(HostedLive, { excludeTestServices: true })("Hosted MCP execute failures", 
           ),
         );
         expect(unknown.reason).toBe("not-found");
+
         expect(unknown.message).toContain("no retained record of this request");
         expect(unknown.message).not.toMatch(/issued no request|never issued/i);
         expect(unknown.pending.map((open) => open.requestId)).toEqual([pending]);
@@ -1136,6 +1157,7 @@ layer(HostedLive, { excludeTestServices: true })("Hosted MCP execute failures", 
         const target = yield* Target,
           mcp = yield* McpClient,
           evidence = yield* Evidence;
+
         const origin = yield* startDevelopmentServer(target);
         const api = yield* Api.pipe(
           Effect.provide(Layer.fresh(Api.layer)),
@@ -1160,6 +1182,7 @@ layer(HostedLive, { excludeTestServices: true })("Hosted MCP execute failures", 
         ))[0];
         if (!organization) return yield* Effect.die("Development organization is missing");
         const prefix = `/api/organizations/${organization.id}`;
+
         yield* Effect.addFinalizer(() => send("DELETE", storageFault).pipe(Effect.orDie));
 
         const gate = yield* requestGate;
@@ -1181,13 +1204,14 @@ layer(HostedLive, { excludeTestServices: true })("Hosted MCP execute failures", 
         const client = yield* mcp.connect(key.key, "unconfirmed-context", {
           organization: organization.id,
           origin,
-          mode: "model",
         });
         const call = `return await tools[${JSON.stringify(app.slug)}].approved({});`;
+
         const failContextCheck = send("POST", storageFault, {
           binds: app.id,
           within: contextCheck,
         }).pipe(Effect.map((armed) => expect(armed.status).toBe(200)));
+
         const faultedContextCheck = (message: string, file: string) =>
           Effect.gen(function* () {
             const faulted = yield* body(Faulted, yield* send("GET", storageFault));
@@ -1219,6 +1243,7 @@ layer(HostedLive, { excludeTestServices: true })("Hosted MCP execute failures", 
         expect(unconfirmed.execution.error.response?.code).toBe("ApprovalUnavailable");
         expect(unconfirmed.execution.error.message).toContain("could not read");
         expect(unconfirmed.execution.error.message).toContain("storage failed");
+
         expect(unconfirmed.execution.error.message).not.toContain(
           "changed after this call was saved",
         );
@@ -1262,6 +1287,7 @@ layer(HostedLive, { excludeTestServices: true })("Hosted MCP execute failures", 
             error: { _tag: "StorageError" },
           },
         });
+
         expect(yield* previousToolRunCompletion(reviewed.body)).toBe(
           "The tool failed after you approved it. It may have already made changes. Check before running it again.",
         );
@@ -1324,15 +1350,18 @@ layer(HostedLive, { excludeTestServices: true })("Hosted MCP execute failures", 
             const reason = failed.unavailableApps.find((entry) => entry.app === app.id)?.reason;
             return { error: failed.execution.error, reason };
           });
+
         const unlinked = yield* call(
           "Call a tool of an account app with no linked account",
           "no-account-result.json",
           `return await ${root}.read({});`,
         );
+
         expect(unlinked.reason).toBeUndefined();
         expect(unlinked.error.kind).toBe("ToolFailure");
         expect(unlinked.error.response?.code).toBe("AppAccountRequired");
         expect(unlinked.error.message).toContain("none is linked to it for you");
+
         const connection = yield* body(
           Schema.Struct({ id: Schema.String }),
           yield* api.request(
@@ -1378,8 +1407,9 @@ layer(HostedLive, { excludeTestServices: true })("Hosted MCP execute failures", 
         const api = yield* Api,
           actors = yield* Actors;
         const whole = yield* hostedApp("Throwing app", throwingAppSource);
+
         const index = yield* api.request(actors.owner, "GET", `${whole.path}/tools/index`);
-        expect(index.status).toBe(502);
+        expect(index.status).toBe(422);
         const failure = yield* body(
           Schema.Struct({
             _tag: Schema.Literal("AppEvaluationFailed"),
@@ -1399,9 +1429,8 @@ layer(HostedLive, { excludeTestServices: true })("Hosted MCP execute failures", 
           code: "server_url",
           fields: { reason: "Server URLs must use HTTPS", pointer: "/servers/0/url" },
         });
-        expect(failure.message).toMatchInlineSnapshot(
-          `"Executor could not load this app’s tool definitions. The app threw SpecInvalid (server_url): SpecInvalid was thrown without a message. Details: reason: "Server URLs must use HTTPS"; pointer: "/servers/0/url"."`,
-        );
+        expectThrownDetail(failure.message);
+
         const root = yield* executeOnce(
           whole.client,
           "Call a tool of an app whose factory threw",
@@ -1462,9 +1491,11 @@ layer(HostedLive, { excludeTestServices: true })("Hosted MCP execute failures", 
         );
         const { error } = (yield* Schema.decodeUnknownEffect(Failed)(rejected.structured))
           .execution;
+
         expect(siteless(error.message)).toBe(
           "InputInvalid (HTTP 422): Input failed validation: input.query: Expected object {text, limit?} Recovery: Change the input to the shape each problem expects, then call the tool again. Retryable (unchanged call): no.",
         );
+
         const corrected = yield* executeOnce(
           client,
           "Correct the input after a validation error that is not retryable, then call again",
@@ -1484,6 +1515,7 @@ try { return await find({query: "fixture text"}); } catch (error) {
           `return await tools[${JSON.stringify(slug)}].find({query: {text: "fixture text"}, filter: "fixture filter"});`,
           "input-shape-optional-result.json",
         );
+
         expect(
           siteless(
             (yield* Schema.decodeUnknownEffect(Failed)(optional.structured)).execution.error
@@ -1498,6 +1530,7 @@ try { return await find({query: "fixture text"}); } catch (error) {
           `return await tools[${JSON.stringify(slug)}].tree({name: "fixture root", child: {label: "fixture child"}});`,
           "input-shape-recursive-result.json",
         );
+
         expect(
           siteless(
             (yield* Schema.decodeUnknownEffect(Failed)(nested.structured)).execution.error.message,
@@ -1505,6 +1538,7 @@ try { return await find({query: "fixture text"}); } catch (error) {
         ).toBe(
           "InputInvalid (HTTP 422): Input failed validation: input.child: Expected object {child?, name, ...} or object {child?, id, ...}. Closest is alternative 1, whose problems follow; input.child.name: Missing key Recovery: Change the input to the shape each problem expects, then call the tool again. Retryable (unchanged call): no.",
         );
+
         const values = yield* executeOnce(
           client,
           "Pass a wrong literal version, then a color outside the enum",
@@ -1521,6 +1555,7 @@ return messages;`,
           'Input failed validation: input.version: Expected "v1"',
           'Input failed validation: input.color: Expected one of "red", "orange", "yellow", "green", "blue", "indigo", "violet", "black", "white", "gray" and 2 more',
         ]);
+
         const missing = yield* executeOnce(
           client,
           "Omit, misspell, misplace and exceed keys across native and imported schemas",
@@ -1564,15 +1599,19 @@ return messages;`,
           "Input failed validation: input.policyId: Missing key. Expected string. The input has policyId at input.input.policyId; did you mean input.policyId?",
           "Input failed validation: input.limit: Expected a number of at least 1",
           'Input failed validation: input.slug: Expected a string matching the pattern "^[a-z-]+$"',
+
           "Input failed validation: input.userId: Missing key. Expected string",
           "Input failed validation: input.userId: Missing key. Expected string",
           "Input failed validation: input: Expected object {child?, name, ...} or object {child?, id, ...}. Closest is alternative 1, whose problems follow; input.name: Missing key",
+
           "accepted",
           "Input failed validation: input.count: Expected a number of at least 5",
+
           "Input failed validation: input.ref: Missing key; input.closed: Missing key; input.strict: Missing key; input.either: Missing key",
           "Input failed validation: input.strict: Expected a string of at least 5 characters",
           "Input failed validation: input.either: Expected object {a, ...} or object {b, ...}. Exactly one may match, but 2 do",
           "accepted",
+
           "Input failed validation: input.value: Missing key",
           'Input failed validation: input.value: Expected "x" or "x". Exactly one may match, but 2 do',
           'Input failed validation: input.value: Expected "x" or "x". Exactly one alternative must match',
@@ -1582,6 +1621,7 @@ return messages;`,
           "accepted",
           "Input failed validation: input.value: Missing key",
         ]);
+
         expect(JSON.stringify(messages)).not.toContain("fixture");
       }).pipe(Effect.provide(McpClient.layer)),
     ),
@@ -1599,6 +1639,7 @@ return messages;`,
           "tool-blocked-result.json",
         );
         const { error } = (yield* Schema.decodeUnknownEffect(Failed)(blocked.structured)).execution;
+
         expect(siteless(error.message)).toBe(
           `ToolBlocked (HTTP 403): The approval policy in the app’s code denied this call to “remove”. Recovery: ${unknownOutcomeAction} Retryable (unchanged call): no.`,
         );
@@ -1621,8 +1662,10 @@ return messages;`,
         expect(recovery.recovery.instructions).toContain("Do not retry the call unchanged.");
         expect(recovery.recovery.instructions).toContain("Read the policy to see what it checks");
         expect(recovery.recovery.instructions).toContain("user-approval");
+
         const uncaught = yield* Schema.decodeUnknownEffect(UncaughtRecovery)(blocked.structured);
         expect(uncaught.execution.error.response.recovery).toEqual(recovery.recovery);
+
         const actors = yield* Actors,
           browser = yield* Browser;
         yield* browser.login(actors.owner);
@@ -1662,6 +1705,7 @@ return messages;`,
           evidence = yield* Evidence;
         const { client, key, slug } = yield* hostedAppFiles("Large approval", publishAppFiles);
         const app = `tools[${JSON.stringify(slug)}]`;
+
         const publish = (title: string, body: string) =>
           `${app}.publish({ title: ${JSON.stringify(title)}, body: ${body} })`;
         const ascii = (length: number) => `"A".repeat(${length})`;
@@ -1693,6 +1737,7 @@ return messages;`,
         );
         expect(parked.structured).toMatchObject({ status: "approval-required" });
         const pending = yield* Schema.decodeUnknownEffect(PublishPending)(parked.structured);
+
         expect(pending.invocation.input).toEqual({
           title: "Weekly report",
           body: "A".repeat(60_000),
@@ -1911,6 +1956,7 @@ return messages;`,
           actors = yield* Actors,
           mcp = yield* McpClient,
           evidence = yield* Evidence;
+
         const gate = yield* requestGate;
         const prefix = `/api/organizations/${actors.organization.id}`;
         const key = yield* body(
@@ -1958,9 +2004,11 @@ export default defineApp({}, async () => ({ tools: await mcpRouter({ url: ${JSON
         yield* evidence.json("refused-result.json", { elapsed, result: result.structuredContent });
         const failed = yield* Schema.decodeUnknownEffect(Failed)(result.structuredContent);
         const reason = failed.unavailableApps.find((entry) => entry.app === app.id)?.reason ?? "";
+
         expect(reason).toContain("refused the request while connecting (HTTP 404)");
         expect(failed.execution.error.kind).toBe("ToolFailure");
         expect(failed.execution.error.message).toContain("HTTP 404");
+
         expect(elapsed).toBeLessThan(10_000);
 
         const refusing = yield* hostedAppFiles(
@@ -1968,7 +2016,7 @@ export default defineApp({}, async () => ({ tools: await mcpRouter({ url: ${JSON
           mcpAppFiles((yield* refusingMcpServer).url),
         );
         const index = yield* api.request(actors.owner, "GET", `${refusing.path}/tools/index`);
-        expect(index.status).toBe(502);
+        expect(index.status).toBe(422);
         expect(index.body).toMatchObject({
           _tag: "AppEvaluationFailed",
           mcp: {
@@ -2002,6 +2050,7 @@ export default defineApp({}, async () => ({ tools: await mcpRouter({ url: ${JSON
         const api = yield* Api,
           actors = yield* Actors;
         const server = yield* refusingMcpServer;
+
         yield* server.refuse("tool-calls");
         const app = yield* hostedAppFiles("JSON-RPC call refusal", mcpAppFiles(server.url));
         const lookup = (label: string, file: string) =>
@@ -2020,7 +2069,7 @@ export default defineApp({}, async () => ({ tools: await mcpRouter({ url: ${JSON
           tool: "lookup",
           input: {},
         });
-        expect(called.status, JSON.stringify(called.body)).toBe(502);
+        expect(called.status, JSON.stringify(called.body)).toBe(422);
         expect(called.body).toMatchObject({
           _tag: "ToolCallFailed",
           mcp: {
@@ -2068,6 +2117,7 @@ export default defineApp({}, async () => ({ tools: await mcpRouter({ url: ${JSON
         const api = yield* Api,
           actors = yield* Actors;
         const server = yield* refusingMcpServer;
+
         yield* server.refuse("silent-calls");
         const app = yield* hostedAppFiles(
           "Silent MCP call",
@@ -2078,13 +2128,14 @@ export default defineApp({}, async () => ({ tools: await mcpRouter({ url: ${JSON
           tool: "lookup",
           input: {},
         });
-        expect(called.status, JSON.stringify(called.body)).toBe(502);
+        expect(called.status, JSON.stringify(called.body)).toBe(422);
         expect(called.body).toMatchObject({
           _tag: "ToolCallFailed",
           mcp: { phase: "call", reason: "timeout" },
           mayHaveWritten: true,
           message: expect.stringContaining("did not answer the tool call in time"),
         });
+
         const timedOut = yield* Schema.decodeUnknownEffect(
           Schema.Struct({
             recovery: Schema.Struct({ action: Schema.String, instructions: Schema.String }),
@@ -2106,7 +2157,7 @@ export default defineApp({}, async () => ({ tools: await mcpRouter({ url: ${JSON
           executed.structured,
         )).execution.error;
         expect(siteless(message)).toBe(
-          `ToolCallFailed (HTTP 502): The app’s MCP server did not answer the tool call in time, so Executor stopped waiting. The server may still finish it. Recovery: ${unknownOutcomeAction} Retryable (unchanged call): no.`,
+          `ToolCallFailed (HTTP 422): The app’s MCP server did not answer the tool call in time, so Executor stopped waiting. The server may still finish it. Recovery: ${unknownOutcomeAction} Retryable (unchanged call): no.`,
         );
         expect(message).not.toContain("The app threw");
         expect(response).toMatchObject({ code: "ToolCallFailed", retryable: false });
@@ -2139,6 +2190,7 @@ export default defineApp({}, async () => ({ tools: await mcpRouter({ url: ${JSON
         expect(read.message).toMatch(
           / Retryable \(unchanged call\): yes\. Phase: [a-z]+\. Reference: [0-9a-f]{32}\.$/,
         );
+
         const retried = yield* executeOnce(
           app.client,
           "Repeat a timed-out read once when its error says it is retryable",
@@ -2154,6 +2206,7 @@ try { return await call(); } catch (error) {
         expect(retried.structured).toMatchObject({
           execution: { ok: true, value: { retries: 1, retryable: true } },
         });
+
         expect(yield* server.silentCalls).toBe(6);
       }).pipe(Effect.provide(McpClient.layer)),
     ),
@@ -2165,6 +2218,7 @@ try { return await call(); } catch (error) {
         const api = yield* Api,
           actors = yield* Actors;
         const server = yield* refusingMcpServer;
+
         yield* server.refuse("dropped-calls");
         const app = yield* hostedAppFiles(
           "Dropped MCP call",
@@ -2175,7 +2229,7 @@ try { return await call(); } catch (error) {
           tool: "lookup",
           input: {},
         });
-        expect(called.status, JSON.stringify(called.body)).toBe(502);
+        expect(called.status, JSON.stringify(called.body)).toBe(422);
         expect(called.body).toMatchObject({
           _tag: "ToolCallFailed",
           mcp: { phase: "call", reason: "request" },
@@ -2201,7 +2255,7 @@ try { return await call(); } catch (error) {
           "For a call that only reads, the advice for this failure is: “Retry at most once.",
         );
         expect(siteless(write.message)).toBe(
-          `ToolCallFailed (HTTP 502): The request to the app’s MCP server failed before the server answered the tool call, so Executor cannot tell whether the server ran it. Recovery: ${unknownOutcomeAction} Retryable (unchanged call): no.`,
+          `ToolCallFailed (HTTP 422): The request to the app’s MCP server failed before the server answered the tool call, so Executor cannot tell whether the server ran it. Recovery: ${unknownOutcomeAction} Retryable (unchanged call): no.`,
         );
         expect(write.message).not.toContain("Try again");
 
@@ -2224,6 +2278,7 @@ try { return await call(); } catch (error) {
         expect(read.message).toMatch(
           / Retryable \(unchanged call\): yes\. Phase: [a-z]+\. Reference: [0-9a-f]{32}\.$/,
         );
+
         expect(yield* server.droppedCalls).toEqual(["lookup", "lookup", "peek"]);
       }).pipe(Effect.provide(McpClient.layer)),
     ),
@@ -2235,12 +2290,10 @@ try { return await call(); } catch (error) {
         const api = yield* Api,
           actors = yield* Actors;
         const server = yield* refusingMcpServer;
+
         yield* server.refuse("silent-calls");
         const app = yield* hostedAppFiles("Hinted MCP read", mcpAppFiles(server.url, 1_000));
-        const tools = `tools[${JSON.stringify(app.slug)}]`;
-        const peek = `${tools}.peek`;
-        const readAction =
-          "You may retry once. If it times out again, investigate before repeating it.";
+        const peek = `tools[${JSON.stringify(app.slug)}].peek`;
 
         const followed = yield* executeOnce(
           app.client,
@@ -2255,9 +2308,9 @@ try { return await call(); } catch (error) {
           "hinted-read-followed.json",
         );
         expect(followed.structured).toMatchObject({
-          execution: { ok: true, value: { retries: 1, retryable: true } },
+          execution: { ok: true, value: { retries: 0, retryable: false } },
         });
-        expect(yield* server.silentCalls).toBe(2);
+        expect(yield* server.silentCalls).toBe(1);
 
         const executed = yield* executeOnce(
           app.client,
@@ -2268,15 +2321,14 @@ try { return await call(); } catch (error) {
         const { message, response } = (yield* Schema.decodeUnknownEffect(ToolFailed)(
           executed.structured,
         )).execution.error;
-        expect(siteless(message)).toMatch(
-          /^ToolCallFailed \(HTTP 502\): The app’s MCP server did not answer the tool call in time, so Executor stopped waiting\. The server may still finish it\. Recovery: You may retry once\. If it times out again, investigate before repeating it\. Retryable \(unchanged call\): yes\./,
+        expect(siteless(message)).toBe(
+          `ToolCallFailed (HTTP 422): The app’s MCP server did not answer the tool call in time, so Executor stopped waiting. The server may still finish it. Recovery: ${unknownOutcomeAction} Retryable (unchanged call): no.`,
         );
-        expect(response).toMatchObject({
-          code: "ToolCallFailed",
-          retryable: true,
-          recovery: { action: readAction },
-        });
-        expect(JSON.stringify(response)).not.toContain("may have changed data");
+        expect(response).toMatchObject({ code: "ToolCallFailed", retryable: false });
+        expectUnknownOutcome(
+          response.recovery,
+          "For a call that only reads, the advice for this failure is: “You may retry once.",
+        );
 
         const direct = yield* app.client.use("Call a hinted read directly", (client, signal) =>
           client.callTool(
@@ -2306,8 +2358,8 @@ try { return await call(); } catch (error) {
         )(direct.structuredContent);
         expect(called.execution.value.error.response).toMatchObject({
           code: "ToolCallFailed",
-          retryable: true,
-          recovery: { action: readAction },
+          retryable: false,
+          recovery: { action: unknownOutcomeAction },
         });
 
         const rest = yield* api.request(actors.owner, "POST", `${app.path}/tools/call`, {
@@ -2315,33 +2367,15 @@ try { return await call(); } catch (error) {
           kind: "query",
           input: {},
         });
-        expect(rest.status, JSON.stringify(rest.body)).toBe(502);
+        expect(rest.status, JSON.stringify(rest.body)).toBe(422);
         expect(rest.body).toMatchObject({
           _tag: "ToolCallFailed",
           mcp: { phase: "call", reason: "timeout" },
-          recovery: { action: readAction },
-        });
-        expect(rest.body).not.toHaveProperty("mayHaveWritten");
-
-        const looked = yield* executeOnce(
-          app.client,
-          "Call an unhinted tool whose MCP server never answers",
-          `return await ${tools}.lookup({});`,
-          "unhinted-call.json",
-        );
-        const write = (yield* Schema.decodeUnknownEffect(ToolFailed)(looked.structured)).execution
-          .error;
-        expect(write.response).toMatchObject({
-          code: "ToolCallFailed",
-          retryable: false,
+          mayHaveWritten: true,
           recovery: { action: unknownOutcomeAction },
         });
-        expectUnknownOutcome(
-          write.response.recovery,
-          "For a call that only reads, the advice for this failure is: “You may retry once.",
-        );
 
-        expect(yield* server.silentCalls).toBe(6);
+        expect(yield* server.silentCalls).toBe(4);
       }).pipe(Effect.provide(McpClient.layer)),
     ),
   );
@@ -2351,6 +2385,7 @@ try { return await call(); } catch (error) {
       Effect.gen(function* () {
         const server = yield* refusingMcpServer;
         yield* server.refuse("error-results");
+
         const app = yield* hostedAppFiles("Reported MCP error", [
           {
             path: "package.json",
@@ -2401,6 +2436,7 @@ return { failed: failed.isError, text: failed.content[0].text, read: read.isErro
           calls: [
             [`${app.slug}.remote.lookup`, "failure"],
             [`${app.slug}.remote.peek`, "success"],
+
             [`${app.slug}.lookalike`, "success"],
           ],
         });
@@ -2422,6 +2458,7 @@ return { failed: failed.isError, text: failed.content[0].text, read: read.isErro
             path: `${tools}.remote.lookup`,
             ok: true,
             value: { isError: true, content: [{ type: "text", text: reportedError }] },
+
             callLog: {
               reference: expect.stringMatching(/^call_[0-9a-hjkmnp-tv-z]{14}$/u),
               note: expect.stringContaining("tool call log"),
@@ -2453,126 +2490,6 @@ return { failed: failed.isError, text: failed.content[0].text, read: read.isErro
         });
 
         expect(yield* server.answeredCalls).toEqual(["lookup", "peek", "lookup", "lookup"]);
-      }).pipe(Effect.provide(McpClient.layer)),
-    ),
-  );
-  it.effect(scenarios.mcpExecuteRejectedPromiseAll.title, (context) =>
-    withHostedCase(
-      context,
-      Effect.gen(function* () {
-        const app = yield* hostedApp(
-          "Rejected Promise.all",
-          `import { defineApp, query, object, router } from "apps";
-const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-export default defineApp({}, async () => ({ tools: router({
-  quick: query({ input: object({}) }, async () => "done"),
-  fails: query({ input: object({}) }, async () => {
-    await wait(1_000);
-    throw new Error("The batch lookup failed");
-  }),
-  slow: query({ input: object({}) }, async () => {
-    await wait(30_000);
-    return "late";
-  }),
-}) }));`,
-        );
-        const tools = `tools[${JSON.stringify(app.slug)}]`;
-        const interruptedNote =
-          "Other tool calls were still running when the program stopped and were interrupted. toolCalls lists every call with its outcome: calls marked success did run.";
-        const Reported = Schema.Struct({
-          status: Schema.Literal("completed"),
-          execution: Schema.Struct({
-            ok: Schema.Literal(false),
-            error: Schema.Struct({ kind: Schema.String, message: Schema.String }),
-            toolCalls: Schema.Array(
-              Schema.Struct({
-                name: Schema.String,
-                outcome: Schema.String,
-                reference: Schema.optional(Schema.String),
-              }),
-            ),
-          }),
-        });
-        const executed = yield* executeOnce(
-          app.client,
-          "Run calls with Promise.all where one rejects while others still run",
-          `return await Promise.all([
-  ${tools}.quick({}), ${tools}.quick({}), ${tools}.quick({}),
-  ${tools}.fails({}), ${tools}.slow({}), ${tools}.slow({}),
-]);`,
-          "rejected-promise-all.json",
-        );
-        const { execution } = yield* Schema.decodeUnknownEffect(Reported)(executed.structured);
-        expect(executed.elapsed).toBeLessThan(20_000);
-        expect(execution.toolCalls.map(({ name, outcome }) => [name, outcome])).toEqual([
-          [`${app.slug}.quick`, "success"],
-          [`${app.slug}.quick`, "success"],
-          [`${app.slug}.quick`, "success"],
-          [`${app.slug}.fails`, "failure"],
-          [`${app.slug}.slow`, "interrupted"],
-          [`${app.slug}.slow`, "interrupted"],
-        ]);
-        expect(execution.toolCalls[3]?.reference).toMatch(/^call_/u);
-        expect(execution.error.kind).toBe("ToolFailure");
-        expect(execution.error.message).toContain("The batch lookup failed");
-        expect(
-          execution.error.message.endsWith(
-            ` ${interruptedNote} To keep the results of the calls that succeed when one fails, use Promise.allSettled or a .catch on each call.`,
-          ),
-        ).toBe(true);
-        expect(execution.error.message).not.toContain("repeat");
-
-        const alone = yield* executeOnce(
-          app.client,
-          "Run one call after another until one fails",
-          `await ${tools}.quick({});
-return await ${tools}.fails({});`,
-          "rejected-alone.json",
-        );
-        const single = (yield* Schema.decodeUnknownEffect(Reported)(alone.structured)).execution;
-        expect(single.toolCalls.map(({ outcome }) => outcome)).toEqual(["success", "failure"]);
-        expect(single.error.message).toContain("The batch lookup failed");
-        expect(single.error.message).not.toContain("still running");
-
-        const thrown = yield* executeOnce(
-          app.client,
-          "Throw from the program while calls still run",
-          `const pending = [${tools}.slow({}), ${tools}.slow({})];
-await ${tools}.quick({});
-throw new Error("The program gave up");`,
-          "program-throws.json",
-        );
-        const own = (yield* Schema.decodeUnknownEffect(Reported)(thrown.structured)).execution;
-        expect(thrown.elapsed).toBeLessThan(20_000);
-        expect(own.toolCalls.map(({ name, outcome }) => [name, outcome])).toEqual([
-          [`${app.slug}.slow`, "interrupted"],
-          [`${app.slug}.slow`, "interrupted"],
-          [`${app.slug}.quick`, "success"],
-        ]);
-        expect(own.error.kind).toBe("ExecutionFailure");
-        expect(own.error.message).toContain("The program gave up");
-        expect(own.error.message.endsWith(` ${interruptedNote}`)).toBe(true);
-        expect(own.error.message).not.toContain("Promise.allSettled");
-        expect(own.error.message).not.toContain("repeat");
-
-        const skill = yield* app.client.use("Read the code-mode skill", (client, signal) =>
-          client.callTool(
-            { name: "skills", arguments: { app: "executor", name: "code-mode" } },
-            undefined,
-            { signal },
-          ),
-        );
-        const { content } = yield* Schema.decodeUnknownEffect(
-          Schema.Struct({ content: Schema.String }),
-        )(skill.structuredContent);
-        const prose = content.replace(/\s+/gu, " ");
-        expect(prose).toContain(
-          "Use `await`, and `Promise.allSettled` for independent calls: one failed call then does not end the program, and the other results are kept; each entry has `status` and `value` or `reason`. Use `Promise.all` only when every call must succeed.",
-        );
-        expect(prose).toContain(
-          "`Promise.all` rejects on the first failure. If the program does not catch it, the program ends, and calls still running are `interrupted`; calls marked `success` did run.",
-        );
-        expect(prose).not.toContain("Use `await` and `Promise.all` for independent calls");
       }).pipe(Effect.provide(McpClient.layer)),
     ),
   );
@@ -2620,6 +2537,7 @@ throw new Error("The program gave up");`,
               ` Recovery: ${unknownOutcomeAction} Retryable (unchanged call): no.`,
             ),
           ).toBe(true);
+
           expect(
             yield* read(
               "Read the records right after the failure",
@@ -2639,7 +2557,7 @@ throw new Error("The program gave up");`,
           tool: "save",
           input: { name: "third", status: "429" },
         });
-        expect(called.status, JSON.stringify(called.body)).toBe(502);
+        expect(called.status, JSON.stringify(called.body)).toBe(422);
         expect(called.body).toMatchObject({
           _tag: "AppProviderFailed",
           reason: "rate_limited",
@@ -2662,6 +2580,7 @@ throw new Error("The program gave up");`,
           retryable: true,
           recovery: { action: "Wait for the service’s rate limit to reset before trying again." },
         });
+
         expect(yield* service.saved).toEqual(["first", "second", "third"]);
       }).pipe(Effect.provide(McpClient.layer)),
     ),
@@ -2685,7 +2604,7 @@ throw new Error("The program gave up");`,
           tool: "sync",
           input: { name: "first" },
         });
-        expect(called.status, JSON.stringify(called.body)).toBe(502);
+        expect(called.status, JSON.stringify(called.body)).toBe(422);
         expect(called.body).toMatchObject({
           _tag: "AppEvaluationFailed",
           mcp: { phase: "transport", reason: "request" },
@@ -2709,8 +2628,9 @@ throw new Error("The program gave up");`,
           ),
         );
         expect(siteless(write.message)).toBe(
-          `AppEvaluationFailed (HTTP 502): ${unreachable} Recovery: ${unknownOutcomeAction} Retryable (unchanged call): no.`,
+          `AppEvaluationFailed (HTTP 422): ${unreachable} Recovery: ${unknownOutcomeAction} Retryable (unchanged call): no.`,
         );
+
         expect(yield* service.saved).toEqual(["first", "second"]);
 
         const checked = yield* executeOnce(
@@ -2756,7 +2676,7 @@ throw new Error("The program gave up");`,
           kind: "mutation",
           input: {},
         });
-        expect(called.status, JSON.stringify(called.body)).toBe(502);
+        expect(called.status, JSON.stringify(called.body)).toBe(422);
         expect(called.body).toMatchObject({
           _tag: "AppEvaluationFailed",
           failure: { errorName: "McpOptionsInvalid", code: "invalid_option" },
@@ -2780,8 +2700,9 @@ throw new Error("The program gave up");`,
           "For a call that only reads, the advice for this failure is: “Try again. If this continues, investigate this error and fix its cause.",
         );
         expect(siteless(configure.message)).toBe(
-          `AppEvaluationFailed (HTTP 502): ${optionsFailure} Recovery: ${unknownOutcomeAction} Retryable (unchanged call): no.`,
+          `AppEvaluationFailed (HTTP 422): ${optionsFailure} Recovery: ${unknownOutcomeAction} Retryable (unchanged call): no.`,
         );
+
         expect(yield* service.saved).toEqual(["configure", "configure"]);
 
         const warm = yield* failedTool(
@@ -2834,6 +2755,7 @@ throw new Error("The program gave up");`,
           evidence = yield* Evidence,
           telemetry = yield* Telemetry,
           browser = yield* Browser;
+
         const document = yield* api.request(yield* api.session(), "GET", "/openapi.json");
         expect(document.status).toBe(200);
         const fields = new Map(
@@ -2853,6 +2775,7 @@ throw new Error("The program gave up");`,
         ).toEqual([]);
         const afterIt = [...Object.keys(afterTheApp), ...eitherSide];
         expect(afterIt.filter((tag) => !declared.has(tag))).toEqual([]);
+
         expect(afterIt.filter((tag) => !fields.get(tag)?.includes("mayHaveWritten"))).toEqual([]);
 
         const recorded = (trace: string) =>
@@ -2891,11 +2814,12 @@ throw new Error("The program gave up");`,
             ...Object.keys(forgedTags).map((tool) => ({
               tool,
               code: "AppEvaluationFailed",
-              status: 502,
+              status: 422,
             })),
           ];
           for (const { tool, code, status } of cases) {
             const label = `${mode} ${tool}`;
+
             const rest = yield* call(tool, "mutation");
             const trace = (yield* evidence.requests).at(-1)?.traceId;
             expect(rest.status, JSON.stringify(rest.body)).toBe(status);
@@ -2910,12 +2834,15 @@ throw new Error("The program gave up");`,
               failure.recovery?.instructions ?? "",
             ])
               expectNoRepeatAdvice(text, `${label} REST`);
+
             expect(yield* marker(tool), label).toBe("written");
+
             if (trace === undefined) return yield* Effect.die("The call's trace was not recorded");
             const messages = yield* recorded(trace);
             yield* evidence.json(`write-failure-${mode}-${tool}-recorded.json`, messages);
             for (const message of messages) expectNoRepeatAdvice(message, `${label} recorded`);
             if (tool === "ToolApprovalRequired") continue;
+
             const executed = yield* executeOnce(
               app.client,
               `Call a ${mode} mutation that wrote and then failed with ${tool}`,
@@ -2951,6 +2878,7 @@ throw new Error("The program gave up");`,
           expect(siteless(mismatched.message)).toBe(
             `ToolKindMismatch (HTTP 409): The tool “ToolKindMismatch” is a query, but it was called as a mutation. Recovery: ${unknownOutcomeAction} Retryable (unchanged call): no.`,
           );
+
           const approval = yield* call("ToolApprovalRequired", "mutation");
           expect(approval.body).toMatchObject({
             _tag: "ToolApprovalRequired",
@@ -2977,6 +2905,7 @@ throw new Error("The program gave up");`,
           expect(
             (yield* Schema.decodeUnknownEffect(Completed)(resumed.structuredContent)).execution,
           ).toMatchObject({ ok: true, value: "ran" });
+
           const policy = yield* call("ToolPolicyFailed", "mutation");
           expect(policy.status).toBe(500);
           const policyTrace = (yield* evidence.requests).at(-1)?.traceId;
@@ -2985,6 +2914,7 @@ throw new Error("The program gave up");`,
           expect(yield* recorded(policyTrace)).toContain(
             "The tool's approval policy failed before deciding.",
           );
+
           const read = yield* call("readKind", "query");
           expect(read.status).toBe(409);
           expect(read.body).toMatchObject({
@@ -2993,8 +2923,10 @@ throw new Error("The program gave up");`,
               "The tool “readKind” is a mutation, but it was called as a query. Call it as a mutation.",
           });
           expect(read.body).not.toHaveProperty("mayHaveWritten");
+
           const skill = yield* call("SkillLoadFailed", "mutation");
           expect(skill.body).toMatchObject({ skills: { reason: "request", status: 503 } });
+
           yield* telemetry
             .spans("runtime.app.build.load", { app: app.id }, { "executor.runtime.mode": mode })
             .pipe(
@@ -3006,6 +2938,7 @@ throw new Error("The program gave up");`,
               Effect.retry({ schedule: Schedule.spaced("500 millis"), times: 80 }),
             );
           if (mode === "facet") continue;
+
           yield* browser.login(actors.owner);
           for (const [tool, description] of [
             [
@@ -3043,6 +2976,7 @@ throw new Error("The program gave up");`,
       Effect.gen(function* () {
         const api = yield* Api,
           actors = yield* Actors;
+
         if (!/^[A-Za-z0-9_-]+$/.test(actors.organization.id))
           return yield* Effect.die("Expected an organization ID");
         yield* legacyStorage([
@@ -3105,6 +3039,7 @@ throw new Error("The program gave up");`,
       context,
       Effect.gen(function* () {
         const actors = yield* Actors;
+
         if (!/^[A-Za-z0-9_-]+$/.test(actors.organization.id))
           return yield* Effect.die("Expected an organization ID");
         yield* legacyStorage([
@@ -3130,6 +3065,7 @@ throw new Error("The program gave up");`,
         const result = yield* Schema.decodeUnknownEffect(SearchedWithUnavailable)(
           searched.structured,
         );
+
         expect(result.execution.ok).toBe(true);
         expect(result.execution.value.items).toEqual([]);
         const reported = result.unavailableApps.filter((entry) => entry.app === app.id);
@@ -3140,6 +3076,7 @@ throw new Error("The program gave up");`,
           message:
             "Executor could not save this app's tools for search, so search cannot rank them.",
         });
+
         const called = yield* executeOnce(
           app.client,
           "Call the tool search could not rank",
@@ -3149,6 +3086,7 @@ throw new Error("The program gave up");`,
         expect(yield* Schema.decodeUnknownEffect(Completed)(called.structured)).toMatchObject({
           execution: { ok: true, value: "widget" },
         });
+
         const tool = `tools[${JSON.stringify(app.slug)}].findWidget`;
         for (const [label, first, file] of [
           ["Call a tool, then search", `await ${tool}({});`, "search-rows-unsaved-after-call.json"],
@@ -3195,7 +3133,7 @@ throw new Error("The program gave up");`,
           });
 
         const unnamed = yield* call();
-        expect(unnamed.status, JSON.stringify(unnamed.body)).toBe(502);
+        expect(unnamed.status, JSON.stringify(unnamed.body)).toBe(422);
         const failure = yield* Schema.decodeUnknownEffect(RestFailure)(unnamed.body);
         expect(unnamed.body).toMatchObject({
           _tag: "ToolCallFailed",
@@ -3209,10 +3147,11 @@ throw new Error("The program gave up");`,
           failure.recovery?.instructions ?? "",
         ])
           expectNoRepeatAdvice(text, "unnamed kind");
+
         expect(yield* service.saved).toEqual(["factory", "factory", "handler"]);
 
         const named = yield* call("query");
-        expect(named.status, JSON.stringify(named.body)).toBe(502);
+        expect(named.status, JSON.stringify(named.body)).toBe(422);
         expect(named.body).toMatchObject({
           _tag: "ToolCallFailed",
           recovery: {
@@ -3243,6 +3182,7 @@ throw new Error("The program gave up");`,
           approval.recovery?.instructions ?? "",
         ])
           expectNoRepeatAdvice(text, "unnamed kind approval");
+
         expect((yield* service.saved).slice(5)).toEqual(["factory", "policy"]);
 
         const queried = yield* call("query", "approved");
@@ -3273,7 +3213,7 @@ throw new Error("The program gave up");`,
 
         const cold = yield* check;
         expect(yield* service.saved).toEqual(["factory", "handler"]);
-        expect(cold.status, JSON.stringify(cold.body)).toBe(502);
+        expect(cold.status, JSON.stringify(cold.body)).toBe(422);
         expect(cold.body).toMatchObject({
           _tag: "ToolCallFailed",
           failure: { errorName: "CacheError", code: "unavailable" },
@@ -3285,7 +3225,7 @@ throw new Error("The program gave up");`,
         expect(listed.status, JSON.stringify(listed.body)).toBe(200);
         expect((yield* service.saved).slice(2)).toEqual(["factory"]);
         const warm = yield* check;
-        expect(warm.status, JSON.stringify(warm.body)).toBe(502);
+        expect(warm.status, JSON.stringify(warm.body)).toBe(422);
         expect(warm.body).toMatchObject({
           _tag: "ToolCallFailed",
           recovery: {

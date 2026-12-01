@@ -1,11 +1,3 @@
-/**
- * Redeeming a file link. A link is a bearer URL its issuer minted for one operation on their
- * organization's files; the signature proves this host issued it, and this route rechecks what a
- * signature cannot: that the file still exists, and that the user it was issued for is still a
- * member, so removing a member stops their links at once. A link an app minted for no user
- * (`app:<id>`, from a scheduled run) is bound to the app's organization by its owner and has no
- * member to recheck.
- */
 import { BlobUnavailable } from "apps/contracts";
 import { FileTransferHost } from "@executor-js/sdk/blobs";
 import { fileTransferError, redeemFileLink } from "@executor-js/sdk/file-transfer";
@@ -20,12 +12,6 @@ const organizationOwner = "organization:";
 const userSubject = "user:";
 const appSubject = "app:";
 
-/**
- * Whether the organization that owns a link is live and the user it was issued for is still a
- * member. A removed organization is erased asynchronously, so its tombstone stands in for the
- * records its workflow has not deleted yet, for user and app subjects alike. A tombstone read that
- * fails refuses the link rather than serving an organization that is being erased.
- */
 const stillAuthorized = (claims: { readonly owner: string; readonly subject: string }) => {
   const isApp = claims.subject.startsWith(appSubject);
   if (
@@ -54,10 +40,6 @@ const stillAuthorized = (claims: { readonly owner: string; readonly subject: str
   );
 };
 
-/**
- * `/api/file-links/<token>`: GET and HEAD download, PUT uploads, with no credential but the token.
- * It is a wildcard route because a token is longer than a router's parameter may be.
- */
 export const hostedFileLink = Effect.gen(function* () {
   const params = yield* HttpRouter.params;
   const executor = yield* Effect.flatten(HostedExecutor);

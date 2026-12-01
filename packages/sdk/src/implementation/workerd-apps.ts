@@ -31,7 +31,7 @@ import {
   type Scope,
 } from "effect";
 import { Hex } from "effect/encoding";
-import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
+import { FetchHttpClient, HttpClient, HttpClientRequest, HttpServerResponse } from "effect/http";
 
 import { WorkflowFailure, WorkflowRunId } from "apps/contracts";
 import { WorkflowBackendState, type WorkflowRuntime } from "../contracts/workflow-runtime.ts";
@@ -151,11 +151,19 @@ const credentialHandleSecret = (encryptionKey: Redacted.Redacted<string>) =>
 export const workerdApps = (options: {
   readonly directory: string;
   readonly blobs: BlobStorage;
+
+  readonly userContent?: BlobStorage;
   readonly executor: Effect.Effect<Executor>;
   readonly legacyDataDirectories?: readonly string[];
   readonly allowPrivateAppFetch?: boolean;
   readonly selfOrigin?: { readonly origin: string; readonly address: string };
   readonly npmRegistry?: string;
+
+  readonly appsFramework?: {
+    readonly version: string;
+    readonly files: Readonly<Record<string, string>>;
+  };
+
   readonly encryptionKey: Redacted.Redacted<string>;
 }): Effect.Effect<
   {
@@ -176,6 +184,11 @@ export const workerdApps = (options: {
         return yield* new WorkerdMigrationRequired({ directory });
     }
     const handler = yield* workerdHostHandler(options);
+    const frameworkResponse = HttpServerResponse.text(
+      JSON.stringify(options.appsFramework?.files ?? {}),
+      { contentType: "application/json" },
+    );
+
     const flags = (process.env.ALCHEMY_WORKERD_V8_FLAGS ?? "").split(/\s+/).filter(Boolean);
     process.env.ALCHEMY_WORKERD_V8_FLAGS = [
       ...flags,
@@ -255,6 +268,13 @@ export const workerdApps = (options: {
           publicEgressBinding,
           JsonBinding.local("SELF_ORIGIN", options.selfOrigin?.origin ?? ""),
           JsonBinding.local("NPM_REGISTRY", options.npmRegistry ?? ""),
+          JsonBinding.local("APPS_FRAMEWORK_VERSION", options.appsFramework?.version ?? ""),
+
+          Loopback.local({
+            binding: "APPS_FRAMEWORK",
+            name: "executor-apps-framework",
+            handler: Effect.succeed(frameworkResponse),
+          }),
           ...(options.selfOrigin === undefined ? [] : [selfOriginBinding]),
           Loopback.local({ binding: "HOST", name: "executor-workflow-host", handler }),
         ],

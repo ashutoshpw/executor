@@ -1,13 +1,3 @@
-/**
- * Moving user-content files over HTTP, for every product. One authorization model reaches these
- * functions two ways: a caller the product authenticated (an organization credential or the
- * local API key) names an owner and a handle, or a short-lived link a caller like that minted
- * carries the same claims. Both end in `downloadHandle` and `uploadHandle`, so Range, validators,
- * headers, limits and cleanup are one implementation. Callers decide who may reach which owner.
- *
- * Downloads never render on the product's origin: every answer is an attachment, never sniffed,
- * under a sandbox policy, whatever content type the file was stored with.
- */
 import { serveRangedFile } from "apps/ui/serving";
 import { Effect, Option, Schema, Stream } from "effect";
 import { HttpServerRequest, HttpServerResponse } from "effect/http";
@@ -31,13 +21,11 @@ import { storeTransfer } from "./stored-transfer.ts";
 
 const defaultContentType = "application/octet-stream";
 
-/** The upload names no length, and this host cannot store a stream of unknown length. */
 export class FileLengthRequired extends Schema.TaggedError<FileLengthRequired>()(
   "FileLengthRequired",
   {},
 ) {}
 
-/** The answer headers common to every file response. */
 const privateFileHeaders = {
   "cache-control": "private, no-store, no-transform",
   "x-content-type-options": "nosniff",
@@ -52,14 +40,12 @@ const disposition = (filename: string) =>
     (character) => `%${character.charCodeAt(0).toString(16).toUpperCase()}`,
   )}`;
 
-/** An error as the JSON every Executor host writes it, so clients read it with one decoder. */
 const failure = (status: number, tag: string, message: string, fields: object = {}) =>
   HttpServerResponse.jsonUnsafe(
     { _tag: tag, message, ...fields },
     { status, headers: { "cache-control": "no-store" } },
   );
 
-/** The response for a failed download or upload. */
 export const fileTransferError = (error: BlobError | FileLengthRequired | FileLinkInvalid) => {
   switch (error._tag) {
     case "BlobNotFound":
@@ -104,18 +90,13 @@ export const fileTransferError = (error: BlobError | FileLengthRequired | FileLi
   }
 };
 
-/**
- * Serve a file of `owner` for the current request: the whole file or one byte range, with
- * validators. `expectedSha256` binds the answer to the bytes a link named; a handle that now holds
- * other bytes reads as missing.
- */
 export const downloadHandle = (options: {
   readonly userContent: UserContentOptions;
   readonly owner: string;
   readonly id: string;
   readonly expectedSha256?: string | undefined;
   readonly filename?: string | undefined;
-  /** Whether the caller may read a file by this creator app; a file they may not reads as missing. */
+
   readonly visible?: ((creator: string | undefined) => boolean) | undefined;
 }): Effect.Effect<
   HttpServerResponse.HttpServerResponse,
@@ -166,17 +147,11 @@ export const downloadHandle = (options: {
   );
 };
 
-/** The `Content-Length` of a request: a count of bytes, or nothing when it names none. */
 const declaredLength = (request: HttpServerRequest.HttpServerRequest) => {
   const header = request.headers["content-length"];
   return header !== undefined && /^\d+$/u.test(header) ? Number(header) : undefined;
 };
 
-/**
- * Stream `source` into the store as a new file of `owner`, hashing and counting it on the way.
- * `declared` is the byte count the sender promised, if it knows. Uploads and in-memory bytes share
- * this: reservation, limits, commit with the owner's lifetime, and cleanup are one path.
- */
 const storeSource = (options: {
   readonly userContent: UserContentOptions;
   readonly owner: string;
@@ -232,18 +207,12 @@ const storeSource = (options: {
   });
 };
 
-/**
- * Store the current request's body as a new file of `owner`, streaming it into the store while it
- * hashes and counts it. A declared size above the limit is refused before the body is read; a body
- * that outgrows the limit while it streams is cut off. Nothing is left behind on failure, and
- * bytes the owner already holds become that file's handle.
- */
 export const uploadHandle = (options: {
   readonly userContent: UserContentOptions;
   readonly owner: string;
   readonly appId?: string | undefined;
   readonly contentType: string;
-  /** A limit lower than the host's, such as one a link carries. */
+
   readonly maxBytes?: number | undefined;
 }): Effect.Effect<
   BlobHandle,
@@ -256,7 +225,7 @@ export const uploadHandle = (options: {
     return yield* storeSource({
       ...options,
       declared,
-      // A request that declares no bytes has no body to read; its stream would fail.
+
       source:
         declared === 0
           ? Stream.empty
@@ -266,10 +235,6 @@ export const uploadHandle = (options: {
     });
   });
 
-/**
- * Store bytes the host already holds as a new file of `owner`, the way an upload would: the same
- * limits, lifetime and cleanup. For host code with no request body, such as a recorded response.
- */
 export const storeBytes = (options: {
   readonly userContent: UserContentOptions;
   readonly owner: string;
@@ -284,28 +249,21 @@ export const storeBytes = (options: {
     source: options.bytes.byteLength === 0 ? Stream.empty : Stream.make(options.bytes),
   });
 
-/** The content type an upload names: the product's header, else `Content-Type`, else bytes. */
 export const uploadContentType = (request: HttpServerRequest.HttpServerRequest) =>
   request.headers["x-executor-content-type"] ??
   request.headers["content-type"] ??
   defaultContentType;
 
-/** The JSON a successful upload answers with: the handle, as apps see it. */
 export const uploadedResponse = (handle: BlobHandle) =>
   HttpServerResponse.jsonUnsafe(handle, {
     status: 201,
     headers: { "cache-control": "no-store" },
   });
 
-/**
- * Answer a request to a link's URL. The token proves this host issued it for one operation on one
- * owner; `authorize` then rechecks, as the product defines it, that the user it was issued for may
- * still reach that owner. Downloads and uploads then take the same path as authenticated ones.
- */
 export const redeemFileLink = <R>(options: {
   readonly transfer: FileTransfer;
   readonly token: string;
-  /** Whether the link's issuer still has access to its owner; false refuses the link. */
+
   readonly authorize: (claims: FileLinkClaims) => Effect.Effect<boolean, BlobUnavailable, R>;
 }): Effect.Effect<
   HttpServerResponse.HttpServerResponse,
@@ -352,7 +310,6 @@ export const redeemFileLink = <R>(options: {
     ),
   );
 
-/** A route's answer to an upload by an authenticated caller. */
 export const uploadResponse = (
   effect: ReturnType<typeof uploadHandle>,
 ): Effect.Effect<
@@ -371,7 +328,6 @@ export const uploadResponse = (
     ),
   );
 
-/** The file is larger than the bound of the transport asking for its bytes. */
 export class FileTooLarge extends Schema.TaggedError<FileTooLarge>()("FileTooLarge", {
   id: Schema.String,
   size: Schema.Int,
@@ -379,11 +335,6 @@ export class FileTooLarge extends Schema.TaggedError<FileTooLarge>()("FileTooLar
   sha256: Schema.String,
 }) {}
 
-/**
- * Read a whole file of `owner` into memory, for a transport that returns bytes inline. The bound
- * is checked on the stored size before any byte is read, and again while reading, so a store that
- * yields more than it declared never fills memory.
- */
 export const readHandleBytes = (options: {
   readonly userContent: UserContentOptions;
   readonly owner: string;
@@ -413,8 +364,7 @@ export const readHandleBytes = (options: {
         }),
       ),
     );
-    // The stat'd size is already within the bound, so one buffer holds the file; a store that
-    // yields more than it declared fails below, before any write past the bound.
+
     const capacity = Math.min(handle.size, options.maxBytes);
     let buffer = new Uint8Array(capacity);
     let total = 0;
@@ -432,7 +382,6 @@ export const readHandleBytes = (options: {
               }),
             );
           if (next > buffer.byteLength) {
-            // The store yielded more than the handle declared, within the bound: grow once.
             const grown = new Uint8Array(
               Math.min(options.maxBytes, Math.max(next, buffer.byteLength * 2)),
             );
@@ -454,11 +403,6 @@ export const readHandleBytes = (options: {
 const textTypes =
   /^(?:text\/|application\/(?:json|xml|javascript)(?:;|$)|[^;]+\+(?:json|xml)(?:;|$))/iu;
 
-/**
- * The bytes as text when the content type says they are text and they decode as strict UTF-8, or
- * undefined when they must travel as binary. A mislabeled binary file never becomes replacement
- * characters.
- */
 export const decodeUtf8Text = (contentType: string, bytes: Uint8Array): string | undefined => {
   if (!textTypes.test(contentType.trim())) return undefined;
   try {

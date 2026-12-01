@@ -15,6 +15,7 @@ import type {
   AppSkillBundle,
   AppSkillCatalog,
   AppSkillDocument,
+  AppEventDefinition,
   AppId,
   EventCallbackFailed,
   EventDefinitionChanged,
@@ -29,7 +30,8 @@ import type {
   VersionId,
 } from "@executor-js/sdk/core";
 import type { ElicitationHandler, ElicitationResponse } from "apps/contracts";
-import { Context, type Effect } from "effect";
+import { Context, Schema, type Effect } from "effect";
+import type { BlobHandle } from "apps/contracts";
 
 export interface PerTool {
   readonly perTool?: true | undefined;
@@ -60,6 +62,42 @@ export type McpEventError =
   | EventSubscriptionInvalid
   | EventCallbackFailed
   | EventsUnavailable;
+
+export class FileNotFound extends Schema.TaggedError<FileNotFound>()("FileNotFound", {
+  id: Schema.String,
+}) {}
+
+export class FileForbidden extends Schema.TaggedError<FileForbidden>()("FileForbidden", {}) {}
+export class FileTooLargeForResource extends Schema.TaggedError<FileTooLargeForResource>()(
+  "FileTooLargeForResource",
+  {
+    id: Schema.String,
+    size: Schema.Int,
+    maximum: Schema.Int,
+    sha256: Schema.String,
+    url: Schema.optionalKey(Schema.String),
+    expiresAt: Schema.optionalKey(Schema.String),
+  },
+) {}
+export class FilesUnavailable extends Schema.TaggedError<FilesUnavailable>()(
+  "FilesUnavailable",
+  {},
+) {}
+export type McpFileError =
+  | FileNotFound
+  | FileForbidden
+  | FileTooLargeForResource
+  | FilesUnavailable;
+
+export interface McpFileInfo {
+  readonly handle: BlobHandle;
+}
+export interface McpFileContent {
+  readonly handle: BlobHandle;
+  readonly contents:
+    | { readonly _tag: "text"; readonly text: string }
+    | { readonly _tag: "blob"; readonly bytes: Uint8Array };
+}
 
 export interface McpBackend<E extends Error> {
   readonly listSkills: (
@@ -103,6 +141,9 @@ export interface McpBackend<E extends Error> {
     input: Parameters<Executor["tools"]["call"]>[0],
     options?: ToolInvocationOptions,
   ) => Effect.Effect<ToolCallResult, E>;
+  readonly appEventDefinitions?: (input: {
+    readonly app: AppId;
+  }) => Effect.Effect<readonly AppEventDefinition[], E>;
   readonly findEventSubscription: (key: McpEventKey) => Effect.Effect<EventSubscription | null, E>;
   readonly subscribeEvent: (
     input: Omit<SubscribeEvent, "key" | "subject" | "target"> & {
@@ -120,6 +161,15 @@ export interface McpBackend<E extends Error> {
     caller: string,
     requestId: typeof ElicitationRequestId.Type,
   ) => Effect.Effect<LostQuestion | undefined, E>;
+
+  readonly files: {
+    readonly stat: (input: { readonly id: string }) => Effect.Effect<McpFileInfo, McpFileError | E>;
+    readonly read: (input: {
+      readonly organization: string;
+      readonly id: string;
+    }) => Effect.Effect<McpFileContent, McpFileError | E>;
+    readonly organization: Effect.Effect<string, E>;
+  };
   readonly resumeInvocation: (
     request: typeof ToolPending.Type,
     response: Parameters<Executor["tools"]["resume"]>[0]["response"],

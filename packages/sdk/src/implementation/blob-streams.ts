@@ -48,3 +48,21 @@ export const removeEach = (
         : Effect.void,
     ),
   );
+
+export const collectBytes = <E>(
+  body: Stream.Stream<Uint8Array, E>,
+  size: number | undefined,
+): Effect.Effect<Uint8Array, BlobStoreError | E> =>
+  Stream.runCollect(body).pipe(
+    Effect.flatMap((chunks) => {
+      const bytes = new Uint8Array(chunks.reduce((total, chunk) => total + chunk.byteLength, 0));
+      let at = 0;
+      for (const chunk of chunks) {
+        bytes.set(chunk, at);
+        at += chunk.byteLength;
+      }
+      return size !== undefined && bytes.length !== size
+        ? Effect.fail(new BlobStoreError({ operation: "put" }))
+        : Effect.succeed(bytes);
+    }),
+  );

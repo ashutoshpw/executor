@@ -23,7 +23,7 @@ import {
   type RemoteCapabilities,
 } from "@executor-js/sdk/workerd";
 import { owned, withRemoteSpan } from "@executor-js/telemetry";
-import { cloudBuildReader } from "./infrastructure/blobs.ts";
+import { cloudBuildReader, cloudUserContent } from "./infrastructure/blobs.ts";
 import { cloudOrigin } from "./infrastructure/stage.ts";
 import { loadCloudBuildRecord, loadCloudFramework } from "./implementation/build-storage.ts";
 import { cachedRuntimeBuilds } from "./implementation/runtime-build-cache.ts";
@@ -113,7 +113,9 @@ const currentTrace = Effect.currentSpan.pipe(
 const runnerBindings = Effect.gen(function* () {
   const environment = yield* Cloudflare.WorkerEnvironment;
   const credentials = yield* appCredentialOutbound;
+
   const blobs = yield* cloudBuildReader;
+  const userContent = yield* cloudUserContent;
   const origin = yield* cloudOrigin.pipe(Effect.orDie);
   return (options: {
     readonly data: (app: string) => AppDataHost;
@@ -143,6 +145,7 @@ const runnerBindings = Effect.gen(function* () {
           ),
           outbound: yield* credentials.outbound,
           outboundGroup: credentials.outboundGroup,
+          userContent,
           credentialKey: credentials.key,
           data: options.data,
           waitUntil: options.waitUntil,
@@ -175,9 +178,9 @@ const AppDataSupervisorLive = AppDataSupervisor.make(
         serves,
       );
       const local: AppDataHost = {
-        invoke: (input, load, elicit, controls) =>
+        invoke: (input, load, elicit, controls, blobs) =>
           supervisor
-            .invoke(input, load, elicit, controls)
+            .invoke(input, load, elicit, controls, blobs)
             .pipe(Effect.withSpan("runtime.app.data.invoke")),
         cancel: (id) => supervisor.cancel(id),
         cache: (namespace, command) => supervisor.cache(namespace, command),
@@ -200,9 +203,10 @@ const AppDataSupervisorLive = AppDataSupervisor.make(
           load: () => Promise<typeof FacetBundle.Type>,
           elicitation: ((input: unknown) => Promise<unknown>) | null = null,
           workflows: ((input: unknown) => Promise<unknown>) | null = null,
+          blobs: ((input: unknown) => Promise<unknown>) | null = null,
         ) =>
           supervisor
-            .invoke(input, load, elicitation, workflows)
+            .invoke(input, load, elicitation, workflows, blobs)
             .pipe(
               withRemoteSpan(
                 new Request("https://app-data.internal", { headers: input.headers }),
@@ -281,9 +285,9 @@ export default AppData.make(
           const colo = () => coloOf((lookup) => waitUntil(Effect.runPromise(lookup)));
           colo();
           return {
-            invoke: (input, load, elicit, controls) =>
+            invoke: (input, load, elicit, controls, blobs) =>
               target
-                .invoke(input, load, elicit, controls)
+                .invoke(input, load, elicit, controls, blobs)
                 .pipe(Effect.provide(RuntimeContext.phantom)),
             cancel: (id) => target.cancel(id).pipe(Effect.provide(RuntimeContext.phantom)),
             wake: (reason) =>

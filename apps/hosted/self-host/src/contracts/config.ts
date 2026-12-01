@@ -52,3 +52,30 @@ export const mcpClientLimits = Effect.gen(function* () {
   };
   return limits;
 });
+
+export const appsFrameworkDirectory = Config.String("EXECUTOR_APPS_FRAMEWORK_DIR").pipe(
+  Config.option,
+);
+
+export const appsFrameworkDisabled = Config.Boolean("EXECUTOR_APPS_FRAMEWORK_DISABLED").pipe(
+  Config.withDefault(false),
+);
+
+const publishingDomainProblem =
+  "EXECUTOR_PUBLISHING_DOMAIN must be a lowercase domain name: letters, digits, dots and hyphens, up to 70 characters, with no label starting or ending in a hyphen and no leading or trailing dot.";
+
+export const PublishingDomainSetting = Schema.String.check(
+  Schema.makeFilter(
+    (value) =>
+      (value.length <= 70 &&
+        /^[a-z0-9]+(?:-+[a-z0-9]+)*(?:\.[a-z0-9]+(?:-+[a-z0-9]+)*)*$/u.test(value)) ||
+      publishingDomainProblem,
+  ),
+);
+
+export const publishingDomain = Effect.gen(function* () {
+  const value = yield* Config.String("EXECUTOR_PUBLISHING_DOMAIN").pipe(
+    Config.withDefault("executor.invalid"),
+  );
+  return yield* Schema.decodeUnknownEffect(PublishingDomainSetting)(value);
+});

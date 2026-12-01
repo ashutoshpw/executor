@@ -28,6 +28,11 @@ layer(HostedLive, { excludeTestServices: true })("Organization settings tabs", (
         );
         expect(yield* selected("General")).toBe("true");
         expect(
+          yield* browser.use("V1 import is not an organization setting", (page) =>
+            page.getByRole("tab", { name: "Import", exact: true }).count(),
+          ),
+        ).toBe(0);
+        expect(
           yield* browser.use("Members are not on General", (page) =>
             page.getByRole("table", { name: "Members", exact: true }).count(),
           ),

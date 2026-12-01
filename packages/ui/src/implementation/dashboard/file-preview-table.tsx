@@ -3,10 +3,8 @@
 import { useMemo, useState } from "react";
 import { Button } from "../components/button.tsx";
 
-/** Rows mounted at first and added by each "Show more". The DOM stays bounded for large files. */
 export const tableRowsPerPage = 500;
 
-/** The spreadsheet name of a zero-based column: A, B, ... Z, AA, AB, ... */
 export const columnName = (index: number): string => {
   let name = "";
   let rest = index;
@@ -17,10 +15,6 @@ export const columnName = (index: number): string => {
   return name;
 };
 
-/**
- * A read-only grid with a sticky header row and a sticky row-number column, scrolling inside its
- * container. Cells keep to one line and carry their full value as a tooltip. Short rows are padded.
- */
 export function PreviewTable({
   header,
   rows,
@@ -28,13 +22,12 @@ export function PreviewTable({
   label,
   note,
 }: {
-  /** Column headings; the grid has at least this many columns. */
   readonly header: readonly string[];
   readonly rows: readonly (readonly string[])[];
-  /** The label of each row in the left column; defaults to 1, 2, 3, ... */
+
   readonly rowNumbers?: readonly number[];
   readonly label: string;
-  /** A line under the grid, for instance that the file was cut short. */
+
   readonly note?: React.ReactNode;
 }) {
   const [shown, setShown] = useState(tableRowsPerPage);

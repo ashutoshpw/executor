@@ -1,36 +1,14 @@
 import type { APIRoute } from "astro";
 
-import { markdownResponse, pricingTiers } from "../content/site-copy";
-import { appOrigin, siteOrigin } from "../content/site-origin.ts";
+import { markdownResponse } from "../content/site-copy";
+import { siteOrigin } from "../content/site-origin.ts";
 
-const tierSections = pricingTiers(appOrigin).map(
-  ({ name, price, audience, featuresLabel, features, cta }) =>
-    [
-      `## ${name}`,
-      "",
-      `**${price}** — ${audience}`,
-      "",
-      ...(featuresLabel === undefined ? [] : [`${featuresLabel}:`, ""]),
-      ...features.map((f) => `- ${f}`),
-      "",
-      cta,
-    ].join("\n"),
-);
+const body = `# Hosted service status
 
-const body = `# Executor pricing
-
-> Start free, pay per member. Pricing covers Executor Cloud; the CLI, desktop
-> app, and self-hosted server are MIT licensed and free.
-
-${tierSections.join("\n\n")}
-
-## Questions
-
-Email rhys@executor.sh, or read the docs at ${siteOrigin}/docs.
-
-Other machine-readable pages: [/index.md](${siteOrigin}/index.md),
-[/setup-prompt.md](${siteOrigin}/setup-prompt.md),
-[/llms.txt](${siteOrigin}/llms.txt).
+This fork does not operate an Executor Cloud service or publish hosted pricing.
+The source is available at https://github.com/ashutoshpw/executor. See the
+self-hosting guide before exposing an instance to users:
+${siteOrigin}/docs/run/self-host
 `;
 
 export const GET: APIRoute = () => markdownResponse(body);

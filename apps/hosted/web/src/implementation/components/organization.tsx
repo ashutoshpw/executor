@@ -74,11 +74,34 @@ const OrganizationRouteContext = createContext<{
   readonly metadataFailed: boolean;
   readonly retry: () => void;
 } | null>(null);
+
+export function useOrganizationRouteRole(): OrganizationAccess["role"] | undefined {
+  return useContext(OrganizationRouteContext)?.role;
+}
+
 export function useOrganizationRoute() {
   const value = useContext(OrganizationRouteContext);
   if (value === null) throw new Error("Organization route context is missing");
   return value;
 }
+
+export function useSwitchOrganization() {
+  const registry = useContext(RegistryContext);
+  const navigate = useNavigate();
+  return async (item: { readonly id: OrganizationId; readonly slug: string }) => {
+    const previous = registry.get(organizationTargetAtom(OrganizationSlug.make(item.slug)));
+    if (previous !== undefined && previous !== item.id) {
+      window.location.assign(`/org/${encodeURIComponent(item.slug)}`);
+      return;
+    }
+    registry.set(organizationTargetAtom(OrganizationSlug.make(item.slug)), item.id);
+    await navigate({
+      to: "/org/$organizationSlug",
+      params: { organizationSlug: item.slug },
+    });
+  };
+}
+
 export function OrganizationContent({
   children,
   pending,
@@ -233,7 +256,7 @@ function ResumeOrganization({
     children
   ) : (
     <Navigate
-      to="/org/$organizationSlug/apps"
+      to="/org/$organizationSlug"
       params={{ organizationSlug: organization }}
       state={{ organizationResume: { organization, reference: organization, userId } }}
       replace
@@ -437,7 +460,7 @@ export function OrganizationEntry({ allowCreate = true }: { readonly allowCreate
   const only = organizations.value.length === 1 ? organizations.value[0] : undefined;
   if (only)
     return (
-      <Navigate to="/org/$organizationSlug/apps" params={{ organizationSlug: only.slug }} replace />
+      <Navigate to="/org/$organizationSlug" params={{ organizationSlug: only.slug }} replace />
     );
   return (
     <HostedEntry
@@ -448,10 +471,7 @@ export function OrganizationEntry({ allowCreate = true }: { readonly allowCreate
           <div className="flex flex-col gap-2">
             {organizations.value.map((organization) => (
               <Button key={organization.id} variant="outline" asChild>
-                <Link
-                  to="/org/$organizationSlug/apps"
-                  params={{ organizationSlug: organization.slug }}
-                >
+                <Link to="/org/$organizationSlug" params={{ organizationSlug: organization.slug }}>
                   {organization.name}
                 </Link>
               </Button>
@@ -462,7 +482,7 @@ export function OrganizationEntry({ allowCreate = true }: { readonly allowCreate
           (allowCreate ? (
             <CreateOrganization
               onCreated={({ slug }) =>
-                navigate({ to: "/org/$organizationSlug/apps", params: { organizationSlug: slug } })
+                navigate({ to: "/org/$organizationSlug", params: { organizationSlug: slug } })
               }
             >
               <h2>Create an organization</h2>
@@ -490,7 +510,7 @@ export function OrganizationDestination({
     : undefined;
   if (!target && organizations.waiting) return <Spinner />;
   return target ? (
-    <Navigate to="/org/$organizationSlug/apps" params={{ organizationSlug: target.slug }} replace />
+    <Navigate to="/org/$organizationSlug" params={{ organizationSlug: target.slug }} replace />
   ) : (
     <EmptyState
       title="Unable to open this organization"
@@ -528,7 +548,7 @@ export function OrganizationSwitcher({ allowCreate = true }: { readonly allowCre
   const organizations = useAtomValue(organizationsAtom);
   const organization = useContext(OrganizationContext);
   const route = useOrganizationRoute();
-  const registry = useContext(RegistryContext);
+  const switchOrganization = useSwitchOrganization();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [creating, setCreating] = useState(false);
@@ -586,18 +606,7 @@ export function OrganizationSwitcher({ allowCreate = true }: { readonly allowCre
                     return;
                   }
                   setOpen(false);
-                  const previous = registry.get(
-                    organizationTargetAtom(OrganizationSlug.make(item.slug)),
-                  );
-                  if (previous !== undefined && previous !== item.id) {
-                    window.location.assign(`/org/${encodeURIComponent(item.slug)}/apps`);
-                    return;
-                  }
-                  registry.set(organizationTargetAtom(OrganizationSlug.make(item.slug)), item.id);
-                  await navigate({
-                    to: "/org/$organizationSlug/apps",
-                    params: { organizationSlug: item.slug },
-                  });
+                  await switchOrganization(item);
                 }}
               >
                 <OrganizationAvatar name={item.name} logo={item.logo} />
@@ -634,7 +643,7 @@ export function OrganizationSwitcher({ allowCreate = true }: { readonly allowCre
             onCreated={async ({ slug }) => {
               setCreating(false);
               await navigate({
-                to: "/org/$organizationSlug/apps",
+                to: "/org/$organizationSlug",
                 params: { organizationSlug: slug },
               });
             }}

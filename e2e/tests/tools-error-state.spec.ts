@@ -49,6 +49,8 @@ export default defineApp({}, async () => {
         );
         const failed = yield* api.request(actors.owner, "GET", `${prefix}/apps/${app.id}/tools`);
         expect(failed.status).toBe(502);
+        expect(failed.status).toBe(422);
+
         expect((yield* body(EvaluationFailure, failed)).failure).toEqual({
           source: "app",
           errorName: "Error",

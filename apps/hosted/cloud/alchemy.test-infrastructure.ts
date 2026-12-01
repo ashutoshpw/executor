@@ -6,16 +6,23 @@ import { retain } from "alchemy/RemovalPolicy";
 import { Stage } from "alchemy/Stage";
 import { Config, Effect, Layer } from "effect";
 import { productionSocialCallbackOrigin } from "./src/infrastructure/deploy-settings.ts";
+import {
+  configuredOwnedDomain,
+  configuredTelemetryDatasetPrefix,
+  forkDeploymentScope,
+} from "./src/infrastructure/fork-config.ts";
+import { stackState } from "./src/infrastructure/state.ts";
 
 export default Alchemy.Stack(
   "executor-test-infrastructure",
   {
     providers: Layer.mergeAll(Neon.providers(), GitHub.providers(), Cloudflare.providers()),
-    state: Cloudflare.state(),
+    state: stackState,
   },
   Effect.gen(function* () {
     if ((yield* Stage) !== "test-infrastructure")
       return yield* Effect.die(new Error("Use the shared test-infrastructure stage."));
+    yield* forkDeploymentScope.pipe(Effect.orDie);
     const project = yield* Neon.Project("PreviewProject", {
       name: "executor-previews",
       region: "aws-us-east-1",
@@ -52,12 +59,21 @@ export default Alchemy.Stack(
       yield* GitHub.Variable(name, {
         ...target,
         name,
-        value: yield* Config.NonEmptyString(name),
+        value:
+          name === "EXECUTOR_APP_DOMAIN_ZONE" || name === "AUTH_EMAIL_DOMAIN"
+            ? yield* configuredOwnedDomain(name)
+            : yield* Config.NonEmptyString(name),
       }).pipe(retain());
+    yield* GitHub.Variable("TelemetryDatasetPrefix", {
+      ...target,
+      name: "EXECUTOR_TELEMETRY_DATASET_PREFIX",
+      value: yield* configuredTelemetryDatasetPrefix,
+    }).pipe(retain());
+
     yield* GitHub.Variable("OAUTH_PROXY_PRODUCTION_URL", {
       ...target,
       name: "OAUTH_PROXY_PRODUCTION_URL",
-      value: productionSocialCallbackOrigin,
+      value: yield* productionSocialCallbackOrigin,
     }).pipe(retain());
     for (const name of [
       "TEST_STAGE_DATABASE_ADMIN_URL",

@@ -1,6 +1,15 @@
 "use client";
 
-import { lazy, Suspense, useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type RefObject,
+} from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   Add01Icon,
@@ -31,10 +40,6 @@ import { Notice, ViewSwitch } from "./file-preview-controls.tsx";
 import { ToolMarkdown } from "./markdown.tsx";
 import { markdownDocument } from "./markdown-prose.ts";
 
-/**
- * The viewers for images, text, tables and workbooks load only in a browser. The server render
- * never reaches them, and a dynamic import would still ship their chunk to the Cloud Workers.
- */
 const serverRender = () => Promise.reject(new Error("File previews render only in a browser"));
 const ExtraPreview = lazy(() =>
   (import.meta.env.SSR ? serverRender() : import("./file-preview-viewers.tsx")).then((module) => ({
@@ -48,32 +53,24 @@ const loadingPreview = (
   </Notice>
 );
 
-/** What the drawer needs to know about a file before it fetches any bytes. */
 export interface PreviewFile {
   readonly id: string;
   readonly contentType: string;
   readonly size: number;
 }
 
-/** A PDF above this many bytes is downloaded, not previewed. */
 export const maxPdfPreviewBytes = 25 * 1024 * 1024;
-/** Markdown above this many bytes is downloaded, not previewed. */
+
 export const maxMarkdownPreviewBytes = 1024 * 1024;
 
-/** An HTML document above this many bytes is downloaded, not previewed. */
 export const maxHtmlPreviewBytes = 1024 * 1024;
 
-/** A workbook above this many bytes is downloaded, not previewed. */
 export const maxXlsxPreviewBytes = 10 * 1024 * 1024;
-/** Plain text above this many bytes is cut at it. */
+
 export const maxTextPreviewBytes = 1024 * 1024;
-/** A CSV or TSV above this many bytes is cut at it. */
+
 export const maxDelimitedPreviewBytes = 5 * 1024 * 1024;
 
-/**
- * Media and images stream from their link, so nothing is buffered by the page and no size cap
- * applies. The other kinds are fetched whole, up to a limit.
- */
 export type PreviewKind =
   | "pdf"
   | "markdown"
@@ -87,10 +84,8 @@ export type PreviewKind =
   | "xlsx";
 type BufferedKind = "pdf" | "markdown" | "html" | "text" | "csv" | "tsv" | "xlsx";
 
-/** A media link outlives a long playback: four hours, where the default is fifteen minutes. */
 export const mediaLinkSeconds = 4 * 60 * 60;
 
-/** The previewable kind of a stored content type, or undefined. Files carry no name, so no extension. */
 export const previewKind = (contentType: string): PreviewKind | undefined => {
   const type = contentType.split(";")[0]?.trim().toLowerCase();
   if (type === "application/pdf" || type === "application/x-pdf") return "pdf";
@@ -127,7 +122,6 @@ const limits = {
 } as const satisfies Record<BufferedKind, number>;
 const limitOf = (kind: BufferedKind) => limits[kind];
 
-/** These are cut at their limit; the others are refused above it. */
 const isCutAtLimit = (kind: BufferedKind) => kind === "text" || kind === "csv" || kind === "tsv";
 
 const isBuffered = (kind: PreviewKind | undefined): kind is BufferedKind =>
@@ -135,7 +129,6 @@ const isBuffered = (kind: PreviewKind | undefined): kind is BufferedKind =>
 
 const megabytes = (bytes: number) => `${Math.round(bytes / (1024 * 1024))} MiB`;
 
-/** A size for a sentence: bytes, KiB, MiB or GiB with one decimal above a byte. */
 const formatBytes = (bytes: number) => {
   const units = ["bytes", "KiB", "MiB", "GiB"];
   let value = bytes;
@@ -152,11 +145,6 @@ type Bytes =
   | { readonly status: "ready"; readonly bytes: ArrayBuffer; readonly truncated: boolean }
   | { readonly status: "error"; readonly message: string };
 
-/**
- * Read a response body, stopping as soon as it passes `limit` bytes so the cap bounds the memory
- * used, not just the final size. A body over the limit is refused (undefined), or with `cut` its
- * first `limit` bytes are kept and the rest of the transfer is cancelled.
- */
 async function readWithin(
   response: Response,
   limit: number,
@@ -187,7 +175,6 @@ async function readWithin(
       chunks.push(value);
     }
   } finally {
-    // Stops the transfer when the cap or an abort ended the read early.
     void reader.cancel().catch(() => undefined);
   }
   const joined = new Uint8Array(total);
@@ -199,10 +186,6 @@ async function readWithin(
   return { bytes: joined.buffer, truncated };
 }
 
-/**
- * Fetch a file's bytes through a freshly minted link. The request is aborted and the bytes
- * dropped when the drawer closes; nothing is cached across openings.
- */
 function useFileBytes(
   file: PreviewFile,
   limit: number,
@@ -212,7 +195,6 @@ function useFileBytes(
   const [state, setState] = useState<Bytes>({ status: "loading" });
   useEffect(() => {
     const controller = new AbortController();
-    setState({ status: "loading" });
     const fail = (message: string) => {
       if (!controller.signal.aborted) setState({ status: "error", message });
     };
@@ -226,7 +208,6 @@ function useFileBytes(
       }
       if (controller.signal.aborted) return;
       try {
-        // The link is a bearer secret, so no cookies or other credentials go with it.
         const response = await fetch(url, { credentials: "omit", signal: controller.signal });
         if (!response.ok) return fail(`The file could not be loaded (HTTP ${response.status}).`);
         const declared = Number(response.headers.get("content-length"));
@@ -250,9 +231,7 @@ function useFileBytes(
       }
     })();
     return () => controller.abort();
-    // The link is minted once per opened file; the caller's closure may change every render.
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [file.id, limit, cut]);
+  }, [file.id, limit, cut, mintLink]);
   return state;
 }
 
@@ -263,15 +242,13 @@ const startsWithPdfHeader = (bytes: ArrayBuffer) => {
 
 const zoomSteps = [0.5, 0.75, 1, 1.25, 1.5, 2, 2.5] as const;
 
-/** Pages beyond this many are not mounted; the rest of the file is a download away. */
 const maxPreviewPages = 300;
-/** Canvas pixels allowed per page, so zoom and an extreme page shape cannot exhaust memory. */
+
 const maxCanvasPixels = 16 * 1024 * 1024;
 
 const isCancelledRender = (cause: unknown) =>
   cause instanceof Error && cause.name === "RenderingCancelledException";
 
-/** One PDF page. It renders only while near the viewport and gives its canvas back when far away. */
 function PdfPage({
   pdf,
   number,
@@ -286,14 +263,14 @@ function PdfPage({
   readonly width: number;
   readonly zoom: number;
   readonly ratio: number;
-  /** The drawer's scroll container; observers measure against it, not the page viewport. */
+
   readonly scroller: RefObject<HTMLDivElement | null>;
   readonly onCurrent: (page: number) => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [near, setNear] = useState(false);
-  // This page's own height over width once known; until then the first page's.
+
   const [measured, setMeasured] = useState<number>();
   const [failed, setFailed] = useState(false);
   const cssWidth = Math.max(1, Math.floor(width * zoom));
@@ -324,7 +301,6 @@ function PdfPage({
     const target = canvas.current;
     if (target === null) return;
     if (!near) {
-      // Far from the viewport: free the pixels, keep the page's height.
       target.width = 0;
       target.height = 0;
       return;
@@ -339,7 +315,7 @@ function PdfPage({
         const viewport = page.getViewport({ scale: cssWidth / base.width });
         setMeasured(base.height / base.width);
         setFailed(false);
-        // Lower the density, down to one pixel per CSS pixel, when the canvas would be too big.
+
         const wanted = Math.min(window.devicePixelRatio || 1, 2);
         const fit = Math.sqrt(maxCanvasPixels / Math.max(1, viewport.width * viewport.height));
         const density = Math.max(Math.min(wanted, fit), 0.1);
@@ -350,13 +326,12 @@ function PdfPage({
         task = page.render({
           canvas: target,
           viewport,
-          // No annotations or form widgets: they are interactive content and run no script here.
+
           annotationMode: 0,
           transform: density === 1 ? undefined : [density, 0, 0, density, 0, 0],
         });
         await task.promise;
       } catch (cause) {
-        // A cancelled render is the normal end of a page that scrolled away or resized.
         if (!cancelled && !isCancelledRender(cause)) setFailed(true);
       }
     })();
@@ -383,7 +358,6 @@ function PdfPage({
   );
 }
 
-/** Render PDF bytes to canvases in a scrollable column, fit to width. */
 function PdfViewer({ bytes }: { readonly bytes: ArrayBuffer }) {
   const scroller = useRef<HTMLDivElement>(null);
   const [pdf, setPdf] = useState<PDFDocumentProxy>();
@@ -398,19 +372,16 @@ function PdfViewer({ bytes }: { readonly bytes: ArrayBuffer }) {
     let destroy: (() => Promise<void>) | undefined;
     void (async () => {
       try {
-        // pdf.js and its worker are static assets fetched only when a PDF opens. They are loaded
-        // by URL, not bundled, so the server render and the Workers never carry them.
         const [library, worker] = await Promise.all([
           import("pdfjs-dist/build/pdf.min.mjs?url"),
           import("pdfjs-dist/build/pdf.worker.min.mjs?url"),
         ]);
-        const pdfjs = (await import(/* @vite-ignore */ library.default)) as typeof PdfJs;
+        const pdfjs = (await import(library.default)) as typeof PdfJs;
         if (cancelled) return;
         pdfjs.GlobalWorkerOptions.workerSrc = worker.default;
         const task = pdfjs.getDocument({
-          // A copy: pdf.js hands the buffer to its worker.
           data: new Uint8Array(bytes.slice(0)),
-          // pdf.js 6 has no eval path to disable, and XFA forms are interactive content.
+
           enableXfa: false,
         });
         destroy = () => task.destroy();
@@ -428,7 +399,7 @@ function PdfViewer({ bytes }: { readonly bytes: ArrayBuffer }) {
     })();
     return () => {
       cancelled = true;
-      // Releases the document, its pages and the worker.
+
       void destroy?.();
     };
   }, [bytes]);
@@ -509,7 +480,6 @@ const markdownViews = [
   { value: "preview", label: "Preview", icon: ViewIcon },
 ] as const;
 
-/** Show Markdown as its source or rendered, switched by icon buttons. */
 function MarkdownViewer({ bytes }: { readonly bytes: ArrayBuffer }) {
   const [view, setView] = useState<MarkdownView>("preview");
   const source = useMemo(() => new TextDecoder("utf-8").decode(bytes), [bytes]);
@@ -533,26 +503,17 @@ function MarkdownViewer({ bytes }: { readonly bytes: ArrayBuffer }) {
   );
 }
 
-/**
- * Stops the previewed document loading anything from the network: only inline styles and data or
- * blob media. It is the first thing in the document, which the HTML parser keeps in the head.
- */
 const htmlPreviewPolicy =
   `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; ` +
   `style-src 'unsafe-inline'; font-src data:; media-src data:">`;
 
 const leadingDoctype = /^\s*<!doctype[^>]*>/i;
 
-/** Put the policy first, but after a doctype, which would otherwise be ignored and force quirks mode. */
 const withHtmlPreviewPolicy = (source: string) => {
   const doctype = leadingDoctype.exec(source)?.[0] ?? "";
   return doctype + htmlPreviewPolicy + source.slice(doctype.length);
 };
 
-/**
- * Show an HTML file as its source or as a page. The page is a sandboxed frame with no scripts,
- * forms, popups or origin, and no network access, on a white canvas as pages expect.
- */
 function HtmlViewer({ bytes }: { readonly bytes: ArrayBuffer }) {
   const [view, setView] = useState<MarkdownView>("preview");
   const source = useMemo(() => new TextDecoder("utf-8").decode(bytes), [bytes]);
@@ -582,11 +543,6 @@ function HtmlViewer({ bytes }: { readonly bytes: ArrayBuffer }) {
 
 const unplayable = "This file can't be played in this browser.";
 
-/**
- * Play media straight from its signed link with the browser's own element, which streams with
- * range requests. If the link fails, for instance because it expired, one fresh link resumes from
- * the current time; a second failure is reported. Closing the drawer stops the transfer.
- */
 function MediaPlayer({
   kind,
   mintLink,
@@ -617,14 +573,12 @@ function MediaPlayer({
     return () => {
       cancelled = true;
       if (element === null) return;
-      // Stops the browser fetching bytes for a file nobody is watching.
+
       element.pause();
       element.removeAttribute("src");
       element.load();
     };
-    // The link is minted once per opened file; the caller's closure may change every render.
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [mintLink]);
 
   const onError = () => {
     const element = media.current;
@@ -640,7 +594,7 @@ function MediaPlayer({
     if (element === null || saved === undefined) return;
     resume.current = undefined;
     element.currentTime = saved.time;
-    // A browser may refuse to resume without a gesture; the controls are still there.
+
     if (saved.playing) element.play().catch(() => undefined);
   };
 
@@ -692,7 +646,6 @@ function MediaPlayer({
   );
 }
 
-/** Bytes are fetched only for a previewable file within its size limit. */
 function PreviewBody({
   file,
   kind,
@@ -736,11 +689,6 @@ function PreviewBody({
   );
 }
 
-/**
- * A right-hand drawer previewing a PDF, Markdown, HTML, text, CSV, spreadsheet, image, video or audio file. It fetches through a short-lived link
- * the caller mints and never navigates to the link. An HTML file is rendered only in a fully
- * sandboxed frame (no scripts, forms, popups or origin) whose policy blocks every network load.
- */
 export function FilePreviewSheet({
   file,
   onClose,
@@ -749,15 +697,13 @@ export function FilePreviewSheet({
   resourceUri,
 }: {
   readonly file: PreviewFile | null;
-  /** The address an MCP client reads a file from, or undefined while it is not known. */
+
   readonly resourceUri: (file: PreviewFile) => string | undefined;
   readonly onClose: () => void;
-  /** Mint a fresh download link for the file and return its URL; reject with a readable message. */
+
   readonly mintLink: (file: PreviewFile, expiresInSeconds?: number) => Promise<string>;
   readonly onDownload: (file: PreviewFile) => void;
 }) {
-  // The last file stays rendered while the drawer slides out, then the content unmounts, which
-  // aborts any fetch and destroys the PDF document.
   const [last, setLast] = useState<PreviewFile | null>(file);
   if (file !== null && file !== last) setLast(file);
   const shown = file ?? last;
@@ -794,6 +740,9 @@ function FilePreviewContent({
 }) {
   const kind = previewKind(file.contentType);
   const buffered = isBuffered(kind) ? kind : undefined;
+  const mintBufferedLink = useCallback(() => mintLink(file), [file, mintLink]);
+  const mintImageLink = useCallback(() => mintLink(file, mediaLinkSeconds), [file, mintLink]);
+  const mintMediaLink = useCallback((seconds: number) => mintLink(file, seconds), [file, mintLink]);
   const tooLarge =
     buffered !== undefined && !isCutAtLimit(buffered) && file.size > limitOf(buffered);
   return (
@@ -835,23 +784,24 @@ function FilePreviewContent({
         <MediaPlayer
           key={file.id}
           kind={kind}
-          mintLink={(seconds) => mintLink(file, seconds)}
+          mintLink={mintMediaLink}
           onDownload={() => onDownload(file)}
         />
       ) : kind === "image" ? (
         <Suspense fallback={loadingPreview}>
-          <ExtraPreview
-            key={file.id}
-            kind="image"
-            mintLink={() => mintLink(file, mediaLinkSeconds)}
-          />
+          <ExtraPreview key={file.id} kind="image" mintLink={mintImageLink} />
         </Suspense>
       ) : buffered === undefined ? null : tooLarge ? (
         <Notice>
           Too large to preview (limit {megabytes(limitOf(buffered))}). Download it to open it.
         </Notice>
       ) : (
-        <PreviewBody key={file.id} file={file} kind={buffered} mintLink={() => mintLink(file)} />
+        <PreviewBody
+          key={`${file.id}:${buffered}`}
+          file={file}
+          kind={buffered}
+          mintLink={mintBufferedLink}
+        />
       )}
     </>
   );

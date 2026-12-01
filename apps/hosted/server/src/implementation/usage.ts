@@ -1,4 +1,3 @@
-/** Attribution for the local usage records; analytics opt-outs do not apply to this product feature. */
 import { Cause, Effect, Exit, Option, Predicate, Schema } from "effect";
 import { FileTransferHost } from "@executor-js/sdk/blobs";
 import { CurrentTask } from "@executor-js/mcp";
@@ -24,24 +23,17 @@ const sourceLabels: Record<string, string> = {
   workflow: "Workflow",
 };
 
-/**
- * Keep one record of a finished tool call. The agent is the MCP grant, else the API key, else the
- * signed-in user. Without an organization or user there is nothing to attribute, so nothing is kept.
- */
 export const recordToolCall = (call: {
   readonly appId: string | undefined;
   readonly toolName: string | undefined;
   readonly outcome: UsageOutcome;
   readonly errorType?: string | undefined;
   readonly durationMs: number;
-  /** When the call started; the record is ordered by it. Defaults to now. */
+
   readonly startedAt?: number | undefined;
-  /** The call's arguments. Kept, masked, only when the organization records them. */
+
   readonly arguments?: unknown;
-  /**
-   * The value of a completed call, wrapped so a null value is told from none. Kept, masked, only
-   * when the organization records responses.
-   */
+
   readonly response?: { readonly value: unknown } | undefined;
 }) =>
   Effect.gen(function* () {
@@ -55,7 +47,7 @@ export const recordToolCall = (call: {
     if (appId === undefined || toolName === undefined || userId === undefined) return;
     if (Option.isNone(organization)) return;
     const grant = yield* CurrentMcpGrant;
-    // A personal access token's synthetic grant names its API key, so it counts as that key.
+
     const patKey = grant === undefined ? Option.none() : patGrantOf(grant);
     const key = Option.isSome(patKey) ? patKey.value.token : yield* CurrentApiKey;
     const oauthGrant = Option.isSome(patKey) ? undefined : grant;
@@ -73,19 +65,9 @@ export const recordToolCall = (call: {
                 : fallback,
             ];
     const task = yield* CurrentTask;
-    // Only MCP tool calls are recorded with arguments or responses. The setting is read only for
-    // a call that has some, and a failed read means not recorded.
-    const settings =
-      (call.arguments === undefined && call.response === undefined) || task === undefined
-        ? undefined
-        : yield* recordingSettings(organization.value.organization);
-    const kept =
-      settings?.recordArguments === true
-        ? storedArguments(call.arguments, settings.extraMaskedKeys)
-        : undefined;
     const organizationId = organization.value.organization;
-    const record = (response: string | undefined, args: string | undefined = kept) =>
-      // A record that cannot be kept never reaches the tool call.
+    const response = call.response;
+    const record = (storedResponse: string | undefined, args: string | undefined) =>
       Effect.try(() =>
         store.record({
           at: new Date(call.startedAt ?? Date.now()),
@@ -103,13 +85,27 @@ export const recordToolCall = (call: {
           ...(task?.sessionId == null ? {} : { mcpSessionId: task.sessionId }),
           ...(task === undefined ? {} : { runId: task.runId }),
           ...(args === undefined ? {} : { arguments: args }),
-          ...(response === undefined ? {} : { response }),
+          ...(storedResponse === undefined ? {} : { response: storedResponse }),
         }),
       ).pipe(Effect.ignore);
-    if (settings?.recordResponses !== true || call.response === undefined)
-      return yield* record(undefined);
-    // Saving media needs the request's file storage, so it is looked up before anything is
-    // detached from the request.
+
+    if (task === undefined || (call.arguments === undefined && response === undefined))
+      return yield* record(undefined, undefined);
+    const initialSettings = yield* store.withRecordingLock(
+      organizationId,
+      Effect.gen(function* () {
+        const settings = yield* recordingSettings(organizationId);
+        if (response !== undefined && settings.recordResponses) return settings;
+        const args =
+          settings.recordArguments === true
+            ? storedArguments(call.arguments, settings.extraMaskedKeys)
+            : undefined;
+        yield* record(undefined, args);
+        return undefined;
+      }),
+    );
+    if (initialSettings === undefined || response === undefined) return;
+
     const executor = yield* Effect.serviceOption(HostedExecutor);
     const transfer = Option.isNone(executor)
       ? undefined
@@ -117,48 +113,61 @@ export const recordToolCall = (call: {
           Effect.map((found) => found[FileTransferHost]),
           Effect.orElseSucceed(() => undefined),
         );
+    const limit = transfer?.userContent.policy.maxFileBytes ?? 0;
     const prepared = yield* Effect.try(() =>
-      prepareResponse(call.response?.value, {
+      prepareResponse(response.value, {
         organization: organizationId,
-        extraKeys: settings.extraMaskedKeys,
-        limit: transfer === undefined ? 0 : transfer.userContent.policy.maxFileBytes,
+        extraKeys: initialSettings.extraMaskedKeys,
+        limit,
       }),
     ).pipe(Effect.option);
-    // A response that cannot be prepared is not recorded.
-    if (Option.isNone(prepared)) return yield* record(undefined);
-    const { media, finish } = prepared.value;
-    // Without media the record is made now, as arguments are.
-    if (media.length === 0 || transfer === undefined)
-      return yield* record(finish(media.map((item) => unsavedMedia(item.contentType, item.size))));
-    const owner = organization.value.owner;
-    // The tool call must not wait for files to be stored, so the save and the record run on their own.
-    yield* saveResponseMedia({
-      transfer,
-      organization: organizationId,
-      owner,
-      appId,
-      media,
-    }).pipe(
-      Effect.flatMap((replacements) =>
-        // Saving can take a while, so the choice is read again: an administrator who turned
-        // recording off meanwhile must not get this call recorded. Files already saved stay;
-        // they expire with the organization's file lifetime. A setting that cannot be read
-        // counts as off.
-        recordingSettings(organizationId).pipe(
-          Effect.flatMap((current) =>
-            record(
-              current.recordResponses ? finish(replacements) : undefined,
-              current.recordArguments ? kept : undefined,
-            ),
-          ),
-        ),
-      ),
+    const writeWithCurrentSettings = (saveMedia: boolean) =>
+      store.withRecordingLock(
+        organizationId,
+        Effect.gen(function* () {
+          const current = yield* recordingSettings(organizationId);
+          const args =
+            current.recordArguments === true
+              ? storedArguments(call.arguments, current.extraMaskedKeys)
+              : undefined;
+          let storedResponse: string | undefined;
+          if (current.recordResponses) {
+            const latest = yield* Effect.try(() =>
+              prepareResponse(response.value, {
+                organization: organizationId,
+                extraKeys: current.extraMaskedKeys,
+                limit,
+              }),
+            ).pipe(Effect.option);
+            if (Option.isSome(latest)) {
+              const mediaValues =
+                saveMedia && transfer !== undefined
+                  ? yield* saveResponseMedia({
+                      transfer,
+                      organization: organizationId,
+                      owner: organization.value.owner,
+                      appId,
+                      media: latest.value.media,
+                    })
+                  : latest.value.media.map((item) => unsavedMedia(item.contentType, item.size));
+              storedResponse = latest.value.finish(mediaValues);
+            }
+          }
+          yield* record(storedResponse, args);
+        }),
+      );
+
+    if (Option.isNone(prepared)) return yield* writeWithCurrentSettings(false);
+    const { media } = prepared.value;
+
+    if (media.length === 0 || transfer === undefined) return yield* writeWithCurrentSettings(false);
+
+    yield* writeWithCurrentSettings(true).pipe(
       Effect.catchCause(() => Effect.logWarning("A tool response could not be recorded")),
       Effect.forkDetach,
     );
   });
 
-/** Failures that end a call before the tool runs. */
 const notRun = new Set([
   "HostToolApprovalRequired",
   "HostToolBlocked",
@@ -167,13 +176,10 @@ const notRun = new Set([
   "HostInputInvalid",
 ]);
 
-/** How an automation's tool call finished, or nothing when it did not run the tool. */
 const automationResult = (
   call: AutomationToolCall,
 ): { readonly outcome?: UsageOutcome; readonly error_type?: string } | undefined => {
   if (Exit.isFailure(call.exit)) {
-    // A workflow step that paused for approval, was blocked or was rejected before dispatch
-    // did not run the tool, the same as an approval pause or a lookup miss for a schedule.
     const error = Cause.findErrorOption(call.exit.cause);
     if (
       Option.isSome(error) &&
@@ -183,8 +189,7 @@ const automationResult = (
     return usageFailure(call.exit.cause);
   }
   if (call.source === "workflow") return { outcome: "success" };
-  // A schedule reports the tool result. An approval pause is not a call, and a repeated or late
-  // answer did not run the tool.
+
   const result = Schema.decodeUnknownOption(
     Schema.Struct({
       status: Schema.String,
@@ -199,13 +204,6 @@ const automationResult = (
   return toolCompletion(result.value);
 };
 
-/**
- * Keep one record of each tool call a schedule or workflow makes, attributed to that automation
- * the way a request is to its agent. The record belongs to the user the work runs for, so members
- * see their own schedules and workflows, and administrators also see app schedules and workflows
- * started without a caller, which carry no user. Runs have no request to read an organization
- * from, so it comes from the app's owner.
- */
 export const automationUsage = (
   store: typeof UsageStore.Service,
 ): typeof AutomationToolObservation.Service => ({

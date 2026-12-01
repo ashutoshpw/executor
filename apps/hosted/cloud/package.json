@@ -37,6 +37,7 @@
     "@executor-js/mcp-auth": "workspace:*",
     "@executor-js/sdk": "workspace:*",
     "@executor-js/telemetry": "workspace:*",
+    "@executor-js/ui": "workspace:*",
     "@executor-js/utils": "workspace:*",
     "@sentry/cloudflare": "10.75.0",
     "@sentry/core": "10.75.0",

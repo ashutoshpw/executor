@@ -1,9 +1,3 @@
-/**
- * `executor files`: move the files an organization's apps keep by handle. A handle is a reference;
- * these commands move the bytes it names, over the host's authenticated file routes. Downloads
- * resume with byte ranges and are verified against the file's own SHA-256, so an interrupted or
- * corrupted transfer is never mistaken for a complete one.
- */
 import { createHash } from "node:crypto";
 import { Console, Effect, FileSystem, Option, Schema, Stdio, Stream } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
@@ -14,11 +8,10 @@ import {
   access,
   connection,
   hostFailure,
-  hostResolver,
+  resolveHost,
   transport,
   type Host,
   type LocalServer,
-  type WithHost,
 } from "./cli.ts";
 
 const Handle = Schema.Struct({
@@ -29,7 +22,6 @@ const Handle = Schema.Struct({
   expiresAt: Schema.String,
 });
 
-/** The client and the files path of the host the command targets. */
 const target = (host: Host, organization: Option.Option<string>) =>
   Effect.gen(function* () {
     const resolved = yield* access(host, organization);
@@ -37,10 +29,12 @@ const target = (host: Host, organization: Option.Option<string>) =>
       resolved.organization === undefined
         ? "/api"
         : `/api/organizations/${encodeURIComponent(resolved.organization)}`;
-    return { client: yield* transport(host.origin, resolved.token), files: `${prefix}/files` };
+    return {
+      client: yield* transport(host.origin, resolved.token),
+      files: `${prefix}/files`,
+    };
   });
 
-/** The SHA-256 a response's ETag names, `"sha256-<hex>"`. */
 const checksumOf = (etag: string | undefined) => /^"sha256-([0-9a-f]{64})"$/u.exec(etag ?? "")?.[1];
 
 const fileSha256 = (path: string) =>
@@ -53,7 +47,6 @@ const fileSha256 = (path: string) =>
     return hash.digest("hex");
   });
 
-/** The size of an existing file, or 0 when there is none. */
 const existingSize = (path: string) =>
   Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
@@ -68,7 +61,7 @@ const output = Flag.String("output").pipe(
   Flag.optional,
 );
 
-const get = <E, R>(withHost: WithHost<E, R>) =>
+const get = <E, R>(localServer?: Effect.Effect<LocalServer, E, R>) =>
   Command.make("get", {
     ...connection,
     handle: Argument.String("handle").pipe(
@@ -96,7 +89,7 @@ const get = <E, R>(withHost: WithHost<E, R>) =>
       },
     ]),
     Command.withHandler((args) =>
-      withHost(args.host, (host) =>
+      resolveHost(args.host, localServer, (host) =>
         Effect.gen(function* () {
           const fs = yield* FileSystem.FileSystem;
           const stdio = yield* Stdio.Stdio;
@@ -118,12 +111,10 @@ const get = <E, R>(withHost: WithHost<E, R>) =>
             return;
           }
           const path = args.output.value;
-          // The validator of the bytes a partial file holds, kept beside it so a resume can ask the
-          // host to continue only if the file is unchanged (`If-Range`).
+
           const validatorPath = `${path}.etag`;
           const exists = yield* fs.exists(path);
           if (exists && !args.resume) return yield* new FilesFailed({ reason: "exists" });
-          // Each attempt either completes the file or learns that the partial one cannot be continued.
           const download = (
             offset: number,
           ): Effect.Effect<
@@ -147,7 +138,6 @@ const get = <E, R>(withHost: WithHost<E, R>) =>
                     }),
               );
               if (response.status === 416 && offset > 0) {
-                // The partial file is as long as the file, or longer: the first means it is complete.
                 const size = /^bytes \*\/(\d+)$/u.exec(
                   response.headers["content-range"] ?? "",
                 )?.[1];
@@ -157,11 +147,10 @@ const get = <E, R>(withHost: WithHost<E, R>) =>
                 return yield* download(0);
               }
               const ok = yield* HttpClientResponse.filterStatusOk(response);
-              // A host that ignored the range, or whose file changed since the partial was started
-              // (`If-Range`), answered with the whole file.
+
               const resumed = ok.status === 206 && offset > 0;
-              const etag = ok.headers.etag;
-              if (etag !== undefined) yield* fs.writeFileString(validatorPath, etag);
+              if (ok.headers.etag !== undefined)
+                yield* fs.writeFileString(validatorPath, ok.headers.etag);
               yield* ok.stream.pipe(Stream.run(fs.sink(path, { flag: resumed ? "a" : "w" })));
               return ok;
             });
@@ -183,7 +172,7 @@ const get = <E, R>(withHost: WithHost<E, R>) =>
     ),
   );
 
-const put = <E, R>(withHost: WithHost<E, R>) =>
+const put = <E, R>(localServer?: Effect.Effect<LocalServer, E, R>) =>
   Command.make("put", {
     ...connection,
     path: Argument.Path("path", { pathType: "file", mustExist: true }).pipe(
@@ -204,7 +193,7 @@ const put = <E, R>(withHost: WithHost<E, R>) =>
       },
     ]),
     Command.withHandler((args) =>
-      withHost(args.host, (host) =>
+      resolveHost(args.host, localServer, (host) =>
         Effect.gen(function* () {
           const fs = yield* FileSystem.FileSystem;
           if ((yield* fs.stat(args.path)).type !== "File")
@@ -225,19 +214,12 @@ const put = <E, R>(withHost: WithHost<E, R>) =>
     ),
   );
 
-/**
- * The executable supplies one platform layer and owns process lifetime. `localServer` resolves the
- * local Executor that commands use when neither --host nor EXECUTOR_HOST names a host, as for
- * `executor apps`.
- */
 export const filesCommand = <E = never, R = never>(
   localServer?: Effect.Effect<LocalServer, E, R>,
-) => {
-  const withHost = hostResolver(localServer);
-  return Command.make("files").pipe(
+) =>
+  Command.make("files").pipe(
     Command.withDescription(
       "Download and upload the files an organization's apps keep by handle. Output is JSON on stdout. A failure exits 1 and prints the error's message, code, HTTP status and recovery on stderr, and as JSON on stdout when stdout is not a terminal. Uses the same host and credentials as executor apps",
     ),
-    Command.withSubcommands([get(withHost), put(withHost)]),
+    Command.withSubcommands([get(localServer), put(localServer)]),
   );
-};

@@ -1,4 +1,4 @@
-import type { McpBackend } from "@executor-js/mcp";
+import { FileForbidden, type McpBackend } from "@executor-js/mcp";
 import {
   ElicitationFailed,
   invocationAccounts,
@@ -51,7 +51,7 @@ const named = (accounts: AppAccounts | undefined) =>
 export const restrictMcpBackend = <E extends Error, G extends Error>(
   backend: McpBackend<E>,
   current: Effect.Effect<Grant, G>,
-): McpBackend<E | G | GrantForbidden> => {
+): McpBackend<E | G | GrantForbidden | FileForbidden> => {
   const authority = current.pipe(Effect.map((grant) => grantAuthorization(grant.policy)));
   const refuse = (refusal: GrantRefusal | undefined) =>
     refusal === undefined ? Effect.void : Effect.fail(new GrantForbidden({ refusal }));
@@ -230,8 +230,19 @@ export const restrictMcpBackend = <E extends Error, G extends Error>(
   const hostPicksAccounts = backend.hostPicksAccounts;
   const describeTool = backend.describeTool;
   const eventDefinitions = backend.eventDefinitions;
+  const appEventDefinitions = backend.appEventDefinitions;
   const resumeLostQuestion = backend.resumeLostQuestion;
+  const filesAllowed = current.pipe(
+    Effect.flatMap((grant) =>
+      grant.policy.kind === "all" ? Effect.void : Effect.fail(new FileForbidden()),
+    ),
+  );
   return {
+    files: {
+      stat: (input) => filesAllowed.pipe(Effect.andThen(() => backend.files.stat(input))),
+      read: (input) => filesAllowed.pipe(Effect.andThen(() => backend.files.read(input))),
+      organization: backend.files.organization,
+    },
     ...(acceptsUnlistedTools === undefined
       ? {}
       : {
@@ -251,6 +262,21 @@ export const restrictMcpBackend = <E extends Error, G extends Error>(
         }),
     ...(resumeLostQuestion === undefined ? {} : { resumeLostQuestion }),
     ...(eventDefinitions === undefined ? {} : { eventDefinitions }),
+    ...(appEventDefinitions === undefined
+      ? {}
+      : {
+          appEventDefinitions: (input: Parameters<typeof appEventDefinitions>[0]) =>
+            Effect.gen(function* () {
+              const policy = yield* authority;
+              yield* refuse(
+                permitsApp(policy, input.app) ? undefined : { reason: "app", app: input.app },
+              );
+              const definitions = yield* appEventDefinitions(input);
+              return definitions.filter((definition) =>
+                permitsEvent(policy, input.app, definition.name),
+              );
+            }),
+        }),
     ...(hostPicksAccounts === undefined ? {} : { hostPicksAccounts }),
     findEventSubscription: (key) => backend.findEventSubscription(key),
     subscribeEvent: (input) =>

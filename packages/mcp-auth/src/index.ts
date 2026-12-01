@@ -49,6 +49,7 @@ export {
   GrantRefusal,
   grantRefusal,
   passThroughNarrowing,
+  deliveryRefusal,
   unrecordedRefusal,
   permitsBrowserApproval,
 } from "./contracts/grant-enforcement.ts";

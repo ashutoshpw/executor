@@ -1,17 +1,5 @@
 import { Link, useLocation } from "@tanstack/react-router";
 import { HugeiconsIcon } from "@hugeicons/react";
-import {
-  Activity01Icon,
-  BoxesIcon,
-  FingerPrintIcon,
-  Key01Icon,
-  ConnectIcon,
-  Settings05Icon,
-  Shield01Icon,
-  UserCircleIcon,
-  UserGroupIcon,
-  UserIcon,
-} from "@hugeicons/core-free-icons";
 import type { ReactNode } from "react";
 import { parseAccountSearch } from "../../contracts/navigation.ts";
 import type { OrganizationAccess } from "@executor-js/hosted-server/organization";
@@ -19,27 +7,16 @@ import { DashboardShell as SharedShell } from "@executor-js/ui/dashboard/shell";
 import { Skeleton } from "@executor-js/ui/components/skeleton";
 import { SessionMenu } from "./auth.tsx";
 import { useDocumentationUrl } from "../documentation.ts";
-
-const items = [
-  { to: "/org/$organizationSlug/apps", label: "Apps", icon: BoxesIcon },
-  { to: "/org/$organizationSlug/connect", label: "Connections", icon: ConnectIcon },
-  { to: "/org/$organizationSlug/accounts", label: "Accounts", icon: UserCircleIcon },
-  { to: "/org/$organizationSlug/approvals", label: "Approvals", icon: Shield01Icon },
-  { to: "/org/$organizationSlug/groups", label: "Groups", icon: UserGroupIcon },
-  { to: "/org/$organizationSlug/activity", label: "Activity", icon: Activity01Icon },
-] as const;
-const settings = {
-  to: "/org/$organizationSlug/organization",
-  label: "Settings",
-  icon: Settings05Icon,
-} as const;
+import { accountItems, adminItems, items, settings } from "./navigation-items.ts";
+import { CommandBar, type CommandBarItem } from "./command-bar.tsx";
+import { CommandBarProvider, CommandBarTrigger } from "./command-bar-context.tsx";
 
 function NavigationItem({
   item,
   organizationSlug,
   pendingPage,
 }: {
-  readonly item: (typeof items)[number] | typeof settings;
+  readonly item: (typeof items)[number] | (typeof adminItems)[number] | typeof settings;
   readonly organizationSlug: string | undefined;
   readonly pendingPage: string;
 }) {
@@ -49,16 +26,15 @@ function NavigationItem({
       {item.label}
     </>
   );
+  const pending = "exact" in item ? pendingPage === "home" : item.to.endsWith(`/${pendingPage}`);
   if (organizationSlug === undefined)
     return (
       <a
         role="link"
         aria-disabled="true"
         tabIndex={-1}
-        aria-current={item.to.endsWith(`/${pendingPage}`) ? "page" : undefined}
-        className={
-          item.to.endsWith(`/${pendingPage}`) ? "active pointer-events-none" : "pointer-events-none"
-        }
+        aria-current={pending ? "page" : undefined}
+        className={pending ? "active pointer-events-none" : "pointer-events-none"}
       >
         {content}
       </a>
@@ -67,6 +43,7 @@ function NavigationItem({
     <Link
       to={item.to}
       params={{ organizationSlug }}
+      activeOptions={{ exact: "exact" in item }}
       activeProps={{ className: "active", "aria-current": "page" }}
     >
       {content}
@@ -83,6 +60,7 @@ export function DashboardNavigation({
     readonly slug: string;
     readonly role: OrganizationAccess["role"] | undefined;
   };
+
   readonly pendingPage?: string;
   readonly children?: ReactNode;
 }) {
@@ -96,16 +74,20 @@ export function DashboardNavigation({
           pendingPage={pendingPage}
         />
       ))}
+      {organization?.role !== undefined &&
+        organization.role !== "member" &&
+        adminItems.map((item) => (
+          <NavigationItem
+            key={item.to}
+            item={item}
+            organizationSlug={organization.slug}
+            pendingPage={pendingPage}
+          />
+        ))}
       {children}
     </>
   );
 }
-
-const accountItems = [
-  { to: "/account/profile", label: "Profile", icon: UserIcon },
-  { to: "/account/security", label: "Security", icon: FingerPrintIcon },
-  { to: "/account/tokens", label: "Tokens", icon: Key01Icon },
-] as const;
 
 export function AccountNavigation() {
   const { search } = useLocation();
@@ -148,17 +130,23 @@ export function DashboardFrame({
   news,
   pendingPage = "apps",
   account = false,
+  commandItems,
   children,
 }: {
   readonly organizationSlug?: string;
   readonly organization: ReactNode;
   readonly navigation: ReactNode;
+
   readonly banner?: ReactNode;
+
   readonly support?: ReactNode;
   readonly notice?: ReactNode;
   readonly news?: ReactNode;
+
   readonly pendingPage?: string;
+
   readonly account?: boolean;
+  readonly commandItems?: ReadonlyArray<CommandBarItem> | undefined;
   readonly children: ReactNode;
 }) {
   const docsUrl = useDocumentationUrl();
@@ -168,41 +156,45 @@ export function DashboardFrame({
     children: <span>executor</span>,
   };
   return (
-    <SharedShell
-      docsUrl={docsUrl}
-      brand={
-        account ? (
-          <Link to="/" {...brand} />
-        ) : organizationSlug === undefined ? (
-          <div {...brand} />
-        ) : (
-          <Link to="/org/$organizationSlug/apps" params={{ organizationSlug }} {...brand} />
-        )
-      }
-      banner={banner}
-      support={support}
-      notice={notice}
-      news={news}
-      navigation={
-        <>
-          {navigation}
-          {!account && (
-            <NavigationItem
-              item={settings}
-              organizationSlug={organizationSlug}
-              pendingPage={pendingPage}
-            />
-          )}
-        </>
-      }
-      footer={
-        <div className="hosted-identity w-full py-0 px-[4px] [&_.session-menu]:border-t [&_.session-menu]:border-t-border">
-          {organization}
-          <SessionMenu organization={account ? undefined : organizationSlug} />
-        </div>
-      }
-    >
-      {children}
-    </SharedShell>
+    <CommandBarProvider>
+      <SharedShell
+        docsUrl={docsUrl}
+        search={<CommandBarTrigger />}
+        brand={
+          account ? (
+            <Link to="/" {...brand} />
+          ) : organizationSlug === undefined ? (
+            <div {...brand} />
+          ) : (
+            <Link to="/org/$organizationSlug" params={{ organizationSlug }} {...brand} />
+          )
+        }
+        banner={banner}
+        support={support}
+        notice={notice}
+        news={news}
+        navigation={
+          <>
+            {navigation}
+            {!account && (
+              <NavigationItem
+                item={settings}
+                organizationSlug={organizationSlug}
+                pendingPage={pendingPage}
+              />
+            )}
+          </>
+        }
+        footer={
+          <div className="hosted-identity w-full py-0 px-[4px] [&_.session-menu]:border-t [&_.session-menu]:border-t-border">
+            {organization}
+            <SessionMenu organization={account ? undefined : organizationSlug} />
+          </div>
+        }
+      >
+        {children}
+      </SharedShell>
+      <CommandBar organizationSlug={account ? undefined : organizationSlug} extra={commandItems} />
+    </CommandBarProvider>
   );
 }

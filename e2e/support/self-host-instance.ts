@@ -1,8 +1,6 @@
-/** Requests to an isolated self-host instance as people it was set up for, each with their own cookies. */
 import { Schema } from "effect";
 import { driver } from "./platform.ts";
 
-/** The cookies a response sets, leaving out those it clears. */
 export const cookieOf = (headers: Headers) =>
   headers
     .getSetCookie()
@@ -10,7 +8,6 @@ export const cookieOf = (headers: Headers) =>
     .filter((pair) => !pair.endsWith("="))
     .join("; ");
 
-/** The product API at `origin`, called with the cookies of whoever `cookie` names. */
 export const instanceClient = (origin: string) => ({
   request: (cookie: string, method: "GET" | "POST", path: string, data?: unknown) =>
     driver(`${method} ${path}`, () =>
@@ -30,7 +27,7 @@ export const instanceClient = (origin: string) => ({
         })),
       ),
     ),
-  /** Decode a response body the scenario expects to be shaped as `schema`. */
+
   decode: <S extends Schema.Decoder<unknown>>(schema: S, value: unknown) =>
     Schema.decodeUnknownEffect(schema)(value),
 });

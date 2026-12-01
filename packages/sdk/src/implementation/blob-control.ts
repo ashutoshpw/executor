@@ -1,9 +1,3 @@
-/**
- * The product's side of one invocation's file operations. The runner streams bytes into the
- * user-content store itself; everything that needs authority, which is every question about who
- * owns a file, how large it may be and how long it lives, is asked here. The owner and app come
- * from the trusted invocation, never from the command.
- */
 import { Cause, Effect, Schema } from "effect";
 import {
   BlobError,
@@ -25,16 +19,10 @@ import {
 } from "../contracts/file-handles.ts";
 import type { FileLinks } from "./file-links.ts";
 
-/** One invocation's control surface: a command in, the encoded reply out. It never fails. */
 export type BlobControl = (input: unknown) => Effect.Effect<unknown>;
 
 const sha256Pattern = /^[0-9a-f]{64}$/;
 
-/**
- * Control for an invocation of `app`, owned by `owner`. With `links`, the app may ask for download
- * links; they are issued for `actor`, the user the invocation runs for, or for the app when there
- * is none, as a scheduled run has not.
- */
 export const makeBlobControl = (options: {
   readonly userContent: UserContentOptions;
   readonly app: string;
@@ -129,7 +117,7 @@ export const makeBlobControl = (options: {
         }
         case "delete": {
           const claimed = yield* handles.retire({ owner, id: command.id, appId: options.app });
-          // A failed removal leaves the retired row for the sweep, which retries it.
+
           yield* store.remove(claimed.key).pipe(
             Effect.andThen(handles.finish(claimed.id)),
             Effect.catch(() =>

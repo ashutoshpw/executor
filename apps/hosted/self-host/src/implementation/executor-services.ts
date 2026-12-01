@@ -1,5 +1,8 @@
 import { hostedAppCapabilities } from "@executor-js/hosted-server/app-management";
 import { executorSelfHostApiDocument } from "../contracts/api.ts";
+import { makeRegistryStorage } from "@executor-js/app-registry";
+import { publishingDomain } from "../contracts/config.ts";
+import { selfHostPublishers } from "./publishers.ts";
 import { AppGitOrigins, AppManagementHost } from "@executor-js/app-management";
 import {
   expireIdleAgentGrants,
@@ -19,6 +22,7 @@ import {
   makeDeclarationCache,
   declarationConfig,
   hostedExecutorOrigin,
+  publishingDomain as defaultPublishingDomain,
   remoteRegistry,
   httpEventSender,
   type DurableDeclarations,
@@ -47,15 +51,31 @@ import {
   hostedOAuthClientName,
   withDeploySetupWake,
   withExecutorAnalytics,
+  automationUsage,
+  UsageStore,
   executorDefaultRedeployed,
   hostedAppCopies,
   pruneToolCallLog,
+  organizationBlobTtl,
+  PublishingDomain,
+  taskArgumentRetention,
 } from "@executor-js/hosted-server";
+import {
+  defaultBlobPolicy,
+  fileHandleSweepLoop,
+  makeFileHandleStore,
+  maxLocalFileBytes,
+  resourceReadBytesConfig,
+  pendingBlobSeconds,
+  type StreamingSha256,
+  type UserContentOptions,
+} from "@executor-js/sdk/blobs";
 import { hostedResourceLifecycle } from "@executor-js/hosted-server/resource-lifecycle";
 import { hostedEventAuthority } from "@executor-js/hosted-server/events";
-import { deliverEvents } from "@executor-js/sdk/scheduling";
+import { AutomationToolObservation, deliverEvents } from "@executor-js/sdk/scheduling";
 import { markdownRefusals } from "@executor-js/sdk/markdown";
 import { Digest, SecureRandom } from "effect/crypto";
+import { selfHostUsageStore } from "./usage-store.ts";
 import { HostedAppRuntime } from "@executor-js/hosted-server/app-ui/contracts";
 import { workerdHostHandler, type RegistryRead } from "@executor-js/sdk/workerd";
 import type { AppRuntime, BlobStorage, WorkflowRuntime } from "@executor-js/sdk/core";
@@ -65,6 +85,12 @@ import { SqlClient } from "effect/sql";
 
 export interface SelfHostPlatform {
   readonly blobs: BlobStorage;
+
+  readonly userContent: BlobStorage;
+
+  readonly userContentRequiresSize: boolean;
+
+  readonly hasher: () => StreamingSha256;
   readonly repositories: RepositoryBackend;
   readonly runtime: AppRuntime;
   readonly workflows: WorkflowRuntime;
@@ -120,9 +146,31 @@ export const selfHostExecutorServices = <E, R, E1 = never, R1 = never, E2 = neve
       const background = (work: Effect.Effect<void>) =>
         Effect.forkIn(work, server).pipe(Effect.as(true));
       const ready = yield* Deferred.make<Executor>();
-      const { runtime, workflows, declarations, blobs, repositories, readRegistry } =
-        yield* acquire(Deferred.await(ready));
-      const registry = remoteRegistry(
+
+      const usage = yield* selfHostUsageStore;
+      const automationObservation = usage === undefined ? undefined : automationUsage(usage);
+      const {
+        runtime,
+        workflows,
+        declarations,
+        blobs,
+        userContent,
+        userContentRequiresSize,
+        hasher,
+        repositories,
+        readRegistry,
+      } = yield* acquire(Deferred.await(ready)).pipe(
+        automationObservation === undefined
+          ? (effect) => effect
+          : Effect.provideService(AutomationToolObservation, automationObservation),
+      );
+
+      const domain = yield* publishingDomain;
+      if (domain === defaultPublishingDomain)
+        yield* Effect.logWarning(
+          `Packages are published under ${defaultPublishingDomain}, which Executor Cloud also uses: a name here can match an app published there. Set EXECUTOR_PUBLISHING_DOMAIN to a domain you control.`,
+        );
+      const upstream = remoteRegistry(
         yield* Config.String("EXECUTOR_REGISTRY_URL").pipe(
           Config.withDefault(hostedExecutorOrigin),
         ),
@@ -141,6 +189,26 @@ export const selfHostExecutorServices = <E, R, E1 = never, R1 = never, E2 = neve
               Effect.provide([SecureRandom.layerWebCrypto, Digest.layerWebCrypto]),
             );
       const productSql = yield* SqlClient.SqlClient;
+      const database = productSql;
+
+      const pendingSeconds = yield* Config.Number("EXECUTOR_FILE_HANDLE_PENDING_SECONDS").pipe(
+        Config.withDefault(pendingBlobSeconds),
+      );
+
+      const maxResourceReadBytes = yield* resourceReadBytesConfig;
+      const userContentOptions: UserContentOptions = {
+        store: userContent,
+        handles: makeFileHandleStore({ sql: database, table: "hosted_file_handles" }),
+        hasher,
+        policy: {
+          ...defaultBlobPolicy,
+          maxFileBytes: maxLocalFileBytes,
+          maxResourceReadBytes,
+          requiresSize: userContentRequiresSize,
+          pendingSeconds,
+          ttlSeconds: organizationBlobTtl(database),
+        },
+      };
       const executor = yield* createExecutor({
         database: storage,
         secret: key,
@@ -148,9 +216,13 @@ export const selfHostExecutorServices = <E, R, E1 = never, R1 = never, E2 = neve
         git: repositories,
         markdown: markdownRefusals,
         blobs,
+        userContent: userContentOptions,
         runtime,
         workflows,
-        registry,
+        registry: {
+          storage: yield* Effect.flatMap(selfHostPublishers(domain), makeRegistryStorage),
+          upstream,
+        },
         hooks:
           extension?.newFormatAccounts === undefined
             ? lifecycle.hooks
@@ -226,6 +298,26 @@ export const selfHostExecutorServices = <E, R, E1 = never, R1 = never, E2 = neve
           Effect.repeat(Schedule.spaced("1 day")),
         ),
       );
+
+      const sweepSeconds = yield* Config.Number("EXECUTOR_FILE_HANDLE_SWEEP_SECONDS").pipe(
+        Config.withDefault(600),
+      );
+      yield* Effect.forkScoped(
+        fileHandleSweepLoop({
+          handles: userContentOptions.handles,
+          store: userContent,
+          every: Schedule.spaced(`${sweepSeconds} seconds`),
+        }),
+      );
+
+      if (usage !== undefined)
+        yield* Effect.forkScoped(
+          taskArgumentRetention(database).pipe(
+            Effect.flatMap(usage.scrubArguments),
+            Effect.catch(() => Effect.logWarning("Usage argument retention could not run")),
+            Effect.repeat(Schedule.spaced("1 hour")),
+          ),
+        );
       yield* Effect.forkScoped(
         executor[RepositoryHost].recover.pipe(
           Effect.catch(() => Effect.logWarning("App repository recovery failed")),
@@ -255,8 +347,19 @@ export const selfHostExecutorServices = <E, R, E1 = never, R1 = never, E2 = neve
       const workflowRequests = yield* workerdHostHandler({
         executor: Effect.succeed(executor),
         blobs,
-      });
+        userContent,
+      }).pipe(
+        automationObservation === undefined
+          ? (effect) => effect
+          : Effect.provideService(AutomationToolObservation, automationObservation),
+      );
       return Layer.mergeAll(
+        usage === undefined || automationObservation === undefined
+          ? Layer.empty
+          : Layer.mergeAll(
+              Layer.succeed(UsageStore, usage),
+              Layer.succeed(AutomationToolObservation, automationObservation),
+            ),
         Layer.succeed(SelfHostWorkflowRequests, workflowRequests),
         Layer.succeed(SelfHostRegistry, readRegistry),
         Layer.succeed(SelfHostAuth, auth),
@@ -274,6 +377,7 @@ export const selfHostExecutorServices = <E, R, E1 = never, R1 = never, E2 = neve
         Layer.succeed(HostedExecutor, Effect.succeed(hosted)),
         Layer.succeed(HostedBackground, background),
         Layer.succeed(OrganizationDefaults, initialize),
+        Layer.succeed(PublishingDomain, domain),
         Layer.succeed(HostedAppRuntime, toEffectRuntime(runtime, blobs)),
         noOrganizationRemovals,
       );

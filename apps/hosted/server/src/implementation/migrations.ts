@@ -14,7 +14,16 @@ import { migrateApiKeyMemberships } from "./api-key-membership-schema.ts";
 import { queueExecutorAppUpgrades } from "./executor-app-upgrades.ts";
 import { migrateAppAccountLinks } from "./app-account-schema.ts";
 import { migrateToolCallLog } from "./tool-call-log.ts";
-import { migratePersonalAccounts } from "./personal-account-schema.ts";
+import {
+  migratePersonalAccountCompatibility,
+  migratePersonalAccounts,
+} from "./personal-account-schema.ts";
+import { migrateFileHandleListing, migrateFileHandles } from "./file-handle-schema.ts";
+import {
+  migrateTaskInsights,
+  migrateTaskInsightsDefaultOn,
+  migrateTaskInsightsResponses,
+} from "./task-insights-schema.ts";
 
 export class HostedMigrationFailed extends Schema.TaggedError<HostedMigrationFailed>()(
   "HostedMigrationFailed",
@@ -62,11 +71,12 @@ export const migrationFailed =
   };
 
 export const migrateProductSteps = (
-  table: "private_hosted_migrations" | "private_cloud_migrations",
+  table: "private_hosted_migrations" | "private_cloud_migrations" | "private_self_host_migrations",
   steps: Record<string, Effect.Effect<void, unknown, SqlClient.SqlClient>>,
 ) =>
   Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient;
+
     yield* sql`create table if not exists ${sql(table)} (
       migration_id integer primary key,
       created_at timestamp with time zone not null default now(),
@@ -82,7 +92,9 @@ export const migrateProductSteps = (
     Effect.mapError(migrationFailed("product")),
   );
 
-const hostedProductMigrations = migrateProductSteps("private_hosted_migrations", {
+type ProductMigration = Effect.Effect<void, unknown, SqlClient.SqlClient>;
+
+const hostedProductMigrationPrefix: Record<string, ProductMigration> = {
   "1_baseline": Effect.gen(function* () {
     yield* migrateGroups;
     yield* migrateResourceAccess;
@@ -91,55 +103,240 @@ const hostedProductMigrations = migrateProductSteps("private_hosted_migrations",
   }),
   "2_api_key_memberships": migrateApiKeyMemberships,
   "3_upgrade_executor_apps": queueExecutorAppUpgrades,
+
   "4_data_steps": createDataStepJournal("private_hosted"),
+
   "5_upgrade_executor_apps": queueExecutorAppUpgrades,
+
   "6_upgrade_pinned_executor_apps": queueExecutorAppUpgrades,
+
   "7_require_connection_targets": Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient;
     yield* sql`alter table hosted_connection_access alter column target set not null`;
   }),
+
   "8_oauth_client_access": migrateOAuthClientAccess,
+
   "9_app_account_links": migrateAppAccountLinks,
-  "10_group_account_connections": removeGroupAccountConnections,
-  "11_tool_call_log": migrateToolCallLog,
-  "12_personal_accounts": migratePersonalAccounts,
+
+  "10_file_handles": migrateFileHandles,
+
+  "11_file_handle_listing": migrateFileHandleListing,
+
+  "12_task_insights": migrateTaskInsights,
+
+  "13_task_insights_responses": migrateTaskInsightsResponses,
+
+  "14_task_insights_default_on": migrateTaskInsightsDefaultOn,
+};
+
+type HostedMigrationRow = { readonly migration_id: number; readonly name: string };
+type PlannedMigration = {
+  readonly id: number;
+  readonly name: string;
+  readonly effect: ProductMigration;
+};
+
+const HostedMigrationRows = Schema.Array(
+  Schema.Struct({ migration_id: Schema.Number, name: Schema.String }),
+);
+
+const readHostedMigrationRows = Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient;
+  return yield* Schema.decodeUnknownEffect(HostedMigrationRows)(
+    yield* sql`select migration_id, name from private_hosted_migrations order by migration_id`,
+  );
 });
+
+const hostedSuffixMigrations: ReadonlyArray<{
+  readonly name: string;
+  readonly effect: ProductMigration;
+}> = [
+  { name: "personal_account_compatibility", effect: migratePersonalAccountCompatibility },
+  { name: "group_account_connections", effect: removeGroupAccountConnections },
+  { name: "tool_call_log", effect: migrateToolCallLog },
+  { name: "personal_accounts", effect: migratePersonalAccounts },
+];
+
+const hostedSuffixMigrationNames = new Set([
+  ...hostedSuffixMigrations.map((migration) => migration.name),
+  "personal_account_legacy_reconciliation",
+]);
+
+const makeHostedMigrationPlan = (
+  rows: ReadonlyArray<HostedMigrationRow>,
+): ReadonlyArray<PlannedMigration> | undefined => {
+  const suffix = rows.filter((row) => row.migration_id >= 15);
+  const first = suffix.find((row) => row.migration_id === 15);
+  if (suffix.length > 0 && first === undefined) return undefined;
+  if (
+    first !== undefined &&
+    first.name !== "group_account_connections" &&
+    first.name !== "personal_account_compatibility"
+  )
+    return undefined;
+
+  const seen = new Set<string>();
+  for (const row of suffix) {
+    if (!hostedSuffixMigrationNames.has(row.name) || seen.has(row.name)) return undefined;
+    seen.add(row.name);
+  }
+
+  const byName = new Map(suffix.map((row) => [row.name, row]));
+  const compatibility = byName.get("personal_account_compatibility");
+  const groupCleanup = byName.get("group_account_connections");
+  const toolCallLog = byName.get("tool_call_log");
+  const personalAccounts = byName.get("personal_accounts");
+  const legacyReconciliation = byName.get("personal_account_legacy_reconciliation");
+
+  if (first?.name === "group_account_connections") {
+    if (
+      groupCleanup?.migration_id !== 15 ||
+      (toolCallLog !== undefined && toolCallLog.migration_id !== 16) ||
+      (personalAccounts !== undefined && personalAccounts.migration_id !== 17) ||
+      (compatibility !== undefined && compatibility.migration_id !== 18) ||
+      (legacyReconciliation !== undefined && legacyReconciliation.migration_id !== 19) ||
+      (personalAccounts !== undefined && toolCallLog === undefined) ||
+      (compatibility !== undefined && toolCallLog === undefined) ||
+      (legacyReconciliation !== undefined && compatibility === undefined)
+    )
+      return undefined;
+
+    const steps: Array<PlannedMigration> = [];
+    if (toolCallLog === undefined)
+      steps.push({ id: 16, name: "tool_call_log", effect: migrateToolCallLog });
+    if (compatibility === undefined)
+      steps.push({
+        id: 18,
+        name: "personal_account_compatibility",
+        effect: migratePersonalAccountCompatibility,
+      });
+    if (legacyReconciliation === undefined)
+      steps.push({
+        id: 19,
+        name: "personal_account_legacy_reconciliation",
+        effect: migratePersonalAccounts,
+      });
+    return steps;
+  }
+
+  if (legacyReconciliation !== undefined) return undefined;
+
+  const forkIds = new Map([
+    ["personal_account_compatibility", 15],
+    ["group_account_connections", 16],
+    ["tool_call_log", 17],
+    ["personal_accounts", 18],
+  ]);
+  if (
+    (compatibility !== undefined && compatibility.migration_id !== 15) ||
+    (groupCleanup !== undefined && groupCleanup.migration_id !== 16) ||
+    (toolCallLog !== undefined && toolCallLog.migration_id !== 17) ||
+    (personalAccounts !== undefined && personalAccounts.migration_id !== 18) ||
+    (toolCallLog !== undefined && groupCleanup === undefined) ||
+    (personalAccounts !== undefined && (groupCleanup === undefined || toolCallLog === undefined))
+  )
+    return undefined;
+
+  return hostedSuffixMigrations
+    .filter((migration) => !seen.has(migration.name))
+    .map((migration) => ({
+      id: forkIds.get(migration.name)!,
+      ...migration,
+    }));
+};
+
+const plannedMigrationRecord = (
+  steps: ReadonlyArray<PlannedMigration>,
+): Record<string, ProductMigration> =>
+  Object.fromEntries(
+    [...steps]
+      .sort((left, right) => left.id - right.id)
+      .map((step) => [step.id + "_" + step.name, step.effect]),
+  );
+
+const runHostedMigrationSteps = (steps: ReadonlyArray<PlannedMigration>) =>
+  steps.length === 0
+    ? Effect.void
+    : migrateProductSteps("private_hosted_migrations", plannedMigrationRecord(steps));
 
 export const migrateHostedDatabase = (
   options: BetterAuthOptions,
   additional: Effect.Effect<void, HostedMigrationFailed, SqlClient.SqlClient> = Effect.void,
-) =>
-  Effect.gen(function* () {
-    const sql = yield* SqlClient.SqlClient;
-    yield* sql.withTransaction(
-      Effect.gen(function* () {
-        yield* sql`set local lock_timeout = '5s'`;
-        yield* sql`set local statement_timeout = '60s'`;
-        yield* sql`select pg_advisory_xact_lock(641028113)`;
-        yield* migrateHostedSchemas(options, additional);
-      }),
-    );
-  });
+) => migrateHostedSchemas(options, additional);
 
 export const migrateHostedSchemas = (
   options: BetterAuthOptions,
   additional: Effect.Effect<void, HostedMigrationFailed, SqlClient.SqlClient> = Effect.void,
 ) =>
   Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
     const storage = yield* makeExecutorStorage({ provider: "postgresql" });
-    yield* storage.checkMigration.pipe(Effect.mapError(migrationFailed("product")));
     const migrations = yield* Effect.tryPromise({
       try: () => getMigrations(options),
       catch: migrationFailed("auth"),
     });
     if (migrations.schemaProblems.length > 0)
       return yield* new HostedMigrationFailed({ stage: "auth" });
+
+    yield* storage.checkMigration.pipe(Effect.mapError(migrationFailed("product")));
     yield* Effect.tryPromise({
       try: () => migrations.runMigrations(),
       catch: migrationFailed("auth"),
     });
-    yield* storage.migrateTables.pipe(Effect.mapError(migrationFailed("product")));
-    yield* hostedProductMigrations;
-    yield* additional;
-    yield* storage.migrate.pipe(Effect.mapError(migrationFailed("product")));
+
+    const migrationTransaction = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+      sql.withTransaction(
+        Effect.gen(function* () {
+          yield* sql`set local lock_timeout = '5s'`;
+          yield* sql`set local statement_timeout = '60s'`;
+          yield* sql`select pg_advisory_xact_lock(641028113)`;
+          return yield* effect;
+        }),
+      );
+
+    const plan = yield* migrationTransaction(
+      Effect.gen(function* () {
+        yield* sql`create table if not exists private_hosted_migrations (
+          migration_id integer primary key,
+          created_at timestamp with time zone not null default now(),
+          name text not null
+        )`;
+        const rows = yield* readHostedMigrationRows;
+        const planned = makeHostedMigrationPlan(rows);
+        if (planned === undefined)
+          return yield* new HostedMigrationFailed({
+            stage: "product",
+            causeTags: ["UnsupportedHostedMigrationLedger"],
+          });
+        return planned;
+      }),
+    );
+
+    yield* migrationTransaction(
+      Effect.gen(function* () {
+        yield* storage.migrateTables.pipe(Effect.mapError(migrationFailed("product")));
+        yield* migrateProductSteps("private_hosted_migrations", hostedProductMigrationPrefix);
+      }),
+    );
+
+    const compatibility = plan.find((step) => step.name === "personal_account_compatibility");
+    const beforeCompatibility =
+      compatibility === undefined ? [] : plan.filter((step) => step.id < compatibility.id);
+    if (beforeCompatibility.length > 0)
+      yield* migrationTransaction(runHostedMigrationSteps(beforeCompatibility));
+
+    if (compatibility !== undefined)
+      yield* migrationTransaction(runHostedMigrationSteps([compatibility]));
+
+    yield* migrationTransaction(
+      Effect.gen(function* () {
+        yield* runHostedMigrationSteps(
+          compatibility === undefined ? plan : plan.filter((step) => step.id > compatibility.id),
+        );
+        yield* additional;
+
+        yield* storage.migrate.pipe(Effect.mapError(migrationFailed("product")));
+      }),
+    );
   });

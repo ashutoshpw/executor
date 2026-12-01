@@ -28,6 +28,8 @@ const prepare = (input: {
   readonly state?: "open" | "closed";
   readonly stackedAbove?: boolean;
   readonly changes?: ReadonlyArray<Change>;
+  readonly previewDomain?: string;
+
   readonly comparison?: unknown;
 }) =>
   Effect.gen(function* () {
@@ -45,7 +47,7 @@ const prepare = (input: {
       JSON.stringify({
         state: input.state ?? "open",
         head: { sha: head, ref: "stack/top", repo: { full_name: repository } },
-        base: { ref: "stack/lower", repo: { full_name: repository, default_branch: "main" } },
+        base: { ref: "stack/lower", repo: { full_name: repository, default_branch: "v2" } },
       }),
     );
     yield* fs.writeFileString(
@@ -84,6 +86,7 @@ const prepare = (input: {
             PATH: `${bin}:${process.env.PATH ?? ""}`,
             GITHUB_REPOSITORY: repository,
             GITHUB_OUTPUT: outputs,
+            EXECUTOR_PR_PREVIEW_DOMAIN: input.previewDomain ?? "preview.example.test",
           },
         },
       ),
@@ -193,7 +196,7 @@ layer(NodeServices.layer)("PR preview selection", (it) => {
         sha: head,
         slug: `pr-${number}`,
         owner: `GitHub PR preview: ${repository}#${number}`,
-        url: `https://pr-${number}.executor.engineering`,
+        url: `https://pr-${number}.preview.example.test`,
       });
     }),
   );
@@ -205,6 +208,20 @@ layer(NodeServices.layer)("PR preview selection", (it) => {
       });
       expect(result.outputs["action"]).toBe("deploy");
       expect(result.calls).toContainEqual(expect.stringContaining(`compare/main...${head} `));
+
+      expect(result.calls).toContainEqual(expect.stringContaining(`compare/v2...${head} `));
+    }),
+  );
+
+  it.effect("refuses an upstream preview domain before contacting GitHub", () =>
+    Effect.gen(function* () {
+      const result = yield* prepare({
+        previewDomain: "preview.executor.engineering",
+        changes: ["apps/hosted/web/src/implementation/pages/groups.tsx"],
+      });
+      expect(result.code).not.toBe(0);
+      expect(result.stderr).toContain("operator-owned DNS domain");
+      expect(result.calls).toEqual([]);
     }),
   );
 

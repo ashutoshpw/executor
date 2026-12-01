@@ -1,5 +1,6 @@
 import { subscribe } from "node:diagnostics_channel";
 import { randomBytes } from "node:crypto";
+import { Agent } from "undici";
 import { shortPath } from "../lost-requests.ts";
 
 export const requestIdHeader = "x-executor-e2e-request";
@@ -246,21 +247,10 @@ const lostInTransport = (error: unknown) =>
   !(error.cause instanceof DOMException) &&
   firstCode(error) !== undefined;
 
-type Pool = { readonly close: () => Promise<void> };
-let stagePool: Promise<Pool> | undefined;
+let stagePool: Promise<Agent> | undefined;
 
-const poolFor = (original: typeof fetch): Promise<Pool> =>
-  (stagePool ??= (
-    (globalThis as Record<symbol, unknown>)[globalDispatcher] === undefined
-      ? original("data:,").then((response) => response.arrayBuffer())
-      : Promise.resolve()
-  ).then(() => {
-    const global = (globalThis as Record<symbol, unknown>)[globalDispatcher] as {
-      constructor: new (options: { pipelining: number }) => Pool;
-    };
-    return new global.constructor({ pipelining: 0 });
-  }));
-const globalDispatcher = Symbol.for("undici.globalDispatcher.1");
+const poolFor = (): Promise<Agent> =>
+  (stagePool ??= Promise.resolve().then(() => new Agent({ pipelining: 0 })));
 
 const tagged = (input: RequestInfo | URL, init: RequestInit | undefined, id: string) => {
   const headers = new Headers(input instanceof Request ? input.headers : undefined);
@@ -332,7 +322,7 @@ export const lostConnectionFetch = (original: typeof fetch): typeof fetch =>
         ...fields,
       });
     const sent = Date.now();
-    return poolFor(original).then((dispatcher) => {
+    return poolFor().then((dispatcher) => {
       const started = Date.now();
       const repeats: Array<UnsentAttempt> = [];
       const attempt = (): Promise<Response> => {

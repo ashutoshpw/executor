@@ -1,8 +1,3 @@
-/**
- * Instances set up before organizations could be added have no record of who owns the instance.
- * Upgrading records the owner of the oldest organization, so that person alone can create
- * organizations afterwards. A second start finds the record and changes nothing.
- */
 import { expect, layer } from "@effect/vitest";
 import { Effect } from "effect";
 import { randomUUID } from "node:crypto";
@@ -37,7 +32,7 @@ layer(TestLive, { excludeTestServices: true })("Legacy instance owner", (it) => 
             slug: `upgraded-${randomUUID().slice(0, 8)}`,
             keepCurrentActiveOrganization: true,
           });
-        // An older version left organizations and members but no instance record.
+
         yield* legacyStorage([
           { sql: `DELETE FROM "selfHostInstance"` },
           { sql: `DELETE FROM private_self_host_migrations WHERE migration_id = 1` },
@@ -48,10 +43,10 @@ layer(TestLive, { excludeTestServices: true })("Legacy instance owner", (it) => 
           [{ email: "owner@example.test", organization: actors.organization.id }],
           [{ runs: 1 }],
         ];
-        // Reading stored rows stops the product, as writing them does.
+
         expect(yield* legacyStorage([instance, journal])).toEqual(expected);
         yield* serverControl("start");
-        // The upgraded owner creates organizations in the interface; nobody else does.
+
         expect((yield* create(actors.admin)).status).toBe(403);
         expect((yield* create(actors.member)).status).toBe(403);
         yield* browser.login(actors.owner);
@@ -65,7 +60,6 @@ layer(TestLive, { excludeTestServices: true })("Legacy instance owner", (it) => 
         );
         expect((yield* create(actors.owner)).status).toBe(200);
 
-        // Starting again records nothing twice, and a new organization does not move the owner.
         yield* serverControl("start");
         expect(yield* legacyStorage([instance, journal])).toEqual(expected);
         yield* serverControl("start");

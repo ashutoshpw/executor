@@ -10,6 +10,8 @@ const repository = "SyntheticOrg/executor";
 const image = "ghcr.io/syntheticorg/executor-selfhost";
 const imageRepository = "syntheticorg/executor-selfhost";
 const tap = "SyntheticOrg/homebrew-tap";
+const npmPackage = "@fixture/executor";
+const npmPath = "%40fixture%2Fexecutor";
 const feedTag = "executor-v2-desktop-updates";
 
 type State = {
@@ -49,11 +51,11 @@ const answer = (state: State, url: string, tagReads: number): { status: number; 
   if (state.broken === true) return { status: 500, body: "{}" };
   const route = new URL(url, "http://stub").pathname;
   if (state.failing?.includes(surfaceOf(route)) === true) return { status: 500, body: "{}" };
-  if (route === "/-/package/executor/dist-tags") {
+  if (route === `/-/package/${npmPath}/dist-tags`) {
     if (tagReads <= (state.flakyTags ?? 0)) return { status: 503, body: "{}" };
     return state.npmTags === undefined ? missing : json(state.npmTags);
   }
-  if (route === "/executor")
+  if (route === `/${npmPath}`)
     return json({
       time: Object.fromEntries(
         Object.entries(state.npmArchives ?? {}).flatMap(([held, archive]) =>
@@ -61,7 +63,7 @@ const answer = (state: State, url: string, tagReads: number): { status: number; 
         ),
       ),
     });
-  const version = /^\/executor\/(.+)$/u.exec(route)?.[1];
+  const version = new RegExp(`^/${npmPath}/(.+)$`, "u").exec(route)?.[1];
   if (version !== undefined) {
     const archive = state.npmArchives?.[version];
     if (archive !== undefined)
@@ -135,7 +137,8 @@ const surfaces = (state: State) =>
             return;
           }
           if (
-            new URL(request.url ?? "/", "http://stub").pathname === "/-/package/executor/dist-tags"
+            new URL(request.url ?? "/", "http://stub").pathname ===
+            `/-/package/${npmPath}/dist-tags`
           )
             tagReads += 1;
           const { status, body } = answer(state, request.url ?? "/", tagReads);
@@ -170,19 +173,54 @@ const run = (
     const child = yield* processes.spawn(
       ChildProcess.make("node", [`scripts/releases/${script}`, ...args], {
         env: {
+          PATH: process.env.PATH ?? "",
           EXECUTOR_PUBLIC_NPM: stub,
           EXECUTOR_PUBLIC_GHCR: stub,
           EXECUTOR_PUBLIC_GITHUB: stub,
           EXECUTOR_PUBLIC_GITHUB_API: stub,
           EXECUTOR_PUBLIC_RAW: stub,
           EXECUTOR_PUBLIC_RETRY_SECONDS: "0.05",
+          EXECUTOR_RELEASE_REPOSITORY: repository,
+          EXECUTOR_NPM_PACKAGE: npmPackage,
+          EXECUTOR_CONTAINER_IMAGE: image,
+          EXECUTOR_HOMEBREW_TAP: tap,
           IMAGE: image,
           PUBLIC_REPOSITORY: repository,
           RELEASE_TAG: `executor@${env.VERSION ?? ""}`,
           GITHUB_RUN_ID: "4242",
           ...env,
         },
-        extendEnv: true,
+        extendEnv: false,
+      }),
+    );
+    const [log, exitCode] = yield* Effect.all(
+      [child.all.pipe(Stream.decodeText(), Stream.mkString), child.exitCode],
+      { concurrency: "unbounded" },
+    );
+    return { exitCode: Number(exitCode), log };
+  }).pipe(Effect.scoped);
+
+const runWorkflow = (stub: string, output: string, environment: Readonly<Record<string, string>>) =>
+  Effect.gen(function* () {
+    const processes = yield* ChildProcessSpawner.ChildProcessSpawner;
+    const child = yield* processes.spawn(
+      ChildProcess.make(process.execPath, ["scripts/releases/workflow.ts"], {
+        env: {
+          PATH: process.env.PATH ?? "",
+          GITHUB_OUTPUT: output,
+          GITHUB_REPOSITORY: repository,
+          PUBLIC_REPOSITORY: repository,
+          EXECUTOR_RELEASE_REPOSITORY: repository,
+          EXECUTOR_PUBLIC_NPM: stub,
+          EXECUTOR_PUBLIC_GHCR: stub,
+          EXECUTOR_PUBLIC_GITHUB: stub,
+          EXECUTOR_PUBLIC_GITHUB_API: stub,
+          EXECUTOR_PUBLIC_RAW: stub,
+          EXECUTOR_PUBLIC_RETRY_SECONDS: "0.05",
+          RELEASE_CHANNEL: "beta",
+          ...environment,
+        },
+        extendEnv: false,
       }),
     );
     const [log, exitCode] = yield* Effect.all(
@@ -195,10 +233,11 @@ const run = (
 const guard = (state: State, surface: string, version: string, extra: ReadonlyArray<string> = []) =>
   Effect.gen(function* () {
     const stub = yield* surfaces(state);
-    return yield* run(stub.url, "channel-guard.ts", [surface, ...extra], {
+    const result = yield* run(stub.url, "channel-guard.ts", [surface, ...extra], {
       VERSION: version,
       CHANNEL: version.includes("-beta.") ? "beta" : "latest",
     });
+    return { ...result, requests: stub.paths() };
   }).pipe(Effect.scoped);
 
 const betaFeed = (version: string) => ({
@@ -242,7 +281,7 @@ layer(NodeServices.layer)("a publish step never moves a channel backwards", (it)
         "2.0.0-beta.51",
       );
       expect(result.exitCode, result.log).toBe(1);
-      expect(result.log).toContain("npm's executor@beta names 2.0.0-beta.52: newer than");
+      expect(result.log).toContain(`npm's ${npmPackage}@beta names 2.0.0-beta.52: newer than`);
     }),
   );
 
@@ -306,6 +345,72 @@ layer(NodeServices.layer)("a publish step never moves a channel backwards", (it)
     }).pipe(Effect.scoped),
   );
 
+  it.effect("an unconfigured npm package is refused before any registry request", () =>
+    Effect.gen(function* () {
+      const stub = yield* surfaces({ broken: true });
+      const result = yield* run(stub.url, "channel-guard.ts", ["npm"], {
+        VERSION: "2.0.0-beta.51",
+        CHANNEL: "beta",
+        EXECUTOR_NPM_PACKAGE: "",
+      });
+      expect(result.exitCode, result.log).toBe(1);
+      expect(result.log).toContain("Set EXECUTOR_NPM_PACKAGE to a confirmed fork-owned package");
+      expect(stub.paths()).toEqual([]);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect(
+    "release workflow requires owned npm, image and Homebrew destinations before output",
+    () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const directory = yield* fs.makeTempDirectoryScoped({ prefix: "executor-release-config-" });
+        const stub = yield* surfaces({ broken: true });
+        const cases = [
+          {
+            environment: {},
+            message: "Set EXECUTOR_NPM_PACKAGE to a fork-owned package",
+          },
+          {
+            environment: { EXECUTOR_NPM_PACKAGE: npmPackage },
+            message: "Set EXECUTOR_CONTAINER_IMAGE to a registry image you control",
+          },
+          {
+            environment: {
+              EXECUTOR_NPM_PACKAGE: npmPackage,
+              EXECUTOR_CONTAINER_IMAGE: "",
+            },
+            message: "Set EXECUTOR_CONTAINER_IMAGE to a registry image you control",
+          },
+          {
+            environment: {
+              EXECUTOR_NPM_PACKAGE: npmPackage,
+              EXECUTOR_CONTAINER_IMAGE: image,
+            },
+            message: "Set EXECUTOR_HOMEBREW_TAP to a fork-owned repository",
+          },
+          {
+            environment: {
+              EXECUTOR_NPM_PACKAGE: npmPackage,
+              EXECUTOR_CONTAINER_IMAGE: image,
+              EXECUTOR_HOMEBREW_TAP: "",
+            },
+            message: "Set EXECUTOR_HOMEBREW_TAP to a fork-owned repository",
+          },
+        ] as const;
+        for (const [index, { environment, message }] of cases.entries()) {
+          const output = path.join(directory, `${index}.output`);
+          yield* fs.writeFileString(output, "");
+          const result = yield* runWorkflow(stub.url, output, environment);
+          expect(result.exitCode, result.log).not.toBe(0);
+          expect(result.log).toContain(message);
+          expect(yield* fs.readFileString(output)).toBe("");
+        }
+        expect(stub.paths()).toEqual([]);
+      }).pipe(Effect.scoped),
+  );
+
   it.effect("a value it cannot order, or a surface it cannot read, stops the step", () =>
     Effect.gen(function* () {
       const odd = yield* guard(
@@ -331,7 +436,7 @@ layer(NodeServices.layer)("a publish step never moves a channel backwards", (it)
       );
       expect(result.exitCode, result.log).toBe(0);
       expect(result.log).toContain(
-        "npm's executor@beta names 2.0.0-beta.51; 2.0.0-beta.52 may move it",
+        `npm's ${npmPackage}@beta names 2.0.0-beta.51; 2.0.0-beta.52 may move it`,
       );
     }),
   );
@@ -370,7 +475,7 @@ layer(NodeServices.layer)("a stale publish stops before anything moves", (it) =>
       const result = yield* preflight(afterBeta51, "2.0.0-beta.52");
       expect(result.exitCode, result.log).toBe(0);
       expect(result.log).toContain(
-        "npm's executor@beta names 2.0.0-beta.51; 2.0.0-beta.52 may move it",
+        `npm's ${npmPackage}@beta names 2.0.0-beta.51; 2.0.0-beta.52 may move it`,
       );
       expect(result.log).toContain(`${image}:beta names 2.0.0-beta.51`);
       expect(result.log).toContain(`${tap}'s executor-beta formula names 2.0.0-beta.50`);
@@ -385,7 +490,7 @@ layer(NodeServices.layer)("a stale publish stops before anything moves", (it) =>
         const result = yield* preflight(afterBeta51, "2.0.0-beta.50");
         expect(result.exitCode, result.log).toBe(1);
         expect(result.log).toContain(
-          `npm's executor@beta names 2.0.0-beta.51; ${image}:beta names 2.0.0-beta.51: newer than 2.0.0-beta.50. Nothing was changed`,
+          `npm's ${npmPackage}@beta names 2.0.0-beta.51; ${image}:beta names 2.0.0-beta.51: newer than 2.0.0-beta.50. Nothing was changed`,
         );
       }),
   );
@@ -431,7 +536,7 @@ layer(NodeServices.layer)("a stale publish stops before anything moves", (it) =>
         `::warning title=Channel guard::${tap}'s executor-beta formula names not-a-version, which cannot be ordered`,
       );
       expect(result.log).toContain(
-        "npm's executor@beta names 2.0.0-beta.51; 2.0.0-beta.52 may move it",
+        `npm's ${npmPackage}@beta names 2.0.0-beta.51; 2.0.0-beta.52 may move it`,
       );
     }),
   );
@@ -441,6 +546,8 @@ layer(NodeServices.layer)("a stale publish stops before anything moves", (it) =>
       const result = yield* preflight({ ...afterBeta51, failing: ["npm"] }, "2.0.0-beta.52");
       expect(result.exitCode, result.log).toBe(1);
       expect(result.log).toContain("Cannot read whether npm holds executor@2.0.0-beta.52");
+
+      expect(result.log).toContain(`Cannot read whether npm holds ${npmPackage}@2.0.0-beta.52`);
       expect(result.log).toContain("Nothing was changed");
     }),
   );
@@ -456,7 +563,7 @@ layer(NodeServices.layer)("a stale publish stops before anything moves", (it) =>
         const stable = { VERSION: "2.0.0", CHANNEL: "latest", TAP: tap };
         const passes = yield* run(stub.url, "channel-guard.ts", ["preflight"], stable);
         expect(passes.exitCode, passes.log).toBe(0);
-        expect(passes.log).toContain("npm's executor@latest names 1.6.11; 2.0.0 may move it");
+        expect(passes.log).toContain(`npm's ${npmPackage}@latest names 1.6.11; 2.0.0 may move it`);
         expect(passes.log).toContain(`${tap}'s executor formula names nothing yet`);
         const newer = yield* surfaces({
           npmTags: { latest: "1.6.11" },
@@ -504,7 +611,7 @@ layer(NodeServices.layer)(
           });
           expect(result.exitCode, result.log).toBe(1);
           expect(result.log).toContain(
-            'npm already serves executor@2.0.0 (published 2026-03-16T04:49:22.003Z, deprecated: "Published in error from a stale historical tag"), and this is not a resumed publication of it',
+            `npm already serves ${npmPackage}@2.0.0 (published 2026-03-16T04:49:22.003Z, deprecated: "Published in error from a stale historical tag"), and this is not a resumed publication of it`,
           );
           expect(result.log).toContain(
             "this release needs another version number. Nothing was changed.",
@@ -561,8 +668,8 @@ layer(NodeServices.layer)(
             CHANNEL: "beta",
           });
           expect(first.exitCode, first.log).toBe(0);
-          expect(first.log).toContain("npm does not hold executor@2.0.0-beta.52 yet");
-          expect(absent.paths()).toEqual(["/executor/2.0.0-beta.52"]);
+          expect(first.log).toContain(`npm does not hold ${npmPackage}@2.0.0-beta.52 yet`);
+          expect(absent.paths()).toEqual([`/${npmPath}/2.0.0-beta.52`]);
           const resumed = yield* surfaces({
             npmArchives: { "2.0.0-beta.51": { integrity: launcher.integrity } },
           });
@@ -585,10 +692,10 @@ layer(NodeServices.layer)(
         });
         expect(result.exitCode, result.log).toBe(1);
         expect(result.log).toContain(
-          `npm serves a different archive as executor@2.0.0 (sha512-stray, deprecated: "Published in error from a stale historical tag"), not the launcher this run built (${launcher.integrity})`,
+          `npm serves a different archive as ${npmPackage}@2.0.0 (sha512-stray, deprecated: "Published in error from a stale historical tag"), not the launcher this run built (${launcher.integrity})`,
         );
         expect(result.log).toContain(
-          `${repository} has no published release executor@2.0.0 from this run's export commit`,
+          `${repository} has no published release executor@2.0.0 from this source commit`,
         );
         expect(result.log).toContain("this release needs another version number");
         expect(result.log).toContain("Nothing public was changed");
@@ -599,23 +706,19 @@ layer(NodeServices.layer)(
       "the launcher check says re-run the original run's failed jobs when this source published the release",
       () =>
         Effect.gen(function* () {
-          const fs = yield* FileSystem.FileSystem;
-          const path = yield* Path.Path;
           const launcher = yield* launcherFile("this attempt's rebuilt launcher");
-          const exported = path.join(path.dirname(launcher.file), "public-commit");
-          yield* fs.writeFileString(exported, "exportcommit51\n");
           const stub = yield* surfaces({
             npmArchives: { "2.0.0-beta.51": { integrity: "sha512-first-attempt" } },
-            release: { draft: false, assets: 21, target: "exportcommit51" },
+            release: { draft: false, assets: 21, target: "sourcecommit51" },
           });
           const result = yield* run(stub.url, "channel-guard.ts", ["launcher", launcher.file], {
             VERSION: "2.0.0-beta.51",
             CHANNEL: "beta",
-            PUBLIC_EXPORT_COMMIT_FILE: exported,
+            GITHUB_SHA: "sourcecommit51",
           });
           expect(result.exitCode, result.log).toBe(1);
           expect(result.log).toContain(
-            "The release executor@2.0.0-beta.51 is published and targets this run's export commit (exportcommit51), so the likely cause is a re-run of the whole workflow",
+            "The release executor@2.0.0-beta.51 is published and targets this run's source commit (sourcecommit51), so the likely cause is a re-run of the whole workflow",
           );
           expect(result.log).toContain("re-run the failed jobs of the original run instead");
           expect(result.log).not.toContain("needs another version number");
@@ -636,7 +739,7 @@ layer(NodeServices.layer)(
             },
           );
           expect(result.summary).toContain(
-            "| npm executor@2.0.0 | npm serves an archive this publication did not put there (no published release executor@2.0.0) | not done |",
+            `| npm ${npmPackage}@2.0.0 | archive is not tied to a published release executor@2.0.0 | not done |`,
           );
           expect(result.summary).toContain("Re-running cannot finish 2.0.0");
           expect(result.summary).toContain("This release needs another version number.");
@@ -650,7 +753,7 @@ layer(NodeServices.layer)(
         Effect.gen(function* () {
           const resumed = yield* report(beta51, { LAUNCHER: "/nonexistent/executor.tgz" });
           expect(resumed.summary).toContain(
-            "| npm executor@2.0.0-beta.51 | published (not compared: this run built no launcher) | done |",
+            `| npm ${npmPackage}@2.0.0-beta.51 | published (not compared: this run built no launcher) | done |`,
           );
           expect(resumed.summary).toContain("should finish 2.0.0-beta.51");
           const fresh = yield* report(
@@ -661,7 +764,9 @@ layer(NodeServices.layer)(
               LAUNCHER: "/nonexistent/executor.tgz",
             },
           );
-          expect(fresh.summary).toContain("| npm executor@2.0.0-beta.52 | absent | not done |");
+          expect(fresh.summary).toContain(
+            `| npm ${npmPackage}@2.0.0-beta.52 | absent | not done |`,
+          );
           expect(fresh.summary).toContain("should finish 2.0.0-beta.52");
         }),
     );
@@ -674,17 +779,17 @@ layer(NodeServices.layer)(
           { LAUNCHER: launcher.file },
         );
         expect(stray.summary).toContain(
-          "| npm executor@2.0.0-beta.51 | npm serves a different archive under this version | not done |",
+          `| npm ${npmPackage}@2.0.0-beta.51 | npm serves a different archive under this version | not done |`,
         );
         expect(stray.summary).toContain(
-          "Re-running cannot finish 2.0.0-beta.51: npm already serves executor@2.0.0-beta.51 with an archive this publication did not build",
+          `Re-running cannot finish 2.0.0-beta.51: npm already serves ${npmPackage}@2.0.0-beta.51 with an archive this publication did not build`,
         );
         const same = yield* report(
           { ...beta51, npmArchives: { "2.0.0-beta.51": { integrity: launcher.integrity } } },
           { LAUNCHER: launcher.file },
         );
         expect(same.summary).toContain(
-          "| npm executor@2.0.0-beta.51 | published, this run's launcher | done |",
+          `| npm ${npmPackage}@2.0.0-beta.51 | published, this run's launcher | done |`,
         );
       }).pipe(Effect.scoped),
     );

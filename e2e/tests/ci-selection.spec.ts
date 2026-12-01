@@ -254,7 +254,9 @@ const fixture = (files: Readonly<Record<string, string>> = {}) =>
       if (name.endsWith(".ts") || name.endsWith(".json"))
         yield* fs.copyFile(path.join("e2e", name), path.join(root, "e2e", name));
     yield* fs.copyFile("package.json", path.join(root, "package.json"));
-    yield* fs.copy(path.join(".github", "workflows"), path.join(root, ".github", "workflows"));
+    const workflows = path.join(".github", "workflows");
+    if (yield* fs.exists(workflows))
+      yield* fs.copy(workflows, path.join(root, ".github", "workflows"));
     yield* fs.symlink(path.resolve("node_modules"), path.join(root, "node_modules"));
     for (const tree of ["apps", "packages", "playground"])
       yield* fs.symlink(path.resolve(tree), path.join(root, tree));
@@ -2682,6 +2684,8 @@ layer(NodeServices.layer)("CI E2E selection", (it) => {
         const file = path.join(directory, "description.md");
         const local = (args: ReadonlyArray<string>, env: Record<string, string> = {}) =>
           run("node", ["e2e/check-description.ts", ...args, "--main", "HEAD"], env);
+        const localDefault = (args: ReadonlyArray<string>, env: Record<string, string> = {}) =>
+          run("node", ["e2e/check-description.ts", ...args], env);
 
         yield* fs.writeFileString(file, block("skip"));
         const skip = yield* local(["--file", file], { GITHUB_ACTIONS: "true" });
@@ -2695,13 +2699,13 @@ layer(NodeServices.layer)("CI E2E selection", (it) => {
 
         const bin = path.join(directory, "bin");
         yield* fs.makeDirectory(bin);
-        const pr = (oid: string) =>
+        const pr = (oid: string, useDefault = false) =>
           Effect.gen(function* () {
             yield* fs.writeFileString(
               path.join(bin, "view.json"),
               JSON.stringify({
                 body: block("skip"),
-                baseRefName: "main",
+                baseRefName: "v2",
                 headRefName: "feature",
                 headRefOid: oid,
               }),
@@ -2711,14 +2715,15 @@ layer(NodeServices.layer)("CI E2E selection", (it) => {
               '#!/bin/sh\ncase "$*" in\n  "pr view"*) cat "$(dirname "$0")/view.json" ;;\n  "pr list"*"--base feature"*) echo 9 ;;\n  "pr list"*) ;;\n  *) exit 3 ;;\nesac\n',
             );
             yield* fs.chmod(path.join(bin, "gh"), 0o755);
-            return yield* local(["--pr", "7"], { PATH: `${bin}:${process.env.PATH ?? ""}` });
+            const check = useDefault ? localDefault : local;
+            return yield* check(["--pr", "7"], { PATH: `${bin}:${process.env.PATH ?? ""}` });
           });
         const elsewhere = yield* pr("0".repeat(40));
         expect(elsewhere.exitCode).toBe(2);
         expect(elsewhere.log).toContain(
           `This checkout's HEAD is ${head}, but pull request 7's head is ${"0".repeat(40)}, so its changed files would not be the pull request's. Check out that commit first: git fetch origin feature && git checkout --detach ${"0".repeat(40)}`,
         );
-        const atHead = yield* pr(head);
+        const atHead = yield* pr(head, true);
         expect(atHead.exitCode, atHead.log).toBe(0);
         expect(atHead.log).toContain("Skipped: a lower stack layer under #9.");
 

@@ -13,21 +13,36 @@ import {
 } from "./src/infrastructure/sentry-provider.ts";
 import { SentryErrorAlert, sentryErrorAlertProvider } from "./src/infrastructure/sentry-alert.ts";
 import { stackState } from "./src/infrastructure/state.ts";
+import { forkDeploymentScope } from "./src/infrastructure/fork-config.ts";
 
 export default Alchemy.Stack(
   "executor-next-sentry",
   {
-    providers: sentryProviderCredentials(
-      Layer.mergeAll(
-        sentryProjectProvider(),
-        sentryClientKeyProvider(),
-        sentryErrorAlertProvider(),
-        RandomProvider(),
-      ),
+    providers: Layer.unwrap(
+      Config.Boolean("SENTRY_ENABLED")
+        .pipe(Config.withDefault(false))
+        .pipe(Effect.orDie)
+        .pipe(
+          Effect.map((enabled) =>
+            enabled
+              ? sentryProviderCredentials(
+                  Layer.mergeAll(
+                    sentryProjectProvider(),
+                    sentryClientKeyProvider(),
+                    sentryErrorAlertProvider(),
+                    RandomProvider(),
+                  ),
+                )
+              : Layer.empty,
+          ),
+        ),
     ),
     state: stackState,
   },
   Effect.gen(function* () {
+    if (!(yield* Config.Boolean("SENTRY_ENABLED").pipe(Config.withDefault(false))))
+      return { configured: false } as const;
+    yield* forkDeploymentScope.pipe(Effect.orDie);
     const stage = yield* Stage;
     const organization = yield* Config.NonEmptyString("SENTRY_ORG");
     const team = yield* Config.NonEmptyString("SENTRY_TEAM");

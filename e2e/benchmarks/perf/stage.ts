@@ -1,4 +1,14 @@
-import { Clock, Console, Effect, FileSystem, Path, Redacted, Schedule, Schema } from "effect";
+import {
+  Clock,
+  Config,
+  Console,
+  Effect,
+  FileSystem,
+  Path,
+  Redacted,
+  Schedule,
+  Schema,
+} from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { HttpClient } from "effect/http";
 import { startFixtureControl, fixtureControlEnvironment } from "../../sdk/fixtures.ts";
@@ -38,10 +48,11 @@ export const serveStage = (input: {
 }) =>
   Effect.gen(function* () {
     const slug = yield* Schema.decodeUnknownEffect(perfSlug)(input.slug);
+    const domain = yield* Config.NonEmptyString("TEST_STAGE_DOMAIN");
     const fs = yield* FileSystem.FileSystem,
       path = yield* Path.Path,
       spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-    const origin = `https://${slug}.executor.engineering`;
+    const origin = `https://${slug}.${domain}`;
     const directory = path.dirname(path.resolve(input.control));
     yield* fs.makeDirectory(directory, { recursive: true, mode: 0o700 });
     const commit = (yield* spawner.string(ChildProcess.make("git", ["rev-parse", "HEAD"]))).trim();
@@ -78,7 +89,7 @@ export const serveStage = (input: {
             cwd: path.resolve("apps/hosted/cloud"),
             env: {
               CI: "true",
-              TEST_STAGE_DOMAIN: "executor.engineering",
+              TEST_STAGE_DOMAIN: domain,
               TEST_STAGE_FIXTURE_CONTROL: fixtureControlEnvironment(fixtures),
             },
             extendEnv: true,

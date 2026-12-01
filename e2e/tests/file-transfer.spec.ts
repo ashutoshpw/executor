@@ -1,9 +1,3 @@
-/**
- * Files move over HTTP: a short-lived link downloads exact ranges and takes uploads without any
- * credential, an authenticated caller does the same by organization, and the `executor files`
- * CLI drives both. Every route ends in the same serving code, so what a link grants is what the
- * organization's credential would.
- */
 import { expect, layer } from "@effect/vitest";
 import { Effect, FileSystem, Path, Redacted, Schema, Stream } from "effect";
 import { HttpClient, HttpClientRequest } from "effect/http";
@@ -26,11 +20,10 @@ const Link = Schema.Struct({ url: Schema.String, expiresAt: Schema.String });
 const Key = Schema.Struct({ id: Schema.String, key: Schema.RedactedFromValue(Schema.String) });
 const Resource = Schema.Struct({ id: Schema.String });
 const SessionIdentity = Schema.Struct({ user: Schema.Struct({ email: Schema.String }) });
-/** An error body as every Executor host writes it. */
+
 const Failure = Schema.Struct({ _tag: Schema.String, message: Schema.String });
 const LinkResult = Schema.Struct({ link: Link });
 
-/** A fresh organization owned by the scenario's owner, so handles never meet another scenario's. */
 const createOrganization = (name: string) =>
   Effect.gen(function* () {
     const api = yield* Api;
@@ -45,7 +38,6 @@ const createOrganization = (name: string) =>
     );
   });
 
-/** An API key pinned to `organization`, deleted with the scenario. */
 const organizationKey = (organization: string) =>
   Effect.gen(function* () {
     const api = yield* Api;
@@ -64,7 +56,6 @@ const organizationKey = (organization: string) =>
     return Redacted.value(key.key);
   });
 
-/** The user-content folder of an organization's owner, under the server's data directory. */
 const folderOf = (organization: string) =>
   Effect.map(
     Target,
@@ -81,7 +72,7 @@ interface Raw {
   readonly headers: Readonly<Record<string, string>>;
   readonly bytes: Uint8Array;
 }
-/** One HTTP request with exact control of its headers and body, and the answer's raw bytes. */
+
 const raw = (
   method: "GET" | "HEAD" | "PUT" | "POST",
   url: string,
@@ -95,7 +86,7 @@ const raw = (
     Effect.gen(function* () {
       const client = yield* HttpClient.HttpClient;
       const target = yield* Target;
-      // A path is this host's; a link is already a whole URL.
+
       let request = HttpClientRequest.make(method)(new URL(url, target.metadata.origin), {
         headers: options.headers ?? {},
       });
@@ -123,7 +114,7 @@ const json = <A>(schema: Schema.ConstraintDecoder<A, never>, response: Raw) =>
     new TextDecoder().decode(response.bytes),
   );
 const failureOf = (response: Raw) => json(Failure, response);
-/** The handle an upload answered with, once it answered that it stored the file. */
+
 const handleOf = (response: Raw) =>
   Effect.gen(function* () {
     expect(response.status, new TextDecoder().decode(response.bytes.slice(0, 300))).toBe(201);
@@ -132,10 +123,6 @@ const handleOf = (response: Raw) =>
 const same = (actual: Uint8Array, expected: Uint8Array) =>
   expect(Buffer.compare(Buffer.from(actual), Buffer.from(expected))).toBe(0);
 
-/**
- * The real `executor files` CLI as a child process with its own home, whose only credentials are
- * `env`.
- */
 const filesCli = (env: Record<string, string>) =>
   Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
@@ -219,7 +206,6 @@ layer(HostedLive, { excludeTestServices: true })("File transfer", (it) => {
         const sha = sha256Hex(large);
         const etag = `"sha256-${sha}"`;
 
-        // A link is minted by an authenticated caller, or by an app through ctx.blobs.url.
         const mint = (expiresInSeconds?: number, filename?: string) =>
           Effect.gen(function* () {
             const response = yield* api.request(
@@ -238,21 +224,19 @@ layer(HostedLive, { excludeTestServices: true })("File transfer", (it) => {
         const viaApp = (yield* Schema.decodeUnknownEffect(LinkResult)(
           (yield* app.call("link", { id: captured.handle.id, filename: "from app.bin" })).value,
         )).link;
-        // The link points at this host, and nothing about the request names a credential.
+
         for (const link of [viaApi, viaApp]) {
           expect(new URL(link.url).origin).toBe(target.metadata.origin);
           expect(new URL(link.url).pathname).toMatch(/^\/api\/file-links\/[\w-]+\.[\w-]+$/u);
         }
         expect(viaApi.url).not.toBe(viaApp.url);
 
-        // Lifetimes are clamped: at least a minute, at most a day, fifteen minutes by default.
         const lifetimes = yield* Effect.all([mint(1), mint(60), mint(1_000_000_000), mint(86_400)]);
         const at = (link: typeof Link.Type) => Date.parse(link.expiresAt);
         expect(Math.abs(at(lifetimes[0]) - at(lifetimes[1]))).toBeLessThan(5_000);
         expect(Math.abs(at(lifetimes[2]) - at(lifetimes[3]))).toBeLessThan(5_000);
         expect(Math.abs(at(yield* mint()) - at(lifetimes[1]) - 14 * 60_000)).toBeLessThan(10_000);
 
-        // The whole file, with the headers that keep it a download and keep it ranged.
         const whole = yield* raw("GET", viaApi.url);
         expect(
           whole.status,
@@ -273,7 +257,6 @@ layer(HostedLive, { excludeTestServices: true })("File transfer", (it) => {
         );
         same(named.bytes, large);
 
-        // Exact ranges: the start, across a megabyte boundary, open-ended, and a suffix.
         const range = (header: string, link = viaApi) =>
           raw("GET", link.url, { headers: { range: header } });
         for (const [header, start, end] of [
@@ -281,7 +264,7 @@ layer(HostedLive, { excludeTestServices: true })("File transfer", (it) => {
           [`bytes=${mebibyte - 5}-${mebibyte + 5}`, mebibyte - 5, mebibyte + 5],
           [`bytes=${size - 300}-`, size - 300, size - 1],
           ["bytes=-500", size - 500, size - 1],
-          // The largest answer the host sends with a fixed length.
+
           ["bytes=0-4194303", 0, 4 * mebibyte - 1],
           [`bytes=${size - 10}-${size + 1_000_000}`, size - 10, size - 1],
         ] as const) {
@@ -289,17 +272,17 @@ layer(HostedLive, { excludeTestServices: true })("File transfer", (it) => {
           expect(part.status, header).toBe(206);
           expect(part.headers["content-range"], header).toBe(`bytes ${start}-${end}/${size}`);
           same(part.bytes, large.slice(start, end + 1));
-          // The length is declared, so a client can show progress and tell a truncated download.
+
           expect(part.headers["content-length"], header).toBe(String(end - start + 1));
           expect(part.headers["transfer-encoding"], header).toBeUndefined();
         }
-        // The app's link serves the same ranges.
+
         same((yield* range("bytes=1000-1999", viaApp)).bytes, large.slice(1000, 2000));
-        // A range past the end is unsatisfiable, and says how long the file is.
+
         const beyond = yield* range(`bytes=${size}-`);
         expect(beyond.status).toBe(416);
         expect(beyond.headers["content-range"]).toBe(`bytes */${size}`);
-        // Ranges this host does not serve, and one whose validator no longer matches, get the file.
+
         const multiple = yield* range("bytes=0-1,5-6");
         expect(multiple.status).toBe(200);
         same(multiple.bytes, large);
@@ -313,7 +296,6 @@ layer(HostedLive, { excludeTestServices: true })("File transfer", (it) => {
         });
         expect(current.status).toBe(206);
 
-        // A conditional request needs no bytes; a different validator gets them.
         const unchanged = yield* raw("GET", viaApi.url, { headers: { "if-none-match": etag } });
         expect(unchanged.status).toBe(304);
         expect(unchanged.bytes.length).toBe(0);
@@ -321,14 +303,13 @@ layer(HostedLive, { excludeTestServices: true })("File transfer", (it) => {
         expect(
           (yield* raw("GET", viaApi.url, { headers: { "if-none-match": '"other"' } })).status,
         ).toBe(200);
-        // HEAD answers with the headers a GET would, and no body.
+
         const head = yield* raw("HEAD", viaApi.url);
         expect(head.status).toBe(200);
         expect(head.headers["content-length"]).toBe(String(size));
         expect(head.headers.etag).toBe(etag);
         expect(head.bytes.length).toBe(0);
 
-        // The same serving code answers an authenticated caller, who needs no link.
         const authorization = { authorization: `Bearer ${key}` };
         const authenticated = yield* raw("GET", `${prefix}/files/${captured.handle.id}`, {
           headers: { ...authorization, range: "bytes=2097152-2097251" },
@@ -346,7 +327,6 @@ layer(HostedLive, { excludeTestServices: true })("File transfer", (it) => {
             .status,
         ).toBe(404);
 
-        // A text file is not compressed, so its Range and length stay exact for any client.
         const text = "line of text, repeated\n".repeat(200);
         const note = yield* app.capture("captureText", { text, contentType: "text/plain" });
         const noteLink = yield* body(
@@ -366,8 +346,6 @@ layer(HostedLive, { excludeTestServices: true })("File transfer", (it) => {
         expect(new TextDecoder().decode(encoded.bytes)).toBe(text);
         expect(encoded.headers["content-type"]).toBe("text/plain");
 
-        // A content type that is not a media type cannot make a file unservable: it is stored
-        // as an opaque download.
         const hostile = yield* app.capture("captureText", {
           text: "hostile type",
           contentType: "text/plain\r\nX-Evil: 1",
@@ -386,11 +364,10 @@ layer(HostedLive, { excludeTestServices: true })("File transfer", (it) => {
         expect(hostileRead.status).toBe(200);
         expect(hostileRead.headers["content-type"]).toBe("application/octet-stream");
         expect(hostileRead.headers["x-evil"]).toBeUndefined();
-        // A whole small file declares its length too, and is not framed in chunks.
+
         expect(hostileRead.headers["content-length"]).toBe(String(hostileRead.bytes.length));
         expect(hostileRead.headers["transfer-encoding"]).toBeUndefined();
 
-        // An empty file has no byte to range over, from either end.
         const nothing = yield* app.capture("captureText", { text: "" });
         const nothingLink = yield* body(
           Link,
@@ -407,7 +384,6 @@ layer(HostedLive, { excludeTestServices: true })("File transfer", (it) => {
           expect(empty.headers["content-range"], header).toBe("bytes */0");
         }
 
-        // A handle another organization holds is not this one's to link.
         const other = yield* createOrganization("Files ranges other");
         const crossed = yield* api.request(
           actors.owner,
@@ -437,7 +413,6 @@ layer(HostedLive, { excludeTestServices: true })("File transfer", (it) => {
         const good = yield* body(Link, yield* mint(captured.handle.id));
         expect((yield* raw("GET", good.url)).status).toBe(200);
 
-        // Tampering with the payload or the signature, or presenting no token, grants nothing.
         const token = new URL(good.url).pathname.split("/").pop() ?? "";
         const [payload = "", mac = ""] = token.split(".");
         const flip = (text: string) =>
@@ -456,7 +431,6 @@ layer(HostedLive, { excludeTestServices: true })("File transfer", (it) => {
           expect((yield* failureOf(refused))._tag).toBe("FileLinkInvalid");
         }
 
-        // An upload link cannot download, and a download link cannot upload.
         const upload = yield* body(
           Link,
           yield* api.request(actors.owner, "POST", `${prefix}/files/upload-url`, {}),
@@ -468,13 +442,11 @@ layer(HostedLive, { excludeTestServices: true })("File transfer", (it) => {
         expect(wrongPut.status).toBe(403);
         expect((yield* raw("POST", good.url, { body: new Uint8Array() })).status).toBe(405);
 
-        // The link names the file, not a way into the organization's other files.
         const second = yield* app.capture("capture", { url: upstream.url("blob", "other") });
         const forgedId = yield* mint(second.handle.id);
         expect(forgedId.status).toBe(200);
         same((yield* raw("GET", good.url)).bytes, small);
 
-        // A handle another organization holds is not this organization's to link, however it is asked.
         const other = yield* createOrganization("Files links other");
         const crossed = yield* api.request(
           actors.owner,
@@ -486,7 +458,6 @@ layer(HostedLive, { excludeTestServices: true })("File transfer", (it) => {
         expect((yield* body(Failure, crossed))._tag).toBe("FileNotFound");
         expect((yield* mint("not-a-handle")).status).toBe(404);
 
-        // A member who minted a link loses it when they leave the organization, at once.
         const { user } = yield* body(
           SessionIdentity,
           yield* api.request(actors.admin, "GET", "/api/auth/get-session"),
@@ -514,24 +485,21 @@ layer(HostedLive, { excludeTestServices: true })("File transfer", (it) => {
         const removed = yield* raw("GET", members.url);
         expect(removed.status).toBe(403);
         expect((yield* failureOf(removed))._tag).toBe("FileLinkInvalid");
-        // The owner's own links are untouched.
+
         expect((yield* raw("GET", good.url)).status).toBe(200);
 
-        // A file the app deleted is gone for every link to it.
         yield* app.call("remove", { id: captured.handle.id });
         const retired = yield* raw("GET", good.url);
         expect(retired.status).toBe(404);
         expect((yield* failureOf(retired))._tag).toBe("BlobNotFound");
 
-        // A link stops working when its lifetime ends. The shortest a link lives is a minute, so
-        // the product's clock moves past it.
         const brief = yield* body(Link, yield* mint(second.handle.id, { expiresInSeconds: 60 }));
         expect((yield* raw("GET", brief.url)).status).toBe(200);
         yield* serverControl("clock/advance", 200, { milliseconds: 2 * 60_000 });
         const expired = yield* raw("GET", brief.url);
         expect(expired.status).toBe(410);
         expect((yield* failureOf(expired))._tag).toBe("FileLinkExpired");
-        // A link made for longer outlives that jump.
+
         expect(
           (yield* raw("GET", (yield* body(Link, yield* mint(second.handle.id))).url)).status,
         ).toBe(200);
@@ -553,7 +521,6 @@ layer(HostedLive, { excludeTestServices: true })("File transfer", (it) => {
         const authorization = { authorization: `Bearer ${key}` };
         const bytes = generatedBytes(21, mebibyte + 12345);
 
-        // The organization's credential stores a file and gets its handle.
         const stored = yield* raw("PUT", `${prefix}/files`, {
           headers: { ...authorization, "content-type": "application/x-upload" },
           body: bytes,
@@ -567,28 +534,27 @@ layer(HostedLive, { excludeTestServices: true })("File transfer", (it) => {
         });
         expect(Date.parse(handle.expiresAt)).toBeGreaterThan(Date.now() - 86_400_000);
         expect(yield* objectsIn(folder)).toEqual([handle.id]);
-        // It reads back whole, and an app in the organization sees the same handle.
+
         const back = yield* raw("GET", `${prefix}/files/${handle.id}`, { headers: authorization });
         same(back.bytes, bytes);
         expect(back.headers["content-type"]).toBe("application/x-upload");
         expect((yield* app.call("stat", { id: handle.id })).value).toMatchObject({
           handle: { id: handle.id, sha256: handle.sha256, size: bytes.length },
         });
-        // The same bytes again are the same file, and no second object is stored.
+
         const again = yield* raw("PUT", `${prefix}/files`, {
           headers: { ...authorization, "x-executor-content-type": "application/x-upload" },
           body: bytes,
         });
         expect((yield* handleOf(again)).id).toBe(handle.id);
         expect(yield* objectsIn(folder)).toEqual([handle.id]);
-        // An empty file is a file.
+
         const empty = yield* handleOf(
           yield* raw("PUT", `${prefix}/files`, { headers: authorization, body: new Uint8Array(0) }),
         );
         expect(empty).toMatchObject({ size: 0, sha256: sha256Hex(new Uint8Array(0)) });
         expect(yield* objectsIn(folder)).toEqual([empty.id, handle.id].sort());
 
-        // Nobody else may store here: no credential, or a key pinned to another organization.
         expect([401, 403], "An upload without a credential stores nothing").toContain(
           (yield* raw("PUT", `${prefix}/files`, { body: new Uint8Array([1]) })).status,
         );
@@ -600,8 +566,7 @@ layer(HostedLive, { excludeTestServices: true })("File transfer", (it) => {
             body: new Uint8Array([1]),
           })).status,
         );
-        // A body of unknown length is stored by a host that can stream it, as the same file, and
-        // refused before it is read by one whose store needs the size up front.
+
         const chunked = yield* raw("PUT", `${prefix}/files`, {
           headers: authorization,
           stream: Stream.fromIterable(
@@ -615,7 +580,6 @@ layer(HostedLive, { excludeTestServices: true })("File transfer", (it) => {
         else expect((yield* failureOf(chunked))._tag).toBe("FileLengthRequired");
         expect(yield* objectsIn(folder)).toEqual([empty.id, handle.id].sort());
 
-        // An upload link stores a file with no credential, as the type and within the size it fixes.
         const link = yield* body(
           Link,
           yield* api.request(actors.owner, "POST", `${prefix}/files/upload-url`, {
@@ -636,20 +600,20 @@ layer(HostedLive, { excludeTestServices: true })("File transfer", (it) => {
           sha256: sha256Hex(note),
           contentType: "text/x-note",
         });
-        // The link takes more than one upload, and the same bytes are still one file.
+
         expect((yield* handleOf(yield* raw("PUT", link.url, { body: note }))).id).toBe(noted.id);
         const before = yield* objectsIn(folder);
         expect(before).toEqual([empty.id, handle.id, noted.id].sort());
-        // Over its limit, an upload is refused with the limit, before anything is stored.
+
         const oversize = yield* raw("PUT", link.url, { body: new Uint8Array(4097).fill(7) });
         expect(oversize.status).toBe(413);
         expect(
           yield* json(Schema.Struct({ _tag: Schema.String, maximum: Schema.Number }), oversize),
         ).toMatchObject({ _tag: "BlobTooLarge", maximum: 4096 });
         expect(yield* objectsIn(folder)).toEqual(before);
-        // The upload link cannot read anything back.
+
         expect((yield* raw("GET", link.url)).status).toBe(403);
-        // A link that asks for more than the host stores gets the host's limit.
+
         const generous = yield* body(
           Link,
           yield* api.request(actors.owner, "POST", `${prefix}/files/upload-url`, {
@@ -677,7 +641,6 @@ layer(HostedLive, { excludeTestServices: true })("File transfer", (it) => {
         yield* fs.writeFile(source, bytes);
         const sha = sha256Hex(bytes);
 
-        // Put prints the handle; the same bytes again print the same handle.
         const put = yield* run([
           "put",
           source,
@@ -697,7 +660,6 @@ layer(HostedLive, { excludeTestServices: true })("File transfer", (it) => {
           (yield* Schema.decodeUnknownEffect(Schema.fromJsonString(Handle))(repeat.text)).id,
         ).toBe(handle.id);
 
-        // Get saves the bytes, verified against the file's own checksum.
         const output = path.join(home, "out.bin");
         const got = yield* run(["get", handle.id, "--output", output, ...connection]);
         expect(got.code, got.stderr).toBe(0);
@@ -707,18 +669,17 @@ layer(HostedLive, { excludeTestServices: true })("File transfer", (it) => {
           sha256: sha,
         });
         same(yield* fs.readFile(output), bytes);
-        // Without --output the bytes go to stdout, when a program reads it.
+
         const piped = yield* run(["get", handle.id, ...connection]);
         expect(piped.code, piped.stderr).toBe(0);
         same(piped.stdout, bytes);
 
-        // An existing output is not overwritten without --resume.
         const exists = yield* run(["get", handle.id, "--output", output, ...connection]);
         expect(exists.code).toBe(1);
         expect((yield* Schema.decodeUnknownEffect(Refused)(exists.text)).error.code).toBe(
           "FilesFailed",
         );
-        // An interrupted download resumes where it stopped and ends complete.
+
         const partial = path.join(home, "partial.bin");
         yield* fs.writeFile(partial, bytes.slice(0, 700_001));
         const resumed = yield* run([
@@ -731,7 +692,7 @@ layer(HostedLive, { excludeTestServices: true })("File transfer", (it) => {
         ]);
         expect(resumed.code, resumed.stderr).toBe(0);
         same(yield* fs.readFile(partial), bytes);
-        // A partial file that is already whole is verified, not downloaded again.
+
         const finished = yield* run([
           "get",
           handle.id,
@@ -742,7 +703,7 @@ layer(HostedLive, { excludeTestServices: true })("File transfer", (it) => {
         ]);
         expect(finished.code, finished.stderr).toBe(0);
         expect((yield* Schema.decodeUnknownEffect(Saved)(finished.text)).sha256).toBe(sha);
-        // A partial file that is not a prefix of the file is caught by the checksum.
+
         const corrupt = path.join(home, "corrupt.bin");
         yield* fs.writeFile(
           corrupt,
@@ -760,8 +721,7 @@ layer(HostedLive, { excludeTestServices: true })("File transfer", (it) => {
         expect((yield* Schema.decodeUnknownEffect(Refused)(refused.text)).error.code).toBe(
           "FilesFailed",
         );
-        // A partial whose recorded validator is not this file's restarts from the first byte
-        // instead of continuing other bytes.
+
         const changed = path.join(home, "changed.bin");
         yield* fs.writeFile(changed, new Uint8Array(700_001).fill(7));
         yield* fs.writeFileString(`${changed}.etag`, '"sha256-not-this-file"');
@@ -776,7 +736,7 @@ layer(HostedLive, { excludeTestServices: true })("File transfer", (it) => {
         expect(restarted.code, restarted.stderr).toBe(0);
         same(yield* fs.readFile(changed), bytes);
         expect(yield* fs.exists(`${changed}.etag`)).toBe(false);
-        // The host's own error reaches the caller with its code and status.
+
         const missing = yield* run([
           "get",
           "not-a-handle",
@@ -789,7 +749,7 @@ layer(HostedLive, { excludeTestServices: true })("File transfer", (it) => {
           code: "BlobNotFound",
           status: 404,
         });
-        // Another organization's file is not reachable with this key.
+
         const unauthorized = yield* run([
           "get",
           handle.id,
@@ -822,7 +782,6 @@ layer(TestLive, { excludeTestServices: true })("Local file transfer", (it) => {
         const source = path.join(home, "in.bin");
         yield* fs.writeFile(source, bytes);
 
-        // The CLI stores a file under the API key and reads it back, verified.
         const put = yield* run([
           "put",
           source,
@@ -849,7 +808,6 @@ layer(TestLive, { excludeTestServices: true })("Local file transfer", (it) => {
         ).toBe(0);
         same(yield* fs.readFile(partial), bytes);
 
-        // The API serves the file to its key only.
         const file = `/api/files/${handle.id}`;
         const read = yield* raw("GET", file, {
           headers: { ...authorization, range: "bytes=10-19" },
@@ -858,7 +816,6 @@ layer(TestLive, { excludeTestServices: true })("Local file transfer", (it) => {
         same(read.bytes, bytes.slice(10, 20));
         expect([401, 403]).toContain((yield* raw("GET", file)).status);
 
-        // A link carries that authority to a holder with no key: ranges, validators and uploads.
         const mint = (suffix: string, payload: object) =>
           Effect.gen(function* () {
             const response = yield* raw("POST", `/api/files/${suffix}`, {
@@ -870,7 +827,7 @@ layer(TestLive, { excludeTestServices: true })("Local file transfer", (it) => {
             );
             return yield* json(Link, response);
           });
-        // The link names this server's own address; its path is what the test reaches it by.
+
         const reach = (link: typeof Link.Type) => new URL(link.url).pathname;
         const download = yield* mint(`${handle.id}/download-url`, { filename: "local.bin" });
         const whole = yield* raw("GET", reach(download));
@@ -896,7 +853,7 @@ layer(TestLive, { excludeTestServices: true })("Local file transfer", (it) => {
         const stored = yield* handleOf(yield* raw("PUT", reach(upload), { body: note }));
         expect(stored).toMatchObject({ size: note.length, contentType: "text/x-local" });
         expect((yield* raw("PUT", reach(upload), { body: new Uint8Array(2049) })).status).toBe(413);
-        // What the link stored is the same file the CLI reads.
+
         const fetched = yield* run(["get", stored.id, ...connection]);
         expect(fetched.code, fetched.stderr).toBe(0);
         same(fetched.stdout, note);

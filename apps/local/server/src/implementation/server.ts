@@ -52,6 +52,7 @@ import {
   refusingNewFormat,
 } from "@executor-js/sdk/core";
 import { filesystemBlobStore, nodeSha256, workerdApps } from "@executor-js/sdk/node";
+import { markdownRefusals } from "@executor-js/sdk/markdown";
 import {
   defaultBlobPolicy,
   defaultBlobTtlSeconds,
@@ -61,7 +62,6 @@ import {
   resourceReadBytesConfig,
   type UserContentOptions,
 } from "@executor-js/sdk/blobs";
-import { markdownRefusals } from "@executor-js/sdk/markdown";
 import { catalogFeedSetting } from "@executor-js/catalog";
 import {
   Config,
@@ -205,8 +205,8 @@ export const localApi = (
       const localAccounts = appsPlatform ? yield* localNewFormatAccounts(sql) : undefined;
       const httpClient = yield* safeHttpClient(config.urlPolicy);
       const egress: HostEgress = { policy: config.urlPolicy, client: httpClient };
+
       const blobs = filesystemBlobStore({ directory: path.join(directory, "builds") });
-      // What apps store as files by handle; private to this user, like the data directory.
       const userContent = filesystemBlobStore({
         directory: path.join(directory, "user-content"),
         mode: 0o700,
@@ -368,7 +368,6 @@ export const localApi = (
           Effect.repeat(Schedule.spaced("1 day")),
         ),
       );
-      // Expired files leave the store, then their rows.
       yield* Effect.forkScoped(
         fileHandleSweepLoop({
           handles: userContentOptions.handles,
@@ -633,8 +632,8 @@ export const localApi = (
           Layer.provide(localWebhookSetupHandlers(executor, config, auth, wakeWebhookSources)),
         ),
         HttpApiBuilder.layer(DesktopReturnApi).pipe(Layer.provide(desktopReturns.handlers)),
+
         HttpRouter.add("*", "/api/webhooks/:appId/:subscriptionId", webhookCallback(executor)),
-        // A file link carries its own authority, so it is served outside the API's credentials.
         HttpRouter.add("*", "/api/file-links/*", localFileLink(executor)),
         authoring,
         options.devtools === undefined ? Layer.empty : options.devtools(auth, config),

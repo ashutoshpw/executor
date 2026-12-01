@@ -1,6 +1,6 @@
 import { Effect, Option, Schedule, Schema } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientResponse } from "effect/http";
-import { ReleaseVersion } from "./config.ts";
+import { ReleaseVersion, release } from "./config.ts";
 
 const DistTags = Schema.Record(Schema.String, Schema.String);
 
@@ -13,8 +13,13 @@ const v2 = (tags: typeof DistTags.Type, name: string) =>
   Schema.decodeUnknownOption(ReleaseVersion)(tags[name]);
 
 export const publishedRelease = Effect.gen(function* () {
+  const packageName = release.npmPackage;
+  if (packageName === undefined)
+    return yield* new PublishedReleaseUnknown({
+      message: "No fork-owned npm package is configured; no npm release was queried.",
+    });
   const tags = yield* HttpClient.get(
-    "https://registry.npmjs.org/-/package/executor/dist-tags",
+    `https://registry.npmjs.org/-/package/${encodeURIComponent(packageName)}/dist-tags`,
   ).pipe(
     Effect.flatMap(HttpClientResponse.filterStatusOk),
     Effect.flatMap((response) => response.json),
@@ -25,11 +30,11 @@ export const publishedRelease = Effect.gen(function* () {
   const version = Option.orElse(v2(tags, "latest"), () => v2(tags, "beta"));
   if (Option.isNone(version))
     return yield* new PublishedReleaseUnknown({
-      message: "npm's executor dist-tags name no Executor 2 release",
+      message: `npm's ${packageName} dist-tags name no Executor 2 release`,
     });
   return {
     version: version.value,
     imageTag: version.value,
-    tag: `executor@${version.value}`,
+    tag: `${packageName}@${version.value}`,
   };
 }).pipe(Effect.provide(FetchHttpClient.layer));

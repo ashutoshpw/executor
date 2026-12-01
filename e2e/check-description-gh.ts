@@ -46,7 +46,7 @@ const answer = Effect.gen(function* () {
   const fs = yield* FileSystem.FileSystem;
   const path = args.find((arg) => arg.startsWith("repos/"));
   const jq = args.includes("--jq") ? (args[args.indexOf("--jq") + 1] ?? "") : "";
-  const main = env("CHECK_DESCRIPTION_MAIN");
+  const defaultRef = env("CHECK_DESCRIPTION_DEFAULT");
   if (args[0] === "pr" && args[1] === "list") {
     const real = env("CHECK_DESCRIPTION_GH");
     if (real !== "") yield* Console.log((yield* run(real, args)).trimEnd());
@@ -65,7 +65,7 @@ const answer = Effect.gen(function* () {
     );
   if (/^compare\/[^/]+\.\.\.[^/]+$/.test(route))
     return yield* Console.log(
-      (yield* changes(main))
+      (yield* changes(defaultRef))
         .slice(0, 300)
         .flatMap(([status, from, to]) => (status!.startsWith("R") ? [to!, from!] : [from!]))
         .join("\n"),
@@ -73,7 +73,7 @@ const answer = Effect.gen(function* () {
   if (!route.startsWith("contents/")) return yield* refuse;
   const target = route.slice("contents/".length).replace(/\?.*$/, "");
   if (args.includes("-H"))
-    return yield* Console.log(yield* run("git", ["show", `${main}:${target}`]));
+    return yield* Console.log(yield* run("git", ["show", `${defaultRef}:${target}`]));
   const field =
     jq === '.[] | "\\(.sha) \\(.name)"'
       ? "name"
@@ -81,7 +81,7 @@ const answer = Effect.gen(function* () {
         ? "path"
         : "";
   if (field === "") return yield* refuse;
-  const rows = (yield* run("git", ["ls-tree", main, `${target}/`]))
+  const rows = (yield* run("git", ["ls-tree", defaultRef, `${target}/`]))
     .split("\n")
     .filter((line) => line !== "")
     .flatMap((line) => {

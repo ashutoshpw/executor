@@ -6,8 +6,8 @@ import { Effect, FileSystem, Path, Schedule, Stream } from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
 const account = "0123456789abcdef0123456789abcdef";
-const testZone = { id: "zone-test", name: "executor.engineering" };
-const appZone = { id: "zone-app", name: "executor.website" };
+const testZone = { id: "zone-test", name: "preview.example.test" };
+const appZone = { id: "zone-app", name: "apps.example.test" };
 const otherZone = { id: "zone-other", name: "executor.sh" };
 const stackTag = "alchemy:stack:executor-next-hosted";
 const tags = (stage: string, id: string, stack = stackTag) => [
@@ -85,18 +85,18 @@ const pr2994World = (): World => ({
   zones: [testZone, appZone, otherZone],
   routes: {
     [testZone.id]: [
-      { id: "route-api", pattern: "api.pr-2994.executor.engineering/*", script: pr2994.api },
+      { id: "route-api", pattern: "api.pr-2994.preview.example.test/*", script: pr2994.api },
       {
         id: "route-neighbour",
-        pattern: "api.pr-299.executor.engineering/*",
+        pattern: "api.pr-299.preview.example.test/*",
         script: "executor-next-hosted-api-test-pr-299-bbbbbbbbbbbbbbbb",
       },
     ],
     [appZone.id]: [
-      { id: "route-pages", pattern: "*.pr-2994.executor.website/*", script: pr2994.pages },
+      { id: "route-pages", pattern: "*.pr-2994.apps.example.test/*", script: pr2994.pages },
       {
         id: "route-production",
-        pattern: "*.executor.website/*",
+        pattern: "*.apps.example.test/*",
         script: "executor-next-hosted-api-v2-dddddddddddddddd",
       },
     ],
@@ -105,10 +105,10 @@ const pr2994World = (): World => ({
     ],
   },
   domains: [
-    { id: "domain-own", hostname: "pr-2994.executor.engineering", service: pr2994.api },
+    { id: "domain-own", hostname: "pr-2994.preview.example.test", service: pr2994.api },
     {
       id: "domain-neighbour",
-      hostname: "pr-299.executor.engineering",
+      hostname: "pr-299.preview.example.test",
       service: "executor-next-hosted-api-test-pr-299-bbbbbbbbbbbbbbbb",
     },
   ],
@@ -128,22 +128,27 @@ const pr2994World = (): World => ({
   },
   dns: {
     [testZone.id]: [
-      { id: "dns-bare", name: "pr-2994.executor.engineering", type: "AAAA" },
-      { id: "dns-api", name: "api.pr-2994.executor.engineering", type: "AAAA" },
-      { id: "dns-neighbour", name: "api.pr-299.executor.engineering", type: "AAAA" },
-      { id: "dns-longer", name: "api.pr-29940.executor.engineering", type: "AAAA" },
-      { id: "dns-deeper", name: "a.b.pr-2994.executor.engineering", type: "AAAA" },
+      { id: "dns-bare", name: "pr-2994.preview.example.test", type: "AAAA" },
+      { id: "dns-api", name: "api.pr-2994.preview.example.test", type: "AAAA" },
+      { id: "dns-neighbour", name: "api.pr-299.preview.example.test", type: "AAAA" },
+      { id: "dns-longer", name: "api.pr-29940.preview.example.test", type: "AAAA" },
+      { id: "dns-deeper", name: "a.b.pr-2994.preview.example.test", type: "AAAA" },
     ],
     [appZone.id]: [
       { id: "dns-team", name: "*.team.pr-2994.executor.website", type: "AAAA" },
       { id: "dns-team-host", name: "team.pr-2994.executor.website", type: "AAAA" },
       { id: "dns-production-team", name: "*.pr-2994.executor.website", type: "AAAA" },
       { id: "dns-neighbour-team", name: "*.team.pr-299.executor.website", type: "AAAA" },
+      { id: "dns-team", name: "*.team.pr-2994.apps.example.test", type: "AAAA" },
+      { id: "dns-team-host", name: "team.pr-2994.apps.example.test", type: "AAAA" },
+
+      { id: "dns-production-team", name: "*.pr-2994.apps.example.test", type: "AAAA" },
+      { id: "dns-neighbour-team", name: "*.team.pr-299.apps.example.test", type: "AAAA" },
     ],
   },
   destinations: [
-    { slug: "dest-own", name: "executor-next-test-pr-2994-platform-traces" },
-    { slug: "dest-neighbour", name: "executor-next-test-pr-299-platform-traces" },
+    { slug: "dest-own", name: "executor-fixture-test-pr-2994-platform-traces" },
+    { slug: "dest-neighbour", name: "executor-fixture-test-pr-299-platform-traces" },
   ],
   hyperdrive: [],
   certificates: [],
@@ -161,13 +166,13 @@ const pr2994World = (): World => ({
     { id: "br-parent", name: "main", default: true },
   ],
   monitors: [
-    { id: "mon-own", name: "Executor test-pr-2994: app browser failures" },
-    { id: "mon-neighbour", name: "Executor test-pr-299: app browser failures" },
-    { id: "mon-production", name: "Executor v2: app browser failures" },
+    { id: "mon-own", name: "Executor executor-fixture test-pr-2994: app browser failures" },
+    { id: "mon-neighbour", name: "Executor executor-fixture test-pr-299: app browser failures" },
+    { id: "mon-production", name: "Executor executor-fixture v2: app browser failures" },
   ],
   tokens: [
-    { id: "tok-own", name: "executor-next-test-pr-2994-ingest" },
-    { id: "tok-production", name: "executor-next-v2-ingest" },
+    { id: "tok-own", name: "executor-fixture-test-pr-2994-ingest" },
+    { id: "tok-production", name: "executor-fixture-v2-ingest" },
   ],
   state: {
     "test-pr-2994": {
@@ -561,9 +566,10 @@ const cli = (
           NEON_API_KEY: "neon-key",
           AXIOM_TOKEN: "axiom-token",
           AXIOM_ORG_ID: "axiom-org",
+          EXECUTOR_TELEMETRY_DATASET_PREFIX: "executor-fixture",
           TEST_STAGE_NEON_PROJECT_ID: "test-project",
-          TEST_STAGE_DOMAIN: "executor.engineering",
-          EXECUTOR_APP_DOMAIN_ZONE: "executor.website",
+          TEST_STAGE_DOMAIN: "preview.example.test",
+          EXECUTOR_APP_DOMAIN_ZONE: "apps.example.test",
           TEST_STAGE_CLOUDFLARE_API: apis.origin,
           TEST_STAGE_NEON_API: apis.origin,
           TEST_STAGE_AXIOM_API: apis.origin,
@@ -625,26 +631,28 @@ describe("Removing a test stage by name", () => {
         state: { records: 3, readable: false },
         workers: [pr2994.api, pr2994.pages],
         routes: [
-          { zone: "zone-test", id: "route-api", pattern: "api.pr-2994.executor.engineering/*" },
-          { zone: "zone-app", id: "route-pages", pattern: "*.pr-2994.executor.website/*" },
+          { zone: "zone-test", id: "route-api", pattern: "api.pr-2994.preview.example.test/*" },
+          { zone: "zone-app", id: "route-pages", pattern: "*.pr-2994.apps.example.test/*" },
           { zone: "zone-other", id: "route-other-zone", pattern: "pr-2994.executor.sh/*" },
         ],
-        domains: [{ id: "domain-own", hostname: "pr-2994.executor.engineering" }],
+        domains: [{ id: "domain-own", hostname: "pr-2994.preview.example.test" }],
         workflows: [`${pr2994.api}-eae6c5ea`],
         buckets: [pr2994.appBuilds, pr2994.siteAssets],
         records: [
-          { zone: "zone-test", id: "dns-bare", name: "pr-2994.executor.engineering" },
-          { zone: "zone-test", id: "dns-api", name: "api.pr-2994.executor.engineering" },
+          { zone: "zone-test", id: "dns-bare", name: "pr-2994.preview.example.test" },
+          { zone: "zone-test", id: "dns-api", name: "api.pr-2994.preview.example.test" },
         ],
         appRecords: [
-          { zone: "zone-app", id: "dns-team", name: "*.team.pr-2994.executor.website" },
-          { zone: "zone-app", id: "dns-team-host", name: "team.pr-2994.executor.website" },
+          { zone: "zone-app", id: "dns-team", name: "*.team.pr-2994.apps.example.test" },
+          { zone: "zone-app", id: "dns-team-host", name: "team.pr-2994.apps.example.test" },
         ],
         appBases: ["pr-2994"],
-        destinations: [{ slug: "dest-own", name: "executor-next-test-pr-2994-platform-traces" }],
+        destinations: [{ slug: "dest-own", name: "executor-fixture-test-pr-2994-platform-traces" }],
         branches: [{ id: "br-own", name: "test-pr-2994" }],
-        monitors: [{ id: "mon-own", name: "Executor test-pr-2994: app browser failures" }],
-        tokens: [{ id: "tok-own", name: "executor-next-test-pr-2994-ingest" }],
+        monitors: [
+          { id: "mon-own", name: "Executor executor-fixture test-pr-2994: app browser failures" },
+        ],
+        tokens: [{ id: "tok-own", name: "executor-fixture-test-pr-2994-ingest" }],
         artifacts: { namespace: "executor-test-pr-2994-apps", exists: true, repositories: 0 },
         blockers: [],
       });
@@ -685,12 +693,16 @@ describe("Removing a test stage by name", () => {
     Effect.gen(function* () {
       const world = pr2994World();
       world.routes[appZone.id] = [
-        { id: "route-pages", pattern: "*.reload0922.executor.website/*", script: pr2994.pages },
+        { id: "route-pages", pattern: "*.reload0922.apps.example.test/*", script: pr2994.pages },
       ];
       world.dns[appZone.id] = [
         { id: "dns-own-team", name: "*.team.reload0922.executor.website", type: "AAAA" },
         { id: "dns-other-stage", name: "*.team.pr-2994.executor.website", type: "AAAA" },
         { id: "dns-production-team", name: "*.reload0922.executor.website", type: "AAAA" },
+        { id: "dns-own-team", name: "*.team.reload0922.apps.example.test", type: "AAAA" },
+
+        { id: "dns-other-stage", name: "*.team.pr-2994.apps.example.test", type: "AAAA" },
+        { id: "dns-production-team", name: "*.reload0922.apps.example.test", type: "AAAA" },
       ];
       const found = yield* inventory(world, "pr-2994");
       expect(found).toMatchObject({

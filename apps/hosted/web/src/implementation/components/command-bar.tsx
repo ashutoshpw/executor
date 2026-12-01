@@ -24,7 +24,6 @@ import { useCommandBar } from "./command-bar-context.tsx";
 import { accountItems, adminItems, items, settings } from "./navigation-items.ts";
 import { useOrganizationRoute, useSwitchOrganization } from "./organization.tsx";
 
-/** An organization page a host adds to the common ones. */
 export interface CommandBarItem {
   readonly label: string;
   readonly icon: IconSvgElement;
@@ -38,7 +37,7 @@ function useSignOutItem() {
     label: "Sign out",
     keywords: "log out logout",
     icon: Logout01Icon,
-    // The palette stays open until the exit is known, so a failure is shown where it was chosen.
+
     onSelect: async () => signOutFailure(await signOut()),
   };
 }
@@ -62,7 +61,6 @@ function useAccountGroup(organizationSlug: string): CommandPaletteGroup {
   };
 }
 
-/** The account area's own pages, which keep the organization the visitor came from. */
 function AccountCommandBar({
   onOpenChange,
   restoreFocus,
@@ -184,7 +182,7 @@ function OrganizationCommandBar({
       {
         heading: "Apps",
         items: apps,
-        // The inventory loads once the palette opens, so say so instead of showing nothing.
+
         status: Option.isSome(inventory)
           ? undefined
           : AsyncResult.isFailure(inventoryResult)
@@ -215,10 +213,6 @@ function OrganizationCommandBar({
   );
 }
 
-/**
- * The command palette. Its data is read only while it is open, and it lists pages, apps,
- * organizations and account actions; the pending dashboard frame offers only account actions.
- */
 export function CommandBar({
   organizationSlug,
   extra = [],

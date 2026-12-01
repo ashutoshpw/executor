@@ -323,7 +323,15 @@ export const startCloudEnvironment = (input: {
     const ssoIssuer = yield* processes.spawn(
       ChildProcess.make(
         "node",
-        ["apps/hosted/testing/sso-idp.ts", "--directory", directory, "--application", browser],
+        [
+          "apps/hosted/testing/sso-idp.ts",
+          "--directory",
+
+          directory,
+          "--application",
+          browser,
+          "--strict",
+        ],
         {
           env: { PATH: env.PATH, NODE_ENV: "test" },
           extendEnv: false,

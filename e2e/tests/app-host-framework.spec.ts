@@ -1,9 +1,3 @@
-/**
- * The self-host and local products serve the `apps` framework it was built with. An app that pins this
- * checkout's version builds from the host's own files even when the registry does not hold that
- * version, and it runs on the host's newest protocol. An app pinned to a published release still
- * installs that release from the registry, and an operator can turn the host's own framework off.
- */
 import { expect, layer } from "@effect/vitest";
 import { Effect, Redacted, Schema } from "effect";
 import { randomUUID } from "node:crypto";
@@ -17,10 +11,8 @@ import { appsVersion } from "../support/apps-release.ts";
 import { publishedOnlyNpmRegistry } from "../support/npm-registry.ts";
 import { serverControl } from "../support/server-control.ts";
 
-/** A release npm holds that predates this checkout's, speaking protocol 13 without `ctx.blobs`. */
 const published = "0.0.1-beta.91";
 
-/** Reports whether the framework gives the app `ctx.blobs`, and what the host stores through it. */
 const files = (version: string) => [
   { path: "package.json", content: JSON.stringify({ dependencies: { apps: version } }) },
   {
@@ -46,8 +38,7 @@ layer(HostedLive, { excludeTestServices: true })("Host framework", (it) => {
         const api = yield* Api;
         const actors = yield* Actors;
         const prefix = `/api/organizations/${actors.organization.id}/apps`;
-        // Builds install from a registry that holds the published releases but not this
-        // checkout's version, as npm does until the version is published.
+
         const registry = yield* publishedOnlyNpmRegistry;
         yield* serverControl("stop");
         yield* serverControl("environment", 200, { EXECUTOR_NPM_REGISTRY: registry.url });
@@ -77,16 +68,14 @@ layer(HostedLive, { excludeTestServices: true })("Host framework", (it) => {
             return app;
           });
 
-        // The checkout's version is not in the registry, so only the host's files can build it.
         expect(registry.version).toBe(appsVersion);
         const own = yield* deployed(appsVersion);
         const current = yield* framework(own.id);
         expect(current.blobs).toContain("fromUrl");
-        // An app pinned to a published release installs that release from the registry.
+
         const older = yield* deployed(published);
         expect(yield* framework(older.id)).toEqual({ blobs: "absent" });
 
-        // Turning the host's framework off leaves the registry as the only source.
         yield* serverControl("stop");
         yield* serverControl("environment", 200, { EXECUTOR_APPS_FRAMEWORK_DISABLED: "true" });
         yield* serverControl("start");
@@ -94,7 +83,7 @@ layer(HostedLive, { excludeTestServices: true })("Host framework", (it) => {
         expect(refused.status).toBe(422);
         expect(refused.body).toMatchObject({ _tag: "VersionBuildFailed" });
         yield* deployed(published);
-        // The retained build of the app that used the host's files keeps running.
+
         expect(yield* framework(own.id)).toEqual(current);
       }),
     ),
@@ -112,7 +101,7 @@ layer(TestLive, { excludeTestServices: true })("Local host framework", (it) => {
         const api = yield* Api;
         const target = yield* Target;
         const base = yield* api.session();
-        // Local's agent API takes the host-issued key and refuses browser-origin requests.
+
         const agent: Session = {
           ...base,
           send: (method, path, data, headers = {}) => {
@@ -128,8 +117,6 @@ layer(TestLive, { excludeTestServices: true })("Local host framework", (it) => {
         yield* serverControl("environment", 200, { EXECUTOR_NPM_REGISTRY: registry.url });
         yield* serverControl("start");
 
-        // An app declaring this checkout's version, as every scaffold does, builds although the
-        // registry does not hold it.
         expect(registry.version).toBe(appsVersion);
         const response = yield* api.request(agent, "POST", "/v1/apps/deploy", {
           owner: "local",

@@ -14,7 +14,7 @@ const stages = [
   "test-pr-1",
 ];
 const loopbackOrigins = ["http://localhost:4411", "http://127.0.0.1:4411", "http://[::1]:4411"];
-const origins = [...loopbackOrigins, "https://executor.sh", "https://cloud.example.com"];
+const origins = [...loopbackOrigins, "https://cloud.example.com"];
 const switches = [undefined, "true", "false"] as const;
 
 interface Case {
@@ -32,6 +32,8 @@ const describe = (c: Case) =>
 const evaluate = (c: Case) => {
   const env: Record<string, string> = {
     BETTER_AUTH_URL: c.origin,
+
+    TEST_STAGE_DOMAIN: "preview.example.test",
     ...(c.stageSource === "ALCHEMY_STAGE" ? { ALCHEMY_STAGE: c.stage } : {}),
     ...(c.configured === undefined ? {} : { TEST_STAGE_AUTH_RATE_LIMIT: c.configured }),
   };

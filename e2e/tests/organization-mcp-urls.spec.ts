@@ -1,4 +1,3 @@
-/** Agent handoffs inside an organization name it and give its own MCP URL, not the bare /mcp. */
 import { expect, layer } from "@effect/vitest";
 import { Effect } from "effect";
 import { randomUUID } from "node:crypto";
@@ -25,7 +24,7 @@ layer(HostedLive, { excludeTestServices: true })("Organization MCP URLs", (it) =
         });
         expect(created.status).toBe(200);
         const path = `/org/${slug}/mcp`;
-        // The URL ends at the organization path: a bare /mcp must not appear in its place.
+
         const expectOrganization = (text: string) => {
           expect(text).toContain(name);
           expect(text).toContain(slug);
@@ -34,21 +33,22 @@ layer(HostedLive, { excludeTestServices: true })("Organization MCP URLs", (it) =
         };
 
         yield* browser.login(actors.owner);
-        yield* browser.use("Open Apps", (page) => page.goto(`/org/${slug}/apps`));
-        yield* browser.use("Choose From scratch", (page) =>
+        yield* browser.use("Open the Add app menu", (page) =>
           page
-            .getByRole("button", { name: "Add app", exact: true })
-            .click()
-            .then(() => page.getByRole("menuitem", { name: /^From scratch/ }).click()),
+            .goto(`/org/${slug}/apps`)
+            .then(() => page.getByRole("button", { name: "Add app", exact: true }).first().click()),
+        );
+        yield* browser.use("Choose an MCP server", (page) =>
+          page.getByRole("menuitem", { name: /From an MCP server/ }).click(),
         );
         const prompt = yield* browser.use("Read the agent prompt", (page) =>
-          page.getByRole("region", { name: "Send this to your agent" }).textContent(),
+          page.getByRole("region", { name: "Any other service" }).textContent(),
         );
         expectOrganization(prompt ?? "");
         expect(prompt).toContain("connection is for a different organization");
 
         yield* browser.use("Open Connect", (page) => page.goto(`/org/${slug}/connect`));
-        yield* browser.use("Connect with full access", (page) =>
+        yield* browser.use("Open full-access install instructions", (page) =>
           page
             .getByRole("listitem", { name: "Full access", exact: true })
             .getByRole("button", { name: "Connect", exact: true })
@@ -68,7 +68,7 @@ layer(HostedLive, { excludeTestServices: true })("Organization MCP URLs", (it) =
           page.getByRole("tabpanel", { name: "MCP URL" }).textContent(),
         );
         expect(url).toContain(path);
-        // Each organization gets its own server entry, so adding one does not replace another.
+
         yield* browser.use("Open the command tab", (page) =>
           page.getByRole("tab", { name: "Command", exact: true }).click(),
         );

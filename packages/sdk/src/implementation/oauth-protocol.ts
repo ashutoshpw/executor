@@ -1441,8 +1441,6 @@ export const makeOAuthProtocol = (options: OAuthOptions) => {
   return {
     discover: (method: OAuthMethod) =>
       Effect.gen(function* () {
-        // A service account has no authorization server to discover: the declared token endpoint
-        // is the only address, and it is also the assertion's audience.
         if (method.grant === "jwt_bearer") {
           const tokenUrl = yield* secureUrl(method.tokenUrl);
           return {
@@ -1863,7 +1861,6 @@ export const makeOAuthProtocol = (options: OAuthOptions) => {
         );
       }).pipe(
         protocolStage("jwtBearer", {
-          // The key is entered for one account and signs the request: no stored client is involved.
           "oauth.client.kind": "entered",
           "oauth.token_endpoint.host": new URL(input.tokenUrl).hostname,
         }),

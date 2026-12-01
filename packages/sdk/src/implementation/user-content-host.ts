@@ -1,8 +1,3 @@
-/**
- * The product's side of the runner's user-content transfers: the objects the runner reads and
- * writes through its `HOST` binding. Only the trusted apps Worker holds that binding, so the
- * request carries no credentials; a key must still be a well-formed user-content key.
- */
 import { Effect, Schema } from "effect";
 import { HttpServerRequest, HttpServerResponse } from "effect/http";
 import { BlobKey, type BlobStorage } from "../contracts/blobs.ts";
@@ -16,7 +11,6 @@ const Size = Schema.NumberFromString.check(Schema.isInt(), Schema.isGreaterThanO
 
 const failed = (status: number) => Effect.succeed(HttpServerResponse.empty({ status }));
 
-/** Answer one transfer request against the product's user-content store. */
 export const userContentRequest = (store: BlobStorage) =>
   Effect.gen(function* () {
     const request = yield* HttpServerRequest.HttpServerRequest;

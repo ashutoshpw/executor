@@ -26,7 +26,7 @@ export function MarkdownCodeBlock({ node }: ExtraProps) {
 
 const components: Components = {
   a: ({ href, children }) => {
-    const safeHref = href !== undefined && /^https:\/\//i.test(href) ? href : undefined;
+    const safeHref = href !== undefined && /^https?:\/\//i.test(href) ? href : undefined;
     return safeHref === undefined ? (
       <span>{children}</span>
     ) : (
@@ -35,6 +35,7 @@ const components: Components = {
       </a>
     );
   },
+
   img: ({ alt }) => <span>{alt}</span>,
   pre: (props) => (
     <div className="tool-markdown-code overflow-x-auto my-[8px] mx-0 [&_pre]:bg-muted [&_pre]:border [&_pre]:border-border [&_pre]:rounded-[6px] [&_pre]:py-[10px] [&_pre]:px-[12px] [&_pre]:text-[11px] [&_pre]:leading-[1.6]">
@@ -43,9 +44,35 @@ const components: Components = {
   ),
 };
 
-export function ToolMarkdown({ children }: { readonly children: string }) {
+const withoutRemoteImages: Components = {
+  ...components,
+  img: ({ src, alt }) => {
+    const label = alt !== undefined && alt !== "" ? alt : "image";
+    const safeSrc = typeof src === "string" && /^https:\/\//i.test(src) ? src : undefined;
+    return safeSrc === undefined ? (
+      <span className="text-muted-foreground">[{label}]</span>
+    ) : (
+      <a href={safeSrc} target="_blank" rel="noopener noreferrer">
+        [{label}]
+      </a>
+    );
+  },
+};
+
+export function ToolMarkdown({
+  children,
+  blockRemoteImages = false,
+}: {
+  readonly children: string;
+
+  readonly blockRemoteImages?: boolean;
+}) {
   return (
-    <Markdown remarkPlugins={[remarkGfm]} skipHtml components={components}>
+    <Markdown
+      remarkPlugins={[remarkGfm]}
+      skipHtml
+      components={blockRemoteImages ? withoutRemoteImages : components}
+    >
       {children}
     </Markdown>
   );

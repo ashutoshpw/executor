@@ -77,7 +77,7 @@ export const provisionSelfHostActors = Effect.gen(function* () {
   const listed = yield* api.request(owner, "GET", "/api/auth/organization/list");
   yield* ready(listed.status);
   const organizations = yield* body(Schema.Array(Organization), listed);
-  // Other scenarios may have added organizations to a reused instance; actors live in the setup one.
+
   const organization = organizations.find((candidate) => candidate.slug === "executor");
   if (!organization)
     return yield* new ActorsUnavailable({ message: "The self-host setup organization is missing" });

@@ -1,17 +1,3 @@
-/**
- * The runner's side of one invocation's file operations. It is the only place file bytes move:
- * a `fromUrl` fetch runs here, through the app's own outbound network (credential handles, host
- * pinning and private-address refusal unchanged), and its body streams straight into the
- * user-content store, hashing on the way. The bytes never reach the app's isolate or the product.
- * Questions of ownership, size limits and lifetime go to the product through `control`.
- *
- * A transfer is `begin` (the product reserves a handle and an object key), the stream, `commit`
- * (the product verifies, dedupes and publishes). A failure before the commit is sent removes the
- * object and drops the reservation. Once the commit is sent its outcome can be unknown, so a
- * failure that does not say the product refused it leaves both alone: a published file keeps its
- * object, and an unpublished reservation expires into the product's sweep, which removes both.
- * A running transfer renews its reservation, so the sweep only ever finds abandoned ones.
- */
 import type { Fetcher } from "@cloudflare/workers-types";
 import { Cause, Effect, Exit, Result, Schema, Stream } from "effect";
 import { Base64, Hex } from "effect/encoding";
@@ -42,10 +28,9 @@ import { storeTransfer } from "./stored-transfer.ts";
 
 const redirectLimit = 5;
 const defaultContentType = "application/octet-stream";
-/** Headers that carry the caller's credentials; a redirect to another origin drops them. */
+
 const crossOriginStripped = new Set(["authorization", "cookie", "proxy-authorization"]);
 
-/** One transfer's operations over the product's control callback and the user-content store. */
 export const blobTransfer = (options: {
   readonly control: (input: unknown) => Promise<unknown>;
   readonly store: BlobStorage;
@@ -54,7 +39,6 @@ export const blobTransfer = (options: {
 }): ((input: unknown) => Promise<unknown>) => {
   const { store, outbound } = options;
 
-  /** Ask the product; its typed failures pass through, anything else is `BlobUnavailable`. */
   const ask = <A, I>(schema: Schema.Codec<A, I>, command: BlobControlCommand) =>
     Effect.tryPromise({
       try: () => options.control(command),
@@ -77,7 +61,7 @@ export const blobTransfer = (options: {
     store
       .remove(key)
       .pipe(Effect.catch(() => Effect.logWarning("A file transfer's object could not be removed")));
-  /** Undo a transfer that did not commit: no object, no reservation. */
+
   const discard = (id: string, key: BlobKey) =>
     removeObject(key).pipe(
       Effect.andThen(
@@ -99,7 +83,6 @@ export const blobTransfer = (options: {
       },
     );
 
-  /** The request, following redirects hop by hop so each one passes the outbound network's rules. */
   const fetchFollowing = (command: Extract<BlobCommand, { op: "fromUrl" }>) =>
     Effect.gen(function* () {
       if (
@@ -131,8 +114,7 @@ export const blobTransfer = (options: {
             method = "GET";
             body = undefined;
           }
-          // As `fetch` does, a redirect to another origin leaves the caller's credentials and body
-          // behind.
+
           if (next.origin !== url.origin) {
             headers = Object.fromEntries(
               Object.entries(headers).filter(
@@ -149,7 +131,6 @@ export const blobTransfer = (options: {
       return yield* new BlobUpstreamFailed({ reason: "status", status: 310 });
     });
 
-  /** Release a response's body; one already read, or locked by a reader, has nothing to release. */
   const discardBody = (response: Awaited<ReturnType<Fetcher["fetch"]>>) =>
     Effect.tryPromise({
       try: () => response.body?.cancel() ?? Promise.resolve(),
@@ -157,7 +138,6 @@ export const blobTransfer = (options: {
     }).pipe(Effect.ignore);
 
   const hasKnownLength = (response: Awaited<ReturnType<Fetcher["fetch"]>>) => {
-    // A compressed answer's Content-Length is not the length of the bytes the body yields.
     const encoding = response.headers.get("content-encoding");
     if (encoding !== null && encoding.toLowerCase() !== "identity") return undefined;
     const length = response.headers.get("content-length");
@@ -187,7 +167,6 @@ export const blobTransfer = (options: {
           body === null
             ? Stream.empty
             : Stream.fromReadableStream({
-                // SAFETY: workerd's ReadableStream is the global one under another declaration.
                 evaluate: () => body as unknown as ReadableStream<Uint8Array>,
                 onError: (): BlobError => new BlobUpstreamFailed({ reason: "transport" }),
               }),
@@ -228,8 +207,6 @@ export const blobTransfer = (options: {
       const key = begun.key as BlobKey;
       let commit: "none" | "sent" | "refused" = "none";
       return yield* Effect.gen(function* () {
-        // Padded base64 spells n bytes in 4 * ceil(n / 3) characters: refuse longer input before
-        // decoding it, so an oversized request never allocates its bytes.
         const encodedLimit = Math.ceil(begun.maxInlineBytes / 3) * 4;
         if (command.bytes.length > encodedLimit)
           return yield* new BlobTooLarge({ maximum: begun.maxInlineBytes });
@@ -267,7 +244,6 @@ export const blobTransfer = (options: {
         if (committed.deduped) yield* removeObject(key);
         return committed.handle;
       }).pipe(
-        // An unconfirmed commit may have published the file; its object is not ours to remove.
         Effect.onExit((exit) =>
           Exit.isSuccess(exit) || commit === "sent" ? Effect.void : discard(begun.id, key),
         ),
@@ -318,7 +294,6 @@ export const blobTransfer = (options: {
           encodeHandle,
         );
       case "url":
-        // A link is a URL, never bytes: the product signs it and the runner passes it through.
         return ask(BlobLink, {
           op: "url",
           id: command.id,

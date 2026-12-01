@@ -86,3 +86,23 @@ const pageDescription =
     </footer>
   </body>
 </html>
+import Layout from "../layouts/Layout.astro";
+---
+
+<Layout
+  title="Hosted service status — Executor"
+  description="This fork has no configured Google OAuth client or hosted service."
+  noindex
+>
+  <main class="mx-auto max-w-180 px-6 py-20">
+    <h1 class="text-3xl font-semibold">Google OAuth is not configured</h1>
+    <p class="mt-6">
+      This fork has no configured Google OAuth client or hosted Executor service. Do not use this
+      page as a disclosure for an upstream or operator-hosted Google integration.
+    </p>
+    <p class="mt-4">
+      Project source:
+      <a href="https://github.com/ashutoshpw/executor">github.com/ashutoshpw/executor</a>.
+    </p>
+  </main>
+</Layout>

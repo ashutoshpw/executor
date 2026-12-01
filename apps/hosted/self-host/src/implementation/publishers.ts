@@ -1,4 +1,3 @@
-/** Self-host publishers are organizations; a scope is `<slug>.<publishing domain>`, read as it is now. */
 import type { Publishers } from "@executor-js/app-registry";
 import {
   OrganizationId,
@@ -13,10 +12,6 @@ import { SqlClient } from "effect/sql";
 const Organization = Schema.Struct({ id: OrganizationId, slug: Schema.String });
 const ownerPrefix = "organization:";
 
-/**
- * Capture the instance's client. Every call reads the slug as it is now, never a cached one.
- * Self-host cannot remove an organization, so none is hidden.
- */
 export const selfHostPublishers = (domain: string) =>
   Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient;

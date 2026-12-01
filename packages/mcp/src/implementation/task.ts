@@ -1,9 +1,3 @@
-/**
- * The task and run of each MCP `tools/call`. The decorator below reads the task ID from the
- * request `_meta` (or the tool's `taskId` argument), generates the run ID, provides both to the
- * handler so the programs it starts and the calls they make inherit them, and echoes the run ID
- * and task ID in the result's `_meta`.
- */
 import { Effect, Layer } from "effect";
 import { HttpServerRequest } from "effect/http";
 import { McpSchema, McpServer } from "effect/ai";
@@ -18,7 +12,6 @@ import {
   type TaskContext,
 } from "../contracts/task.ts";
 
-/** Add the run ID, and the task ID when there is one, to a result's `_meta`; nothing else changes. */
 export const withRunMeta = (
   result: McpSchema.CallToolResult,
   task: TaskContext,
@@ -32,7 +25,6 @@ export const withRunMeta = (
     },
   });
 
-/** The same `McpServer` with every registered tool run as one task and run. */
 export const taskContextLayer: Layer.Layer<McpServer.McpServer, never, McpServer.McpServer> =
   Layer.effect(
     McpServer.McpServer,
@@ -59,13 +51,13 @@ export const taskContextLayer: Layer.Layer<McpServer.McpServer, never, McpServer
                   Effect.provideService(CurrentTask, task),
                   Effect.provideService(CurrentResumedRun, resumed),
                 );
-              // A resume reports the run of the program it continues, which its records carry.
+
               return result instanceof McpSchema.CallToolResult
                 ? withRunMeta(result, { ...task, runId: resumed.runId ?? task.runId })
                 : result;
             }),
         });
-      // The service holds its registries behind getters, so copy descriptors, not values.
+
       return Object.defineProperties(
         {},
         {

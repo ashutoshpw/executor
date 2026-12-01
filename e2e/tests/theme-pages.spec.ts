@@ -1,4 +1,3 @@
-/** Every dashboard page is captured in both themes, and its text is measured against the colours behind it. */
 import { expect, layer } from "@effect/vitest";
 import type { Page } from "playwright";
 import { Duration, Effect, Redacted, Schedule, Schema } from "effect";
@@ -12,7 +11,6 @@ import { scenarios } from "../test-plan.ts";
 import { McpClient } from "../support/mcp-client.ts";
 import { appsManifest } from "../support/apps-release.ts";
 
-/** Text whose colour barely differs from what it sits on, found by compositing real backgrounds. */
 const lowContrastText = (page: Page, minimum: number) =>
   page.evaluate((minimum) => {
     const canvas = document.createElement("canvas");
@@ -141,7 +139,7 @@ export default defineApp({}, { tools: router({
         Effect.orDie,
       ),
     );
-    // Tool calls give the Home page's usage chart and tables something to draw.
+
     const key = yield* body(
       Schema.Struct({ id: Schema.String, key: Schema.RedactedFromValue(Schema.String) }),
       yield* api.request(actors.owner, "POST", "/api/auth/api-key/create", {
@@ -205,7 +203,7 @@ export default defineApp({}, { tools: router({
       ["Add app", `${org}/apps/add`],
       ["Custom app", `${org}/apps/add/custom`],
     ];
-    // Overlays and expanded rows draw their own surfaces, so each is captured open.
+
     const overlay = (
       Theme: string,
       label: string,

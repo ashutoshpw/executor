@@ -183,6 +183,9 @@ These are the defaults. The source limit is fixed; a host can change the others.
   also pass the session's 128 MB memory. Failures Executor recognizes get an
   error naming the likely limit, never a cut value; a larger value can end with
   no answer before your client's timeout.
+  When a tool returns a file handle, return the handle instead of its bytes. The
+  result includes a `resource_link`; read it with `resources/read` when supported,
+  or use its signed link or `executor files get <id>` (see the executor skill).
 - Tool calls: 100 per execution.
 - Time: 5 minutes per execution, including discovery. Time spent waiting for
   the user does not count. Execute returns when the program ends or pauses for

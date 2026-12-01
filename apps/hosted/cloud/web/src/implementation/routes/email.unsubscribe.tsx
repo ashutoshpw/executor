@@ -30,11 +30,19 @@ function UnsubscribePage() {
               : "Unsubscribe from optional emails?"}
         </h1>
         <p className="text-sm leading-6 text-muted-foreground">
-          {complete
-            ? "You won’t receive optional emails from Executor. You can still request sign-in codes and receive essential account emails."
-            : invalid
-              ? "Use the link in your latest Executor email, or reply to rhys@executor.sh for help."
-              : "We’ll stop sending optional emails to this account. You can still request sign-in codes and receive essential account emails."}
+          {complete ? (
+            "You won’t receive optional emails from Executor. You can still request sign-in codes and receive essential account emails."
+          ) : invalid ? (
+            <>
+              Use the link in your latest Executor email, or visit the{" "}
+              <a href="https://github.com/ashutoshpw/executor" className="underline">
+                source repository
+              </a>{" "}
+              for project information.
+            </>
+          ) : (
+            "We’ll stop sending optional emails to this account. You can still request sign-in codes and receive essential account emails."
+          )}
         </p>
         {result === "error" && (
           <p role="alert" className="text-sm text-destructive">

@@ -4,6 +4,11 @@ import { singleResourceOrigin, type ResourceOrigins } from "@executor-js/hosted-
 import { isLoopbackHostname } from "@executor-js/utils/url-policy";
 import { Config, Effect, Option, Schema } from "effect";
 import { TestStageSlug } from "../contracts/test-stage-lifetime.ts";
+import {
+  configuredForkProductDomain,
+  configuredTestStageDomain,
+  isUpstreamExecutorDomain,
+} from "./fork-config.ts";
 
 export const testStagePrefix = "test-";
 
@@ -34,9 +39,7 @@ export const testStage = Effect.gen(function* () {
   const slug = yield* Schema.decodeUnknownEffect(TestStageSlug)(
     name.value.slice(testStagePrefix.length),
   );
-  const domain = yield* Config.String("TEST_STAGE_DOMAIN").pipe(
-    Config.withDefault("executor.engineering"),
-  );
+  const domain = yield* configuredTestStageDomain;
   return Option.some<TestStage>({
     name: name.value,
     slug,
@@ -73,14 +76,10 @@ export const customDomain = (origin: URL) =>
   Effect.gen(function* () {
     const hostname = origin.hostname;
     const stage = Option.getOrUndefined(yield* stageName);
-    if (
-      (hostname === productZone || hostname.endsWith(`.${productZone}`)) &&
-      stage !== productionStage
-    )
+    if (isUpstreamExecutorDomain(hostname))
       return yield* Effect.die(
         new Error(
-          `Stage ${stage ?? "<unset>"} cannot use ${hostname}: only ${productionStage} may add a ` +
-            `host in ${productZone}. Use a test-stage domain instead.`,
+          `Stage ${stage ?? "<unset>"} cannot use ${hostname}: upstream Executor domains are not owned by this fork.`,
         ),
       );
     return hostname;
@@ -91,7 +90,22 @@ export const cloudOrigin = testStage.pipe(
     Option.match({
       onSome: (stage) => Effect.succeed(stage.origin),
       onNone: () =>
-        Config.String("BETTER_AUTH_URL").pipe(Effect.flatMap(Schema.decodeUnknownEffect(Origin))),
+        Effect.gen(function* () {
+          const origin = yield* Config.String("BETTER_AUTH_URL").pipe(
+            Effect.flatMap(Schema.decodeUnknownEffect(Origin)),
+          );
+          if (Option.getOrUndefined(yield* stageName) === productionStage) {
+            const domain = yield* configuredForkProductDomain;
+            const hostname = new URL(origin).hostname;
+            if (hostname === domain || !hostname.endsWith(`.${domain}`))
+              return yield* Effect.die(
+                new Error(
+                  "BETTER_AUTH_URL must use an operator-owned subdomain of EXECUTOR_FORK_PRODUCT_DOMAIN.",
+                ),
+              );
+          }
+          return origin;
+        }),
     }),
   ),
 );
@@ -130,8 +144,10 @@ const RoleHostsDomain = Schema.String.check(
 );
 
 export const roleHostsDomain = Effect.gen(function* () {
-  if (Option.getOrUndefined(yield* stageName) === productionStage)
-    return Option.some({ domain: productZone, zone: Option.some(productZone) });
+  if (Option.getOrUndefined(yield* stageName) === productionStage) {
+    const domain = yield* configuredForkProductDomain;
+    return Option.some({ domain, zone: Option.some(domain) });
+  }
   const stage = yield* testStage;
   if (Option.isSome(stage))
     return Option.some({
@@ -154,31 +170,31 @@ export const roleHostsJobEnvironment = roleHostsDomain.pipe(
 );
 
 const roleHostsAt = (deployment: string) =>
-  roleHostsDomain.pipe(
-    Effect.tap((roles) =>
+  Effect.gen(function* () {
+    const roles = yield* roleHostsDomain;
+    const stage = Option.getOrUndefined(yield* stageName);
+    if (
       Option.isSome(roles) &&
-      roles.value.domain === productZone &&
-      new URL(deployment).hostname === productZone
-        ? Effect.die(
-            new Error(`BETTER_AUTH_URL must be production's deployment origin, not ${productZone}`),
-          )
-        : Effect.void,
-    ),
-    Effect.map(
-      Option.map(({ domain, zone }): RoleHosts => {
-        const { protocol, port, hostname } = new URL(deployment);
-        const suffix = port === "" ? "" : `:${port}`;
-        const at = (label: string) => `${protocol}//${label}.${domain}${suffix}`;
-        return {
-          origins: { app: at("app"), mcp: at("mcp"), api: at("api") },
-          edge: hostname === domain ? at("edge") : `${protocol}//${domain}${suffix}`,
-          authKit: at("signin"),
-          domain,
-          zone,
-        };
-      }),
-    ),
-  );
+      stage === productionStage &&
+      new URL(deployment).hostname === roles.value.domain
+    )
+      return yield* Effect.die(
+        new Error("BETTER_AUTH_URL must be a subdomain of EXECUTOR_FORK_PRODUCT_DOMAIN."),
+      );
+    return Option.map(roles, ({ domain, zone }): RoleHosts => {
+      const { protocol, port, hostname } = new URL(deployment);
+      const suffix = port === "" ? "" : `:${port}`;
+      const at = (label: string) => `${protocol}//${label}.${domain}${suffix}`;
+      return {
+        origins: { app: at("app"), mcp: at("mcp"), api: at("api") },
+
+        edge: hostname === domain ? at("edge") : `${protocol}//${domain}${suffix}`,
+        authKit: at("signin"),
+        domain,
+        zone,
+      };
+    });
+  });
 
 export const cloudRoleHosts = Effect.flatMap(cloudOrigin, roleHostsAt);
 

@@ -116,7 +116,6 @@ export const selfHostAuthOptions = (
     ...base,
     emailAndPassword: { enabled: true, disableSignUp: true },
     plugins: [
-      // Creation is gated to the instance owner by the registration plugin's hook.
       organization({ disableOrganizationDeletion: true, allowUserToCreateOrganization: true }),
       selfHostInstanceSchema,
       ...base.plugins,

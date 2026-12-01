@@ -26,13 +26,13 @@ layer(TestLive, { excludeTestServices: true })("Local support dialog", (it) => {
           page.getByRole("heading", { level: 1, name: /^Apps/ }).waitFor(),
         );
         expect(
-          yield* browser.use("Read the Feedback link", (page) =>
+          yield* browser.use("Read the source repository link", (page) =>
             page
               .locator("aside.sidebar")
-              .getByRole("link", { name: "Feedback" })
+              .getByRole("link", { name: "Source repository" })
               .getAttribute("href"),
           ),
-        ).toBe("https://github.com/UsefulSoftwareCo/executor/issues");
+        ).toBe("https://github.com/ashutoshpw/executor");
         expect(
           yield* browser.use("Check the rail has no support entry", (page) =>
             page.getByRole("button", { name: "Get support" }).count(),

@@ -2,6 +2,7 @@ export * from "./contracts/backend.ts";
 export * from "./contracts/execute.ts";
 export * from "./contracts/elicitation.ts";
 export * from "./contracts/skills.ts";
+export * from "./contracts/task.ts";
 export * from "./contracts/tools.ts";
 export * from "./contracts/telemetry.ts";
 export { mcp, makeMcp } from "./implementation/server.ts";
@@ -9,6 +10,7 @@ export { skills } from "./implementation/skills.ts";
 export { eventsHandler } from "./implementation/events.ts";
 export { makeExecutions, runningPrograms } from "./implementation/executions.ts";
 export { failureReference, refusedMcpRequest } from "./implementation/diagnostics.ts";
+export { fileBackend } from "./implementation/file-backend.ts";
 
 export * from "./contracts/browser.ts";
 export * from "./contracts/browser-tools.ts";

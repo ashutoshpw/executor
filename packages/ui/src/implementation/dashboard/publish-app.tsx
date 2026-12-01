@@ -298,7 +298,7 @@ export function PublishApp<E>({
             atoms={atoms}
             Failure={Failure}
             listingHref={listingHref}
-            // The scope is `<slug>.<domain>`; the slug has no dots.
+
             domain={metadata.namespace?.slice(metadata.namespace.indexOf(".") + 1) ?? null}
           />
         ) : (
@@ -319,9 +319,9 @@ function PublishAction<E>({
   listingHref,
 }: AppManagementProps<E> & {
   readonly app: App;
-  /** Where this product lists published apps; omitted, the public page on the marketing site. */
+
   readonly listingHref?: string | undefined;
-  /** The domain this server publishes under, from the organization's publishing scope. */
+
   readonly domain: string | null;
 }) {
   const [open, setOpen] = useState(false);
@@ -410,7 +410,7 @@ function PublishDialog<E>({
   onRenamed,
 }: AppManagementProps<E> & {
   readonly app: App;
-  /** Where this product lists published apps; omitted, the public page on the marketing site. */
+
   readonly listingHref?: string | undefined;
   readonly source: PublishableSource;
   readonly onClose: () => void;
@@ -533,7 +533,7 @@ function PublicationActions<E>({
   onClose,
 }: AppManagementProps<E> & {
   readonly app: App;
-  /** Where this product lists published apps; omitted, the public page on the marketing site. */
+
   readonly listingHref?: string | undefined;
   readonly source: PublishableSource;
   readonly name: string;

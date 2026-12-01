@@ -123,8 +123,8 @@ const slackMcpUserScopes = [
 /**
  * The clients an operator can turn on by setting their credentials.
  *
- * - `github` is v1's Executor.sh GitHub App. A GitHub App has no scopes, so it is offered only to
- *   providers that declare none; its registered permissions decide what a token can do. GitHub
+ * - `github` is the operator-configured GitHub App. A GitHub App has no scopes, so it is offered
+ *   only to providers that declare none; its registered permissions decide what a token can do. GitHub
  *   reports granted scopes comma-separated. Its tokens go only to GitHub's hosts: `api.github.com`;
  *   `uploads.github.com`, where GitHub takes release asset uploads; and `api.githubcopilot.com`,
  *   GitHub's MCP server. GitHub accepts GitHub App user tokens on all three, and v1 sent this

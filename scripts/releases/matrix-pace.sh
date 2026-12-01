@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Paces the release checks on main to one build every PACE_SECONDS (two hours by default).
+# Paces release checks on the configured release branch to one build every PACE_SECONDS (two hours by default).
 # `.github/workflows/release-artifacts.yml` runs it as the first job of each check, the runs the
 # Release check workflow starts with a repository dispatch, which list apart from every other run.
 #
@@ -15,7 +15,12 @@
 set -euo pipefail
 
 pace="${PACE_SECONDS:-7200}"
-runs="repos/$GITHUB_REPOSITORY/actions/workflows/release-artifacts.yml/runs?branch=main&event=repository_dispatch"
+branch="${EXECUTOR_RELEASE_BRANCH:-v2}"
+if [[ ! "$branch" =~ ^[A-Za-z0-9._-]+$ ]]; then
+  echo "EXECUTOR_RELEASE_BRANCH must be a simple branch name." >&2
+  exit 2
+fi
+runs="repos/$GITHUB_REPOSITORY/actions/workflows/release-artifacts.yml/runs?branch=$branch&event=repository_dispatch"
 created="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --jq .created_at)"
 
 # Older checks, newest first; the first whose pace job passed is the last build.
@@ -31,7 +36,7 @@ for id in $(gh api "$runs&status=completed&per_page=100" --jq ".workflow_runs[] 
 done
 
 if [[ -z "$last" ]]; then
-  echo "No earlier check on main built, so this one builds now."
+  echo "No earlier check on $branch built, so this one builds now."
   exit 0
 fi
 wait=$(($(date -d "$last" +%s) + pace - $(date +%s)))
@@ -47,7 +52,7 @@ if [[ "$newer" == 0 ]]; then
   echo "No newer check is waiting, so this check builds."
   exit 0
 fi
-echo "A newer check on main is waiting and contains this check's commits; it builds instead."
+echo "A newer check on $branch is waiting and contains this check's commits; it builds instead."
 gh run cancel "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY"
 # The cancellation stops this job. A run that tested nothing must never pass, so it fails if not.
 sleep 300

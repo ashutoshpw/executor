@@ -37,12 +37,15 @@ import {
 
 export const OrganizationId = Schema.NonEmptyString.pipe(Schema.brand("OrganizationId"));
 export type OrganizationId = typeof OrganizationId.Type;
+
 export const organizationSlugMaxLength = 45;
+
 export const OrganizationSlug = Schema.String.check(
   Schema.isMaxLength(organizationSlugMaxLength),
   Schema.isPattern(/^[a-z0-9]+(?:-[a-z0-9]+)*$/u),
 ).pipe(Schema.brand("OrganizationSlug"));
 export type OrganizationSlug = typeof OrganizationSlug.Type;
+
 export const organizationHandle = (name: string, maxLength = organizationSlugMaxLength) =>
   name
     .normalize("NFKD")
@@ -52,8 +55,10 @@ export const organizationHandle = (name: string, maxLength = organizationSlugMax
     .replace(/^-+|-+$/g, "")
     .slice(0, maxLength)
     .replace(/-+$/g, "");
+
 export const OrganizationReference = Schema.Union([OrganizationId, OrganizationSlug]);
 export type OrganizationReference = typeof OrganizationReference.Type;
+
 export const OrganizationLogo = Schema.NullOr(
   Schema.String.check(
     Schema.makeFilter((value) => {
@@ -67,6 +72,7 @@ export const OrganizationLogo = Schema.NullOr(
     }),
   ),
 );
+
 export const OrganizationDetailsUpdate = Schema.Struct({
   name: Schema.optionalKey(
     Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(120), Schema.isPattern(/\S/u)),
@@ -78,13 +84,16 @@ export const OrganizationDetailsUpdate = Schema.Struct({
     (data) => data.name !== undefined || data.slug !== undefined || data.logo !== undefined,
   ),
 );
+
 export const OrganizationRole = Schema.Literals(["owner", "admin", "member"]);
+
 export const OrganizationAccess = Schema.Struct({
   organization: OrganizationId,
   role: OrganizationRole,
   owner: OwnerId,
 });
 export type OrganizationAccess = typeof OrganizationAccess.Type;
+
 export const OrganizationForbidden = UserFacingError.define({
   tag: "OrganizationForbidden",
   status: 403,
@@ -97,13 +106,22 @@ export const OrganizationForbidden = UserFacingError.define({
       "Check the signed-in identity, organization, and permission required for the failed operation. Identify a wrong context or a missing access grant and the supported way to resolve it. Do not bypass authorization or assume changing integration code can grant access.",
   },
 });
+
 export type OrganizationForbidden = typeof OrganizationForbidden.Type;
+
 export class CurrentOrganization extends Context.Service<CurrentOrganization, OrganizationAccess>()(
   "hosted/CurrentOrganization",
 ) {}
-export const publishingScope = (slug: string) => `${slug}.${publishingDomain}`;
-export const publishingSlug = (scope: string) =>
-  scope.endsWith(`.${publishingDomain}`) ? scope.slice(0, -publishingDomain.length - 1) : undefined;
+
+export const PublishingDomain = Context.Reference<string>("hosted/PublishingDomain", {
+  defaultValue: () => publishingDomain,
+});
+
+export const publishingScope = (slug: string, domain: string = publishingDomain) =>
+  `${slug}.${domain}`;
+
+export const publishingSlug = (scope: string, domain: string = publishingDomain) =>
+  scope.endsWith(`.${domain}`) ? scope.slice(0, -domain.length - 1) : undefined;
 
 export class CurrentOrganizationNamespace extends Context.Service<
   CurrentOrganizationNamespace,
@@ -126,18 +144,21 @@ export const OrganizationIconInvalid = ApiError.define({
   message: "The organization icon upload is not a supported image within the size limit.",
 });
 export type OrganizationIconInvalid = typeof OrganizationIconInvalid.Type;
+
 export const OrganizationIconUnavailable = ApiError.define({
   tag: "OrganizationIconUnavailable",
   status: 503,
   message: "Executor's image storage could not complete this request. Try again.",
 });
 export type OrganizationIconUnavailable = typeof OrganizationIconUnavailable.Type;
+
 export const OrganizationIconNotFound = ApiError.define({
   tag: "OrganizationIconNotFound",
   status: 404,
   message: "This organization has no uploaded icon.",
 });
 export type OrganizationIconNotFound = typeof OrganizationIconNotFound.Type;
+
 export class OrganizationIcons extends Context.Service<
   OrganizationIcons,
   {
@@ -152,6 +173,7 @@ export class OrganizationIcons extends Context.Service<
       { readonly bytes: Uint8Array; readonly contentType: OrganizationIconContentType },
       OrganizationIconUnavailable | OrganizationIconNotFound
     >;
+
     readonly remove: (
       organization: OrganizationId,
       key: string,
@@ -161,6 +183,7 @@ export class OrganizationIcons extends Context.Service<
 
 export const Inventory = Schema.Struct({
   links: Schema.Array(Schema.Struct({ app: AppId, account: AccountId })),
+
   appLinks: Schema.Array(
     Schema.Struct({
       app: AppId,
@@ -171,12 +194,14 @@ export const Inventory = Schema.Struct({
     }),
   ),
   apps: Schema.Array(App),
+
   accounts: Schema.Array(
     Schema.Struct({ ...Account.fields, health: Schema.optionalKey(AccountHealth) }),
   ),
   accountSetup: Schema.Struct({ redirectUri: HttpUrl }),
 });
 export type Inventory = typeof Inventory.Type;
+
 export const HostedOrganization = HttpApiGroup.make("organization")
   .add(
     HttpApiEndpoint.post("uploadIcon", "/api/organizations/:organization/icon", {

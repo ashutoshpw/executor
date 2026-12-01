@@ -36,6 +36,7 @@ import {
   ToolCallRecorded,
   type McpBackend,
   type McpCallOrigin,
+  FilesUnavailable,
 } from "../contracts/backend.ts";
 import {
   ApprovalUnavailable,
@@ -58,6 +59,7 @@ import {
   type ResumeUnavailableReason,
 } from "../contracts/execute.ts";
 import type { BrowserApprovalView, BrowserApprovalAcknowledgement } from "../contracts/browser.ts";
+import { CurrentResumedRun, CurrentTask, type TaskContext } from "../contracts/task.ts";
 import { programScheduler } from "./program-scheduler.ts";
 import { failureReference, reportFailure } from "./diagnostics.ts";
 import {
@@ -131,7 +133,9 @@ type Run = {
   readonly approval: ApprovalMode;
   readonly origin: McpCallOrigin;
   readonly scheduling: ReturnType<typeof programScheduler>;
+
   readonly caller: string;
+  readonly task: TaskContext | undefined;
   readonly scope: Scope.Closeable;
   readonly events: Queue.Queue<Event>;
   readonly pending: Map<InteractionId, Pending>;
@@ -372,9 +376,16 @@ export const makeExecutions = (
     const launch = (run: Run, backend: McpBackend<Error>, work: Work) =>
       Effect.gen(function* () {
         const operation: Operation = { waiting: new Set() };
+
         run.operations.add(operation);
+        const resumer = yield* CurrentTask;
+        const task =
+          run.task === undefined
+            ? resumer
+            : { ...run.task, taskId: run.task.taskId ?? resumer?.taskId };
         yield* Effect.scoped(work(backend, operation)).pipe(
           Effect.provideService(CurrentMcpExecution, run.id),
+          Effect.provideService(CurrentTask, task),
           Effect.ensuring(
             Effect.sync(() => run.operations.delete(operation)).pipe(Effect.andThen(wake(run))),
           ),
@@ -499,6 +510,8 @@ export const makeExecutions = (
                 ).pipe(Effect.orElseSucceed(() => false)),
             }
           : {}),
+        appEventDefinitions: (input) =>
+          exchange((backend) => backend.appEventDefinitions?.(input) ?? Effect.succeed([])),
         findEventSubscription: (key) => exchange((backend) => backend.findEventSubscription(key)),
         subscribeEvent: (input) => exchange((backend) => backend.subscribeEvent(input)),
         unsubscribeEvent: (input) => exchange((backend) => backend.unsubscribeEvent(input)),
@@ -563,7 +576,13 @@ export const makeExecutions = (
               },
             );
           }),
+
         authorizeElicitation: () => Effect.fail(new ElicitationFailed({ reason: "unavailable" })),
+        files: {
+          stat: () => Effect.fail(new FilesUnavailable()),
+          read: () => Effect.fail(new FilesUnavailable()),
+          organization: Effect.fail(new FilesUnavailable()),
+        },
         resumeInvocation: () => Effect.die("A program cannot resume an approval request"),
       };
     };
@@ -733,6 +752,7 @@ export const makeExecutions = (
             approval,
             origin,
             caller,
+            task: yield* CurrentTask,
             scheduling: programScheduler(scheduler),
             scope: yield* Scope.make(),
             events: yield* Queue.unbounded<Event>(),
@@ -866,6 +886,8 @@ export const makeExecutions = (
           }
           const response = yield* pending.respond(input.response);
           const run = pending.run;
+          const resumed = yield* CurrentResumedRun;
+          if (resumed !== undefined && run.task !== undefined) resumed.runId = run.task.runId;
           yield* Effect.annotateCurrentSpan("executor.execution.id", run.id);
           if (pending.request.expiresAt <= (yield* Clock.currentTimeMillis)) {
             forget(pending, "expired");

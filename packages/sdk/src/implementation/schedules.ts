@@ -25,7 +25,7 @@ import {
   ScheduleInvalid,
 } from "../contracts/schedules.ts";
 import { CallFailureSources, InvocationRun, type CallFailureSource } from "../contracts/runtime.ts";
-import { ScheduleObservation } from "../contracts/scheduler.ts";
+import { observeAutomationTool, ScheduleObservation } from "../contracts/scheduler.ts";
 import type { ScheduleDispatcher } from "../contracts/scheduler.ts";
 import type { Credentials } from "../contracts/storage.ts";
 import type { ExecutorDatabase } from "./storage.ts";
@@ -81,7 +81,26 @@ export const makeSchedules = (
   const db = database(storage);
   const approvals = makeToolApprovals(db, credentials, crypto, storage.reactivity.inTransaction);
   const now = Effect.map(Clock.currentTimeMillis, (value) => new Date(value));
+
   const uuid = crypto.random.uuidV4();
+  const observed = <A, E, R>(
+    setting: ScheduleSettings,
+    tool: string,
+    work: Effect.Effect<A, E, R>,
+    runId: string,
+  ) =>
+    observeAutomationTool(
+      {
+        runId,
+        source: "schedule",
+        app: setting.app,
+        owner: setting.owner,
+        actor: setting.actor,
+        automation: { id: setting.id, name: setting.name },
+        tool,
+      },
+      work,
+    );
   const parse = <A>(schema: Schema.Decoder<A>, value: unknown) =>
     Schema.decodeUnknownEffect(schema)(value).pipe(Effect.mapError(() => new StorageError()));
   const readSettings = (id: ScheduleId, owner?: OwnerId) =>
@@ -697,14 +716,21 @@ export const makeSchedules = (
                 const sources = observedSources();
                 yield* Effect.gen(function* () {
                   const settings = yield* readSettings(claim.scheduleId);
+
                   yield* authorize({ ...settings, phase: "resume" });
-                  const response = yield* tools
+                  const tool = (yield* approvals
+                    .get(requestId, pending.owner)
+                    .pipe(Effect.option)).pipe(Option.map((saved) => saved.invocation.tool));
+                  const resumed = tools
                     .resume({
                       requestId,
                       owner: pending.owner,
                       response: { action: answer },
                     })
                     .pipe(Effect.provideService(CurrentActor, settings.actor ?? undefined));
+                  const response = yield* Option.isSome(tool)
+                    ? observed(settings, tool.value, resumed, claim.id)
+                    : resumed;
                   yield* complete(claim, response, sources.source);
                 }).pipe(
                   Effect.withErrorReporting,
@@ -858,13 +884,19 @@ export const makeSchedules = (
                       set: { nextAt, timing: declared.timing },
                     }),
                   );
-                  const response = yield* tools.call({
-                    app: setting.app,
-                    accounts,
-                    tool: declared.tool,
-                    kind: "mutation",
-                    input: declared.input,
-                  });
+                  const response = yield* observed(
+                    setting,
+                    declared.tool,
+                    tools.call({
+                      app: setting.app,
+                      accounts,
+
+                      tool: declared.tool,
+                      kind: "mutation",
+                      input: declared.input,
+                    }),
+                    claim.id,
+                  );
                   if (response.status === "completed") {
                     yield* response.toolError === true
                       ? finish(claim, "failed", "McpToolError", "upstream")
@@ -875,11 +907,16 @@ export const makeSchedules = (
                     yield* authorize({ ...setting, phase: "resume" });
                     yield* complete(
                       claim,
-                      yield* tools.resume({
-                        requestId: response.requestId,
-                        owner: setting.owner,
-                        response: { action: "accept" },
-                      }),
+                      yield* observed(
+                        setting,
+                        declared.tool,
+                        tools.resume({
+                          requestId: response.requestId,
+                          owner: setting.owner,
+                          response: { action: "accept" },
+                        }),
+                        claim.id,
+                      ),
                       sources.source,
                     );
                   } else {

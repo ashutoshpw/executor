@@ -159,11 +159,6 @@ export const resolvePublication = (
 const byName = (left: Publication, right: Publication) =>
   left.name < right.name ? -1 : left.name > right.name ? 1 : 0;
 
-/**
- * This executor's own listings first, then an upstream catalog's. A name this executor lists is
- * never shadowed by the upstream's. An upstream failure hides only the upstream's listings from the
- * full list; reading a name or its source still reports it, because the caller asked for it.
- */
 const layeredRegistry = (local: Registry, upstream: Registry): Registry => {
   const missing = (error: RegistryError) => error.reason === "not-found";
   const files = (name: string, commit: string) =>
@@ -187,7 +182,7 @@ const layeredRegistry = (local: Registry, upstream: Registry): Registry => {
     );
   return {
     origin: local.origin,
-    // The origin comes from the registry that answered, never from a second read.
+
     resolve,
     list: (name) =>
       Effect.gen(function* () {
@@ -205,7 +200,7 @@ const layeredRegistry = (local: Registry, upstream: Registry): Registry => {
       }),
     snapshot: (name, commit) => Effect.map(resolve(name, commit), ({ snapshot }) => snapshot),
     files,
-    // A listing found here answers for all of its paths; a missing path is not another listing's.
+
     file: (name, commit, path) => files(name, commit).pipe(Effect.flatMap((read) => read(path))),
   };
 };
@@ -227,8 +222,7 @@ export const makeRegistry = (
   const own: Registry =
     stored === undefined ? (options as Registry) : storedRegistry(stored, sources, origin);
   const upstream = "storage" in options ? options.upstream : undefined;
-  // Public reads serve only this executor's listings; installation and the catalog that
-  // publishers browse also see the upstream's.
+
   const reads = upstream === undefined ? own : layeredRegistry(own, upstream);
   const registry: Executor["registry"] = {
     list: (input = {}) => own.list(input.name),
@@ -269,8 +263,7 @@ export const makeRegistry = (
       );
       if (Option.isSome(existing) && existing.value.app !== input.app)
         return yield* new PublicationIssue({ reason: "name-taken", name: manifest.name });
-      // A name the upstream lists stays the upstream's: this catalog would hide it from Add app and
-      // break installs of its real commit. An app already published here keeps its listing.
+
       if (upstream !== undefined && Option.isNone(existing)) {
         const listed = yield* upstream.list(manifest.name).pipe(
           Effect.catchTag("RegistryError", (error) =>

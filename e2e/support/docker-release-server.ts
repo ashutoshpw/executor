@@ -6,6 +6,15 @@ import { createServer } from "node:net";
 import { driver } from "./platform.ts";
 import { containerNpmRegistry } from "./npm-registry.ts";
 
+export const setupOrganization = <A extends { readonly slug: string }>(
+  organizations: ReadonlyArray<A>,
+) => {
+  const found = organizations.find((item) => item.slug === "executor");
+  return found === undefined
+    ? Effect.die("Setup did not create the executor organization")
+    : Effect.succeed(found);
+};
+
 export interface ReleasedServerOptions {
   readonly environment?: Readonly<Record<string, string>>;
   readonly docker?: readonly string[];
@@ -118,10 +127,11 @@ export const releasedServerWith = (options: ReleasedServerOptions = {}) =>
       .getSetCookie()
       .map((part) => part.split(";")[0])
       .join("; ");
-    const [organization] = yield* json(
-      Schema.NonEmptyArray(Schema.Struct({ id: Schema.String })),
+    const organizations = yield* json(
+      Schema.Array(Schema.Struct({ id: Schema.String, name: Schema.String, slug: Schema.String })),
       "/api/auth/organization/list",
     );
+    const organization = yield* setupOrganization(organizations);
     const prefix = `/api/organizations/${organization.id}`;
     const deploy = (name: string, files: ReadonlyArray<{ path: string; content: string }>) =>
       json(Schema.Struct({ id: Schema.String }), `${prefix}/apps/deploy`, { name, files });
@@ -131,6 +141,7 @@ export const releasedServerWith = (options: ReleasedServerOptions = {}) =>
       includeStderr: true,
     });
     const restart = run(["restart", id]).pipe(Effect.andThen(ready));
+
     const restartAfter = (downtime: `${number} seconds`) =>
       run(["stop", id]).pipe(
         Effect.andThen(Effect.sleep(downtime)),

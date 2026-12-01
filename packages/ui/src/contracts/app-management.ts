@@ -36,7 +36,6 @@ export const makeAppManagementAtoms = <R, E>(
   params: { readonly organization?: string },
   retainFailure?: (cause: Cause.Cause<E>) => boolean,
 ) => {
-  /** Public listings anyone can copy; publishing and unpublishing patch this list as well as the owner's own. */
   const catalog = runtime
     .atom(Effect.flatMap(client, (api) => api.catalog({ params, query: {} })))
     .pipe(revalidated, (source) => acknowledgedQuery(source, retainFailure));
@@ -203,7 +202,7 @@ export const makeAppManagementAtoms = <R, E>(
     workspace,
     commitFile,
     deploy,
-    /** Copies an owned app or a public listing's reviewed commit through the same operation. */
+
     copy: (from: { readonly app: AppId } | { readonly package: string; readonly commit: string }) =>
       copies("app" in from ? new OwnedCopy(from) : new PublicCopy(from)),
     publish,

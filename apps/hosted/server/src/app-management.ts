@@ -81,8 +81,7 @@ export const hostedAppAccess = Layer.effect(
                 "copy",
                 "published",
                 "unpublish",
-                // Files belong to the organization, not to an app: a credential limited to some
-                // apps' tools reaches none of them.
+
                 "download",
                 "downloadUrl",
                 "upload",

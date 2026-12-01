@@ -20,6 +20,13 @@ export default Alchemy.Stack(
     state: stackState,
   },
   Effect.gen(function* () {
+    const billingScope = yield* Config.String("EXECUTOR_FORK_BILLING_SCOPE");
+    if (billingScope !== "ashutoshpw/executor")
+      return yield* Effect.die(
+        new Error(
+          "Fork billing is disabled. Set EXECUTOR_FORK_BILLING_SCOPE=ashutoshpw/executor only after configuring a fork-owned Autumn account and key.",
+        ),
+      );
     const stage = yield* Stage;
     if (!/^[a-z0-9-]+$/.test(stage))
       return yield* Effect.die("Billing stage must be a lowercase slug");

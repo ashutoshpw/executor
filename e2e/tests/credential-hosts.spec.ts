@@ -55,7 +55,7 @@ const Refusal = Schema.fromJsonString(
   }),
 );
 const handle = /^exsec_[0-9a-f]+_$/;
-/** The links an app lists, with the hosts each account's app check reports as not yet allowed. */
+
 const LinksWithHosts = Schema.Array(
   Schema.Struct({
     account: Schema.Struct({ id: Schema.String }),
@@ -618,7 +618,6 @@ layer(HostedLive, { excludeTestServices: true })("Credential hosts", (it) => {
           });
         expect(yield* pending()).toEqual([]);
 
-        // The app now declares a second address. The account keeps the hosts it was connected for.
         const redeployed = yield* api.request(actors.owner, "POST", `${path}/deploy`, {
           files: [
             {
@@ -631,7 +630,6 @@ layer(HostedLive, { excludeTestServices: true })("Credential hosts", (it) => {
         expect(redeployed.status, JSON.stringify(redeployed.body)).toBe(200);
         expect(yield* pending()).toEqual([hostB]);
 
-        // The refusal names the address, the hosts the account allows and how to fix it.
         const refused = yield* call(path, Sent, "send", {
           url: `${upstream.undeclaredOrigin}/added`,
         });
@@ -647,8 +645,6 @@ layer(HostedLive, { excludeTestServices: true })("Credential hosts", (it) => {
           [],
         );
 
-        // Reconnecting, as the dashboard does, grants the new address. Credentials are saved
-        // again with it, so the same values are entered.
         const started = yield* api.request(
           actors.owner,
           "POST",

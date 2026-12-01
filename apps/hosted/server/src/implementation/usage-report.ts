@@ -1,4 +1,3 @@
-/** Read the usage records for the organization home page. */
 import { Effect, Option } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 import { HostedApi } from "../contracts/api.ts";
@@ -17,7 +16,6 @@ import { visibleApps } from "./resource-policy.ts";
 const days = { "24h": 2, "7d": 8, "30d": 31 } as const satisfies Record<UsageRange, number>;
 const dayMillis = 24 * 60 * 60 * 1000;
 
-/** One entry per UTC day the range touches, ending today, so quiet days show as zero rather than disappearing. */
 const withEmptyDays = (
   range: UsageRange,
   daily: UsageAggregates["daily"],
@@ -30,7 +28,6 @@ const withEmptyDays = (
   });
 };
 
-/** Administrators read the organization; members read only their own calls. */
 export const hostedUsageHandlers = HttpApiBuilder.group(HostedApi, "usage", (handlers) =>
   Effect.gen(function* () {
     const mcp = yield* Effect.serviceOption(McpAuthentication);
@@ -54,14 +51,14 @@ export const hostedUsageHandlers = HttpApiBuilder.group(HostedApi, "usage", (han
           ...(scope === "self" && userId !== undefined ? { userId } : {}),
           range,
         });
-        // Names are a convenience; a failed lookup leaves the stored labels and app IDs.
+
         const names = yield* Effect.flatten(HostedExecutor).pipe(
           Effect.flatMap((executor) => executor.apps.list({ owner: organization.owner })),
           Effect.flatMap(scope === "self" ? visibleApps : Effect.succeed),
           Effect.map((apps) => new Map(apps.map((app) => [app.id, app.name]))),
           Effect.catch(() => Effect.succeed(new Map<string, string>())),
         );
-        // The caller's own grants are named by the client they authorized, not what it announced.
+
         const grants = new Map<string, string>();
         if (Option.isSome(mcp) && userId !== undefined)
           for (const agent of yield* mcp.value.connections

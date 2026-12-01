@@ -1,8 +1,14 @@
 # Developing Executor
 
-The canonical development checkout is `~/agent-workspace/executor-next`.
-Run `bun run workspace:check` before using the shared preview; use
-`bun run workspace:check --task` on an isolated task branch. See
+The verified public default branch is `v2`. On the machine used for this rebase,
+the original checkout is `/data/PROJECTS/ashutoshpw/executor` and this candidate
+worktree is `/home/ashutosh/.worktrees/executor/rebase-v2-upstream-20261116`.
+Do not infer a canonical checkout from a folder name; inspect `git worktree list`
+and the branch's upstream. Use `bun run workspace:check --default` in the clean
+default-branch checkout and `bun run workspace:check --task` in a registered task
+worktree. New task worktrees use
+`~/.worktrees/ashutoshpw/executor/<branch-name>` and PR worktrees use
+`~/.worktrees/ashutoshpw/executor/pr-<number>`. See
 [the workspace lifecycle](AGENTS.md#workspace-lifecycle) for commits and merge handoff.
 
 Executor SDK, app framework and the first local server package. Account/app
@@ -64,12 +70,16 @@ run `bun run with:local bun run dev`.
 ## Development configuration
 
 Authenticate the 1Password CLI, then use the normal repository launch commands.
-The `with:local`, `with:cloud`, `with:cloud:dev`, and `with:self-host` scripts in `package.json`
-load 1Password references from ignored files through `op run`:
+The `with:local`, `with:cloud`, `with:ci`, `with:billing`, `with:cloud:dev`,
+`with:test-stage`, and `with:self-host` scripts load references from ignored
+files through `op run` or `agent-vault`:
 
 - `.env.development.op` for optional local development overrides.
-- `.env.production.op` for cloud.
-- `.env.cloud-development.op` for the cloud Worker running locally.
+- `.env.fork-production.op` for fork Cloudflare deployment, DNS and state migration.
+- `.env.fork-ci.op` for verified fork repository settings.
+- `.env.fork-billing.op` for an explicitly configured billing provider.
+- `.env.fork-cloud-development.op` for the cloud Worker running locally.
+- `.env.fork-test-stage.op` for owned test-stage and agent-mail settings.
 - `.env.self-host.op` for Docker and standalone hosted Node.
 
 Use these scripts for other commands too: `bun run with:local node script.ts`.
@@ -79,11 +89,22 @@ in these files, never resolved credentials. Vault and item references also stay
 out of tracked scripts. Edit values in 1Password, then restart the affected
 process. Keep encryption/signing keys stable.
 
+The fork has no configured production Cloudflare account, zone, state store,
+OAuth clients, email domain, billing account, Axiom deploy-events destination,
+PostHog project, Sentry project, support destination or hosted legal identity. The fork-specific files above are
+not present until an operator creates them with owned values; do not copy the
+upstream vault references into them. Production, CI, billing, DNS, test-stage
+mail and hosted publication need operator-owned inputs. Remote Alchemy state
+refuses to load until `EXECUTOR_FORK_DEPLOYMENT_SCOPE=ashutoshpw/executor` is
+explicitly configured after account, state, domain, OAuth, legal and support
+ownership is resolved. That marker is a guard and does not configure a provider
+resource.
+
 Cloud uses Alchemy's PlanetScale database and role resources. Worker events reach
 PlanetScale's PgBouncer through Hyperdrive; Durable Objects connect to PgBouncer directly.
 `bun run hosted:cloud:dev` starts the cloud Worker, local Postgres, migrations,
 and frontend through Alchemy with service emulators and no credentials.
-`bun run hosted:cloud:dev:1password` uses `.env.cloud-development.op` instead;
+`bun run hosted:cloud:dev:1password` uses `.env.fork-cloud-development.op` instead;
 configure `CLOUD_DEV_DATABASE_PASSWORD` in 1Password and use
 `BETTER_AUTH_URL=https://127.0.0.1:5395`. See
 [local cloud development](apps/hosted/README.md#local-cloud-development).
@@ -345,16 +366,13 @@ configuration described in the desktop setup and a separate `.local/desktop`
 data directory. On macOS, the launcher also creates `.local/desktop-runtime/Executor Dev.app`. See the
 [desktop setup](apps/local/desktop/README.md) for lifecycle and verification.
 
-## Public export
+## Fork source and releases
 
-Development happens in this private repository. The public
-`UsefulSoftwareCo/executor` repository receives snapshots on its `v2` branch
-through `scripts/export-public.sh`. Paths listed in
-`scripts/export-public.exclude`, such as `notes/`, stay private. The export
-workflow runs the script on every push to `main`. See `RELEASING.md`.
+This checkout is the public `ashutoshpw/executor` fork, whose default branch is
+`v2`. It has no tracked `.github` workflows or public-export process. Keep work
+in a registered task worktree and preserve the source history as-is.
 
-Pull requests against `v2` are ported into the private repository with the
-contributor's `Co-Authored-By` trailer and a line naming the public pull request
-and its full head sha, `Public-PR: UsefulSoftwareCo/executor#<number> <sha>`. The next
-export takes that head as another parent of its commit, so the pull request shows
-as merged and its commits stay in `v2`'s history.
+Release scripts can build local archives, but npm, Homebrew, container, signing,
+hosted-domain and production-cloud destinations are not configured for this
+fork. See [RELEASING.md](RELEASING.md) before changing or running publication
+paths. Do not infer publishing ownership from upstream metadata.

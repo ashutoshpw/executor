@@ -11,8 +11,9 @@ layer(FetchHttpClient.layer, { excludeTestServices: true })("ChatGPT preview sig
         const origin = yield* Config.String("CHATGPT_PREVIEW_ORIGIN");
         const callbackOrigin = yield* Config.String("CHATGPT_CALLBACK_ORIGIN");
         const edgeOrigin = yield* Config.String("CHATGPT_EDGE_ORIGIN");
+        const domain = yield* Config.NonEmptyString("TEST_STAGE_DOMAIN");
         for (const at of [origin, callbackOrigin, edgeOrigin])
-          expect(new URL(at).hostname.endsWith(".executor.engineering")).toBe(true);
+          expect(new URL(at).hostname.endsWith(`.${domain}`)).toBe(true);
         const jar = yield* Ref.make<ReadonlyArray<Cookies.Cookie>>([]);
         const http = (yield* HttpClient.HttpClient).pipe(HttpClient.withCookiesRef(jar));
         const request = (path: string, body: unknown) =>

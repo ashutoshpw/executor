@@ -1,4 +1,3 @@
-/** The organization's file lifetime: stored per organization, defaulting to seven days. */
 import { Effect, Schema } from "effect";
 import { SqlClient } from "effect/sql";
 import { HttpApiBuilder } from "effect/http-api";
@@ -16,11 +15,6 @@ import { CurrentOrganization, OrganizationForbidden } from "../contracts/organiz
 const owners = "organization:";
 const TtlRow = Schema.Struct({ ttl_seconds: Schema.String });
 
-/**
- * The lifetime for an SDK owner. Only organization owners have a setting; any other owner, and an
- * organization that never chose one, gets the default. A failed read keeps the default rather than
- * failing a transfer: a file that lives seven days is safe, one that lives for no time is not.
- */
 export const organizationBlobTtl = (sql: SqlClient.SqlClient) => (owner: string) =>
   owner.startsWith(owners)
     ? sql`select ttl_seconds::text as ttl_seconds from hosted_organization_blob_settings
@@ -47,7 +41,6 @@ const view = (ttlSeconds: number, canEdit: boolean): BlobSettings => ({
 
 const database = Effect.flatten(GroupDatabase);
 
-/** Typed handlers; the database is acquired after authentication and the role check. */
 export const hostedBlobSettingsHandlers = HttpApiBuilder.group(
   HostedApi,
   "blobSettings",

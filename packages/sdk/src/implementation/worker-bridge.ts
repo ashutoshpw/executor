@@ -8,6 +8,7 @@ export const serverFiles = <File extends SourceFile>(files: readonly File[]) =>
 export const serverFilesModule = "__executor_files.js";
 export const serverFilesSource = (files: readonly SourceFile[]) =>
   `export default ${asciiJson(JSON.stringify(serverFiles(files)))};`;
+
 export const appBridge = `
 import app from "./index.ts";
 import * as host from "apps/host";
@@ -25,7 +26,7 @@ export default {
     try {
       return await handler(new Request("https://app.internal/dispatch", {
         method: "POST", headers: { "content-type": "application/json", traceparent: request.headers.get("traceparent") ?? "" }, body: JSON.stringify(command), signal: AbortSignal.any([request.signal, lifetime.signal])
-      }), { ...host.hostContext(accounts, approval), files, ...(env?.CACHE === undefined ? {} : { cache: env.CACHE }), ...(replay === undefined ? {} : { replay }), ...(deadline === undefined ? {} : { deadline }), ...(env?.WORKFLOW && workflowRun ? { workflow: host.isolatedWorkflowExecution(workflowRun, env.WORKFLOW, lifetime.signal) } : {}), ...(env?.WORKFLOW_CONTROLS ? { workflowControls: host.isolatedWorkflowControls(env.WORKFLOW_CONTROLS) } : {}), ...(elicitation === undefined ? {} : { elicitation }), ...(env?.STORAGE === undefined ? {} : { storage: env.STORAGE }) });
+      }), { ...host.hostContext(accounts, approval), files, ...(env?.CACHE === undefined ? {} : { cache: env.CACHE }), ...(env?.USER_BLOBS == null || host.isolatedBlobs === undefined ? {} : { blobs: host.isolatedBlobs((request) => env.USER_BLOBS(request)) }), ...(replay === undefined ? {} : { replay }), ...(deadline === undefined ? {} : { deadline }), ...(env?.WORKFLOW && workflowRun ? { workflow: host.isolatedWorkflowExecution(workflowRun, env.WORKFLOW, lifetime.signal) } : {}), ...(env?.WORKFLOW_CONTROLS ? { workflowControls: host.isolatedWorkflowControls(env.WORKFLOW_CONTROLS) } : {}), ...(elicitation === undefined ? {} : { elicitation }), ...(env?.STORAGE === undefined ? {} : { storage: env.STORAGE }) });
     } finally { lifetime.abort(); }
   }
 };`;
@@ -78,14 +79,16 @@ class Invocation extends RpcTarget {
   #cache;
   #cacheCallback;
   #stubs;
-  constructor(bridge, body, headers, elicitation, workflow, controls, cache) {
+  #blobs;
+  constructor(bridge, body, headers, elicitation, workflow, controls, cache, blobs) {
     super();
     this.#cacheCallback = cache == null ? null : cache.dup();
     this.#cache = this.#cacheCallback == null ? undefined : bridge.cacheSession?.(this.#cacheCallback);
     const delivery = elicitation == null ? null : elicitation.dup();
     const execution = workflow == null ? null : workflow.dup();
     const management = controls == null ? null : controls.dup();
-    this.#stubs = [delivery, execution, management];
+    this.#blobs = blobs == null ? null : blobs.dup();
+    this.#stubs = [delivery, execution, management, this.#blobs];
     // The app runs once the runner asks for its result, after this start has returned: starting is
     // the runner's own time and never overlaps the app's.
     // A call the host names a group for runs in \`outboundGroup\`, so each request it sends names it.
@@ -95,7 +98,7 @@ class Invocation extends RpcTarget {
       const started = clock?.();
       const send = () => bridge.fetch(new Request("https://app.internal/dispatch", {
         method: "POST", headers: { ...forwarded, "content-type": "application/json" }, body, signal: this.#controller.signal
-      }), { ELICITATION: delivery, WORKFLOW: execution, WORKFLOW_CONTROLS: management, CACHE: this.#cache?.cache });
+      }), { ELICITATION: delivery, WORKFLOW: execution, WORKFLOW_CONTROLS: management, CACHE: this.#cache?.cache, USER_BLOBS: this.#blobs });
       return (typeof group === "string" ? outboundGroup.run(group, send) : send()).then(response => response.json()).then(value => ({ ok: true, value: dispatched(clock, started, value) }), error => ({ ok: false, error })).finally(() => this.#release());
     };
   }
@@ -108,8 +111,8 @@ class Invocation extends RpcTarget {
 export default class extends WorkerEntrypoint {
   ${
     load === "module"
-      ? "start(body, headers, elicitation, workflow = null, controls = null, cache = null) { return new Invocation(app, body, headers, elicitation, workflow, controls, cache); }"
-      : "async start(body, headers, elicitation, workflow = null, controls = null, cache = null) { return new Invocation(await loadApp(), body, headers, elicitation, workflow, controls, cache); }"
+      ? "start(body, headers, elicitation, workflow = null, controls = null, cache = null, blobs = null) { return new Invocation(app, body, headers, elicitation, workflow, controls, cache, blobs); }"
+      : "async start(body, headers, elicitation, workflow = null, controls = null, cache = null, blobs = null) { return new Invocation(await loadApp(), body, headers, elicitation, workflow, controls, cache, blobs); }"
   }
   ${retireMethod}
 }`;
@@ -131,7 +134,7 @@ export class ExecutorAppData extends DurableObject {
   #calls = new Map();
   #caches = new Map();
   fetch(request) { return bridge.fetch(request, { STORAGE: this.#storage }); }
-  async invoke(id, body, headers, elicitation, workflows, cache) {
+  async invoke(id, body, headers, elicitation, workflows, cache, blobs) {
     // The runtime disposes a stub passed to a call when the call returns, and a stale read's
     // refresh outlives the call: keep a duplicate until the call's session is over.
     const callback = cache == null || bridge.cacheSession == null ? null : cache.dup();
@@ -144,7 +147,7 @@ export class ExecutorAppData extends DurableObject {
       const started = clock?.();
       const response = await bridge.fetch(new Request("https://app.internal/dispatch", {
         method: "POST", headers: { ...headers, "content-type": "application/json" }, body, signal: controller.signal
-      }), { STORAGE: this.#storage, ELICITATION: elicitation, WORKFLOW_CONTROLS: workflows, CACHE: session?.cache });
+      }), { STORAGE: this.#storage, ELICITATION: elicitation, WORKFLOW_CONTROLS: workflows, CACHE: session?.cache, USER_BLOBS: blobs });
       return dispatched(clock, started, await response.json());
     } finally { this.#calls.delete(id); }
   }

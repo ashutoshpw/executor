@@ -1,5 +1,4 @@
-/** Self-host usage records: one DuckDB file beside the other local state, written in batches. */
-import type { DuckDBConnection, DuckDBValue } from "@duckdb/node-api";
+import type { DuckDBConnection, DuckDBValue } from "@w3devx/duckdb-node-api";
 import {
   emptyUsage,
   UsageStore,
@@ -20,7 +19,7 @@ import { dataDirectory } from "../contracts/config.ts";
 
 const flushEvery = "1 second";
 const flushSize = 500;
-/** Calls waiting for a flush that never succeeds are dropped, oldest first, rather than growing without bound. */
+
 const bufferLimit = 20_000;
 const retentionDays = 90;
 const dayMillis = 24 * 60 * 60 * 1000;
@@ -29,7 +28,7 @@ const rangeMillis: Record<UsageRange, number> = {
   "7d": 7 * dayMillis,
   "30d": 30 * dayMillis,
 };
-/** Version 2 adds the task, session, run and arguments columns; version 3 adds the response. */
+
 const schemaVersion = 3;
 const taskColumns = ["task_id", "mcp_session_id", "run_id", "arguments", "response"] as const;
 
@@ -37,23 +36,11 @@ class UnsupportedDuckDB extends Data.TaggedError("UnsupportedDuckDB")<{
   readonly version: string;
 }> {}
 
-/** The DuckDB library cannot be loaded: the Docker image runs under workerd, which has no Node addons. */
-class DuckDBUnavailable extends Data.TaggedError("DuckDBUnavailable")<{
-  readonly cause: unknown;
-}> {}
-
 const count = (value: DuckDBValue | undefined) => Number(value);
 
-/**
- * Open the usage database, or fall back to keeping nothing (the default store, which the home page
- * shows as unavailable, as on Cloud): usage records never stop the product from starting. One process owns the file; a second instance on the same data directory runs without it.
- */
 export const selfHostUsageStore = Effect.gen(function* () {
-  const duckdb = yield* Effect.tryPromise({
-    try: () => import("@duckdb/node-api"),
-    catch: (cause) => new DuckDBUnavailable({ cause }),
-  });
-  // The file format and SQL here target DuckDB 2; an older library could not reopen the file later.
+  const duckdb = yield* Effect.tryPromise(() => import("@w3devx/duckdb-node-api"));
+
   const library = duckdb.version();
   if (!library.startsWith("v2.")) return yield* new UnsupportedDuckDB({ version: library });
   const path = yield* Path.Path;
@@ -64,11 +51,33 @@ export const selfHostUsageStore = Effect.gen(function* () {
       memory_limit: "256MB",
     }),
   );
-  // A connection runs one statement at a time: the writer flushes and prunes, the reader serves queries.
+
   const writer = yield* Effect.tryPromise(() => instance.connect());
   const reader = yield* Effect.tryPromise(() => instance.connect());
   const writerLock = Semaphore.makeUnsafe(1);
   const readerLock = Semaphore.makeUnsafe(1);
+
+  const recordingLocks = new Map<string, { lock: typeof writerLock; users: number }>();
+  const withRecordingLock = <A, E, R>(organization: string, effect: Effect.Effect<A, E, R>) =>
+    Effect.suspend(() => {
+      let entry = recordingLocks.get(organization);
+      if (entry === undefined) {
+        entry = { lock: Semaphore.makeUnsafe(1), users: 0 };
+        recordingLocks.set(organization, entry);
+      }
+      const active = entry;
+      active.users += 1;
+      return active.lock
+        .withPermits(1)(effect)
+        .pipe(
+          Effect.ensuring(
+            Effect.sync(() => {
+              active.users -= 1;
+              if (active.users === 0) recordingLocks.delete(organization);
+            }),
+          ),
+        );
+    });
   const timestamp = (date: Date) => new duckdb.DuckDBTimestampValue(BigInt(date.getTime()) * 1000n);
 
   yield* Effect.tryPromise(async () => {
@@ -93,9 +102,7 @@ export const selfHostUsageStore = Effect.gen(function* () {
         response varchar
       )`,
     );
-    // A file from an earlier version keeps its rows; the new columns are null for them. Tasks are
-    // read by scanning the organization's range, which DuckDB's column zone maps keep cheap at the
-    // 90-day retention, so there is no index to slow the appender and hold memory.
+
     const rows = await writer.runAndReadAll("select version from usage_schema");
     const stored = rows.getRowObjects().map((row) => Number(row.version));
     if (stored.length === 0 || Math.min(...stored) < schemaVersion) {
@@ -122,7 +129,6 @@ export const selfHostUsageStore = Effect.gen(function* () {
     try {
       const appender = await connection.createAppender("usage_tool_calls");
       try {
-        // Rows go in time order so DuckDB's zone maps keep the range filter cheap.
         for (const call of batch.toSorted((a, b) => a.at.getTime() - b.at.getTime())) {
           appender.appendTimestamp(timestamp(call.at));
           appender.appendVarchar(call.organizationId);
@@ -163,7 +169,7 @@ export const selfHostUsageStore = Effect.gen(function* () {
       if (batch.length === 0) return Effect.void;
       return Effect.tryPromise(() => append(writer, batch)).pipe(
         Effect.tap(() => Effect.sync(() => (flushFailed = false))),
-        // Warn once per outage; the batch is dropped so a persistent fault cannot stall later ones.
+
         Effect.catch(() =>
           flushFailed
             ? Effect.void
@@ -296,7 +302,6 @@ export const selfHostUsageStore = Effect.gen(function* () {
       ),
     );
 
-  /** One task key per call: its task ID, else its MCP session, else its run. Older records have none. */
   const taskKey = `case when task_id is not null then 'task:' || task_id
     when mcp_session_id is not null then 'session:' || mcp_session_id
     when run_id is not null then 'run:' || run_id end`;
@@ -380,10 +385,7 @@ export const selfHostUsageStore = Effect.gen(function* () {
         ),
       ),
     );
-  /**
-   * Null the arguments and responses past each organization's retention; the rest of every record
-   * stays. `fields` limits it to one of them; both by default.
-   */
+
   const scrubArguments = (retention: ArgumentRetention, fields?: ScrubFields) => {
     const columns = [
       ...(fields === undefined || fields.arguments === true ? ["arguments"] : []),
@@ -419,12 +421,12 @@ export const selfHostUsageStore = Effect.gen(function* () {
           }),
         ),
       ),
-      Effect.catch(() => Effect.logWarning("Usage argument retention could not run")),
     );
   };
 
   const store: typeof UsageStore.Service = {
     available: true,
+    withRecordingLock,
     record: (call) => {
       buffer.push(call);
       if (buffer.length > bufferLimit) buffer.splice(0, buffer.length - bufferLimit);
@@ -437,18 +439,6 @@ export const selfHostUsageStore = Effect.gen(function* () {
   };
   return store;
 }).pipe(
-  // Usage records never prevent the product from starting. The reason is logged once, at startup.
-  Effect.catchTags({
-    DuckDBUnavailable: (error) =>
-      Effect.logWarning(
-        "Usage insights are unavailable: DuckDB cannot be loaded here (the Docker image does not support it; run self-host directly with Bun or Node)",
-        error.cause,
-      ).pipe(Effect.as(undefined)),
-    UnsupportedDuckDB: (error) =>
-      Effect.logWarning(
-        `Usage insights are unavailable: DuckDB ${error.version} is not version 2`,
-      ).pipe(Effect.as(undefined)),
-  }),
   Effect.catch((cause) =>
     Effect.logWarning("Usage records are unavailable", cause).pipe(Effect.as(undefined)),
   ),

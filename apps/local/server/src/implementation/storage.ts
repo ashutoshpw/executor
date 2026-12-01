@@ -46,6 +46,25 @@ const appAccountLinks = Effect.gen(function* () {
     on conflict do nothing`;
 });
 
+const fileHandles = Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient;
+  yield* sql`create table if not exists local_file_handles (
+    id text primary key,
+    owner text not null,
+    state text not null check (state in ('pending', 'complete', 'deleting')),
+    sha256 text check (sha256 is null or sha256 ~ '^[0-9a-f]{64}$'),
+    size bigint check (size is null or size >= 0),
+    content_type text not null,
+    created_at timestamp with time zone not null default now(),
+    expires_at timestamp with time zone not null,
+    creator_app_id text,
+    check (state = 'pending' or state = 'deleting' or (sha256 is not null and size is not null))
+  )`;
+  yield* sql`create unique index if not exists local_file_handles_owner_sha256
+    on local_file_handles (owner, sha256) where state = 'complete'`;
+  yield* sql`create index if not exists local_file_handles_expiry on local_file_handles (expires_at)`;
+});
+
 const migrateLocalProduct = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient;
   yield* sql`create table if not exists private_local_migrations (
@@ -58,6 +77,8 @@ const migrateLocalProduct = Effect.gen(function* () {
     loader: Migrator.fromRecord({
       "1_data_steps": createDataStepJournal("private_local"),
       "2_app_account_links": appAccountLinks,
+
+      "3_file_handles": fileHandles,
     }),
   });
 });

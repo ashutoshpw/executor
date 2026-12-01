@@ -6,10 +6,12 @@ import {
   existsSync,
   mkdirSync,
   readdirSync,
+  readFileSync,
   renameSync,
   rmSync,
   statSync,
   utimesSync,
+  writeFileSync,
 } from "fs";
 import { request as httpRequest } from "http";
 import { request as httpsRequest } from "https";
@@ -20,25 +22,59 @@ import { fileURLToPath } from "url";
 
 const require = createRequire(import.meta.url);
 const manifest = require("./package.json");
-const version = manifest.version;
-const target = process.platform + "-" + process.arch;
-const digest = (manifest.runtimes || {})[target];
-const channel = version.indexOf("-beta.") === -1 ? "" : "@beta";
-const executableName = process.platform === "win32" ? "executor.exe" : "executor";
-const archive = "executor-" + version + "-" + target + ".tgz";
-const downloads = (
-  process.env.EXECUTOR_DOWNLOAD_URL ||
-  "https://github.com/UsefulSoftwareCo/executor/releases/download"
-).replace(/\/+$/, "");
-const url = downloads + "/executor@" + version + "/" + archive;
-const root = join(homedir(), ".executor", "v2", "launcher");
-const installed = join(root, version);
-const executable = join(installed, executableName);
-
 const fail = (lines) => {
   for (const line of lines) console.error(line);
   process.exit(1);
 };
+const version = manifest.version;
+const target = process.platform + "-" + process.arch;
+const digest = (manifest.runtimes || {})[target];
+const executableName = process.platform === "win32" ? "executor.exe" : "executor";
+const archive = "executor-" + version + "-" + target + ".tgz";
+const repositoryUrl = manifest.repository && manifest.repository.url;
+if (typeof repositoryUrl !== "string" || repositoryUrl.length === 0)
+  fail(["Executor's package metadata does not name its release repository."]);
+const repository = repositoryUrl
+  .replace(/^git\+/u, "")
+  .replace(/\.git$/u, "")
+  .replace(/\/$/u, "");
+if (!/^https:\/\/github\.com\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/u.test(repository))
+  fail(["Executor's package metadata does not name a GitHub release repository."]);
+const downloads = (process.env.EXECUTOR_DOWNLOAD_URL || repository + "/releases/download").replace(
+  /\/+$/,
+  "",
+);
+const url = downloads + "/executor@" + version + "/" + archive;
+const root = join(homedir(), ".executor", "v2", "launcher");
+const installed = join(root, version);
+const executable = join(installed, executableName);
+const provenanceName = ".executor-runtime-source.json";
+const provenance = {
+  repository: repository.slice("https://github.com/".length).toLowerCase(),
+  digest,
+  target,
+};
+const trustedRuntime = () => {
+  try {
+    const found = JSON.parse(readFileSync(join(installed, provenanceName), "utf8"));
+    return (
+      found.repository === provenance.repository &&
+      found.digest === digest &&
+      found.target === target
+    );
+  } catch {
+    return false;
+  }
+};
+const refuseCache = () =>
+  fail([
+    "The cached Executor runtime is not verified for " +
+      repository +
+      " and this package's checksum.",
+    "Remove " +
+      installed +
+      " to download the configured release. No cached executable was started.",
+  ]);
 
 if (typeof digest !== "string")
   fail(["Executor does not support " + process.platform + "/" + process.arch + "."]);
@@ -140,8 +176,7 @@ const install = async () => {
           ", got " +
           actual +
           ").",
-        "Nothing was installed. Check EXECUTOR_DOWNLOAD_URL, or reinstall with: npm i -g executor" +
-          channel,
+        "Nothing was installed. Check EXECUTOR_DOWNLOAD_URL or install a runtime from the fork's configured release source.",
       ]);
     const tar =
       process.platform === "win32"
@@ -160,6 +195,7 @@ const install = async () => {
           (unpacked.error ? ": " + unpacked.error.message : "."),
       ]);
     try {
+      writeFileSync(join(staging, "package", provenanceName), JSON.stringify(provenance));
       renameSync(join(staging, "package"), installed);
     } catch (error) {
       if (!existsSync(executable))
@@ -167,6 +203,7 @@ const install = async () => {
           "Executor could not install its runtime in " + installed + ": " + error.message,
           "Remove " + installed + " and try again.",
         ]);
+      if (!trustedRuntime()) refuseCache();
     }
     const now = new Date();
     utimesSync(installed, now, now);
@@ -179,7 +216,9 @@ const install = async () => {
   } catch {}
 };
 
-if (!existsSync(executable)) await install();
+if (existsSync(executable)) {
+  if (!trustedRuntime()) refuseCache();
+} else await install();
 
 const child = spawn(executable, process.argv.slice(2), {
   stdio: "inherit",

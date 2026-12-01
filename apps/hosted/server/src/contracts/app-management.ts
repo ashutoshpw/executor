@@ -1,4 +1,9 @@
-import { AppIdentity, appManagementApi, frameworkApi } from "@executor-js/app-management/contracts";
+import {
+  AppIdentity,
+  appManagementApi,
+  fileTransferApi,
+  frameworkApi,
+} from "@executor-js/app-management/contracts";
 import { HttpApiMiddleware } from "effect/http-api";
 import { AuthenticationUnavailable, Forbidden, Unauthorized } from "./auth.ts";
 import { OrganizationForbidden } from "./organization.ts";
@@ -13,4 +18,9 @@ export const HostedAppManagementApi = appManagementApi(
   "/api/organizations/:organization",
   HostedAppAccess,
 );
+
 export const HostedFrameworkApi = frameworkApi("/api/organizations/:organization", HostedAppAccess);
+export const HostedFileTransferApi = fileTransferApi(
+  "/api/organizations/:organization",
+  HostedAppAccess,
+);

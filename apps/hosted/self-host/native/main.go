@@ -537,6 +537,7 @@ func serve(mode string) error {
 		paths["apps-host-data"] = filepath.Join(directory, "apps-host", "data")
 		paths["apps-host-objects"] = filepath.Join(directory, "apps-host", "objects")
 	}
+	paths := map[string]string{"product-data": filepath.Join(directory, "product"), "legacy-data": filepath.Join(directory, "hosted.pglite"), "app-data": filepath.Join(directory, "workerd"), "workflow-data": filepath.Join(directory, "workerd", "workflows"), "builds": filepath.Join(directory, "builds"), "user-content": filepath.Join(directory, "user-content")}
 	if mode == "export" {
 		// Export must not wake retained workflow alarms while their product callbacks
 		// are offline. Only the product actor opens its live durable store.
@@ -687,6 +688,25 @@ func serve(mode string) error {
 		}
 		config = bytes.ReplaceAll(config, []byte(`"@@APPS_HOST_PAGE_VENDOR@@"`), []byte(strconv.Quote(string(pageVendor))))
 	}
+	// The image ships the apps framework it was built with; an app that declares exactly that
+	// version builds from it instead of installing it from npm. An empty version turns this off.
+	frameworkVersion := ""
+	if values["EXECUTOR_APPS_FRAMEWORK_DIR"] != "" {
+		fmt.Fprintln(os.Stderr, "Executor: EXECUTOR_APPS_FRAMEWORK_DIR applies only to the Node host and is ignored here; the image serves the apps framework it was built with.")
+	}
+	switch values["EXECUTOR_APPS_FRAMEWORK_DISABLED"] {
+	case "", "false":
+		shipped, err := os.ReadFile(filepath.Join(runtime, "framework", "version"))
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "Executor: the image's apps framework is missing; every apps release installs from the npm registry:", err)
+		} else {
+			frameworkVersion = strings.TrimSpace(string(shipped))
+		}
+	case "true":
+	default:
+		return errors.New("EXECUTOR_APPS_FRAMEWORK_DISABLED must be true or false")
+	}
+	config = bytes.ReplaceAll(config, []byte("@@APPS_FRAMEWORK_VERSION@@"), []byte(strconv.Quote(frameworkVersion)))
 	config = bytes.ReplaceAll(config, []byte("@@RUNTIME@@"), []byte(strings.Trim(strconv.Quote(runtime), "\"")))
 	service := `"product"`
 	if mode == "export" {

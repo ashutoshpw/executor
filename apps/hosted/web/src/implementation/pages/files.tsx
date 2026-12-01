@@ -41,7 +41,7 @@ const filesTableClass =
   "w-full text-left text-[13px] [border-collapse:collapse] [&_th]:h-10.5 [&_th]:px-4 [&_th]:py-[7px] [&_th]:text-[12px] [&_th]:font-normal [&_th]:text-muted-foreground [&_td]:h-15 [&_td]:px-4 [&_td]:py-[10px] [&_td]:align-middle [&_tbody_tr_+_tr]:border-t [&_tbody_tr_+_tr]:border-t-border max-[800px]:[&_.files-created]:hidden max-[800px]:[&_.files-expires]:hidden";
 
 const units = ["B", "KB", "MB", "GB"] as const;
-/** A size in bytes the way file managers print it, with one decimal above a kilobyte. */
+
 export const formatFileSize = (bytes: number) => {
   let value = bytes;
   let unit = 0;
@@ -52,23 +52,21 @@ export const formatFileSize = (bytes: number) => {
   return `${unit === 0 ? value : value.toFixed(1)} ${units[unit]}`;
 };
 
-/** Files the organization's apps keep, as the signed-in member may see them. */
 export function FilesPage({
   app,
   file,
   onAppChange,
   onFileChange,
 }: {
-  /** The app the listing is filtered to, from the address. */
   readonly app: AppId | undefined;
-  /** The handle of the file open in the drawer, from the address. */
+
   readonly file: string | undefined;
   readonly onAppChange: (app: AppId | undefined) => void;
   readonly onFileChange: (file: string | undefined) => void;
 }) {
   const { organization, slug } = useOrganizationRoute();
   const [generation, setGeneration] = useState(0);
-  // The cursors of the pages shown so far; the first page has none.
+
   const [afters, setAfters] = useState<ReadonlyArray<string | undefined>>([undefined]);
   const first = useAtomValue(filesAtom({ organization, app, after: undefined, generation }));
   useDocumentTitle(productTitle(filesTitle));
@@ -178,7 +176,6 @@ function FilesTable({
     setDownloadFailure(undefined);
     const result = await link({ handle: entry.id });
     if (Exit.isFailure(result)) {
-      // Close the drawer so the failure is not rendered behind its modal overlay.
       onFileChange(undefined);
       setDownloadFailure(result.cause);
     } else window.location.assign(result.value.url);
@@ -298,10 +295,6 @@ function FilesTable({
   );
 }
 
-/**
- * The drawer for the file the address names. The file is read by handle, because it may not be on
- * a page the listing has loaded; one the caller cannot reach gets a notice instead of a drawer.
- */
 function LinkedPreview({
   handle,
   onClose,
@@ -319,8 +312,7 @@ function LinkedPreview({
   const entry = Option.getOrNull(AsyncResult.value(result));
   if (AsyncResult.isFailure(result) && entry === null) {
     const error = Cause.findErrorOption(result.cause);
-    // Only a file the server says is absent gets the notice. A network error, a server error or
-    // unavailable storage says nothing about the file, so it can be retried.
+
     if (
       !(
         Option.isSome(error) &&
@@ -355,7 +347,6 @@ function LinkedPreview({
   );
 }
 
-/** One page of rows. The last page offers the next one. */
 function FilesChunk({
   after,
   app,

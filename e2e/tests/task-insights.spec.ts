@@ -1,4 +1,3 @@
-/** Tool calls an agent makes for one task are listed together, in order, for organization admins. */
 import { expect, layer } from "@effect/vitest";
 import { Duration, Effect, Redacted, Schedule, Schema } from "effect";
 import { randomUUID } from "node:crypto";
@@ -9,8 +8,9 @@ import { App, Organization, Resource } from "../support/contracts.ts";
 import { HostedLive, withHostedCase } from "../support/case.ts";
 import { McpClient } from "../support/mcp-client.ts";
 import { appsManifest } from "../support/apps-release.ts";
+import { legacyStorage } from "../support/legacy-storage.ts";
+import { serverControl } from "../support/server-control.ts";
 
-/** A 1x1 PNG. */
 const png =
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
 
@@ -113,7 +113,7 @@ const Settings = Schema.Struct({
   extraMaskedKeys: Schema.Array(Schema.String),
   available: Schema.Boolean,
 });
-/** What a tools/call result carries in its `_meta`. */
+
 const ResultMeta = Schema.Struct({
   _meta: Schema.Struct({
     "executor/runId": Schema.String,
@@ -130,7 +130,6 @@ interface CallParams {
 
 const taskIdKey = "executor/taskId";
 
-/** Deploy the scenario's app, open to everyone so members can call it, and remove it afterwards. */
 const deployApp = Effect.gen(function* () {
   const api = yield* Api;
   const actors = yield* Actors;
@@ -157,8 +156,11 @@ const deployApp = Effect.gen(function* () {
   return app;
 });
 
-/** An MCP client with its own personal access token, removed when the scenario ends. */
-const connectAgent = (session: Session, name: string) =>
+const connectAgent = (
+  session: Session,
+  name: string,
+  mode?: "model" | "native" | "browser" | "automatic",
+) =>
   Effect.gen(function* () {
     const api = yield* Api;
     const actors = yield* Actors;
@@ -178,6 +180,7 @@ const connectAgent = (session: Session, name: string) =>
       {
         organization: actors.organization.id,
         clientName: name,
+        ...(mode === undefined ? {} : { mode }),
       },
     );
     return {
@@ -186,7 +189,6 @@ const connectAgent = (session: Session, name: string) =>
     };
   });
 
-/** The task list and detail routes, read until `ready` holds because records are buffered. */
 const taskReader = (organization: string) =>
   Effect.gen(function* () {
     const api = yield* Api;
@@ -230,12 +232,11 @@ layer(HostedLive, { excludeTestServices: true })("Task insights", (it) => {
         const actors = yield* Actors;
         const app = yield* deployApp;
         const reader = yield* taskReader(actors.organization.id);
-        const agent = yield* connectAgent(actors.owner, "Ticket agent");
+        const agent = yield* connectAgent(actors.owner, "Ticket agent", "model");
         const echo = `tools[${JSON.stringify(app.slug)}].echo`;
         const explode = `tools[${JSON.stringify(app.slug)}].explode`;
         const call = (path: string, input: Record<string, unknown>) => ({ calls: { path, input } });
 
-        // The task ID comes from the request metadata, from the argument, and with padding.
         const first = yield* agent.call("Echo with the task ID in _meta", {
           name: "call",
           arguments: call(echo, { text: "one" }),
@@ -250,7 +251,7 @@ layer(HostedLive, { excludeTestServices: true })("Task insights", (it) => {
           name: "call",
           arguments: { ...call(echo, { text: "three" }), taskId: "T-4821" },
         });
-        // The metadata wins over the argument, and an unusable value never fails the call.
+
         yield* agent.call("Echo with different IDs in _meta and the argument", {
           name: "call",
           arguments: { ...call(echo, { text: "other" }), taskId: "T-IGNORED" },
@@ -261,7 +262,7 @@ layer(HostedLive, { excludeTestServices: true })("Task insights", (it) => {
           arguments: { ...call(echo, { text: "plain" }), taskId: 5 },
           _meta: { [taskIdKey]: "bad\nid" },
         });
-        // Calls nested in an execute program belong to the task of the execute call.
+
         const nested = yield* agent.call("Execute two nested calls", {
           name: "execute",
           arguments: {
@@ -270,7 +271,6 @@ layer(HostedLive, { excludeTestServices: true })("Task insights", (it) => {
           },
         });
 
-        // Every result names its run, and its task when it has one.
         const runs = [first, second, third].map(resultMeta);
         for (const meta of runs) expect(meta[taskIdKey]).toBe("T-4821");
         expect(new Set(runs.map((meta) => meta["executor/runId"])).size).toBe(3);
@@ -292,19 +292,18 @@ layer(HostedLive, { excludeTestServices: true })("Task insights", (it) => {
           expect(item.appId).toBe(app.id);
           expect(item.appName).toBe(app.name);
           expect(item.durationMs).toBeGreaterThanOrEqual(0);
-          // Arguments are recorded unless the organization turned that off.
+
           expect(item.arguments).not.toBeNull();
         }
         const times = task.calls.map((item) => Date.parse(item.at));
         expect(times).toEqual([...times].sort((a, b) => a - b));
-        // Each top-level call has its own run, the one its result reported, in the same session.
+
         expect(task.calls.map((item) => item.runId)).toEqual(
           runs.map((meta) => meta["executor/runId"]),
         );
         expect(new Set(task.calls.map((item) => item.sessionId)).size).toBe(1);
         expect(task.calls[0]?.sessionId).not.toBeNull();
 
-        // The calls nested in one execute share its run.
         const program = yield* reader.detail(actors.owner, "T-NESTED", (calls) => calls >= 2);
         expect(program.calls).toHaveLength(2);
         expect(program.calls.map((item) => item.runId)).toEqual([
@@ -312,7 +311,6 @@ layer(HostedLive, { excludeTestServices: true })("Task insights", (it) => {
           resultMeta(nested)["executor/runId"],
         ]);
 
-        // An approval-gated tool resumed later keeps the task and run of the execute that paused.
         const gated = yield* agent.call("Execute a tool that needs approval", {
           name: "execute",
           arguments: {
@@ -337,7 +335,6 @@ layer(HostedLive, { excludeTestServices: true })("Task insights", (it) => {
         expect(approved.calls[0]?.toolName.split(".").at(-1)).toBe("approved");
         expect(approved.calls[0]?.runId).toBe(resultMeta(gated)["executor/runId"]);
 
-        // The list groups by task, newest first, and keeps calls without a task ID apart.
         const list = yield* reader.list(
           actors.owner,
           (tasks) =>
@@ -369,7 +366,7 @@ layer(HostedLive, { excludeTestServices: true })("Task insights", (it) => {
         const save = (payload: Record<string, unknown>) =>
           api.request(actors.owner, "PUT", settingsPath, payload);
         const sink = `tools[${JSON.stringify(app.slug)}].sink`;
-        // The organization's recording goes back to its defaults once the scenario ends.
+
         yield* Effect.addFinalizer(() =>
           save({ recordArguments: true, retentionDays: 30, extraMaskedKeys: [] }).pipe(
             Effect.orDie,
@@ -382,7 +379,6 @@ layer(HostedLive, { excludeTestServices: true })("Task insights", (it) => {
             _meta: { [taskIdKey]: task },
           });
 
-        // An organization that never saved the setting records arguments and responses.
         expect(
           yield* body(Settings, yield* api.request(actors.owner, "GET", settingsPath)),
         ).toEqual({
@@ -403,7 +399,6 @@ layer(HostedLive, { excludeTestServices: true })("Task insights", (it) => {
           password: "[masked]",
         });
 
-        // Turning arguments off stores nothing about new calls.
         expect(
           (yield* save({ recordArguments: false, retentionDays: 30, extraMaskedKeys: [] })).status,
         ).toBe(200);
@@ -411,7 +406,6 @@ layer(HostedLive, { excludeTestServices: true })("Task insights", (it) => {
         const off = yield* reader.detail(actors.owner, "ARGS-OFF", (calls) => calls === 1);
         expect(off.calls[0]?.arguments).toBeNull();
 
-        // Names to mask are trimmed and de-duplicated; too many or too long are refused.
         expect(
           (yield* save({ recordArguments: true, retentionDays: 45, extraMaskedKeys: [] })).status,
         ).toBe(400);
@@ -443,7 +437,6 @@ layer(HostedLive, { excludeTestServices: true })("Task insights", (it) => {
           "account_number",
         ]);
 
-        // Credentials are masked by key (also nested and in arrays), by look, and by the extra names.
         yield* run("ARGS-ON", {
           text: "hello",
           password: "hunter2-on",
@@ -486,7 +479,6 @@ layer(HostedLive, { excludeTestServices: true })("Task insights", (it) => {
         ])
           expect(stored).not.toContain(secret);
 
-        // Calls nested in an execute program are recorded in order, masked, with the execute's run.
         const nested = yield* agent.call("Execute two nested sink calls", {
           name: "execute",
           arguments: {
@@ -511,14 +503,12 @@ return await ${sink}({ text: "n2", password: "nested-secret-2" });`,
           resultMeta(nested)["executor/runId"],
         ]);
 
-        // What is stored is capped, and says so when it was cut.
         yield* run("ARGS-BIG", { text: "big", big: "x".repeat(6000) });
         const big = yield* reader.detail(actors.owner, "ARGS-BIG", (calls) => calls === 1);
         const bigArguments = big.calls[0]?.arguments ?? "";
         expect(Buffer.byteLength(bigArguments)).toBeLessThanOrEqual(4096);
         expect(bigArguments).toContain("truncated");
 
-        // Turning recording off stops it for new calls and deletes the arguments already stored.
         expect(
           (yield* save({ recordArguments: false, retentionDays: 7, extraMaskedKeys: [] })).status,
         ).toBe(200);
@@ -530,6 +520,36 @@ return await ${sink}({ text: "n2", password: "nested-secret-2" });`,
         yield* run("ARGS-OFF-AGAIN", { text: "visible again" });
         const again = yield* reader.detail(actors.owner, "ARGS-OFF-AGAIN", (calls) => calls === 1);
         expect(again.calls[0]?.arguments).toBeNull();
+
+        yield* Effect.addFinalizer(() =>
+          legacyStorage([
+            {
+              sql: "update hosted_organization_task_settings set extra_masked_keys = '[]' where organization_id = $1",
+              params: [actors.organization.id],
+            },
+          ]).pipe(Effect.andThen(serverControl("start")), Effect.orDie),
+        );
+        yield* legacyStorage([
+          {
+            sql: "update hosted_organization_task_settings set record_arguments = true, record_responses = true, extra_masked_keys = '{' where organization_id = $1",
+            params: [actors.organization.id],
+          },
+        ]);
+        yield* serverControl("start");
+        const afterRestart = yield* connectAgent(actors.owner, "Unreadable masking policy");
+        yield* afterRestart.call("Call with an unreadable masking policy", {
+          name: "call",
+          arguments: { calls: { path: sink, input: { text: "custom-policy-must-load" } } },
+          _meta: { [taskIdKey]: "ARGS-CORRUPT-POLICY" },
+        });
+        const unreadable = yield* reader.detail(
+          actors.owner,
+          "ARGS-CORRUPT-POLICY",
+          (calls) => calls === 1,
+        );
+        expect(unreadable.calls[0]?.arguments).toBeNull();
+        expect(unreadable.calls[0]?.response).toBeNull();
+        expect((yield* api.request(actors.owner, "GET", settingsPath)).status).toBe(503);
       }).pipe(Effect.provide(McpClient.layer)),
     ),
   );
@@ -567,7 +587,6 @@ return await ${sink}({ text: "n2", password: "nested-secret-2" });`,
             .detail(actors.owner, task, (calls) => calls === 1)
             .pipe(Effect.map((detail) => detail.calls[0]!));
 
-        // An organization that never saved the setting records responses.
         yield* run("RESP-DEFAULT", "secretive");
         const byDefault = yield* single("RESP-DEFAULT");
         expect(JSON.parse(byDefault.response ?? "null")).toEqual({
@@ -576,8 +595,6 @@ return await ${sink}({ text: "n2", password: "nested-secret-2" });`,
           note: "kept",
         });
 
-        // Responses are not stored while only arguments are recorded. A save without
-        // recordResponses keeps the stored choice, off here.
         expect(
           (yield* save({
             recordArguments: true,
@@ -596,7 +613,6 @@ return await ${sink}({ text: "n2", password: "nested-secret-2" });`,
         expect(off.response).toBeNull();
         expect(off.files).toEqual([]);
 
-        // Turning responses on records them, and a save without recordResponses keeps that.
         const on = yield* body(
           Settings,
           yield* save({
@@ -623,7 +639,6 @@ return await ${sink}({ text: "n2", password: "nested-secret-2" });`,
         });
         expect(secretResponse).not.toContain("resp-key-123");
 
-        // Inline media is saved as organization files and replaced by their addresses.
         yield* run("RESP-IMAGE", "picture");
         yield* run("RESP-DATA", "inline");
         yield* run("RESP-HANDLE", "stored");
@@ -660,8 +675,6 @@ return await ${sink}({ text: "n2", password: "nested-secret-2" });`,
           expect(file.contentType).toBe(entry?.contentType);
         }
 
-        // Base64 looking text next to a media type is saved only when its bytes are media. This
-        // text decodes to plain words, so it stays text and no file is made.
         const lookalikeText = Buffer.from("this is plain text and not media ".repeat(40)).toString(
           "base64",
         );
@@ -680,7 +693,6 @@ return await ${sink}({ text: "n2", password: "nested-secret-2" });`,
           ],
         });
 
-        // Calls that name the same file both report it, though it is looked up once.
         const shared = media[2]!.files[0]!;
         yield* run("RESP-SAME", "echo", { text: shared.uri });
         yield* run("RESP-SAME", "echo", { text: shared.uri });
@@ -696,13 +708,11 @@ return await ${sink}({ text: "n2", password: "nested-secret-2" });`,
             },
           ]);
 
-        // A long response is cut and says how large it was.
         yield* run("RESP-BIG", "huge");
         const big = (yield* single("RESP-BIG")).response ?? "";
         expect(Buffer.byteLength(big)).toBeLessThanOrEqual(16384);
         expect(big).toMatch(/…\[truncated, [\d.]+ ?[A-Za-z]+ total\]$/);
 
-        // Turning responses off deletes them and keeps the arguments.
         yield* run("RESP-ARGS", "secretive");
         yield* single("RESP-ARGS");
         expect(
@@ -739,7 +749,6 @@ return await ${sink}({ text: "n2", password: "nested-secret-2" });`,
           _meta: { [taskIdKey]: "MEMBER-TASK" },
         });
 
-        // Owners and admins read the task; members are refused the list, the detail and the setting.
         const seen = yield* reader.detail(actors.owner, "MEMBER-TASK", (calls) => calls === 1);
         expect(seen.calls).toHaveLength(1);
         expect((yield* api.request(actors.admin, "GET", `${prefix}/tasks?range=7d`)).status).toBe(
@@ -765,7 +774,6 @@ return await ${sink}({ text: "n2", password: "nested-secret-2" });`,
             .recordArguments,
         ).toBe(true);
 
-        // Someone who belongs to another organization only is refused this organization's tasks.
         const outsiderEmail = `outsider-${randomUUID().slice(0, 8)}@example.test`;
         const sessions = yield* SessionClients;
         const owned = yield* body(
@@ -802,7 +810,6 @@ return await ${sink}({ text: "n2", password: "nested-secret-2" });`,
         ])
           expect((yield* sessions.request(outsider, "GET", path)).status, path).toBe(403);
 
-        // Another organization has its own tasks: none of this one's appear there.
         const other = yield* body(
           Organization,
           yield* api.request(actors.owner, "POST", "/api/auth/organization/create", {

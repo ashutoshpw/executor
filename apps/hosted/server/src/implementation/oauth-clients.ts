@@ -42,7 +42,9 @@ const administrator = Effect.gen(function* () {
 });
 
 const signsInWithClient = (method: { readonly type: string; readonly grant?: string }) =>
-  method.type === "oauth2" && method.grant !== "client_credentials";
+  method.type === "oauth2" &&
+  method.grant !== "client_credentials" &&
+  method.grant !== "jwt_bearer";
 
 export const oauthClientDirectory = (redirectUri: typeof HttpUrl.Type) =>
   Effect.gen(function* () {

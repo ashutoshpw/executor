@@ -54,7 +54,7 @@ const roots: ReadonlyArray<Root> = [
   dependency("is-number", "7.0.0"),
   dependency("zod", "3.25.76"),
   alone("tailwindcss", tailwind.version),
-  ...[0, 1, 2, 4, 5, 9, 10, 14, 22, 33, 59, 84, 88, 95, 100, 140].map((beta) =>
+  ...[0, 1, 2, 4, 5, 9, 10, 14, 22, 33, 59, 84, 88, 91, 95, 100, 140].map((beta) =>
     alone("apps", `0.0.1-beta.${beta}`),
   ),
   dependency("effect", "4.1.6"),

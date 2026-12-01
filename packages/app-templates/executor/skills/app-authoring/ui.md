@@ -34,6 +34,9 @@ The response is
 on Executor Cloud. Self-host uses its configured app domain. `name` is the
 app's name for a window or launcher; `icon` and `menuBar` say whether the active
 version has `ui/icon.svg` and `ui/menubar.html` (see Desktop app below). Use the returned
+`{ status: "ready", url: "https://<app-slug>.<org-slug>.executor.website" }`
+on upstream Executor Cloud. Other deployments supply their own app UI origin.
+on upstream Executor Cloud. Self-host uses its configured app domain. Use the returned
 URL rather than constructing one. Before the first deploy it fails with
 `AppNotDeployed`. `status: "unavailable"` has `url: null` and a `reason`:
 `"no_ui"` when the active version has no UI, as for tool-only apps, or

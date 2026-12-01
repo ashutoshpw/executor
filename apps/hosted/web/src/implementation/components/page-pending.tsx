@@ -54,19 +54,6 @@ export function GroupsLoading() {
   );
 }
 
-export const filesTitle = "Files";
-export const filesDescription = "Files your apps keep for this organization.";
-
-/** The files list loads inside the same frame the page fills. */
-export function FilesFrame({ children }: { readonly children: ReactNode }) {
-  return (
-    <PageFrame>
-      <PageHeader title={filesTitle} description={filesDescription} />
-      {children}
-    </PageFrame>
-  );
-}
-
 export const activityTitle = "Activity";
 export const activityDescription =
   "Which tools were called, by whom, and how each call ended. Calls are kept for 30 days.";
@@ -80,15 +67,15 @@ export function ActivityFrame({ children }: { readonly children: ReactNode }) {
   );
 }
 
-export function FilesLoading() {
+export const filesTitle = "Files";
+export const filesDescription = "Files your apps keep for this organization.";
+
+export function FilesFrame({ children }: { readonly children: ReactNode }) {
   return (
-    <div
-      role="status"
-      aria-label="Loading files"
-      className="min-h-48 rounded-lg border bg-muted/30 p-5 text-sm text-muted-foreground"
-    >
-      Loading files…
-    </div>
+    <PageFrame>
+      <PageHeader title={filesTitle} description={filesDescription} />
+      {children}
+    </PageFrame>
   );
 }
 
@@ -128,6 +115,18 @@ export function ActivityToolbarPending({ search }: { readonly search: ToolCallSe
         placeholder={activitySearchPlaceholder}
       />
       <ActivityFilterButton count={appliedFilterCount(search)} />
+    </div>
+  );
+}
+
+export function FilesLoading() {
+  return (
+    <div
+      role="status"
+      aria-label="Loading files"
+      className="min-h-48 rounded-lg border bg-muted/30 p-5 text-sm text-muted-foreground"
+    >
+      Loading files…
     </div>
   );
 }
@@ -206,6 +205,7 @@ export function PagePending({
   const search = location.search;
   const [root, organizationSlug, page, item, action] = pathname.split("/").filter(Boolean);
   if (root !== "org" || organizationSlug === undefined) return <UnknownPagePending fullScreen />;
+
   if (page === "apps" && item?.startsWith("app_") && (action === undefined || action === "setup")) {
     const selected = parseAppSearch(search);
     return (
@@ -274,5 +274,6 @@ export function PagePending({
   if (page === "accounts") return <PageSkeleton title="Account" />;
   if (page === "apps") return <PageSkeleton title="App" />;
   if (page === "connect") return <PageSkeleton title="Connections" />;
+
   return <UnknownPagePending />;
 }

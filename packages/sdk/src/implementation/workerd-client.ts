@@ -98,7 +98,7 @@ class HostCallbacks extends RpcTarget implements AppHostCallbacks {
 export const workerdHostHandler = (options: {
   readonly executor: Effect.Effect<Executor>;
   readonly blobs: BlobStorage;
-  /** The store the runner's file transfers reach; without it the host serves none. */
+
   readonly userContent?: BlobStorage;
 }) =>
   Effect.gen(function* () {
@@ -202,7 +202,7 @@ export const workerdHostHandler = (options: {
     );
     return Effect.gen(function* () {
       const request = yield* HttpServerRequest.HttpServerRequest;
-      // The runner's user-content transfers share this binding; they carry bytes, not commands.
+
       if (new URL(request.url, "https://host.internal").pathname.startsWith(userContentPath))
         return options.userContent === undefined
           ? HttpServerResponse.empty({ status: 404 })

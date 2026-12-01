@@ -1,7 +1,7 @@
 import { listRecords } from "@distilled.cloud/cloudflare/dns";
 import { listCertificatePacks } from "@distilled.cloud/cloudflare/ssl";
 import { Effect, Stream } from "effect";
-import { productZone } from "./stage.ts";
+import { configuredForkProductDomain } from "./fork-config.ts";
 
 const covers = (hosts: ReadonlyArray<string>, hostname: string) =>
   hosts.some((host) => {
@@ -13,6 +13,7 @@ const covers = (hosts: ReadonlyArray<string>, hostname: string) =>
 
 export const productZoneCertificateCoverage = (zoneId: string, declared: ReadonlyArray<string>) =>
   Effect.gen(function* () {
+    const productZone = yield* configuredForkProductDomain;
     const existing = yield* listRecords.items({ zoneId, proxied: true }).pipe(
       Stream.map((record) => record.name),
       Stream.runCollect,

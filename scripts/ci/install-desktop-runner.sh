@@ -2,11 +2,11 @@
 # Install trusted Linux Actions runner agents for the executor-ci-desktop label.
 set -euo pipefail
 
-repository_url="${GITHUB_REPOSITORY_URL:-https://github.com/UsefulSoftwareCo/executor-next}"
+repository_url="${GITHUB_REPOSITORY_URL:-https://github.com/ashutoshpw/executor}"
 runner_label="${CI_RUNNER_LABEL:-executor-ci-desktop}"
 runner_count="${CI_RUNNER_COUNT:-5}"
 runner_version="${ACTIONS_RUNNER_VERSION:-2.337.0}"
-runner_root="${ACTIONS_RUNNER_ROOT:-$HOME/.actions-runner/executor-next}"
+runner_root="${ACTIONS_RUNNER_ROOT:-$HOME/.actions-runner/executor}"
 service_root="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
 runner_token="${GITHUB_RUNNER_TOKEN:-}"
 

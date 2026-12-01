@@ -15,7 +15,7 @@ class AgentSignInFailed extends Schema.TaggedError<AgentSignInFailed>()("AgentSi
 
 const HttpsOrigin = Schema.String.check(
   Schema.makeFilter((value) => URL.parse(value)?.origin === value && value.startsWith("https://"), {
-    message: "Use an HTTPS origin without a path, such as https://v2.executor.sh",
+    message: "Use an HTTPS origin supplied by the stage operator, without a path.",
   }),
 );
 const SignedIn = Schema.Struct({
@@ -39,7 +39,9 @@ const organizations = (origin: string, headers: typeof Session.Type.headers) =>
   }).pipe(Effect.mapError(() => new AgentSignInFailed({ reason: "Could not list organizations" })));
 
 const name = Flag.String("name").pipe(
-  Flag.withDescription("Agent inbox name; the address is <name>@agents.executor.engineering"),
+  Flag.withDescription(
+    "Agent inbox local part; the fork-owned agent-mail domain is not configured",
+  ),
 );
 
 const signIn = Command.make("sign-in", {

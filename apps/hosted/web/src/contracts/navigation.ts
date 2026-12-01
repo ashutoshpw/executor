@@ -1,8 +1,10 @@
 import { AccountConnectionId, AccountId, OAuthClientId } from "@executor-js/sdk";
 import { GrantId } from "@executor-js/mcp-auth/grants";
 import { AppView, AppViewFromUrl, AssistantId } from "@executor-js/ui/contracts/dashboard";
+import { AppId } from "@executor-js/sdk/core";
 import { Option, Schema } from "effect";
 import { OrganizationId } from "@executor-js/hosted-server/organization";
+import { UsageRange } from "@executor-js/hosted-server/usage";
 import type { AgentBaseline } from "./mcp-connections.ts";
 
 export const ClientRecovery = Schema.Union([Schema.Literal("change"), OAuthClientId]);
@@ -80,6 +82,49 @@ declare module "@tanstack/history" {
     agentSetup?: AgentBaseline;
   }
 }
+export function parseHomeSearch(search: Record<string, unknown>): {
+  readonly range?: UsageRange | undefined;
+} {
+  return { range: Option.getOrUndefined(Schema.decodeUnknownOption(UsageRange)(search.range)) };
+}
+
+export function parseTasksSearch(search: Record<string, unknown>): {
+  readonly range?: UsageRange | undefined;
+  readonly task?: string | undefined;
+} {
+  return {
+    ...parseHomeSearch(search),
+    task: Option.getOrUndefined(Schema.decodeUnknownOption(Schema.NonEmptyString)(search.task)),
+  };
+}
+
+export function parseFilesSearch(search: Record<string, unknown>): {
+  readonly app?: AppId | undefined;
+  readonly file?: string | undefined;
+} {
+  return {
+    app: Option.getOrUndefined(Schema.decodeUnknownOption(AppId)(search.app)),
+    file: Option.getOrUndefined(Schema.decodeUnknownOption(Schema.NonEmptyString)(search.file)),
+  };
+}
+
+export const organizationTabs = [
+  "general",
+  "members",
+  "files",
+  "import",
+  "task-insights",
+  "billing",
+  "security",
+] as const;
+export type OrganizationTab = (typeof organizationTabs)[number];
+
+export function parseOrganizationSearch(search: Record<string, unknown>): {
+  readonly tab?: OrganizationTab | undefined;
+} {
+  return { tab: organizationTabs.find((id) => id === search.tab) };
+}
+
 export function parseAppSearch(search: Record<string, unknown>): ReturnType<
   typeof parseConnectionSearch
 > & {
@@ -120,6 +165,7 @@ export function hostedPageTitle(
   if (page === "approvals") return item ? "Review request" : "Approvals";
   if (page === "groups") return item ? "Group" : "Groups";
   if (page === "activity") return "Activity";
+  if (page === "files") return "Files";
   if (page === "connect") return item ? "Connection" : "Connections";
   if (page === "webhooks") return "Webhook setup";
   if (page === "connections") return "Connect account";

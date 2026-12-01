@@ -1,17 +1,52 @@
 import * as NodeHttpClient from "@effect/platform-node/NodeHttpClient";
 import { createHash, randomUUID } from "node:crypto";
 import { symlink } from "node:fs/promises";
-import { Config, Duration, Effect, FileSystem, Option, Path, Stream } from "effect";
+import { Config, Duration, Effect, FileSystem, Option, Path, Schema, Stream } from "effect";
 import { HttpClient } from "effect/http";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { UpgradeFailed } from "../contracts/startup.ts";
+import { releaseRepository } from "./update-notice.ts";
 
 export interface StandaloneInstall {
   readonly root: string;
+
   readonly version: string;
 }
 
 const executableName = (platform: string) => (platform === "win32" ? "executor.exe" : "executor");
+const provenanceName = ".executor-runtime-source.json";
+const Provenance = Schema.fromJsonString(
+  Schema.Struct({
+    repository: Schema.String,
+    digest: Schema.String,
+    target: Schema.String,
+  }),
+);
+
+export const verifyVersionOrigin = (
+  install: StandaloneInstall,
+  version: string,
+  platform: string,
+  arch: string,
+) =>
+  Effect.gen(function* () {
+    const fs = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    const repository = (yield* releaseRepository).toLowerCase();
+    const found = yield* fs
+      .readFileString(path.join(install.root, "versions", version, provenanceName))
+      .pipe(Effect.flatMap(Schema.decodeUnknownEffect(Provenance)), Effect.option);
+    if (
+      Option.isNone(found) ||
+      found.value.repository.toLowerCase() !== repository ||
+      found.value.target !== `${platform}-${arch}` ||
+      !/^[0-9a-f]{64}$/u.test(found.value.digest)
+    )
+      return yield* new UpgradeFailed({
+        reason: "verify-failed",
+        message: `Executor v${version} has no verified installation provenance for ${repository}. Install that version from the configured fork release before rolling back. Nothing was changed.`,
+      });
+  });
 
 export const versionExecutable = (install: StandaloneInstall, version: string, platform: string) =>
   Effect.gen(function* () {
@@ -37,9 +72,16 @@ export const standaloneInstall = (executable: string, platform: string) =>
 export const releaseArchive = (version: string, platform: string, arch: string) =>
   `executor-${version}-${platform}-${arch}.tgz`;
 
-export const downloadBase = Config.String("EXECUTOR_DOWNLOAD_URL").pipe(
-  Config.withDefault("https://github.com/UsefulSoftwareCo/executor/releases/download"),
-  Config.map((base) => base.replace(/\/+$/u, "")),
+export const downloadBase = Config.all({
+  override: Config.String("EXECUTOR_DOWNLOAD_URL").pipe(Config.option),
+  repository: releaseRepository,
+}).pipe(
+  Config.map(({ override, repository }) =>
+    Option.getOrElse(override, () => `https://github.com/${repository}/releases/download`).replace(
+      /\/+$/u,
+      "",
+    ),
+  ),
 );
 
 const failed = (reason: UpgradeFailed["reason"], message: string) =>
@@ -142,6 +184,7 @@ export const installVersion = (
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+
       const client = (yield* HttpClient.HttpClient).pipe(
         HttpClient.followRedirects(5),
         HttpClient.filterStatusOk,
@@ -166,6 +209,7 @@ export const installVersion = (
         );
       const versions = path.join(install.root, "versions");
       yield* fs.makeDirectory(versions, { recursive: true });
+
       const work = yield* fs.makeTempDirectoryScoped({
         directory: install.root,
         prefix: ".download-",
@@ -191,6 +235,7 @@ export const installVersion = (
           "checksum-mismatch",
           `The downloaded ${file} does not match the SHA256SUMS of the v${version} release (expected ${expected}, got ${actual}). It was deleted and nothing was changed.`,
         );
+
       const unpacked = path.join(work, "package");
       const tar =
         platform === "win32"
@@ -205,6 +250,14 @@ export const installVersion = (
           `Executor could not unpack ${file} with tar. Nothing was changed.`,
         );
       const destination = path.join(versions, version);
+      yield* fs.writeFileString(
+        path.join(unpacked, provenanceName),
+        JSON.stringify({
+          repository: (yield* releaseRepository).toLowerCase(),
+          digest: actual,
+          target: `${platform}-${arch}`,
+        }),
+      );
       yield* fs.remove(destination, { recursive: true, force: true });
       yield* fs.rename(unpacked, destination);
       const reported = yield* reportedVersion(yield* versionExecutable(install, version, platform));
@@ -226,5 +279,6 @@ export const installVersion = (
         ),
       ),
     ),
+
     Effect.provide(NodeHttpClient.layerNodeHttp),
   );

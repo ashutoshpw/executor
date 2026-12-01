@@ -30,7 +30,6 @@ const unitSeconds = { hours: hour, days: day } as const;
 const actionClass =
   "organization-setting-action flex items-center gap-2.5 text-[12px] [&_>_button]:h-7.5 [&_>_button]:py-0 [&_>_button]:px-[12px] [&_>_button]:text-[12px] [&_>_button]:bg-transparent [&_>_button]:shadow-none max-[640px]:[&_>_button]:min-h-10";
 
-/** Whole days when the lifetime is one, otherwise hours, so a saved value reads back as entered. */
 const display = (seconds: number): { readonly amount: number; readonly unit: Unit } =>
   seconds % day === 0
     ? { amount: seconds / day, unit: "days" }
@@ -39,7 +38,6 @@ const display = (seconds: number): { readonly amount: number; readonly unit: Uni
 const hint = (settings: BlobSettings) =>
   `Between ${settings.minTtlSeconds / hour} hour and ${settings.maxTtlSeconds / day} days · default ${settings.defaultTtlSeconds / day} days`;
 
-/** The organization's file lifetime, shown beside its other settings. */
 export function OrganizationBlobSettings({ disabled }: { readonly disabled: boolean }) {
   const organization = useOrganization();
   const result = useAtomValue(blobSettingsAtom(organization.organization));

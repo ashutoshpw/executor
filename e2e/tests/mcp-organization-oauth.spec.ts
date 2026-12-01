@@ -1,4 +1,3 @@
-/** An organization's own MCP URL is a complete OAuth resource: discovery, consent and tokens agree. */
 import { expect, layer } from "@effect/vitest";
 import { Effect, Exit, Layer, Redacted, Schema } from "effect";
 import { randomUUID } from "node:crypto";
@@ -61,7 +60,7 @@ layer(HostedLive, { excludeTestServices: true })("MCP organization OAuth", (it) 
             expect(challenge.challenge).toContain(
               `resource_metadata="${resourceOrigin}${wellKnown}${path}?elicitation_mode=model"`,
             );
-            // The bare URL's challenge and metadata are unchanged.
+
             const bare = yield* rawRequest(`${resourceOrigin}/mcp`, post());
             expect(bare.status).toBe(401);
             expect(bare.challenge).toContain(
@@ -79,7 +78,7 @@ layer(HostedLive, { excludeTestServices: true })("MCP organization OAuth", (it) 
             expect(
               yield* resourceOf(`${resourceOrigin}${wellKnown}/mcp?elicitation_mode=browser`),
             ).toBe(`${resourceOrigin}/mcp?elicitation_mode=browser`);
-            // Malformed handles and parameters are refused, never read as the bare URL.
+
             for (const refused of [
               `${wellKnown}/org/Bad.Slug/mcp`,
               `${wellKnown}${path}?elicitation_mode=other`,
@@ -168,7 +167,7 @@ layer(HostedLive, { excludeTestServices: true })("MCP organization OAuth", (it) 
             yield* oauth.revoke(bare);
           }),
         );
-        // An authorization request for `resource`, as a client would start it.
+
         const authorizationUrl = (resource: string) =>
           Effect.gen(function* () {
             const callback = "http://127.0.0.1:9/callback";
@@ -226,7 +225,6 @@ layer(HostedLive, { excludeTestServices: true })("MCP organization OAuth", (it) 
         yield* evidence.step(
           "A user outside the organization cannot consent to its URL",
           Effect.gen(function* () {
-            // Cloud has a real second organization; self-host permits one, so a member is removed.
             const outsider =
               target.metadata.target === "cloud"
                 ? yield* Effect.gen(function* () {

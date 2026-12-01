@@ -44,7 +44,7 @@ export const readDistTags = (registry: string, packageName: string, attemptSecon
   Effect.gen(function* () {
     const http = yield* HttpClient.HttpClient;
     const response = yield* http
-      .get(`${registry}/-/package/${packageName}/dist-tags`)
+      .get(`${registry}/-/package/${encodeURIComponent(packageName)}/dist-tags`)
       .pipe(Effect.mapError(() => new NotYet({ reason: "the registry did not answer" })));
     if (response.status !== 200) {
       yield* response.text.pipe(Effect.ignore);
@@ -162,9 +162,12 @@ const command = Effect.gen(function* () {
         }),
     ),
   );
-  const packageName = yield* Config.String("NPM_CHANNEL_PACKAGE").pipe(
-    Config.withDefault("executor"),
-  );
+  const packageName = yield* Config.NonEmptyString("NPM_CHANNEL_PACKAGE");
+  if (["executor", "apps", "@executor-js/apps"].includes(packageName))
+    return yield* new NpmChannelFailed({
+      message:
+        "NPM_CHANNEL_PACKAGE must name a confirmed fork-owned package; upstream package names are refused.",
+    });
   const tags = yield* awaitNpmChannel({
     registry,
     packageName,

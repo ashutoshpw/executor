@@ -1,4 +1,3 @@
-/** Tool calls made by connected agents, schedules and workflows are counted per agent on the organization home page. */
 import { expect, layer } from "@effect/vitest";
 import { Clock, Duration, Effect, Redacted, Schedule, Schema } from "effect";
 import { randomUUID } from "node:crypto";
@@ -20,7 +19,6 @@ export default defineApp({}, async () => ({ tools: router({
     async () => { throw new Error("exploded"); }),
 }) }));`;
 
-/** A member's schedule and a workflow that each call the app's own tools, one of them failing. */
 const automationSource = `import { defineApp, query, mutation, workflow, userInterval, object, router,
   type WorkflowContext } from "apps";
 import { always } from "apps/operations/approval";
@@ -71,7 +69,6 @@ const Report = Schema.Struct({
 });
 const Run = Schema.Struct({ id: Schema.String, status: Schema.String });
 
-/** Make personal access tokens for the given people, removed when the scenario ends. */
 const accessToken = (session: Session, name: string) =>
   Effect.gen(function* () {
     const api = yield* Api;
@@ -107,7 +104,7 @@ layer(HostedLive, { excludeTestServices: true })("Usage insights", (it) => {
         yield* Effect.addFinalizer(() =>
           api.request(actors.owner, "DELETE", `${prefix}/apps/${app.id}`).pipe(Effect.orDie),
         );
-        // Members can call the app only once it is open to everyone.
+
         const access = yield* body(
           Schema.Struct({ revision: Schema.String }),
           yield* api.request(actors.owner, "GET", `${prefix}/apps/${app.id}/access`),
@@ -121,7 +118,6 @@ layer(HostedLive, { excludeTestServices: true })("Usage insights", (it) => {
         const echo = `tools[${JSON.stringify(app.slug)}].echo`;
         const explode = `tools[${JSON.stringify(app.slug)}].explode`;
 
-        // Each agent is its own token and client; the counts differ so they cannot be confused.
         const agents = [
           { name: "Alpha agent", session: actors.owner, successes: 3, failures: 1 },
           { name: "Beta agent", session: actors.owner, successes: 1, failures: 1 },
@@ -146,7 +142,6 @@ layer(HostedLive, { excludeTestServices: true })("Usage insights", (it) => {
             );
         }
 
-        // Records are buffered before they are written, so read until they all arrive.
         const read = (session: Session, count: number) =>
           Effect.gen(function* () {
             const response = yield* api.request(session, "GET", `${prefix}/usage?range=7d`);
@@ -176,7 +171,6 @@ layer(HostedLive, { excludeTestServices: true })("Usage insights", (it) => {
         expect(byLabel.get("Beta agent")).toMatchObject({ calls: 2, failures: 1 });
         expect(byLabel.get("Member agent")).toMatchObject({ calls: 2, failures: 0 });
 
-        // A member sees only the calls their own agents made.
         const own = yield* read(actors.member, 2);
         expect(own).toMatchObject({
           scope: "self",
@@ -184,7 +178,6 @@ layer(HostedLive, { excludeTestServices: true })("Usage insights", (it) => {
         });
         expect(own.agents.map((agent) => agent.label)).toEqual(["Member agent"]);
 
-        // The home page shows the same numbers.
         yield* browser.login(actors.owner);
         yield* browser.use("Open the organization home page", (page) =>
           page.goto(`/org/${actors.organization.slug}`),
@@ -277,8 +270,6 @@ layer(HostedLive, { excludeTestServices: true })("Usage insights", (it) => {
             return yield* finished(session, (yield* body(Resource, started)).id);
           });
 
-        // The member's schedule runs twice, and the member and the owner each run the workflow,
-        // which calls two tools; the owner also runs one that fails.
         const copy = yield* body(
           Schema.Struct({ id: Schema.String }),
           yield* api.request(actors.member, "PATCH", `${path}/schedules/heartbeat`, {
@@ -301,7 +292,7 @@ layer(HostedLive, { excludeTestServices: true })("Usage insights", (it) => {
             Effect.orDie,
           );
         }
-        // Pause it so no occurrence adds a call while the numbers are read.
+
         expect(
           (yield* api.request(actors.member, "PATCH", `${path}/schedules/heartbeat`, {
             enabled: false,
@@ -310,7 +301,7 @@ layer(HostedLive, { excludeTestServices: true })("Usage insights", (it) => {
         expect(yield* workflowRun(actors.member, "relay")).toBe("complete");
         expect(yield* workflowRun(actors.owner, "relay")).toBe("complete");
         expect(yield* workflowRun(actors.owner, "breaks")).toBe("errored");
-        // A step held for approval never ran the tool, so it is neither a call nor a failure.
+
         yield* workflowRun(actors.owner, "gated");
 
         const read = (session: Session, count: number) =>
@@ -328,7 +319,6 @@ layer(HostedLive, { excludeTestServices: true })("Usage insights", (it) => {
         const scheduleKey = `schedule:${copy.id}`;
         const workflowKey = (name: string) => `workflow:${app.id}/${name}`;
 
-        // Administrators see every schedule and workflow, named as the app declares them.
         const all = yield* read(actors.owner, 7);
         expect(all).toMatchObject({ scope: "organization", totals: { calls: 7, failures: 1 } });
         const agents = new Map(all.agents.map((agent) => [agent.agentKey, agent]));
@@ -351,7 +341,6 @@ layer(HostedLive, { excludeTestServices: true })("Usage insights", (it) => {
         expect(all.failureTypes).toHaveLength(1);
         expect(all.topApps[0]).toMatchObject({ appId: app.id, calls: 7 });
 
-        // A member sees only what runs for them: their schedule copy and their own workflow run.
         const own = yield* read(actors.member, 4);
         expect(own).toMatchObject({ scope: "self", totals: { calls: 4, failures: 0 } });
         expect(new Map(own.agents.map((agent) => [agent.agentKey, agent.calls]))).toEqual(
@@ -361,7 +350,6 @@ layer(HostedLive, { excludeTestServices: true })("Usage insights", (it) => {
           ]),
         );
 
-        // The home page lists them like any other agent.
         yield* browser.login(actors.owner);
         yield* browser.use("Open the organization home page", (page) =>
           page.goto(`/org/${actors.organization.slug}`),
@@ -447,7 +435,6 @@ layer(HostedLive, { excludeTestServices: true })("Usage insights", (it) => {
           page.goto(`${home}?range=forever`).then(() => pressed("7 days")(page)),
         );
 
-        // Entering the product lands on Home, not Apps.
         yield* browser.use("The signed-in root opens Home", (page) =>
           page
             .goto("/")
@@ -476,7 +463,7 @@ layer(HostedLive, { excludeTestServices: true })("Usage insights", (it) => {
               page.waitForURL(`**${landing}`),
             );
           });
-        // Signing in lands on Home, and an explicit redirect target still wins.
+
         yield* signIn("Sign-in", "/login", home);
         yield* browser.use("Home opens after sign-in", pressed("7 days"));
         yield* signIn(

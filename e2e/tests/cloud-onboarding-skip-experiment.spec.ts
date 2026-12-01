@@ -50,7 +50,7 @@ layer(TestLive, { excludeTestServices: true })("Cloud onboarding skip experiment
         const name = yield* onboarding.prepareTeam;
         const userId = yield* onboarding.sessionUserId;
         yield* answerOnboardingFlag(userId, { skip: "required" });
-        yield* onboarding.requiredSetup(name);
+        yield* onboarding.requiredSetup(name, "assistant_first");
 
         const events = yield* awaitPersonEvents(
           userId,
@@ -87,7 +87,7 @@ layer(TestLive, { excludeTestServices: true })("Cloud onboarding skip experiment
         const name = yield* onboarding.prepareTeam;
         const userId = yield* onboarding.sessionUserId;
         yield* answerOnboardingFlag(userId, { skip: "skippable" });
-        yield* onboarding.confirmTeam(name, { checkInstall: false });
+        yield* onboarding.confirmTeam(name, "skip", { checkInstall: false });
         const events = yield* awaitPersonEvents(
           userId,
           (events) =>

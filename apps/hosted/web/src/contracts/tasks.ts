@@ -1,4 +1,3 @@
-/** Task insights: the tasks agents worked on, and the ordered calls of one task. */
 import { Data } from "effect";
 import { Atom } from "effect/reactivity";
 import { hydrated } from "@executor-js/ui/contracts/http";
@@ -8,7 +7,6 @@ import type { UsageRange } from "@executor-js/hosted-server/usage";
 import { HostedClient } from "./api.ts";
 import { protectedQuery } from "./protected-query.ts";
 
-/** One page of the task list: the range, and the cursor it continues from. */
 class TasksKey extends Data.Class<{
   readonly organization: OrganizationReference;
   readonly range: UsageRange;

@@ -1,4 +1,3 @@
-/** A deployed app whose tools keep and read files through `ctx.blobs`, for the file-handle scenarios. */
 import { expect } from "@effect/vitest";
 import { Effect, Schema } from "effect";
 import { randomUUID } from "node:crypto";
@@ -6,7 +5,6 @@ import { Api, body, type Session } from "./api.ts";
 import { App } from "./contracts.ts";
 import { appsManifest, databaseFiles } from "./apps-release.ts";
 
-/** A handle as a tool returns it. */
 export const Handle = Schema.Struct({
   id: Schema.String,
   sha256: Schema.String,
@@ -15,7 +13,7 @@ export const Handle = Schema.Struct({
   expiresAt: Schema.String,
 });
 export type Handle = typeof Handle.Type;
-/** A typed failure as the fixture tools report it: the error's tag and the fields it carries. */
+
 export const Failure = Schema.Struct({
   error: Schema.Struct({
     _tag: Schema.String,
@@ -81,11 +79,6 @@ export default defineApp({}, async ctx => ({
   appsManifest,
 ];
 
-/**
- * Deploy the file app to `organization` as `owner`, open to everyone there unless `audience` is
- * `"private"` (usable by `owner` alone), and remove it with the scope. With `database`, the app owns
- * a database, so its calls run in its data facet.
- */
 export const blobApp = (
   owner: Session,
   organization: string,
@@ -99,7 +92,7 @@ export const blobApp = (
       name: `Files ${randomUUID().slice(0, 8)}`,
       files,
     });
-    expect(deployed.status).toBe(200);
+    expect(deployed.status, JSON.stringify(deployed.body)).toBe(200);
     const deployedApp = yield* body(App, deployed);
     const app = deployedApp.id;
     const path = `${prefix}/${app}`;
@@ -114,7 +107,7 @@ export const blobApp = (
         audience: { kind: options.audience ?? "everyone" },
       })).status,
     ).toBe(200);
-    /** The size of the JSON a call returned, for the claim that a tool result stays small. */
+
     const call = (name: string, input: Schema.Json = {}, as: Session = owner) =>
       Effect.gen(function* () {
         const response = yield* api.request(as, "POST", `${path}/tools/call`, {
@@ -128,7 +121,7 @@ export const blobApp = (
         const value = yield* body(Schema.Json, response);
         return { value, size: JSON.stringify(value).length };
       });
-    /** A call that returns a handle. */
+
     const capture = (name: string, input: Schema.Json) =>
       Effect.gen(function* () {
         const { value, size } = yield* call(name, input);
@@ -138,7 +131,7 @@ export const blobApp = (
           size,
         };
       });
-    /** A call that is expected to report a typed failure. */
+
     const failure = (name: string, input: Schema.Json) =>
       call(name, input).pipe(
         Effect.flatMap(({ value }) => Schema.decodeUnknownEffect(Failure)(value)),

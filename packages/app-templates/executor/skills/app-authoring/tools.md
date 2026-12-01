@@ -357,8 +357,8 @@ mutation declaration.
 
 ## Return files as handles
 
-A tool result carries at most 100,000 bytes, so a file is never returned inline. Keep it with
-`ctx.blobs` and return the handle it gives back, a small `{ id, sha256, size, contentType,
+Use `ctx.blobs` when a file is better represented by a handle than by inline output. It keeps the
+bytes in the host store, so your tool can return the small `{ id, sha256, size, contentType,
 expiresAt }` object:
 
 ```ts

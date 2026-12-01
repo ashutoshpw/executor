@@ -91,7 +91,7 @@ layer(HostedLive, { excludeTestServices: true })("Settings page loading", (it) =
                 ),
               );
               expect(after.length).toBe(before.length);
-              // The Members heading gains the member count once the list arrives.
+
               for (const heading of before.filter((item) => !item.text?.startsWith("Members"))) {
                 const loaded = after.find((item) => item.text === heading.text);
                 expect(loaded).toBeDefined();
@@ -99,7 +99,7 @@ layer(HostedLive, { excludeTestServices: true })("Settings page loading", (it) =
                 expect(Math.abs(loaded.y - heading.y)).toBeLessThanOrEqual(2);
               }
               yield* browser.checkpoint(`${viewport.width} settings loaded`);
-              // General holds the name, icon and URL; their values are known without a read.
+
               yield* browser.use("Open the General tab", (page) =>
                 page.getByRole("tab", { name: "General", exact: true }).click(),
               );

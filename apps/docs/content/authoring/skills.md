@@ -41,14 +41,14 @@ Setting `instructions` on `router(children, { instructions: "..." })` automatica
 
 ## Example
 
-Save these files in `./review-skills` (replacing `0.0.1-beta.148` with the `version` reported by `executor apps framework` if your host reports a different release):
+Save these files in `./review-skills` (replacing `0.0.1-beta.148-fork.1` with the `version` reported by `executor apps framework` if your host reports a different release):
 
 ```json review-skills/package.json
 {
   "name": "review-skills",
   "private": true,
   "dependencies": {
-    "apps": "0.0.1-beta.148"
+    "apps": "0.0.1-beta.148-fork.1"
   }
 }
 ```

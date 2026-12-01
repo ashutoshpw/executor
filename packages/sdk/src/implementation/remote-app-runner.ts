@@ -47,7 +47,7 @@ export interface RemoteCapabilities {
   readonly load?: () => Promise<string>;
   readonly elicit: Callback | null;
   readonly controls: Callback | null;
-  /** The product's file operations; absent from a caller that predates file handles. */
+
   readonly blobs?: Callback | null;
   readonly workflow: RemoteWorkflow | null;
 }

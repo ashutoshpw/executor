@@ -132,18 +132,20 @@ const notFound = HttpServerResponse.jsonUnsafe(
   { error: "This Executor v1 URL names nothing that moved to Executor." },
   { status: 404, headers: { "cache-control": "no-store" } },
 );
-const mcpNotFound = HttpServerResponse.jsonUnsafe(
-  {
-    jsonrpc: "2.0",
-    error: {
-      code: -32001,
-      message:
-        "This Executor v1 MCP URL names no organization or toolkit that moved to Executor. Connect at https://mcp.executor.sh/mcp instead.",
+const mcpNotFound = (mcpOrigin: string) =>
+  HttpServerResponse.jsonUnsafe(
+    {
+      jsonrpc: "2.0",
+      error: {
+        code: -32001,
+        message:
+          `This Executor v1 MCP URL names no organization or toolkit that moved to Executor. ` +
+          `Connect at ${new URL("/mcp", mcpOrigin).href} instead.`,
+      },
+      id: null,
     },
-    id: null,
-  },
-  { status: 404, headers: { "cache-control": "no-store" } },
-);
+    { status: 404, headers: { "cache-control": "no-store" } },
+  );
 
 export type WithSql = <A, E>(
   effect: Effect.Effect<A, E, SqlClient.SqlClient>,
@@ -182,20 +184,21 @@ export const legacyProtectedResource = (withSql: WithSql) =>
 export const legacyMcp = <E, R>(
   withSql: WithSql,
   mcp: Effect.Effect<HttpServerResponse.HttpServerResponse, E, R>,
+  origins: ResourceOrigins,
 ) =>
   Effect.gen(function* () {
     const request = yield* HttpServerRequest.HttpServerRequest;
     const url = new URL(request.originalUrl);
     const path = legacyMcpPath(url.pathname);
     const address = requestedMcpAddress(url);
-    if (path === undefined) return mcpNotFound;
+    if (path === undefined) return mcpNotFound(origins.mcp[0]);
     if (address === undefined)
       return HttpServerResponse.jsonUnsafe(
         { error: "Unsupported elicitation_mode or connection." },
         { status: 400 },
       );
     const resolved = yield* lookup(withSql, resolvePath(path));
-    if (Option.isNone(resolved)) return mcpNotFound;
+    if (Option.isNone(resolved)) return mcpNotFound(origins.mcp[0]);
     const organization = resolved.value.organization;
     const named = namedApprovalMode(url);
     const query = named === undefined ? "" : `?elicitation_mode=${named}`;

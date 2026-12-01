@@ -1,28 +1,25 @@
 import { Unzip, UnzipInflate, UnzipPassThrough, type UnzipFile } from "fflate";
 
-/** The most bytes a workbook may expand to, counted as they are produced, not as headers claim. */
 export const maxXlsxExpandedBytes = 50 * 1024 * 1024;
-/** Rows and columns kept from one sheet, so a sparse reference cannot allocate without bound. */
+
 export const maxSheetRows = 100_000;
 export const maxSheetColumns = 1000;
 
-/** A workbook that cannot be read; the message is written for the person looking at the drawer. */
 export class XlsxError extends Error {
   override readonly name = "XlsxError";
 }
 
 export interface Sheet {
-  /** Rows that hold at least one cell, in order. Cells are display text; missing ones are "". */
   readonly rows: readonly (readonly string[])[];
-  /** The spreadsheet row number of each entry in `rows`. */
+
   readonly rowNumbers: readonly number[];
-  /** Whether rows or columns beyond the kept limits were left out. */
+
   readonly truncated: boolean;
 }
 
 export interface Workbook {
   readonly sheetNames: readonly string[];
-  /** Parse one sheet. The result is cached, so a second call is free. */
+
   readonly readSheet: (index: number) => Sheet;
 }
 
@@ -41,17 +38,11 @@ const fixedParts = new Set([
 ]);
 const worksheetPart = /^xl\/worksheets\/[^/]+\.xml$/u;
 
-/** Compressed bytes handed to the inflater at a time. Deflate expands at most about 1000 times. */
 const sliceBytes = 16 * 1024;
 const slicesPerYield = 64;
 
 const yieldToBrowser = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
-/**
- * Inflate only the parts a preview reads. Output is counted per chunk as it is produced and the
- * read stops at the budget; the sizes in the archive's headers are never trusted. Input is fed in
- * small slices so one slice cannot expand past the budget by much before it is counted.
- */
 async function extractParts(bytes: Uint8Array): Promise<Map<string, Uint8Array>> {
   const finished = new Map<string, Uint8Array>();
   let produced = 0;
@@ -101,7 +92,6 @@ async function extractParts(bytes: Uint8Array): Promise<Map<string, Uint8Array>>
 
 const decoder = new TextDecoder("utf-8");
 
-/** Parse an XML part. Documents with a DTD are refused, so no entity can be expanded. */
 function parseXml(part: Uint8Array): Document {
   const text = decoder.decode(part);
   if (/<!DOCTYPE|<!ENTITY/iu.test(text)) throw new XlsxError(corrupt);
@@ -113,7 +103,6 @@ function parseXml(part: Uint8Array): Document {
 const elements = (parent: Document | Element, name: string) =>
   Array.from(parent.getElementsByTagNameNS(mainNamespace, name));
 
-/** The text of a shared or inline string: its plain and rich runs, without phonetic hints. */
 function stringText(item: Element): string {
   let text = "";
   for (const run of elements(item, "t")) {
@@ -129,7 +118,6 @@ function stringText(item: Element): string {
 
 const builtInDateFormats = new Set([14, 15, 16, 17, 18, 19, 20, 21, 22, 45, 46, 47]);
 
-/** Whether a custom number format shows a date or time, ignoring quoted text and [color] blocks. */
 export function isDateFormat(code: string): boolean {
   const bare = code
     .replace(/"[^"]*"/gu, "")
@@ -141,10 +129,9 @@ export function isDateFormat(code: string): boolean {
 
 const pad = (value: number, length = 2) => String(value).padStart(length, "0");
 
-/** A spreadsheet serial date as YYYY-MM-DD, with HH:MM when it has a time of day. */
 export function formatSerialDate(serial: number, date1904: boolean): string | undefined {
   if (!Number.isFinite(serial) || serial < 0 || serial > 2_958_465) return undefined;
-  // The 1900 system counts a 29 February 1900 that never existed, so serials from 61 are one high.
+
   const epoch = date1904 ? Date.UTC(1904, 0, 1) : Date.UTC(1899, 11, serial < 61 ? 31 : 30);
   const seconds = Math.round(serial * 86_400);
   const days = Math.floor(seconds / 86_400);
@@ -174,7 +161,6 @@ const resolveTarget = (target: string) => {
   return parts.join("/");
 };
 
-/** The styles that show dates: for each cell format index, whether its number format is a date. */
 function dateStyles(parts: Map<string, Uint8Array>): readonly boolean[] {
   const styles = parts.get("xl/styles.xml");
   if (styles === undefined) return [];
@@ -191,11 +177,6 @@ function dateStyles(parts: Map<string, Uint8Array>): readonly boolean[] {
   });
 }
 
-/**
- * Read an .xlsx workbook: sheet names in order, shared strings, number formats that show dates,
- * and each sheet's cells by their A1 reference. Formatting and merged cells are ignored. Sheets
- * are parsed when first asked for.
- */
 export async function readWorkbook(buffer: ArrayBuffer): Promise<Workbook> {
   const bytes = new Uint8Array(buffer);
   if (bytes.length < 4 || bytes[0] !== 0x50 || bytes[1] !== 0x4b) throw new XlsxError(corrupt);
@@ -286,7 +267,6 @@ export async function readWorkbook(buffer: ArrayBuffer): Promise<Workbook> {
         return formatSerialDate(Number(raw), date1904) ?? raw;
       }
       default:
-        // str, e (an error such as #DIV/0!) and anything else show their stored text.
         return raw;
     }
   };

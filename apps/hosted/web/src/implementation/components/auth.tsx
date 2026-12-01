@@ -8,16 +8,27 @@ import { Link, Navigate, useLocation, useNavigate } from "@tanstack/react-router
 import { Cause, Exit, Option, Schema } from "effect";
 import { OrganizationResume } from "../../contracts/navigation.ts";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Logout01Icon, Settings05Icon, UnfoldMoreIcon } from "@hugeicons/core-free-icons";
+import {
+  ComputerIcon,
+  Logout01Icon,
+  Moon02Icon,
+  Settings05Icon,
+  Sun01Icon,
+  UnfoldMoreIcon,
+} from "@hugeicons/core-free-icons";
+import { useTheme, type ThemePreference } from "@executor-js/ui/hooks/theme";
 import { useEffect, useState, type ReactNode } from "react";
 import { AuthFailed, sessionAtom, signOutAtom } from "../../contracts/auth.ts";
 import { Button } from "@executor-js/ui/components/button";
 import { DesktopAccountMenu } from "@executor-js/ui/dashboard/desktop-accounts";
+import { CommandBarProvider } from "./command-bar-context.tsx";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@executor-js/ui/components/dropdown-menu";
@@ -76,7 +87,7 @@ export function AuthBoundary({ children }: { readonly children: ReactNode }) {
       />
     );
   return (
-    <>
+    <CommandBarProvider>
       {children}
       {AsyncResult.isFailure(session) && (
         <div
@@ -89,9 +100,24 @@ export function AuthBoundary({ children }: { readonly children: ReactNode }) {
           </Button>
         </div>
       )}
-    </>
+    </CommandBarProvider>
   );
 }
+
+export function signOutFailure(result: Exit.Exit<unknown, unknown>): string | undefined {
+  if (!Exit.isFailure(result)) return undefined;
+  const failure = Cause.squash(result.cause);
+  return failure instanceof AuthFailed ? failure.message : "Unable to sign out. Try again.";
+}
+
+const themeChoices = [
+  { value: "system", label: "System", icon: ComputerIcon },
+  { value: "light", label: "Light", icon: Sun01Icon },
+  { value: "dark", label: "Dark", icon: Moon02Icon },
+] as const;
+
+const isThemePreference = (value: string): value is ThemePreference =>
+  themeChoices.some((choice) => choice.value === value);
 
 export function SessionMenu({
   signOutLabel,
@@ -107,6 +133,7 @@ export function SessionMenu({
   const state = useAtomValue(signOutAtom);
   const [error, setError] = useState<string | null>(null);
   const navigate = useNavigate();
+  const [theme, setTheme] = useTheme();
   if (Option.isNone(session) || session.value === null) return null;
   const name = session.value.user.name.trim();
   const email = session.value.user.email;
@@ -116,11 +143,7 @@ export function SessionMenu({
   const leave = async () => {
     setError(null);
     onSignOut?.();
-    const result = await signOut();
-    if (Exit.isFailure(result)) {
-      const failure = Cause.squash(result.cause);
-      setError(failure instanceof AuthFailed ? failure.message : "Unable to sign out. Try again.");
-    }
+    setError(signOutFailure(await signOut()) ?? null);
   };
   if (signOutLabel !== undefined)
     return (
@@ -190,6 +213,38 @@ export function SessionMenu({
           </DropdownMenuLabel>
           <DropdownMenuSeparator />
           {settings}
+          <DropdownMenuItem asChild className="min-h-9 cursor-pointer p-2 text-[13px]">
+            <Link to="/account/profile" search={{ organization }}>
+              <HugeiconsIcon icon={Settings05Icon} strokeWidth={2} size={16} aria-hidden />
+              Account settings
+            </Link>
+          </DropdownMenuItem>
+          <div className="flex min-h-9 items-center justify-between gap-2 py-1 pr-1 pl-2 text-[13px]">
+            <span aria-hidden>Theme</span>
+            {}
+            <DropdownMenuRadioGroup
+              aria-label="Theme"
+              className="flex items-center gap-0.5 rounded-full border p-0.5"
+              value={theme}
+              onValueChange={(value) => {
+                if (isThemePreference(value)) setTheme(value);
+              }}
+            >
+              {themeChoices.map((choice) => (
+                <DropdownMenuRadioItem
+                  key={choice.value}
+                  value={choice.value}
+                  aria-label={choice.label}
+                  title={choice.label}
+                  className="size-6 cursor-pointer justify-center rounded-full p-0 text-muted-foreground hover:text-foreground focus:bg-accent data-[state=checked]:bg-accent data-[state=checked]:text-foreground data-[state=checked]:ring-1 data-[state=checked]:ring-border [&>[data-slot=dropdown-menu-item-indicator]]:hidden"
+                  onSelect={(event) => event.preventDefault()}
+                >
+                  <HugeiconsIcon icon={choice.icon} strokeWidth={2} size={14} aria-hidden />
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+          </div>
+          <DropdownMenuSeparator />
           <DropdownMenuItem className="min-h-9 cursor-pointer p-2 text-[13px]" onSelect={leave}>
             <HugeiconsIcon icon={Logout01Icon} strokeWidth={2} size={16} aria-hidden />
             Sign out

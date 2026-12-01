@@ -14,18 +14,27 @@ import {
   ConnectionId,
   McpApp,
   appMcpPathname,
+  McpAddress,
   type Grant,
   type GrantPolicy,
   type GrantTarget,
-  type McpAddress,
 } from "./grant.ts";
 
 export const GrantRefusal = Schema.Union([
   Schema.Struct({ reason: Schema.Literal("api") }),
   Schema.Struct({ reason: Schema.Literal("passThrough"), app: McpApp }),
+
   Schema.Struct({ reason: Schema.Literal("connection"), connection: ConnectionId }),
+
   Schema.Struct({ reason: Schema.Literal("approval"), mode: ApprovalMode }),
   Schema.Struct({ reason: Schema.Literal("app"), app: AppId }),
+  Schema.Struct({
+    reason: Schema.Literal("delivery"),
+    issued: Schema.Struct({
+      kind: Schema.Literal("mcp"),
+      ...McpAddress.fields,
+    }),
+  }),
   Schema.Struct({
     reason: Schema.Literal("target"),
     app: AppId,
@@ -109,6 +118,14 @@ export const grantRefusal = (grant: Grant): GrantRefusal | undefined =>
     : grant.target.app !== undefined
       ? { reason: "passThrough", app: grant.target.app }
       : approvalRefusal(grant.policy, grant.target);
+
+export const deliveryRefusal = (grant: Grant, address: McpAddress): GrantRefusal | undefined => {
+  if (grant.target.kind !== "mcp") return { reason: "api" };
+  if (grant.target.organization !== undefined && grant.target.organization !== address.organization)
+    return { reason: "delivery", issued: grant.target };
+  return approvalRefusal(grant.policy, grant.target);
+};
+
 export const unrecordedRefusal = (address: McpAddress): GrantRefusal | undefined =>
   address.connection === undefined
     ? undefined
@@ -122,6 +139,18 @@ const notBypassed = "Do not bypass authorization.";
 const refusalPresentation = (refusal: GrantRefusal): ErrorPresentation =>
   Match.value(refusal).pipe(
     Match.discriminatorsExhaustive("reason")({
+      delivery: ({ issued }) => {
+        const organization = issued.organization;
+        const path = organization === undefined ? "/mcp" : `/org/${organization}/mcp`;
+        return {
+          title: "Different organization URL",
+          description: `This credential was issued for the organization MCP URL ending in ${path}.`,
+          recovery: {
+            action: `Connect again at the MCP URL ending in ${path}, then retry.`,
+            instructions: `A credential issued for an organization's MCP URL only serves that organization path. Connect at ${path} to get a credential for that resource, then verify that tools are listed. ${notBypassed}`,
+          },
+        };
+      },
       api: () => ({
         title: "API credential",
         description: "This credential was issued for the Executor API, not for MCP.",

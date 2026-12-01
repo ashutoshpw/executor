@@ -37,7 +37,6 @@ import { formatFileSize } from "./files.tsx";
 const tasksTitle = "Tasks";
 const kindLabel = { task: "Task", session: "Session", run: "Run" } as const;
 
-/** The tool calls agents made for each task, for organization owners and admins. */
 export function TasksPage({
   range = defaultRange,
   task,
@@ -111,7 +110,7 @@ function TaskList({
   readonly open: (key: string) => void;
 }) {
   const { organization } = useOrganizationRoute();
-  // The cursors of the pages shown so far; the first page has none. A new range starts again.
+
   const [pages, setPages] = useState<{
     readonly range: UsageRange;
     readonly afters: ReadonlyArray<string | undefined>;
@@ -436,7 +435,6 @@ function CallField({ label, value }: { readonly label: string; readonly value: s
   );
 }
 
-/** Stored arguments are JSON text, possibly cut at the size cap; show it indented when it parses. */
 const pretty = (text: string) => {
   const parsed = Option.liftThrowable(() => JSON.parse(text) as unknown)();
   return Option.isSome(parsed) ? JSON.stringify(parsed.value, null, 2) : text;
@@ -445,8 +443,6 @@ const pretty = (text: string) => {
 const fileUri = /executor-file:\/\/[^\s"\\]+/g;
 const filesPath = "/org/$organizationSlug/files" as const;
 
-/** The file list link for one file: the Files page with its preview drawer open. */
-/** Task recording is switched on in the Task insights tab of organization settings. */
 function InsightsSettingsLink() {
   const { slug } = useOrganizationRoute();
   return (
@@ -481,7 +477,6 @@ function FileLink({
   );
 }
 
-/** The JSON text with each available file's address turned into a link to its preview. */
 function LinkedFiles({
   text,
   files,
@@ -506,7 +501,6 @@ function LinkedFiles({
   return <>{parts}</>;
 }
 
-/** The files a call's arguments or response name, with their type and size. */
 function CallFiles({ files }: { readonly files: readonly TaskCallFile[] }) {
   return (
     <ul className="mt-2 grid gap-1 text-xs" aria-label="Files">

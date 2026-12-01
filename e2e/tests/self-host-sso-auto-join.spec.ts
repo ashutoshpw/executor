@@ -1,4 +1,3 @@
-/** Self-host SSO admission against a real OpenID Connect provider serving HTTPS. */
 import { expect, layer } from "@effect/vitest";
 import { Effect, Schema } from "effect";
 import { TestLive, withCase } from "../support/case.ts";
@@ -62,7 +61,7 @@ layer(TestLive, { excludeTestServices: true })("Self-host SSO", (it) => {
           Effect.flatMap((response) => decode(Organizations, response.body)),
         );
         if (primary === undefined) return yield* Effect.die("Setup created no organization");
-        // Other organizations exist, so joining "the first one" would not be the setup one.
+
         const other = yield* request(ownerCookie, "POST", "/api/auth/organization/create", {
           name: "Other team",
           slug: "other-team",
@@ -71,9 +70,6 @@ layer(TestLive, { excludeTestServices: true })("Self-host SSO", (it) => {
         expect(other.status).toBe(200);
         const otherId = (yield* decode(Identified, other.body)).id;
 
-        // Sign-in is rate limited per address (3 per 10 seconds), so the disallowed domain
-        // is tried last, after the window has passed.
-        // A brand-new allowlisted person joins the setup organization as a member, and nowhere else.
         const newcomer = `newcomer@${ssoDomain}`;
         const first = yield* idp.signIn(origin, newcomer);
         expect(first.cookie, "SSO signs the newcomer in").not.toBe("");
@@ -89,8 +85,6 @@ layer(TestLive, { excludeTestServices: true })("Self-host SSO", (it) => {
         );
         expect(session.session.activeOrganizationId).toBe(primary.id);
 
-        // A person who now belongs only to another organization signs in there, and is not
-        // added to the setup organization again.
         const returning = `returning@${ssoDomain}`;
         const joined = yield* idp.signIn(origin, returning);
         const invitation = yield* request(
@@ -125,7 +119,6 @@ layer(TestLive, { excludeTestServices: true })("Self-host SSO", (it) => {
         );
         expect(landed.session.activeOrganizationId).toBe(otherId);
 
-        // A person outside the allowlist is refused and gets no account.
         yield* Effect.sleep("11 seconds");
         const outsider = yield* idp.signIn(origin, "outsider@elsewhere.example");
         expect(outsider.cookie, "SSO refuses a disallowed domain").toBe("");

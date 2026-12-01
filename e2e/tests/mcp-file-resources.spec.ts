@@ -1,10 +1,3 @@
-/**
- * Files in MCP. A tool returns a file handle inside its value; the MCP result then also carries a
- * `resource_link` to `executor-file://<organization>/<id>`, and `resources/read` returns the bytes
- * on request. The bytes never travel in a tool result, only in that separate read, and only up to
- * the host's resource limit (these scenarios lower it to 64 KiB); a larger file fails with a typed
- * error that names a signed download link.
- */
 import { expect, layer } from "@effect/vitest";
 import { Effect, Redacted, Schema } from "effect";
 import { HttpClient, HttpClientRequest } from "effect/http";
@@ -23,14 +16,12 @@ import { Target } from "../support/platform.ts";
 import { serverControl } from "../support/server-control.ts";
 import { scenarios } from "../test-plan.ts";
 
-/** The bound these scenarios give `resources/read`. */
 const readLimit = 64 * 1024;
-/** MCP's code for a resource that does not exist; the server uses it for every unreadable file. */
+
 const resourceNotFound = -32002;
 const hour = 60 * 60 * 1000;
 const Key = Schema.Struct({ id: Schema.String, key: Schema.RedactedFromValue(Schema.String) });
 
-/** A fresh organization owned by the scenario's owner, so handles never meet another scenario's. */
 const createOrganization = (name: string) =>
   Effect.gen(function* () {
     const api = yield* Api;
@@ -45,7 +36,6 @@ const createOrganization = (name: string) =>
     );
   });
 
-/** A personal access token for the owner; each client names its organization in a header. */
 const accessKey = Effect.gen(function* () {
   const api = yield* Api;
   const actors = yield* Actors;
@@ -86,7 +76,6 @@ const Contents = Schema.Struct({
   _meta: Schema.Struct({ sha256: Schema.String, size: Schema.Number, expiresAt: Schema.String }),
 });
 
-/** What a read answered: its contents, or the JSON-RPC error with its code, message and data. */
 type Read =
   | { readonly ok: true; readonly contents: typeof Contents.Type }
   | {
@@ -96,7 +85,6 @@ type Read =
       readonly data: unknown;
     };
 
-/** `resources/read` of `uri`, with a refusal returned as data instead of a failed step. */
 const readResource = (client: Connection, uri: string) =>
   client.use(`Read ${uri}`, (mcp: Client, signal) =>
     mcp.readResource({ uri }, { signal }).then(
@@ -118,7 +106,6 @@ const readResource = (client: Connection, uri: string) =>
   );
 type Connection = Effect.Success<ReturnType<McpClient["Service"]["connect"]>>;
 
-/** One tool result as a client receives it: its content blocks and structured content. */
 interface ToolResult {
   readonly content: ReadonlyArray<unknown>;
   readonly structuredContent: unknown;
@@ -133,7 +120,6 @@ const callMcp = (client: Connection, name: string, args: Record<string, unknown>
     })),
   );
 
-/** The `resource_link` blocks of a result, after its leading text block. */
 const linksOf = (result: ToolResult) =>
   Effect.gen(function* () {
     expect(result.content.length).toBeGreaterThan(0);
@@ -141,7 +127,6 @@ const linksOf = (result: ToolResult) =>
     return yield* Schema.decodeUnknownEffect(Schema.Array(Link))(result.content.slice(1));
   });
 
-/** Run one app tool through `call`: the handle it returned and the result as the client saw it. */
 const capturedByCall = (
   client: Connection,
   slug: string,
@@ -157,7 +142,6 @@ const capturedByCall = (
     return { handle: value.handle, result };
   });
 
-/** Run a program through `execute`; `code` returns the value to inspect. */
 const executed = (client: Connection, code: string) =>
   Effect.gen(function* () {
     const result = yield* callMcp(client, "execute", { code });
@@ -182,8 +166,6 @@ layer(HostedLive, { excludeTestServices: true })("MCP file resources", (it) => {
         const app = yield* blobApp(actors.owner, org.id);
         const client = yield* mcp.connect(key, "file-links", { organization: org.id });
 
-        // The server advertises resources and one template, and lists no resource: static lists
-        // are server-wide, so a file list would cross organizations.
         const capabilities = yield* client.use("Read the server capabilities", (mcp) =>
           Promise.resolve(mcp.getServerCapabilities()),
         );
@@ -197,8 +179,6 @@ layer(HostedLive, { excludeTestServices: true })("MCP file resources", (it) => {
         const listed = yield* client.use("List resources", (mcp) => mcp.listResources());
         expect(listed.resources).toEqual([]);
 
-        // A binary file through `call`: the handle stays in the structured result, a link follows
-        // the text block, and neither the result nor its link holds the file.
         const binary = yield* capturedByCall(client, app.slug, "captureBytes", { size: 40_960 });
         const [binaryLink] = yield* linksOf(binary.result);
         expect(binary.result.content).toHaveLength(2);
@@ -218,7 +198,6 @@ layer(HostedLive, { excludeTestServices: true })("MCP file resources", (it) => {
           expect(read.contents._meta.sha256).toBe(binary.handle.sha256);
         }
 
-        // Text through `execute`: the program returns the handle, and the same link follows.
         const text = "héllo wörld\nsecond line\n";
         const program = yield* executed(
           client,
@@ -231,8 +210,6 @@ layer(HostedLive, { excludeTestServices: true })("MCP file resources", (it) => {
         expect(readText.ok && readText.contents.text).toBe(text);
         expect(readText.ok && readText.contents.blob).toBeUndefined();
 
-        // Random bytes labeled text are not UTF-8: they come back as exact bytes, never as text
-        // with replacement characters. This one is exactly at the bound.
         const labeled = yield* capturedByCall(client, app.slug, "capture", {
           url: upstream.url("blob", "other"),
           contentType: "text/plain",
@@ -250,8 +227,6 @@ layer(HostedLive, { excludeTestServices: true })("MCP file resources", (it) => {
           );
         }
 
-        // Many files in one result: links stop at the cap, and the metadata they add stays well
-        // inside the fixed allowance on top of the output ceiling.
         const many = yield* executed(
           client,
           `const made = await Promise.all(Array.from({ length: 24 }, (_, i) => ${toolPath(app.slug, "captureText")}({ text: "file " + i, contentType: "text/plain" })));
@@ -263,13 +238,10 @@ layer(HostedLive, { excludeTestServices: true })("MCP file resources", (it) => {
           16_000,
         );
 
-        // A result with no file has no link, and the output limit never moved: a program that
-        // returns more than it still fails to.
         const plain = yield* executed(client, "return 42;");
         expect(plain.value).toBe(42);
         expect(plain.result.content).toHaveLength(1);
 
-        // A client on a revision before resource_link gets the result unchanged, handle and all.
         const credentials = {
           authorization: `Bearer ${Redacted.value(key)}`,
           "x-executor-organization": org.id,
@@ -360,8 +332,6 @@ layer(HostedLive, { excludeTestServices: true })("MCP file resources", (it) => {
         const owner = yield* readResource(clientA, uri);
         expect(owner.ok && owner.contents.text).toBe("organization A's file");
 
-        // Another organization's session, with A's URI or with its own organization in it, reads
-        // the same "not found" as a handle that never existed: nothing says the file exists.
         const missing = yield* readResource(clientB, `executor-file://${orgB.id}/${randomUUID()}`);
         const other = yield* readResource(clientB, uri);
         const relabeled = yield* readResource(
@@ -383,7 +353,6 @@ layer(HostedLive, { excludeTestServices: true })("MCP file resources", (it) => {
         expect(malformed.ok).toBe(false);
         if (!malformed.ok) expect(malformed.code).toBe(resourceNotFound);
 
-        // An empty file is a file: it reads as empty text, not as missing.
         const empty = yield* capturedByCall(clientA, appA.slug, "captureText", {
           text: "",
           contentType: "text/plain",
@@ -399,8 +368,6 @@ layer(HostedLive, { excludeTestServices: true })("MCP file resources", (it) => {
           expect(emptyRead.contents._meta.size).toBe(0);
         }
 
-        // A result holding an unowned handle-shaped object beside a real handle links only the
-        // real one.
         const mixed = yield* executed(
           clientA,
           `return { real: ${JSON.stringify(mine.handle)}, fake: { id: ${JSON.stringify(randomUUID())}, sha256: "${"1".repeat(64)}", size: 3, contentType: "text/plain", expiresAt: ${JSON.stringify(new Date(Date.now() + hour).toISOString())} } };`,
@@ -408,8 +375,6 @@ layer(HostedLive, { excludeTestServices: true })("MCP file resources", (it) => {
         const mixedLinks = yield* linksOf(mixed.result);
         expect(mixedLinks.map((link) => link.uri)).toEqual([uri]);
 
-        // An app that returns a handle it made up, or another organization's real one, gets no
-        // link: the host checks every handle-shaped value against the caller's own files.
         const forged = {
           id: randomUUID(),
           sha256: "0".repeat(64),
@@ -427,10 +392,9 @@ layer(HostedLive, { excludeTestServices: true })("MCP file resources", (it) => {
           `return { handle: ${JSON.stringify(mine.handle)} };`,
         );
         expect(stolen.result.content).toHaveLength(1);
-        // The handle in the structured result is the program's value, byte for byte.
+
         expect(forgedResult.value).toEqual({ handle: forged });
 
-        // A deleted file is gone for its owner too.
         const doomed = yield* capturedByCall(clientA, appA.slug, "captureText", { text: "doomed" });
         const doomedUri = `executor-file://${orgA.id}/${doomed.handle.id}`;
         expect((yield* readResource(clientA, doomedUri)).ok).toBe(true);
@@ -443,8 +407,6 @@ layer(HostedLive, { excludeTestServices: true })("MCP file resources", (it) => {
         );
         expect(afterRemoval.result.content).toHaveLength(1);
 
-        // A scoped connection reaches only the tools it names; no file permission exists to grant,
-        // so a handle's id alone must not widen it: no link, and a typed refusal on read.
         const owner2 = actors.owner;
         const prefix = `/api/organizations/${actors.organization.id}`;
         const scopedApp = yield* blobApp(owner2, actors.organization.id);
@@ -476,7 +438,7 @@ layer(HostedLive, { excludeTestServices: true })("MCP file resources", (it) => {
         );
         expect(scopedRead.ok).toBe(false);
         if (!scopedRead.ok) expect(scopedRead.data).toMatchObject({ _tag: "FileForbidden" });
-        // The same file reads fine with the full-access credential.
+
         const full = yield* mcp.connect(key, "resources-full", {
           organization: actors.organization.id,
         });
@@ -500,7 +462,7 @@ layer(HostedLive, { excludeTestServices: true })("MCP file resources", (it) => {
         const org = yield* createOrganization("Resources expiry");
         const app = yield* blobApp(actors.owner, org.id);
         const client = yield* mcp.connect(key, "file-expiry", { organization: org.id });
-        // The shortest lifetime an organization may choose, so one clock jump expires the file.
+
         const saved = yield* api.request(
           actors.owner,
           "PUT",
@@ -523,7 +485,7 @@ layer(HostedLive, { excludeTestServices: true })("MCP file resources", (it) => {
           expect(expired.code).toBe(resourceNotFound);
           expect(expired.message).toContain("Resource not found");
         }
-        // An expired handle in a later result gets no link.
+
         const again = yield* executed(
           client,
           `return { handle: ${JSON.stringify(short.handle)} };`,
@@ -547,12 +509,11 @@ layer(HostedLive, { excludeTestServices: true })("MCP file resources", (it) => {
         const app = yield* blobApp(actors.owner, org.id);
         const client = yield* mcp.connect(key, "file-oversize", { organization: org.id });
 
-        // One byte over the bound is refused before any byte is read.
         const large = yield* capturedByCall(client, app.slug, "capture", {
           url: upstream.url("blob", "small"),
         });
         expect(large.handle.size).toBe(files.small.bytes.length);
-        // The result is still a small link: the bound is on reading, not on linking.
+
         const [link] = yield* linksOf(large.result);
         expect(link?.size).toBe(files.small.bytes.length);
         expect(large.result.bytes).toBeLessThan(4096);
@@ -577,11 +538,10 @@ layer(HostedLive, { excludeTestServices: true })("MCP file resources", (it) => {
         expect(data.maxResourceReadBytes).toBe(readLimit);
         expect(data.sha256).toBe(large.handle.sha256);
         expect(data.cli).toBe(`executor files get ${large.handle.id}`);
-        // A client that shows only the message still has the way out.
+
         expect(refused.message).toContain(data.url);
         expect(refused.message).toContain(data.cli);
 
-        // The signed link downloads the exact bytes without any credential.
         const downloaded = yield* Effect.scoped(
           Effect.gen(function* () {
             const response = yield* http.execute(
@@ -594,7 +554,6 @@ layer(HostedLive, { excludeTestServices: true })("MCP file resources", (it) => {
         expect(sha256Hex(downloaded.bytes)).toBe(large.handle.sha256);
         expect(downloaded.bytes.length).toBe(files.small.bytes.length);
 
-        // The bound is inclusive: the file at exactly 64 KiB reads in full.
         const exact = yield* capturedByCall(client, app.slug, "capture", {
           url: upstream.url("blob", "other"),
         });

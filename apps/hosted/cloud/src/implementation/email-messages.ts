@@ -67,7 +67,7 @@ export const invitationEmailMessage = ({
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" align="center" style="width:100%;max-width:520px;table-layout:fixed;border-collapse:separate;border-spacing:0;">
       <tr><td style="padding:0 0 24px;">
         <table role="presentation" cellpadding="0" cellspacing="0" style="border-collapse:collapse;"><tr>
-          <td width="32" valign="middle"><img src="https://executor.sh/favicon-192.png" alt="" width="32" height="32" style="display:block;width:32px;height:32px;border:0;border-radius:6px;"></td>
+          <td width="32" valign="middle" style="font-size:20px;line-height:28px;font-weight:700;">E</td>
           <td valign="middle" style="padding-left:10px;font-size:20px;line-height:28px;font-weight:700;letter-spacing:-0.5px;">Executor</td>
         </tr></table>
       </td></tr>
@@ -110,13 +110,13 @@ export const welcomeEmailMessage = (
   const starterPrompt = `Add the Executor MCP server at ${origins.resourceOrigin}/mcp, then read the Executor docs at ${docsUrl} and work out how you can best use Executor to help me.`;
   const paragraphs = [
     greeting,
-    "I'm Rhys, founder of Executor. Thanks for signing up!",
+    "Thanks for signing up for Executor.",
     "Here's a prompt you can hand to your agent to get started:",
     `"${starterPrompt}"`,
-    "This is an email directly from me. If you reply, it comes straight to my inbox. I'd love to hear from you if you need any help or have feedback.",
+    "The source for this project is available at https://github.com/ashutoshpw/executor.",
     "I hope you enjoy Executor.",
   ];
-  const signOff = ["Best,", "Rhys"];
+  const signOff = ["Best,", "Executor"];
   const subject = "Welcome to Executor";
   return {
     to: email,

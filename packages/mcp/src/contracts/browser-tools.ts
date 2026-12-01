@@ -12,6 +12,7 @@ import {
   ExecutionResultMeta,
 } from "./execute.ts";
 import { ElicitationResponseInvalid, InteractionId, ToolInputPending } from "./interactions.ts";
+import { TaskIdArgument } from "./task.ts";
 
 export const BrowserExecutionResult = Schema.Union([
   ExecutionOutcome,
@@ -19,8 +20,10 @@ export const BrowserExecutionResult = Schema.Union([
   Schema.Struct({ ...ToolInputPending.fields, approvalUrl: Schema.String }),
 ]);
 export type BrowserExecutionResult = typeof BrowserExecutionResult.Type;
-
-export const BrowserResumeInput = Schema.Struct({ requestId: InteractionId });
+export const BrowserResumeInput = Schema.Struct({
+  requestId: InteractionId,
+  taskId: TaskIdArgument,
+});
 export const BrowserExecuteTool = McpTool.make("execute", {
   description:
     "Run a JavaScript program over Executor apps, for work where one result feeds another call or a large result should be filtered before it reaches you; for one or a few independent calls, use call instead. Find tools with the search tool or tools.search inside the program, and full signatures with describe or tools.search.describe({ paths }). The server instructions are the Executor app's entry skill; if your client did not show them, read it with skills({app:'executor',name:'executor'}). Never ask the user for secrets in chat; accounts connect through Executor's secure links. If approval-required or input-required is returned, show the user approvalUrl and call resume with requestId only; the user answers in their browser. Never submit the decision yourself or rerun the program to continue it. Earlier effects are not rolled back. Send feedback with the Executor app's feedback.submit tool when Executor gets in your way or something works especially well.",

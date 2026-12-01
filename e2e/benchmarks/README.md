@@ -7,7 +7,7 @@ interleaved before/after runs and flamecharts. Both use public product APIs only
 Credentials come from the staging launcher; never pass them as arguments:
 
 ```sh
-L="agent-vault run --env-file $HOME/agent-workspace/executor-next/.env.test-stage.op --"
+L="agent-vault run --env-file .env.fork-test-stage.op --"
 P="node e2e/benchmarks/run-perf.ts"
 E=$HOME/agent-workspace/.perf-0925/<key>   # private evidence directory, outside the repo
 ```
@@ -44,7 +44,7 @@ scenarios subtract to get Executor-added time. All data is generated.
 
 ```sh
 $P shape                               # committed production shape (aggregate quantiles)
-$L $P shape --pull --hours 36          # refresh from executor-next-v2-traces (needs query access)
+$L $P shape --pull --dataset "$E2E_AXIOM_DATASET" --hours 36
 $P seed --control $E/stage-control.json --receipt $E/receipt.json --seed 925
 ```
 
@@ -160,5 +160,5 @@ $L $P flamechart --from $E/results/compare.json --output $E/flame-compare      #
 $L $P flamechart --slug perf-<key>-0925 --trace <id> --at <iso time> --output $E/flame/one
 ```
 
-Spans come from `executor-next-test-traces` for one `test-*` stage and trace ID. Output is an SVG
+Spans come from the explicitly configured `E2E_AXIOM_DATASET` for one `test-*` stage and trace ID. Output is an SVG
 waterfall (name, ms, colour by service; beyond 250 rows the shortest spans are folded) and a PNG.

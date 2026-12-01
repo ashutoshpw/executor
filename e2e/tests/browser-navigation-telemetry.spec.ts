@@ -62,14 +62,16 @@ layer(HostedLive, { excludeTestServices: true })("Browser navigation telemetry",
               ).pipe(Effect.retry({ schedule: Schedule.spaced("100 millis"), times: 100 })),
             };
           });
-        const settingsCode = yield* hold("settings", SETTINGS_CHUNK);
-        const groupsCode = yield* hold("groups", GROUPS_CHUNK);
 
         yield* browser.login(actors.owner);
         yield* browser.use("Load the apps page as a document", (page) => page.goto(apps));
         yield* browser.use("Confirm the apps page is rendered", (page) =>
           page.getByRole("link", { name: "Settings", exact: true }).waitFor(),
         );
+
+        const settingsCode = yield* hold("settings", SETTINGS_CHUNK);
+        const groupsCode = yield* hold("groups", GROUPS_CHUNK);
+
         yield* browser.use("Stay on the first page", (page) => page.waitForTimeout(STAY_MS));
 
         yield* browser.use("Start navigating to settings", (page) =>

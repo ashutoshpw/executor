@@ -1,4 +1,3 @@
-/** Read task insights for owners and admins: tasks grouped from the usage records. */
 import { Effect, Schema } from "effect";
 import { Base64Url } from "effect/encoding";
 import { FileTransferHost } from "@executor-js/sdk/blobs";
@@ -22,7 +21,7 @@ import { readableRecordingSettings } from "./task-insights-settings.ts";
 const dayMillis = 24 * 60 * 60 * 1000;
 
 const kinds = ["task", "session", "run"] as const satisfies ReadonlyArray<TaskKind>;
-/** Split `task:<id>`, `session:<id>` or `run:<id>`; anything else is not a key this host issued. */
+
 const parseKey = (key: string) => {
   const kind = kinds.find((candidate) => key.startsWith(`${candidate}:`));
   return kind === undefined ? undefined : { kind, label: key.slice(kind.length + 1) };
@@ -42,7 +41,6 @@ const decodeCursor = (value: string) =>
     Effect.map((cursor) => ({ lastAt: cursor.t, key: cursor.k })),
   );
 
-/** Names are a convenience; a failed lookup leaves the app IDs. */
 const appNames = (owner: OwnerId) =>
   Effect.flatten(HostedExecutor).pipe(
     Effect.flatMap((executor) => executor.apps.list({ owner })),
@@ -60,7 +58,6 @@ const named = (
 
 const fileUri = /executor-file:\/\/([^/\s"\\]+)\/([^\s"\\]+)/gu;
 
-/** The file IDs of this organization that some text names by address, in order, without repeats. */
 const namedFiles = (organization: string, texts: ReadonlyArray<string | null>) => {
   const found = new Map<string, string>();
   for (const text of texts) {
@@ -68,28 +65,20 @@ const namedFiles = (organization: string, texts: ReadonlyArray<string | null>) =
     for (const match of text.matchAll(fileUri)) {
       if (found.size >= maxTaskCallFiles) return found;
       try {
-        // Another organization's address names nothing here.
         if (decodeURIComponent(match[1] ?? "") !== organization) continue;
         const id = decodeURIComponent(match[2] ?? "");
         if (id !== "" && !found.has(id)) found.set(id, match[0]);
-      } catch {
-        // Not a valid address; skip it.
-      }
+      } catch {}
     }
   }
   return found;
 };
 
-/** The most distinct files looked up for one request; files beyond it are shown as unavailable. */
 const maxStatsPerRequest = 200;
 
 type FileState = Pick<TaskCallFile, "contentType" | "size" | "available">;
 const unavailable: FileState = { contentType: null, size: null, available: false };
 
-/**
- * The state of each distinct file the calls name, looked up once in the organization's file store.
- * Beyond `maxStatsPerRequest` distinct files the rest are not looked up and count as unavailable.
- */
 const resolveFiles = (organization: string, owner: OwnerId, ids: ReadonlyArray<string>) =>
   Effect.gen(function* () {
     const states = new Map<string, FileState>();
@@ -115,7 +104,6 @@ const resolveFiles = (organization: string, owner: OwnerId, ids: ReadonlyArray<s
     return states;
   }).pipe(Effect.orElseSucceed(() => new Map<string, FileState>()));
 
-/** Only owners and admins read tasks; every query is scoped to the caller's organization. */
 export const hostedTasksHandlers = HttpApiBuilder.group(HostedApi, "tasks", (handlers) =>
   handlers
     .handle("list", ({ query }) =>
@@ -127,7 +115,7 @@ export const hostedTasksHandlers = HttpApiBuilder.group(HostedApi, "tasks", (han
         if (!store.available) return { available: false, range, tasks: [], next: null };
         const limit = query.limit ?? defaultTasksPageSize;
         const after = query.after === undefined ? undefined : yield* decodeCursor(query.after);
-        // One extra row says whether another page follows.
+
         const found = yield* store.tasks({
           organization: access.organization,
           range,
@@ -187,9 +175,7 @@ export const hostedTasksHandlers = HttpApiBuilder.group(HostedApi, "tasks", (han
         });
         if (found.length === 0) return yield* new TaskNotFound();
         const names = yield* appNames(access.owner);
-        // The sweep removes old arguments and responses on a schedule; none is shown past retention
-        // before it runs.
-        // When the setting cannot be read, nothing is shown: the retention is unknown.
+
         const settings = yield* readableRecordingSettings(access.organization);
         const cutoff =
           settings === undefined
@@ -206,7 +192,7 @@ export const hostedTasksHandlers = HttpApiBuilder.group(HostedApi, "tasks", (han
             named: namedFiles(access.organization, [args, response]),
           };
         });
-        // Calls often name the same file, so each distinct file is looked up once per request.
+
         const distinct = new Set(shown.flatMap((item) => [...item.named.keys()]));
         const states = yield* resolveFiles(access.organization, access.owner, [...distinct]);
         const calls = shown.map(({ call, args, response, named: files }) => ({

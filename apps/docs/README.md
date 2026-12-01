@@ -16,10 +16,9 @@ directory is the route; `index.mdx` is the docs root. Frontmatter needs a
 
 Write internal links as bare routes — `/mcp-clients`, not `/docs/mcp-clients`.
 `deployment.base` in `blume.config.ts` moves the whole site under `/docs` and
-rewrites the links, the sitemap, the canonicals and `llms.txt` to match. The one
-deliberate exception is the absolute `https://app.executor.sh` link on the index
-page: it points at the hosted dashboard, which is not a docs page, so it must
-not pick up the base. `blume audit` reports it as a warning for that reason.
+rewrites the links, the sitemap, the canonicals and `llms.txt` to match. Internal links stay relative to the configured site origin. This fork has no
+hosted dashboard URL; operator-provided origins belong in deployment configuration,
+not in docs pages.
 
 Do not name a content directory `build`, `dist`, `coverage` or another
 build-output name. Rift workspaces omit those directories even when Git tracks

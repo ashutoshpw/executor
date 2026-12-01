@@ -39,19 +39,14 @@ const transferError = (cause: Cause.Cause<unknown>) => {
   return error.message;
 };
 
-/**
- * Who owns the instance: only the owner sees this, and may hand it to an owner or administrator
- * of any organization. Typing their email confirms it; the server checks the owner again.
- */
 export function InstanceOwnership() {
   const owner = Option.getOrElse(AsyncResult.value(useAtomValue(instanceOwnerAtom)), () => false);
-  // The card outlives the transfer, which ends this person's ownership, to say it happened.
+
   const [transferred, setTransferred] = useState<string>();
   if (!owner && transferred === undefined) return null;
   return <TransferOwnership transferred={transferred} onTransferred={setTransferred} />;
 }
 
-/** Read apart from the owner check, so people who are not the owner never ask for candidates. */
 function TransferOwnership({
   transferred,
   onTransferred,

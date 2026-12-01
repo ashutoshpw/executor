@@ -39,7 +39,6 @@ export function CloudNavigation({
   );
 }
 
-/** Billing in the command bar, beside the common pages. */
 export function useCloudCommandItems(organizationSlug: string) {
   const navigate = useNavigate();
   return useMemo(

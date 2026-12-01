@@ -4,38 +4,19 @@ Run Executor in one Docker container. It includes the dashboard, API, MCP server
 PGlite database, and isolated app runtime. You do not need a separate database,
 Node, or Bun on the host.
 
-## Run the published beta
+## Published images
 
-The beta image is `ghcr.io/usefulsoftwareco/executor-selfhost:beta`, for Linux
-amd64 and arm64. The `latest` tag still belongs to Executor v1. Use a new data
-volume for v2; this is not an in-place v1 data migration.
-
-No environment variables are required locally. Executor generates and saves its
-session and encryption keys in the persistent volume on first boot.
-
-```sh
-docker pull ghcr.io/usefulsoftwareco/executor-selfhost:beta
-docker run --detach --name executor-v2 --init --restart unless-stopped \
-  --publish 127.0.0.1:4400:4400 \
-  --volume executor-v2-data:/app/data \
-  ghcr.io/usefulsoftwareco/executor-selfhost:beta
-```
-
-Open `http://localhost:4400` and create the first administrator. The container
-includes the dashboard, API, MCP server, database, and app runtime. For a pinned
-release, use a published version such as `2.0.0-beta.N` instead of the moving
-`beta` tag. The `beta` tag moves only once a release is public, so it always
-exists; a version tag exists once its GitHub release is published.
-Before updating, stop the container and back up its volume. Pull the new image,
-remove only the stopped container, and repeat the run command with the same
-volume and secrets.
+This fork has not published a container image or GitHub release assets. Do not
+pull the upstream `UsefulSoftwareCo` image for this fork. Build the current
+source locally, or publish an image to a registry you control and use that exact
+image reference:
 
 ## Build from source
 
 Install Docker with Docker Compose and Git, then get the public v2 source:
 
 ```sh
-git clone --depth 1 --branch v2 https://github.com/UsefulSoftwareCo/executor.git executor-v2
+git clone --depth 1 --branch v2 https://github.com/ashutoshpw/executor.git executor-v2
 cd executor-v2
 ```
 
@@ -184,15 +165,14 @@ reports each component's uncompressed bytes. Packaging fails above a 600 MiB
 runtime payload or if an asset link escapes the package. This payload budget
 excludes system layers; it is not the compressed download size. Image layer measurements also include the system files and native host.
 
-The **Executor releases** workflow can verify a branch with its `channel`
-input set to `build`. Publishing requires an explicit release dispatch.
-Both native architectures must pass the Docker release scenarios before the
-workflow updates a channel tag. See the [release check](../../../e2e/README.md#targets-and-shared-behavior).
+Release packaging scripts are present in the source, but this fork has no
+tracked hosted release workflow. Publishing requires operator-owned GitHub,
+container registry, npm, Homebrew, signing and domain configuration.
 
 ## Railway
 
-Create an image service from `ghcr.io/usefulsoftwareco/executor-selfhost:beta`,
-attach a new volume at `/app/data`, and generate a public domain routed to port
+Build and push an image to a registry you control, then create an image service
+from that exact image. Attach a new volume at `/app/data` and generate a public domain routed to port
 `8080` (Railway injects `PORT=8080`; use your own value if you override it).
 Set the healthcheck path to `/health` with a 120-second startup timeout.
 Deploy, or redeploy if the service already started, so it picks up the new
@@ -378,7 +358,7 @@ which can take a minute or more on slower hardware. The image's health check
 allows two minutes for that before failures count.
 
 The first source build downloads its dependencies. Later builds reuse Docker's
-cache. The Compose commands above build from source and do not depend on the
-published container image. For the published installation, use
+cache. The Compose commands above build from source and do not depend on a
+published container image. For an installation built from this checkout, use
 `docker logs --tail 100 executor-v2` and `docker inspect executor-v2` to inspect
 startup and health.

@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { useAtomValue } from "@effect/atom-react";
 import { Link, createFileRoute } from "@tanstack/react-router";
+import { parseOrganizationSearch } from "@executor-js/hosted-web/contracts/navigation";
 import { OrganizationPage, type MemberLimit } from "@executor-js/hosted-web/pages/organization";
 import { useOrganizationRoute } from "@executor-js/hosted-web/organization";
 import { Button } from "@executor-js/ui/components/button";
@@ -38,20 +39,32 @@ function useMemberLimit(): MemberLimit | undefined {
 }
 
 function CloudOrganizationPage() {
+  const { tab } = Route.useSearch();
+  const navigate = Route.useNavigate();
   return (
     <OrganizationPage
       emailInvitations
       memberLimit={useMemberLimit()}
-      footer={<DeleteOrganization />}
-    >
-      <BillingSettings />
-      <Suspense fallback={null}>
-        <SsoSettings />
-      </Suspense>
-    </OrganizationPage>
+      generalFooter={<DeleteOrganization />}
+      extraTabs={[
+        { id: "billing", label: "Billing", content: <BillingSettings /> },
+        {
+          id: "security",
+          label: "Security",
+          content: (
+            <Suspense fallback={null}>
+              <SsoSettings />
+            </Suspense>
+          ),
+        },
+      ]}
+      tab={tab}
+      onTabChange={(next) => void navigate({ search: { tab: next }, replace: true })}
+    />
   );
 }
 
 export const Route = createFileRoute("/org/$organizationSlug/organization")({
+  validateSearch: parseOrganizationSearch,
   component: CloudOrganizationPage,
 });

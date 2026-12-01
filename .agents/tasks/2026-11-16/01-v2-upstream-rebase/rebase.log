@@ -1,0 +1,293 @@
+Rebasing (1/102)
+Auto-merging apps/hosted/cloud/src/main.ts
+Auto-merging apps/hosted/cloud/web/src/implementation/routes/org.$organizationSlug.tsx
+Auto-merging apps/hosted/self-host/package.json
+Auto-merging apps/hosted/self-host/src/implementation/routes.ts
+Auto-merging apps/hosted/server/package.json
+Auto-merging apps/hosted/server/src/contracts/api.ts
+CONFLICT (content): Merge conflict in apps/hosted/server/src/contracts/api.ts
+Auto-merging apps/hosted/server/src/implementation/api.ts
+CONFLICT (content): Merge conflict in apps/hosted/server/src/implementation/api.ts
+Auto-merging apps/hosted/server/src/implementation/mcp.ts
+CONFLICT (content): Merge conflict in apps/hosted/server/src/implementation/mcp.ts
+Auto-merging apps/hosted/server/src/implementation/organization.ts
+CONFLICT (content): Merge conflict in apps/hosted/server/src/implementation/organization.ts
+Auto-merging apps/hosted/server/src/implementation/tools.ts
+CONFLICT (content): Merge conflict in apps/hosted/server/src/implementation/tools.ts
+Auto-merging apps/hosted/server/src/index.ts
+Auto-merging apps/hosted/web/src/implementation/components/dashboard-frame.tsx
+Auto-merging bun.lock
+Auto-merging e2e/support/mcp-client.ts
+CONFLICT (content): Merge conflict in e2e/support/mcp-client.ts
+Auto-merging e2e/test-plan.ts
+Auto-merging e2e/tests/server-rendered-dashboard.spec.ts
+error: could not apply 3ef958dfa... Add usage insights home page backed by DuckDB
+hint: Resolve all conflicts manually, mark them as resolved with
+hint: "git add/rm <conflicted_files>", then run "git rebase --continue".
+hint: You can instead skip this commit: run "git rebase --skip".
+hint: To abort and get back to the state before "git rebase", run "git rebase --abort".
+Could not apply 3ef958dfa... Add usage insights home page backed by DuckDB
+[detached HEAD 02dd56306] Add usage insights home page backed by DuckDB
+ 29 files changed, 1280 insertions(+), 68 deletions(-)
+ create mode 100644 apps/hosted/self-host/src/implementation/usage-store.ts
+ create mode 100644 apps/hosted/server/src/contracts/usage.ts
+ create mode 100644 apps/hosted/server/src/implementation/usage-report.ts
+ create mode 100644 apps/hosted/server/src/implementation/usage.ts
+ create mode 100644 apps/hosted/web/src/contracts/usage.ts
+ create mode 100644 apps/hosted/web/src/implementation/pages/home.tsx
+ create mode 100644 e2e/tests/usage-insights.spec.ts
+Rebasing (2/102)
+Auto-merging apps/hosted/self-host/src/implementation/auth-options.ts
+Auto-merging apps/hosted/self-host/src/implementation/database-schema.ts
+CONFLICT (content): Merge conflict in apps/hosted/self-host/src/implementation/database-schema.ts
+Auto-merging apps/hosted/self-host/src/implementation/registration.ts
+CONFLICT (content): Merge conflict in apps/hosted/self-host/src/implementation/registration.ts
+Auto-merging apps/hosted/self-host/web/src/contracts/auth.ts
+Auto-merging apps/hosted/server/src/implementation/migrations.ts
+Auto-merging apps/hosted/testing/accounts.ts
+Auto-merging e2e/support/actors.ts
+Auto-merging e2e/test-plan.ts
+CONFLICT (content): Merge conflict in e2e/test-plan.ts
+error: could not apply 77516d417... Support multiple organizations on self-host
+hint: Resolve all conflicts manually, mark them as resolved with
+hint: "git add/rm <conflicted_files>", then run "git rebase --continue".
+hint: You can instead skip this commit: run "git rebase --skip".
+hint: To abort and get back to the state before "git rebase", run "git rebase --abort".
+Could not apply 77516d417... Support multiple organizations on self-host
+[detached HEAD c2f6ae652] Support multiple organizations on self-host
+ 15 files changed, 643 insertions(+), 42 deletions(-)
+ create mode 100644 apps/hosted/self-host/src/implementation/instance-schema.ts
+ create mode 100644 e2e/tests/legacy-instance-owner.spec.ts
+ create mode 100644 e2e/tests/multi-organization.spec.ts
+Rebasing (3/102)
+Auto-merging apps/hosted/cloud/web/src/implementation/routes/org.$organizationSlug.tsx
+CONFLICT (content): Merge conflict in apps/hosted/cloud/web/src/implementation/routes/org.$organizationSlug.tsx
+Auto-merging apps/hosted/web/src/implementation/components/auth.tsx
+CONFLICT (content): Merge conflict in apps/hosted/web/src/implementation/components/auth.tsx
+Auto-merging apps/hosted/web/src/implementation/components/dashboard-frame.tsx
+CONFLICT (content): Merge conflict in apps/hosted/web/src/implementation/components/dashboard-frame.tsx
+Auto-merging apps/hosted/web/src/implementation/components/organization.tsx
+Auto-merging e2e/test-plan.ts
+error: could not apply dfa8d7df6... Add a command bar for quick navigation
+hint: Resolve all conflicts manually, mark them as resolved with
+hint: "git add/rm <conflicted_files>", then run "git rebase --continue".
+hint: You can instead skip this commit: run "git rebase --skip".
+hint: To abort and get back to the state before "git rebase", run "git rebase --abort".
+Could not apply dfa8d7df6... Add a command bar for quick navigation
+[detached HEAD c6daf1ba7] Add a command bar for quick navigation
+ 13 files changed, 1036 insertions(+), 94 deletions(-)
+ create mode 100644 apps/hosted/web/src/implementation/components/command-bar-context.tsx
+ create mode 100644 apps/hosted/web/src/implementation/components/command-bar.tsx
+ create mode 100644 apps/hosted/web/src/implementation/components/navigation-items.ts
+ create mode 100644 e2e/tests/command-bar.spec.ts
+ create mode 100644 packages/ui/src/implementation/components/command-palette.tsx
+Rebasing (4/102)
+Auto-merging apps/hosted/self-host/web/src/implementation/pages/login.tsx
+Auto-merging apps/hosted/web/src/implementation/components/auth.tsx
+CONFLICT (content): Merge conflict in apps/hosted/web/src/implementation/components/auth.tsx
+Auto-merging apps/hosted/web/src/implementation/pages/agent-setup.tsx
+CONFLICT (content): Merge conflict in apps/hosted/web/src/implementation/pages/agent-setup.tsx
+Auto-merging e2e/test-plan.ts
+Auto-merging packages/dashboard-start/src/implementation/shell.tsx
+Auto-merging packages/ui/src/implementation/dashboard/code.tsx
+Auto-merging packages/ui/src/implementation/dashboard/common.tsx
+Auto-merging packages/ui/src/implementation/dashboard/mcp-consent.tsx
+error: could not apply e5dd4b0d6... Add a light, dark and system theme choice to the account menu
+hint: Resolve all conflicts manually, mark them as resolved with
+hint: "git add/rm <conflicted_files>", then run "git rebase --continue".
+hint: You can instead skip this commit: run "git rebase --skip".
+hint: To abort and get back to the state before "git rebase", run "git rebase --abort".
+Could not apply e5dd4b0d6... Add a light, dark and system theme choice to the account menu
+[detached HEAD ba01bfca1] Add a light, dark and system theme choice to the account menu
+ 18 files changed, 335 insertions(+), 25 deletions(-)
+ create mode 100644 e2e/tests/theme-toggle.spec.ts
+ create mode 100644 packages/ui/src/implementation/hooks/theme.ts
+Rebasing (5/102)
+Auto-merging apps/hosted/web/src/implementation/pages/connect.tsx
+CONFLICT (content): Merge conflict in apps/hosted/web/src/implementation/pages/connect.tsx
+CONFLICT (modify/delete): apps/hosted/web/src/implementation/pages/custom-app.tsx deleted in HEAD and modified in f922c59aa (Give agents the organization's own MCP URL).  Version f922c59aa (Give agents the organization's own MCP URL) of apps/hosted/web/src/implementation/pages/custom-app.tsx left in tree.
+Auto-merging e2e/test-plan.ts
+Auto-merging packages/ui/src/implementation/dashboard/agent-setup.tsx
+CONFLICT (content): Merge conflict in packages/ui/src/implementation/dashboard/agent-setup.tsx
+Auto-merging packages/ui/src/implementation/dashboard/connect.tsx
+Auto-merging packages/ui/src/implementation/dashboard/custom-app.tsx
+CONFLICT (content): Merge conflict in packages/ui/src/implementation/dashboard/custom-app.tsx
+error: could not apply f922c59aa... Give agents the organization's own MCP URL
+hint: Resolve all conflicts manually, mark them as resolved with
+hint: "git add/rm <conflicted_files>", then run "git rebase --continue".
+hint: You can instead skip this commit: run "git rebase --skip".
+hint: To abort and get back to the state before "git rebase", run "git rebase --abort".
+Could not apply f922c59aa... Give agents the organization's own MCP URL
+
+2026-11-16 conflict resolution, 30861d854 (owner transfer and SSO auto-join)
+- Kept upstream's typed SSO refusal helper and merged the owner-transfer role helpers/endpoints.
+- Kept the SSO connection card and typed refusal UI, and added the instance-owner transfer card.
+- Merged the fork auto-join journey into upstream's self-host SSO spec; retained all existing provider-security and account-linking journeys.
+- Preserved HTTPS discovery and the upstream IdP's full OIDC/SAML security modes. Exact application callbacks still require PKCE. Cloud explicitly opts into strict Basic auth; self-host callback fixtures keep form-based client auth. The no-application self-host fixture allows loopback-only callback ports and supplies HTTPS as the issuer.
+- Updated the self-host fixture reader to use the HTTPS issuer and browser-facing HTTP loopback origin. Docker login now selects the setup organization by slug and retains stall reporting.
+- `git diff --check`: passed before staging. Full build/check/E2E verification is pending rebase completion.
+
+2026-11-16 conflict resolution, e2874ca93 (dark dialogs and command-bar organizations)
+- Kept the upstream dialog's first-field focus, focus restoration, max-height and scroll behavior.
+- Applied the fork's popover surface tokens and stronger dark scrim.
+- Retained the command-bar organization-switch journey and the dark/light dashboard page scenarios.
+- `git diff --check`: passed after resolution. Full build/check/E2E verification is pending rebase completion.
+
+2026-11-16 conflict resolution, acff40bc4 (streaming blob writes)
+- Added `putStream` while retaining upstream's `removeAll` contract and adapter implementations.
+- Kept the public filesystem adapter's atomic staging/rename and source-error preservation; memory validates the exact size before replacing the retained object.
+- Kept R2's one-shot stream write without retry, size limit, source error mapping and the upstream batched-delete method.
+- Kept workerd's fixed-length streaming for declared sizes and buffering for unknown sizes, plus fork native Range requests and upstream range fallback/416 size lookup.
+- Kept putStream tracing and read-only build-reader refusals from the auto-merged surfaces.
+- `git diff --cached --check`: passed. Full build/check/E2E verification is pending rebase completion.
+
+2026-11-16 conflict resolution, 4a2cb9cc4 (code-mode output statement)
+- Kept upstream's accurate no-output-cap guidance. Current executor source has no application result cap; the Workers RPC ceiling is 32 MiB per value, with Cloud session memory as an additional bound.
+- `bun install --frozen-lockfile`: passed, 2,033 packages installed, to provide the required digest generator.
+- `bun run executor:intro`: passed and regenerated skill digests.
+- The rebase result matched HEAD with no staged diff, so `git rebase --skip` dropped this now-empty replay. No nonempty behavior change was skipped.
+
+2026-11-16 conflict resolution, 940ddb038 (ctx.blobs API)
+- Preserved the author-facing blob handle contract and implementation, adding its current protocol 14 command/reply schemas.
+- Did not read or hand-edit the conflict-marked generated protocol JSON. Verified the frozen protocol source files matched upstream, removed the invalid snapshot entry, and ran `bun run apps:protocols --write` to reconstruct snapshots from source.
+- The generator reported protocol 13 recorded, protocol 14 re-recorded with blob messages, and protocols 1–13 unchanged and compatible. A subsequent `bun run apps:protocols` passed.
+- `git diff --cached --check`: passed. Build, static-check and E2E verification remain pending rebase completion.
+
+2026-11-16 conflict resolution, 60ed6c563 (user-content file handles)
+- Kept upstream's revision-aware outbound signature and typed `runnerReply` error wrapper, and merged the fork's product-owned user-content store and invocation blob callback into those paths.
+- `workerd-entry` now forwards `blobs` only when the invocation requests it; runner hosts without user-content storage keep the capability absent.
+- `git diff --cached --check`: passed. Build, static-check and E2E verification remain pending rebase completion.
+
+2026-11-16 conflict resolution, e9878a4ed (organization file retention)
+- Kept the existing fork migration `10_file_handles` at its original journal ID so an installation that recorded it does not reinterpret that row. `Migrator.fromRecord` derives the persisted numeric ID from the key prefix.
+- Appended upstream's group-account, tool-call-log, and personal-account migrations as steps 11, 12, and 13. No prior step was relabeled or replayed.
+- Kept upstream's personal-account data backup and legacy columns. The pre-rebase fork source reads personal accounts and shared-account rows, so it can serve the data after conversion.
+- Updated existing migration scenarios to target step 13 without weakening their account, backup, retry, or repeat assertions. `git diff --cached --check`: passed. `notes/storage.md` is absent at this baseline; no E2E scenario has run yet.
+
+2026-11-16 conflict resolution, 950c0495a (Wire the user-content store into every product)
+- Kept both Cloud scheduled jobs: tool-call log pruning and file-handle expiry. File expiry now reports failure through the upstream handled-job outcome contract.
+- Reused the fork's R2 read-write adapter for AppBuilds and UserContent while retaining provider failure annotations, single-use streaming writes, and upstream batched removeAll semantics.
+- Composed Cloud file handles and organization retention with the current hosted API revision and own-request telemetry drain.
+- Kept the self-host API revision, systemGit repository backend, private user-content store, and organization retention together. Reused the same SQL client for user-content handles and hosted event authorization.
+- The packaged self-host worker binds USER_CONTENT and the upstream Rust COLLECTOR; it does not restore MOTEL. Local keeps user-content, Markdown refusals, and its live catalogFeedSetting consumer; officialCatalogUrl is not used at this callsite.
+- No E2E scenarios were added or removed. `git diff --cached --check` passed; full checks and E2E remain pending rebase completion.
+
+2026-11-16 conflict resolution, 13bc700f6 (Describe ctx.blobs to app authors)
+- Kept the fork's file handle authoring guidance and typed failure names. Removed its stale 100,000-byte tool-result claim to match upstream's current no-output-cap contract; the guide says when a file is better represented by a host-stored handle.
+- `bun run executor:intro`: passed; regenerated `executor-skill-digests.gen.ts` from the merged skill sources, including the fork's published skill files and current upstream entries.
+- No E2E scenarios were added or removed. Full checks and E2E remain pending rebase completion.
+
+2026-11-16 conflict resolution, c588a79c1 (Keep running file transfers alive and never delete a possibly committed object)
+- Merged the development host's `userContentRequiresSize: false` filesystem behavior with the upstream `systemGit` repository backend. Packaged workerd retains `userContentRequiresSize: true` for its disk binding.
+- Kept pending-reservation renewal and the rule that cleanup leaves bytes alone once a commit may have landed, except when the product refused the commit.
+- Reviewed the E2E behavior against the real self-host file API. `blob-handles.spec.ts` now guards typed unswept expiry, eventual sweep, empty files, deduplicated concurrent transfers, and a slow upstream crossing the reservation interval while asserting final size and digest. This tests product storage and upload interleavings that ordinary helper checks cannot establish; no production test seam was added.
+- `git diff --cached --check` and focused E2E execution remain pending after this resolution.
+
+2026-11-16 conflict resolution, 5f1bf9a19 (Serve stored files through one range-aware function)
+- Replaced duplicated stored-file conditional/range handling with the added `serveRangedFile` helper, preserving single-range semantics, ETags, and HEAD responses without reading the body.
+- Kept the fork's separately invoked `appFile` route and inline watcher source, along with upstream's host-facing `appWatchScript`, `RangedFile`, and `serveRangedFile` exports.
+- No E2E scenario was changed. `git diff --cached --check` passed; full checks remain pending rebase completion.
+
+2026-11-16 conflict resolution, 17b1450c3 (signed links and uploads)
+- Kept hosted `HostedFileTransferApi` and upstream `RequestRejection`; organization requests retain `CurrentPolicy` and private file-download cache headers.
+- Kept self-host `systemGit`, unknown-size development streams, `nodeSha256`, and the local bundled/system Git choices, Markdown refusals, live catalog setting, `/api/file-links/*` paths, and `nodeSha256`.
+- App management exports both `./tools-cli` and `./files`; the SDK runtime retains `HostApiCheck` and adds `CurrentActor`.
+- Recreated the invalid generated protocol 13 snapshot from source with `bun run apps:protocols --write`; the generator also re-recorded protocol 14. `bun run apps:protocols` passed. `bun run executor:intro` refreshed the generated skill digest. No generated protocol JSON was inspected or hand-edited.
+- Transfer routes retain signed-link scope checks, streamed and bounded writes, hashing, deduplication, range support, and Cloud's known-size requirement. No E2E scenario changed. `git diff --cached --check` passed; full checks remain pending rebase completion.
+
+2026-11-16 conflict resolution, 673d5806a (executor files CLI)
+- Kept `executor files get` resume-by-range and whole-file SHA-256 verification, existing-output refusal, and streaming uploads. Adapted the command to resolve the fork's named, remembered, or local host and to use the SDK request revision header.
+- Retained upstream `executor apps skills` and adapted it to the same local/hosted resolver, including the organization-scoped SDK route. The CLI root keeps the fork's tool commands and local service lifecycle while adding the files command.
+- Added only CLI/API consumer code; no E2E scenario changed. `git diff --cached --check` passed. Compile, static checks and focused E2E remain pending rebase completion.
+
+2026-11-16 conflict resolution, 7bc888676 (file-transfer hardening)
+- Kept tombstone checks for user and app signed-link subjects, safe content-type storage/serving, bounded upload links/names/deadlines, and 416 handling for ranges on empty files.
+- Merged the upstream ETag sidecar and `If-Range` resume flow into the host-resolved files CLI. Changed representations restart from byte zero; completed downloads remove the validator and still verify the full SHA-256.
+- Reviewed the real-server/CLI file-transfer scenario change under the E2E test guidance. The new assertions cover hostile content-type header injection, empty-file ranges, and stale-validator resume. Existing valid file/range and same-version resume cases did not establish these regressions; no production test seam was added.
+- `bun run executor:intro` and `git diff --cached --check` passed. Full static checks and the named file-transfer scenario remain pending after rebase completion.
+
+2026-11-16 conflict resolution, 7eff65a21 (MCP file links and resources/read)
+- Merged file backends and resource registration with hosted logging, selection read-ahead, operation spans, skill decoding, event discovery, and the fork's multi-target event authorization.
+- Hosted and local adapters resolve files through their existing product-owned FileTransferHost. Scoped grants cannot stat or read files; execution programs return handles but cannot read bytes.
+- Added event-definition forwarding through the MCP execution broker and hosted/local request adapters. Retained the existing all-app event target contract.
+- `git diff --cached --check`: passed. Rebase continues; full static checks and focused E2E remain pending.
+
+2026-11-16 conflict resolution, 10d140264 (MCP file docs and skills)
+- Kept the accurate no-tool-result-cap behavior and added the file-handle/resource-link reading path; removed the stale 100,000-byte cap wording from the MCP docs.
+- Kept file read size limits, signed URL and CLI fallback, scoped grant restriction, upstream Quick Add, and the fork's catalog/install tools.
+- `bun run executor:intro`: passed; both generated files match current source and the Executor intro remains within the 48-line limit.
+- `git diff --cached --check`: passed. Rebase continues; static checks and focused E2E remain pending.
+2026-11-16 conflict resolution, 2251b7704 (JWT bearer service-account grant)
+- Kept upstream's `comparable` normalization and applied it to both the stored account provider and `sentProvider(requirement.definition)`, preserving host, placement, request, and help normalization while matching the secrets-shaped JWT provider sent to bundles.
+- Combined upstream `tokenStage` telemetry and client-secret redaction for client-credentials requests with the fork's JWT assertion exchange and explicit redaction of the assertion and private key. Retained the upstream resource-refusal path beside JWT failure mapping.
+- Extended upstream's `renewalOf` for JWT machine grants, kept upstream batch reads and `oauth.usable.accounts` telemetry, and added the JWT token-endpoint host to renewal spans. Reused `completeMachine`; it now resumes waiting sources after an existing account is reconnected, matching the upstream path.
+- Retained upstream stored-client setup/import/revocation behavior and the upstream refusal to import JWT grants. JWT keys have no token revocation endpoint, so deletion continues to require provider-side key revocation.
+- `bun run apps:protocols --write` first failed because the replay changed frozen protocol 13. Restored the generated protocol 13 record from upstream `HEAD`, then `bun run apps:protocols --write` reported protocols 1-13 unchanged and recorded protocol 14. `bun run apps:protocols` passed with the same result. No protocol JSON was inspected or hand-edited.
+- `git diff --cached --check` passed; no E2E scenario changed. Build, static checks and E2E remain pending rebase completion.
+2026-11-16 conflict resolution, d0d5fb8d9 (JWT bearer docs)
+- Kept upstream provider/account guidance and incorporated service-account grant setup, token endpoint matching, delegated subject behavior, encrypted key storage, renewal and failure descriptions into the existing docs and authoring skill.
+- Resolved the generated skill digest with `bun run executor:intro`; `git diff --cached --check` passed. No application code or E2E scenario changed in this replay.
+
+2026-11-16 conflict resolution, 2675299b1 (protocol 14 and JWT hardening)
+- Kept the frozen protocol 13 source unchanged. `bun run apps:protocols --write` recorded protocol 14 and `bun run apps:protocols` passed with protocols 1–13 unchanged.
+- The adapter converts the JWT provider to the secrets-shaped provider for protocol 13 and earlier while retaining upstream host filtering for invocation and workflow account data. Protocol 14 carries the native JWT declaration.
+- Bounded key input to 16 KiB and delegated email to 320 characters, trimmed key fields, and backdated assertions by 60 seconds.
+- The JWT E2E journeys exercise the real self-host API and loopback token server, including concurrent renewal sharing and provider clock skew; no production seam was introduced.
+- `bun run executor:intro` and `git diff --cached --check` passed. Rebase continues; build, full static checks and named E2E execution remain pending.
+
+2026-11-16 empty replay, a98b98161 (supported protocol message)
+- Git reported the patch contents already upstream and dropped this replay. No nonempty fork behavior was omitted.
+
+2026-11-16 conflict resolution, e0eff4ca8 (organization files and file listing)
+- Kept the fork's hosted migration identities 10–13 unchanged and appended upstream's listing index as step 14. The change only creates an index with `if not exists`; earlier hosted binaries remain compatible and no applied migration is relabeled.
+- Merged the E2E migration ledger to retain steps 1–14 in order. The legacy-profile scenario resets only its disposable fixture to the pre-step-9 state, replays the migration suffix, and checks profile links, account ownership and migration records through real hosted APIs/HTTP.
+- Kept upstream's hosted organization file listing, owner/admin deletion and member-scoped download behavior with the fork's existing file-handle storage and authorization.
+- Test rationale: the migration scenario owns the persisted upgrade contract; exact ledger and post-replay assertions catch reordered or repeated steps, while API assertions prove the legacy account/profile data remains usable. The new organization-files journey owns the public list/delete/download contract. No production test seam was introduced.
+- No focused E2E run yet; full static checks remain pending rebase completion.
+
+2026-11-16 conflict resolution, ebd5bfb8d (replay later hosted migration steps)
+- Preserved the current schema-version snapshot while applying upstream's broader rollback boundaries: hosted migration rows `>= 9`, `>= 8`, and `>= 7` are removed as the fixture reconstructs each earlier database state, so the migrator actually replays steps 7 onward rather than stopping at a later recorded row.
+- Retained the public targetless-connection scenario: the kept connection remains usable, legacy pending/reconnect requests and their sign-ins are removed, the target column is required again, and a second start leaves the result unchanged.
+- This is migration-contract coverage at the real hosted API boundary; it rejects a migration ledger that appears to roll back but leaves later steps recorded. The suite guide's normal no-retry deadlines remain unchanged.
+- `git diff --cached --check` passed. The named E2E scenario and full static checks remain pending rebase completion.
+
+2026-11-16 conflict resolution, a53483c0e (hosted Files page)
+- Kept the fork's Activity page heading, toolbar and list pending states while adding upstream's Files page frame and loading state. Hosted page titles retain Activity and the fork's item-sensitive connection title, with Files added as its own route title.
+- Retained the one shared Files page and route in hosted Cloud and self-host. The prior organization-files E2E scenario covers list visibility, filtering, paging, deletion and download scope through product APIs.
+- `git diff --cached --check` passed. No E2E scenario changed; build and full static checks remain pending rebase completion.
+
+2026-11-16 conflict resolution, 9e894c415 (fork apps framework version)
+- Carried the fork's private prerelease scheme onto the reconciled upstream 0.0.1-beta.138 framework source as `0.0.1-beta.138-fork.1`; the old 0.0.1-beta.92-fork.1 named the pre-rebase source. The suffix keeps the framework identity distinct from upstream's npm release.
+- Kept real npm `apps@0.0.1-beta.91` in the E2E package lock for historical compatibility while retaining upstream's existing beta.95 pin. The loopback registry stages the current fork source under the manifest's new version.
+- `bun install` passed (2,129 installs checked; no dependency changes) and refreshed the workspace version in `bun.lock`. `node scripts/e2e-npm-packages.ts --update` locked 121 versions and supplied the beta.91 integrity, but refreshed unrelated floating-range package metadata from the live registry; restored those existing resolutions, leaving only the intended beta.91 root/archive addition. `git diff --cached --check` passed.
+- No E2E scenario changed; build and full static checks remain pending rebase completion.
+2026-11-16 conflict resolution, 27187dfd7 (typed tool failures answer with 422)
+- Kept upstream's richer failure details and changed the fork's three user-facing tool/evaluation/provider errors to HTTP 422.
+- Updated existing HTTP, MCP, dynamic-skill, dashboard-batch, local-runtime, catalog-tool and tool-call OpenAPI/log expectations to 422 where the returned tag is one of those three errors.
+- Kept nested provider response status 502, OAuthRenewalFailed, raw CatalogUnavailable, and platform/runtime 502 expectations unchanged.
+- git diff --check and git diff --cached --check passed after review. Static checks and named E2E scenarios remain pending.
+
+2026-11-16 conflict resolution, 17404fc12 (pending provider hosts)
+- Kept both `credentialHostsUnderscore` and `credentialHostsAdded` plan entries; they cover separate public contracts.
+- Merged upstream's `EmptyState`/alert notice imports with the fork's `CopyButton` and `Skeleton` in the shared account view. Account-health output and host refusal guidance remain additive.
+- The added-host E2E scenario checks the public health response, the refused outbound request and recovery after reconnecting the same account through real hosted APIs. No test seam was added.
+- `git diff --check` and `git diff --cached --check` passed; named E2E remains pending.
+
+2026-11-16 conflict resolution, efe335a5c (self-host local catalog beside upstream)
+- Kept self-host's registry tables and migration after `migrateSelfHostInstance`, preserving `selfHostAuthOptions(settings, [], null)` for no configured SSO discovery metadata.
+- Combined current Bearer/Session authentication and CurrentPolicy/caller attribution with configurable publishing-domain scope checks. API key telemetry retains both key and user IDs.
+- Kept the fork `catalogFeedSetting` semantics (official default and `off`) in `catalogLive`; the raw optional `catalogFeedUrl` addition was unnecessary at this consumer.
+- Layered local and upstream catalog listings for app discovery and copy-name resolution, while `Executor.registry` and public `/api/registry/*` source routes stay local-only. Wire-revision compatibility remains on discovery and copy-name resolution.
+- `git diff --check` passed. Rebase continuation, static checks and named E2E are pending.
+
+2026-11-16 conflict resolution, 0e0576019 (task insights)
+- Kept task/run correlation and DuckDB task reads beside upstream Activity call logging. MCP resume provides both the call-log context and the fork's current saved arguments.
+- Retained argument recording off by default, masking and byte bounds, per-organization retention and mask settings, and owner/admin-only task detail access. Task arguments stay in the host-owned DuckDB usage records, separate from Activity metadata and product analytics.
+- Added nullable task/session/run/arguments columns through the existing transactional DuckDB schema upgrade. Kept hosted migration IDs 10–14 and appended additive task settings/audit tables at step 15.
+- Resolved and staged all files; `git diff --cached --check` passed. Static checks and named task-insights E2E remain pending.
+2026-11-16 final rebase accounting and implementation verification
+- Replayed 100 non-empty commits on `dd65fc9717101c7b4456e735c7fa8d6396654d58`. The source range contains 102 non-merge commits plus the old-base merge. The old merge was omitted; empty replays `4a2cb9cc4` and `a98b98161` had no non-empty changes to retain. `git range-diff --no-patch` confirmed the remaining commit mapping, including materially rewritten Files CLI, protocol 14/JWT, framework-version, and large-file-guidance commits.
+- `bun run apps:protocols --write` reported protocols 1–13 unchanged and protocol 14 recorded; `bun run apps:protocols` passed. No generated protocol JSON was read or manually changed.
+- `bun run format`, `bun run check`, `bun run hosted:cloud:web:build`, and `bun run e2e:prepare` passed. Named self-host Files visibility and Task insights response-recording/media-storage scenarios passed (8.9s and 15.5s); report directories and exact commands are recorded in `status.md`. The first Files attempt stopped before scenario execution because Chromium was missing; after `bunx playwright install chromium`, the same scenario passed.
+- Local integration repairs fix merged-contract mismatches, use an exact DuckDB npm alias and lock entry, and remove the repository-unreferenced OAuth grant-import implementation. Their concrete list and proof limits are recorded in `status.md` and `references/preservation.md`.
+- This implementation phase stops before the configuration audit, independent review, original checkout or local `v2` update. No push, release, deployment, production data or secrets were used.

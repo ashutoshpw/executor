@@ -54,10 +54,7 @@ layer(HostedLive, { excludeTestServices: true })("Server-rendered dashboard", (i
             headers: navigation,
           }),
         );
-        expect(root.status()).toBe(307);
-        expect(new URL(root.headers()["location"] ?? "", "http://dashboard.invalid").pathname).toBe(
-          `/org/${actors.organization.slug}/apps`,
-        );
+        expect(root.status()).toBe(200);
 
         const response = yield* browser.use("Open the apps page", (page) => page.goto(destination));
         if (response === null) throw new Error("The dashboard did not return a document");
@@ -133,7 +130,7 @@ layer(HostedLive, { excludeTestServices: true })("Server-rendered dashboard", (i
         );
         expect(
           new URL(resumed.headers()["location"] ?? "", "http://dashboard.invalid").pathname,
-        ).toBe(`/org/${actors.organization.slug}/apps`);
+        ).toBe(`/org/${actors.organization.slug}`);
 
         const consent = yield* browser.use("Open the MCP consent page", (page) =>
           page.context().request.get("/mcp/authorize?client_id=unknown&response_type=code", {

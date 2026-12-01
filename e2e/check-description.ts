@@ -8,7 +8,7 @@ class CheckFailed extends Schema.TaggedError<CheckFailed>()("CheckFailed", {
 }) {}
 
 const usage =
-  "Usage: bun run e2e:check-description (--file <description.md> [--pull <number>] | - | --pr <number>) [--base <branch>] [--base-commit <sha>] [--head-ref <branch>] [--main <ref>]";
+  "Usage: bun run e2e:check-description (--file <description.md> | - | --pr <number>) [--base <branch>] [--default <ref>]";
 
 const run = (command: string, args: ReadonlyArray<string>, stdin?: string) =>
   Effect.gen(function* () {
@@ -48,17 +48,11 @@ const program = Effect.gen(function* () {
   };
   const file = option("--file");
   const pr = option("--pr");
-  const pull = option("--pull");
-  const baseCommit = option("--base-commit");
-  const givenHeadRef = option("--head-ref");
   const stdin = args.includes("-");
   if (
     [file, pr].filter((given) => given !== undefined).length + (stdin ? 1 : 0) !== 1 ||
     file === "" ||
-    pr === "" ||
-    (pull !== undefined && (file === undefined || !/^\d+$/.test(pull))) ||
-    baseCommit === "" ||
-    givenHeadRef === ""
+    pr === ""
   )
     return yield* new CheckFailed({ message: usage });
 
@@ -71,18 +65,21 @@ const program = Effect.gen(function* () {
       message: "Cannot tell the repository from the origin remote; set GITHUB_REPOSITORY.",
     });
 
-  if (pull !== undefined && ghPath === "")
+  const remoteHead = yield* run("git", ["ls-remote", "--symref", "origin", "HEAD"]);
+  if (remoteHead.exitCode !== 0)
     return yield* new CheckFailed({
-      message: "--pull reads the layers above the pull request with gh, which is not on PATH.",
+      message: `Could not read origin's default branch: ${remoteHead.stderr.trim()}`,
+    });
+  const defaultBranch = /^ref:\s+refs\/heads\/([^\t\n]+)\tHEAD$/mu.exec(remoteHead.stdout)?.[1];
+  if (defaultBranch === undefined)
+    return yield* new CheckFailed({
+      message:
+        "Origin does not advertise its default branch; set it before checking the E2E block.",
     });
 
   let description: string;
-  let baseBranch = option("--base") ?? "main";
-  let headRef = givenHeadRef ?? (yield* git("rev-parse", "--abbrev-ref", "HEAD"));
-  if (pull !== undefined && headRef === "HEAD")
-    return yield* new CheckFailed({
-      message: `--pull ${pull} checks a detached checkout, which names no branch: give the pull request's branch with --head-ref, so the layers above it are found.`,
-    });
+  let baseBranch = option("--base") ?? defaultBranch;
+  let headRef = yield* git("rev-parse", "--abbrev-ref", "HEAD");
   const head = yield* git("rev-parse", "HEAD");
   if (pr !== undefined) {
     if (ghPath === "")
@@ -112,6 +109,7 @@ const program = Effect.gen(function* () {
         }),
       ),
     )(viewed.stdout);
+
     if (head !== read.headRefOid)
       return yield* new CheckFailed({
         message: `This checkout's HEAD is ${head}, but pull request ${pr}'s head is ${read.headRefOid}, so its changed files would not be the pull request's. Check out that commit first: git fetch origin ${read.headRefName} && git checkout --detach ${read.headRefOid}`,
@@ -121,29 +119,24 @@ const program = Effect.gen(function* () {
     headRef = read.headRefName;
   } else description = yield* fs.readFileString(stdin ? "/dev/stdin" : file!);
 
-  const given = option("--main");
-  const main = given ?? "refs/check-description/main";
-  const base =
-    baseCommit ??
-    (given === undefined ? "refs/check-description/base" : (option("--base") ?? given));
+  const given = option("--default") ?? option("--main");
+  const defaultRef = given ?? "refs/check-description/default";
+  const base = given === undefined ? "refs/check-description/base" : (option("--base") ?? given);
   if (given === undefined) {
     const fetched = yield* run("git", [
       "fetch",
       "--quiet",
-      "--refmap=",
       "origin",
-      "+refs/heads/main:refs/check-description/main",
-      ...(baseCommit === undefined
-        ? [`+refs/heads/${baseBranch}:refs/check-description/base`]
-        : []),
+      `+refs/heads/${defaultBranch}:refs/check-description/default`,
+      `+refs/heads/${baseBranch}:refs/check-description/base`,
     ]);
     if (fetched.exitCode !== 0)
       return yield* new CheckFailed({
-        message: `Could not fetch main and ${baseBranch} from origin, which the check compares with as CI does. It needs the network and read access to origin (an HTTPS remote needs git credentials); it cannot check offline: ${fetched.stderr.trim()}`,
+        message: `Could not fetch the default branch ${defaultBranch} and base ${baseBranch} from origin: ${fetched.stderr.trim()}`,
       });
   }
   yield* Console.error(
-    `Checking against main at ${yield* git("rev-parse", "--short", `${main}^{commit}`)} and the base ${given === undefined ? baseBranch : base} at ${yield* git("rev-parse", "--short", `${base}^{commit}`)}${given === undefined ? ", as origin has them" : ""}, for HEAD ${head.slice(0, 9)}.`,
+    `Checking against origin's default branch ${defaultBranch} at ${yield* git("rev-parse", "--short", `${defaultRef}^{commit}`)} and the base ${given === undefined ? baseBranch : base} at ${yield* git("rev-parse", "--short", `${base}^{commit}`)}${given === undefined ? ", as origin has them" : ""}, for HEAD ${head.slice(0, 9)}.`,
   );
 
   const here = path.dirname(yield* path.fromFileUrl(new URL(import.meta.url)));
@@ -167,13 +160,15 @@ const program = Effect.gen(function* () {
       extendEnv: true,
       env: {
         PATH: `${bin}:${process.env["PATH"] ?? ""}`,
-        E2E_PULL_REQUEST: pr ?? pull ?? "0",
+        E2E_PULL_REQUEST: pr ?? "0",
         E2E_HEAD_REF: headRef,
-        E2E_DEFAULT_BRANCH: "main",
-        E2E_COMPARE_BASE: "main",
+        E2E_DEFAULT_BRANCH: defaultBranch,
+        E2E_COMPARE_BASE: defaultBranch,
         E2E_COMPARE_HEAD: head,
         E2E_LOCAL_CHECK: "1",
+
         GITHUB_ACTIONS: "",
+
         E2E_DESCRIPTION_WAIT_SECONDS: "0",
         GITHUB_REPOSITORY: repository,
         GITHUB_RUN_ID: "<run id>",
@@ -181,8 +176,8 @@ const program = Effect.gen(function* () {
         GITHUB_STEP_SUMMARY: path.join(directory, "summary"),
         CHECK_DESCRIPTION_FILE: path.join(directory, "description.md"),
         CHECK_DESCRIPTION_BASE: base,
-        CHECK_DESCRIPTION_MAIN: main,
-        CHECK_DESCRIPTION_GH: pr === undefined && pull === undefined ? "" : ghPath,
+        CHECK_DESCRIPTION_DEFAULT: defaultRef,
+        CHECK_DESCRIPTION_GH: pr === undefined ? "" : ghPath,
       },
     }),
   );

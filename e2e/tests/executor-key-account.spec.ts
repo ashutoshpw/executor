@@ -458,6 +458,16 @@ layer(HostedLive, { excludeTestServices: true })("Executor API-key account", (it
             (key) => key.name === "Executor app (created automatically)",
           ),
         ).toHaveLength(1);
+
+        const manualCall = yield* call(actors.owner);
+        expect(manualCall.status, JSON.stringify(manualCall.body)).toBe(422);
+        expect(manualCall.body).toMatchObject({
+          _tag: "AppProviderFailed",
+          reason: "unauthorized",
+          status: 401,
+          account: { id: manual.id, label: "Manual key" },
+        });
+
         yield* linkAccount(actors.owner, path, "service", account);
         expect(yield* linkedAccountIds(actors.owner, path)).toEqual([account]);
         const chosen = yield* call(actors.owner);

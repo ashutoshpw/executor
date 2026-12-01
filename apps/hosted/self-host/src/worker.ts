@@ -5,6 +5,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { PgliteClient } from "@effect/sql-pglite";
 import { executorSkillFiles } from "@executor-js/app-templates/executor";
 import { bindingWorkerdApps } from "@executor-js/sdk/workerd";
+import { digestStreamSha256 } from "@executor-js/sdk/file-transfer";
 import { ScheduleHostReady } from "@executor-js/sdk/scheduling";
 import { telemetryConfig, telemetryLayer } from "@executor-js/telemetry";
 import { CurrentTelemetryClient } from "@executor-js/telemetry/transport";
@@ -78,6 +79,8 @@ interface Environment {
   readonly LEGACY_DATABASE: HttpBinding;
   readonly NATIVE: HttpBinding;
   readonly BLOBS: HttpBinding;
+
+  readonly USER_CONTENT: HttpBinding;
   readonly DASHBOARD: HttpBinding;
   readonly PUBLIC_FETCH: HttpBinding;
   readonly PRIVATE_FETCH: HttpBinding;
@@ -186,6 +189,7 @@ const prepare = (state: DurableObjectState, env: Environment) =>
         }),
       };
       const blobs = bindingBlobStore(env.BLOBS);
+      const userContent = bindingBlobStore(env.USER_CONTENT);
       const bound = appsHostBindings(env);
       const appsHost = bound === undefined ? undefined : yield* workerdAppsHost(bound);
       const directory = yield* Config.NonEmptyString("EXECUTOR_REPOSITORIES_DIR");
@@ -203,6 +207,9 @@ const prepare = (state: DurableObjectState, env: Environment) =>
                 return {
                   ...host,
                   blobs,
+                  userContent,
+                  userContentRequiresSize: true,
+                  hasher: digestStreamSha256,
                   repositories: bindingRepositories(env.NATIVE, directory, appsHost !== undefined),
                 };
               }),

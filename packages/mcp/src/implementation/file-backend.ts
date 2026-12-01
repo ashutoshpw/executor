@@ -1,8 +1,3 @@
-/**
- * The `files` half of an MCP backend, over a host's file transfer. Products decide the owner (an
- * organization, or the one local user) and who the caller is for links; this module maps the
- * stored handles, the bounded read and the signed link onto the backend's typed answers.
- */
 import { BlobError } from "apps/contracts";
 import {
   defaultFileLinkSeconds,
@@ -20,7 +15,6 @@ import {
 
 const isBlobError = Schema.is(BlobError);
 
-/** Everything but "missing or expired" means the store could not answer. */
 const unknownFile =
   (id: string) =>
   (error: unknown): FileNotFound | FilesUnavailable =>
@@ -28,11 +22,6 @@ const unknownFile =
       ? new FileNotFound({ id })
       : new FilesUnavailable();
 
-/**
- * `transfer` is read per operation, since a host may build its executor lazily. `owner` is the SDK
- * owner of the caller's files; `organization` the URI segment links name. `subject` is the link
- * subject (`user:<id>`), or undefined when the caller has none and so can be given no link.
- */
 export const fileBackend = <E extends Error>(options: {
   readonly transfer: Effect.Effect<FileTransfer | undefined, E>;
   readonly owner: string;
@@ -54,7 +43,6 @@ export const fileBackend = <E extends Error>(options: {
       }),
     read: ({ organization, id }) =>
       Effect.gen(function* () {
-        // The URI's organization is advisory: another one's file is not found, never forbidden.
         if (organization !== options.organization) return yield* new FileNotFound({ id });
         const transfer = yield* available;
         const { userContent, links } = transfer;

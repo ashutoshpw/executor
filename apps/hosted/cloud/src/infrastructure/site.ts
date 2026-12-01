@@ -1,7 +1,8 @@
 import * as Command from "alchemy/Command";
 import { AlchemyContext } from "alchemy/AlchemyContext";
 import { Stage } from "alchemy/Stage";
-import { Effect, Option } from "effect";
+import { Config, Effect, Option } from "effect";
+import { desktopReleaseRepository } from "@executor-js/ui/contracts/desktop-download";
 import { chatGptSettings } from "../implementation/chatgpt-sign-in.ts";
 import { postHogBindings } from "./posthog.ts";
 import { cloudReleaseNotesInput } from "./release-notes.ts";
@@ -16,6 +17,9 @@ export const cloudSite = Effect.gen(function* () {
   const hosts = yield* cloudHosts.pipe(Effect.orDie);
   const notes = yield* cloudReleaseNotesInput.pipe(Effect.orDie);
   const appsPlatform = yield* appsPlatformEnabled.pipe(Effect.orDie);
+  const releaseRepository = yield* Config.String("EXECUTOR_RELEASE_REPOSITORY").pipe(
+    Config.withDefault(desktopReleaseRepository),
+  );
   return yield* Command.Build("Site", {
     cwd: "../../..",
     command: "bun run hosted:cloud:site:build",
@@ -36,6 +40,7 @@ export const cloudSite = Effect.gen(function* () {
       }),
       PUBLIC_EXECUTOR_COOKIE_DOMAIN: Option.getOrElse(hosts.sharedCookieDomain, () => ""),
       VITE_CHATGPT_SIGN_IN: String(Option.isSome(yield* chatGptSettings.pipe(Effect.orDie))),
+      VITE_EXECUTOR_RELEASE_REPOSITORY: releaseRepository,
       ...(appsPlatform ? { VITE_EXECUTOR_APPS_PLATFORM: "true" } : {}),
       ...Option.match(notes, {
         onNone: () => ({}),

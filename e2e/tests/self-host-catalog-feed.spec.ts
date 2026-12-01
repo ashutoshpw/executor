@@ -256,7 +256,7 @@ layer(TestLive, { excludeTestServices: true })("Self-host catalog feed", (it) =>
             );
             const agent = yield* answered(
               Schema.Struct({ _tag: Schema.Literal("AppProviderFailed"), message: Schema.String }),
-              502,
+              422,
               yield* request(
                 `/api/organizations/${organization.id}/apps/${executor.id}/tools/call`,
                 {

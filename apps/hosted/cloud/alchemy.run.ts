@@ -42,8 +42,8 @@ import {
 } from "./src/infrastructure/app-domain-lifecycle.ts";
 import { appDomainControlSecret } from "./src/infrastructure/app-domain-control.ts";
 import { cloudOrigin, productionStage, stageName } from "./src/infrastructure/stage.ts";
-import { AppCatalog } from "./src/infrastructure/app-catalog.ts";
 import { productionOAuthProxyCheck } from "./src/infrastructure/deploy-settings.ts";
+import { forkDeploymentScope } from "./src/infrastructure/fork-config.ts";
 import { testStageEdge, testStageRoleHostRecords } from "./src/infrastructure/role-hosts.ts";
 import {
   ExecutorShHostnameProvider,
@@ -89,6 +89,14 @@ export default Alchemy.Stack(
     state: stackState,
   },
   Effect.gen(function* () {
+    const alchemy = yield* AlchemyContext;
+    if (!alchemy.dev) yield* forkDeploymentScope.pipe(Effect.orDie);
+    if (!alchemy.dev && Option.getOrUndefined(yield* stageName) === productionStage)
+      return yield* Effect.die(
+        new Error(
+          "Fork production hosting is disabled: this stack still depends on the upstream executor.sh edge, DNS, OAuth callback and service identities. Configure an operator-owned production topology before deploying the v2 stage.",
+        ),
+      );
     yield* productionOAuthProxyCheck.pipe(Effect.orDie);
     yield* appsPlatformEnabled.pipe(Effect.orDie);
     const deployedStage = yield* stageName;
@@ -102,8 +110,8 @@ export default Alchemy.Stack(
     const api = yield* Api;
     if (!(yield* AlchemyContext).dev) {
       const marketing = yield* Marketing;
+
       yield* testStageRoleHostRecords;
-      if (Option.getOrUndefined(yield* stageName) === productionStage) yield* AppCatalog;
       const edge = Option.isSome(yield* testStageEdge) ? yield* Edge : undefined;
       yield* executorShHostname({ gateway: marketing.workerName, edge: edge?.workerName });
     }

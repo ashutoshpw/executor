@@ -1,8 +1,3 @@
-/**
- * Handlers for the file routes. Every operation goes through the executor's file transfer, which
- * holds the store, the handles and the link signer; the product contributes only who the caller is
- * (`AppIdentity`) and, for links, whether their issuer still has access.
- */
 import { FileTransferHost, type FileTransfer } from "@executor-js/sdk/blobs";
 import {
   BlobError,
@@ -29,7 +24,6 @@ import {
   type FileTransferApi,
 } from "../contracts/api.ts";
 
-/** The link subject of a caller the product knows no user for, such as the local paired user. */
 const subjectOf = (identity: { readonly actor?: string | undefined }) =>
   identity.actor === undefined ? "local" : `user:${identity.actor}`;
 
@@ -40,7 +34,6 @@ const transferOf = Effect.gen(function* () {
   return transfer;
 }).pipe(Effect.mapError(() => new BlobUnavailable()));
 
-/** The typed failures of the JSON endpoints. */
 const linkFailure = (error: BlobError) =>
   Schema.is(BlobNotFound)(error)
     ? new FileNotFound()
@@ -48,7 +41,6 @@ const linkFailure = (error: BlobError) =>
       ? new FileExpired()
       : new FilesUnavailable();
 
-/** A raw route's failure, written as the JSON error every Executor host answers with. */
 const rawFailure = <R>(
   effect: Effect.Effect<HttpServerResponse.HttpServerResponse, BlobError | FileLengthRequired, R>,
 ) =>
@@ -64,12 +56,6 @@ const rawFailure = <R>(
     ),
   );
 
-/**
- * The apps whose files a caller may reach: `"any"`, or the ids of those apps. A host that supplies
- * this hides every other file, including one with no creator app, as missing: the answer does not
- * say whether the file exists. A host that supplies nothing lets the caller reach every file of
- * the owner, as the local paired user does.
- */
 export type FileCreators<R> = (
   identity: Context.Service.Shape<typeof AppIdentity>,
 ) => Effect.Effect<"any" | ReadonlyArray<string>, BlobUnavailable, R>;
@@ -170,7 +156,6 @@ export const fileTransferHandlers = <
         ),
   );
 
-/** Mount the file routes under a product's authorized API prefix. */
 export const fileTransferRoutes = <I extends HttpApiMiddleware.AnyId, S>(
   api: AnyFileTransferApi<I, S>,
 ) =>

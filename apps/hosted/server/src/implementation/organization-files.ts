@@ -1,9 +1,3 @@
-/**
- * The Files page's list and administrative delete, and the visibility rule the file transfer
- * routes share with it. Owners and admins reach every complete, unexpired file of the
- * organization. A member reaches the files that apps they can use created; a file with no creator
- * app (an upload over HTTP or the CLI) and a file of an app they cannot use are hidden from them.
- */
 import { BlobUnavailable } from "apps/contracts";
 import { FileTransferHost, type FileTransfer } from "@executor-js/sdk/blobs";
 import { StorageError, type AppId, type OwnerId } from "@executor-js/sdk/core";
@@ -31,11 +25,6 @@ import {
 import { requireOrganizationAdmin } from "./access.ts";
 import { applicationAccesses, resourceAuthority } from "./resource-policy.ts";
 
-/**
- * The apps whose files a user may reach in an organization, or `"any"` for an owner or admin. A
- * member's apps are those they can use now, as the app lists show: membership, an app's audience,
- * creator and group grants are read for this call, never taken from a token.
- */
 export const visibleFileCreators = (input: {
   readonly organization: OrganizationId;
   readonly owner: OwnerId;
@@ -53,10 +42,6 @@ export const visibleFileCreators = (input: {
     return policies.filter((policy) => policy.canUse).map((policy) => policy.app);
   });
 
-/**
- * {@link visibleFileCreators} for a file transfer caller, for `fileTransferHandlers`. A caller the
- * host cannot resolve, or a failed read, reaches no file.
- */
 export const fileCreatorsOf: FileCreators<GroupDatabase | HostedExecutor> = (identity) =>
   Schema.decodeUnknownEffect(OrganizationId)(identity.scope).pipe(
     Effect.flatMap((organization) =>
@@ -65,11 +50,9 @@ export const fileCreatorsOf: FileCreators<GroupDatabase | HostedExecutor> = (ide
     Effect.mapError(() => new BlobUnavailable()),
   );
 
-/** The decoded form of a page cursor. */
 const Cursor = Schema.Struct({ t: Schema.String, i: Schema.String });
 const exactTime = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:[+-]\d{2}(?::\d{2})?)?$/u;
 
-/** Whether a matching timestamp is a real date and offset, so Postgres will accept the cast. */
 const realTime = (text: string) => {
   const [date = "", rest = ""] = text.split(" ");
   const [year = 0, month = 0, day = 0] = date.split("-").map(Number);
@@ -103,7 +86,6 @@ const decodeCursor = (value: string) =>
     Effect.map((cursor) => ({ createdAtExact: cursor.t, id: cursor.i })),
   );
 
-/** A credential limited to some apps' tools reaches no file: files belong to the organization. */
 const requireUnlimitedCredential = Effect.gen(function* () {
   const policy = yield* CurrentPolicy;
   if (policy.tools.kind !== "all") return yield* new OrganizationForbidden();
@@ -119,7 +101,6 @@ const transferOf = Effect.gen(function* () {
 const unavailable = <A, R>(effect: Effect.Effect<A, BlobUnavailable | StorageError, R>) =>
   effect.pipe(Effect.mapError(() => new FilesUnavailable()));
 
-/** One file as the Files page shows it; `names` maps an app to its current name. */
 const entryOf = (
   row: {
     readonly handle: {
@@ -167,7 +148,7 @@ export const hostedOrganizationFilesHandlers = HttpApiBuilder.group(
           const choices = allApps
             .filter((app) => creators === "any" || creators.includes(app.id))
             .map((app) => ({ id: app.id, name: app.name }));
-          // A filter on an app the caller cannot use matches nothing, whether or not it exists.
+
           const filtered =
             query.app !== undefined && creators !== "any" && !creators.includes(query.app);
           const limit = query.limit ?? defaultFilesPageSize;
@@ -204,7 +185,7 @@ export const hostedOrganizationFilesHandlers = HttpApiBuilder.group(
             owner: access.owner,
             user: yield* CurrentUserId,
           });
-          // A file the caller may not see answers exactly as a missing or expired one.
+
           const found = yield* userContent.handles
             .stat({
               owner: access.owner,
@@ -227,8 +208,7 @@ export const hostedOrganizationFilesHandlers = HttpApiBuilder.group(
       .handle("delete", ({ params }) =>
         Effect.gen(function* () {
           yield* requireUnlimitedCredential;
-          // Members cannot delete, even files of their own apps; apps delete their own files
-          // through `ctx.blobs.delete`.
+
           const access = yield* requireOrganizationAdmin;
           const { userContent } = yield* transferOf;
           const found = yield* userContent.handles
@@ -256,7 +236,7 @@ export const hostedOrganizationFilesHandlers = HttpApiBuilder.group(
               "executor.user.id": (yield* CurrentUserId) ?? "unknown",
             }),
           );
-          // A failed removal leaves the retired row for the sweep, which retries it.
+
           yield* userContent.store.remove(claimed.key).pipe(
             Effect.andThen(userContent.handles.finish(claimed.id)),
             Effect.catch(() =>

@@ -148,10 +148,13 @@ export const detectDesktopOs = async (): Promise<DesktopDownloadOs | null> => {
   return null;
 };
 
-export const desktopReleaseRepository = "UsefulSoftwareCo/executor";
+export const desktopReleaseRepository = "ashutoshpw/executor";
 
-export const desktopReleaseSource = (major: string): DesktopReleaseSource => ({
-  releasesApi: `https://api.github.com/repos/${desktopReleaseRepository}/releases?per_page=100`,
+export const desktopReleaseSource = (
+  major: string,
+  repository: string = desktopReleaseRepository,
+): DesktopReleaseSource => ({
+  releasesApi: `https://api.github.com/repos/${repository}/releases?per_page=100`,
   tagPrefix: `executor@${major}.`,
   stableOnly: false,
 });

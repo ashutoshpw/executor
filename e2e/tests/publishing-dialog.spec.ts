@@ -302,7 +302,7 @@ layer(HostedLive, { excludeTestServices: true })("Publishing dialog", (it) => {
             yield* browser.use("Open Publish for the listed app", (page) =>
               page.getByRole("button", { name: "Publish", exact: true }).click(),
             );
-            // This server has no public page for an app; its listing is the organization's Add app page.
+
             const listing = yield* browser.use("Find the listing link", (page) =>
               page
                 .getByRole("dialog")

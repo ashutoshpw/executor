@@ -14,6 +14,7 @@ layer(TestLive, { excludeTestServices: true })("Cloud dashboard routing", (it) =
       context,
       Effect.gen(function* () {
         const browser = yield* Browser;
+
         const hosts = targetHosts(yield* Target);
         const read = (path: string, accept = "text/html") =>
           browser.use(`Request ${path}`, (page) =>
@@ -33,7 +34,9 @@ layer(TestLive, { excludeTestServices: true })("Cloud dashboard routing", (it) =
         expect(signIn.body).toContain(dashboardDocument);
         expect(signIn.body).not.toContain("/@vite/client");
         expect(signIn.body).not.toContain('src="/src/');
+
         for (const path of [
+          "/org/routing-fixture",
           "/org/routing-fixture/apps",
           "/org/routing-fixture/apps/app_fixture/source/src/nested/example.ts",
           "/org/routing-fixture/apps/app_fixture/history",
@@ -45,7 +48,8 @@ layer(TestLive, { excludeTestServices: true })("Cloud dashboard routing", (it) =
           expect(response.status, path).toBe(307);
           expect(response.location, path).toBe(`/login?redirect=${encodeURIComponent(path)}`);
         }
-        for (const path of ["/org/routing-fixture", "/org/routing-fixture/apps/"]) {
+
+        for (const path of ["/org/routing-fixture/apps/"]) {
           const response = yield* read(path);
           expect(response.status, path).toBe(307);
           expect(response.location, path).toBe("/org/routing-fixture/apps");
@@ -75,9 +79,11 @@ layer(TestLive, { excludeTestServices: true })("Cloud dashboard routing", (it) =
         expect(docs.body).not.toContain(dashboardDocument);
         const docsPage = yield* read(`${hosts.edge}/docs/author-an-app`);
         expect(docsPage.status).toBe(200);
+
         const movedDocsPage = yield* read(`${hosts.edge}/docs/build/author-an-app`);
         expect(movedDocsPage.status).toBe(308);
         expect(movedDocsPage.location).toBe("/docs/author-an-app");
+
         const missingPage = yield* read("/no-such-page");
         expect(missingPage.status).toBe(404);
         expect(missingPage.body).toContain("Page not found");

@@ -18,6 +18,7 @@ import {
   appsPlatformRequested,
   appsPlatformSetting,
 } from "../infrastructure/apps-platform-setting.ts";
+import { configuredTestStageDomain } from "../infrastructure/fork-config.ts";
 import { testStagePrefix } from "../infrastructure/stage.ts";
 import {
   canDeployTestStage,
@@ -509,9 +510,7 @@ const operation = (name: "deploy" | "plan") =>
               );
           }).pipe(Effect.scoped, Effect.timeout(testStageDeployMilliseconds));
           if (name === "deploy") {
-            const domain = yield* Config.String("TEST_STAGE_DOMAIN").pipe(
-              Config.withDefault("executor.engineering"),
-            );
+            const domain = yield* configuredTestStageDomain.pipe(Effect.orDie);
             const origin = `https://${input.slug}.${domain}`;
             yield* awaitStageRollout(origin);
             yield* Console.log(`Ready: ${origin}`);

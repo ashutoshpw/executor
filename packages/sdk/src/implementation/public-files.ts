@@ -57,6 +57,10 @@ const listed = (blobs: BlobStorage, folder: BlobKey) =>
 
 const smallFile = 1024 * 1024;
 
+function* chunksOf(bytes: Uint8Array) {
+  for (let at = 0; at < bytes.length; at += smallFile) yield bytes.subarray(at, at + smallFile);
+}
+
 export const retainPublicFiles = (
   blobs: BlobStorage,
   code: AppCodeId,
@@ -88,9 +92,12 @@ export const retainPublicFiles = (
             return yield* new SourceError({ reason: "storage" });
           if (bytes.length > publicFileLimits.fileBytes)
             return yield* new SourceError({ reason: "limit" });
-          yield* blobs
-            .put(publicFileKey(code, object), bytes)
-            .pipe(Effect.mapError(() => new SourceError({ reason: "storage" })));
+          const key = publicFileKey(code, object);
+          yield* (
+            bytes.length > smallFile
+              ? blobs.putStream(key, Stream.fromIterable(chunksOf(bytes)), { size: bytes.length })
+              : blobs.put(key, bytes)
+          ).pipe(Effect.mapError(() => new SourceError({ reason: "storage" })));
           present.add(object);
         }
         const size = "object" in file ? file.size : (inline?.length ?? 0);

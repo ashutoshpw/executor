@@ -7,9 +7,12 @@ import {
   hostedApi,
   hostedApiRevision,
   hostedOAuthClientName,
+  organizationBlobTtl,
 } from "@executor-js/hosted-server";
 import { servesBuiltApiDocument } from "../contracts/browser.ts";
 import api from "../../.generated/executor-api-revision-apps.json" with { type: "json" };
+import { defaultBlobPolicy, makeFileHandleStore } from "@executor-js/sdk/blobs";
+import { digestStreamSha256 } from "@executor-js/sdk/file-transfer";
 import { hostedResourceLifecycle } from "@executor-js/hosted-server/resource-lifecycle";
 import {
   createExecutor,
@@ -30,7 +33,7 @@ import { organizationPublishers } from "../implementation/publishers.ts";
 import type { AppSources } from "./source.ts";
 import { isolateDeclarations } from "./isolate-memory.ts";
 import { CloudExecutorAccounts } from "./cloud-executor-accounts.ts";
-import { cloudBlobs } from "./blobs.ts";
+import { cloudBlobs, cloudUserContent } from "./blobs.ts";
 import { cloudWorkflows } from "./workflow-runtime.ts";
 import { cloudRuntime } from "./runtime.ts";
 import { durableDeclarations } from "./durable-declarations.ts";
@@ -50,6 +53,8 @@ import { missingFirstPartyGitHubClient } from "./first-party-oauth-settings.ts";
 import { cloudAccountSignIns } from "../implementation/oauth-proxy-settings.ts";
 import { cloudClientMetadata } from "./client-metadata.ts";
 import type { AppDataSupervisor } from "./app-data.ts";
+
+export const cloudMaxFileBytes = 100 * 1024 * 1024;
 
 export const cloudEgress = Effect.gen(function* () {
   const policy = yield* urlPolicyConfig;
@@ -100,6 +105,8 @@ export const cloudExecutor = Effect.fn(function* (
   const makeRuntime = yield* cloudRuntime(origin, databases);
   const workflows = yield* cloudWorkflows;
   const blobs = yield* cloudBlobs;
+  const userContent = yield* cloudUserContent;
+
   const database = (yield* InvocationDatabase).pipe(Effect.mapError(() => new StorageError()));
   const backgroundWork = yield* makeExecutionMemo(
     Effect.gen(function* () {
@@ -175,6 +182,23 @@ export const cloudExecutor = Effect.fn(function* (
         git: appSources(background),
         markdown,
         blobs: yield* cachedVersionSources(origin, blobs),
+
+        userContent: {
+          store: userContent,
+          handles: makeFileHandleStore({
+            sql: Context.get(services, SqlClient.SqlClient),
+            table: "hosted_file_handles",
+          }),
+          hasher: digestStreamSha256,
+          policy: {
+            ...defaultBlobPolicy,
+            maxFileBytes: cloudMaxFileBytes,
+
+            requiresSize: true,
+            ttlSeconds: organizationBlobTtl(Context.get(services, SqlClient.SqlClient)),
+          },
+        },
+
         runtime: yield* Effect.flatMap(ownTelemetryScope, (own) =>
           makeRuntime.pipe(
             Effect.provideService(TelemetryDrainScope, own),

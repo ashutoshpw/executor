@@ -1,4 +1,3 @@
-/** The field delimiter of a delimited text file. */
 export type Delimiter = "," | "\t";
 
 const unquotedRun = {
@@ -23,7 +22,7 @@ export function parseDelimited(text: string, delimiter: Delimiter): string[][] {
   const endRow = () => {
     row.push(field);
     field = "";
-    // A line with nothing on it is not a row.
+
     if (row.length > 1 || row[0] !== "") rows.push(row);
     row = [];
     start = true;
@@ -60,8 +59,7 @@ export function parseDelimited(text: string, delimiter: Delimiter): string[][] {
     } else {
       run.lastIndex = index;
       const match = run.exec(text);
-      // The run stops at the delimiter or a line break, so a match is always non-empty here. A
-      // stray quote after a closing quote is kept as text.
+
       const piece = match?.[0] ?? text[index]!;
       field += piece;
       index += piece.length;

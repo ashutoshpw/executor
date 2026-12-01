@@ -9,6 +9,10 @@ import { authOptions, singleResourceOrigin } from "@executor-js/hosted-server";
 import { OrganizationSlug } from "@executor-js/hosted-server/organization";
 import { cloudSessionCookiePrefix } from "../src/contracts/browser.ts";
 import { testStageLifetimeMilliseconds } from "../src/contracts/test-stage-lifetime.ts";
+import {
+  configuredTestStageDomain,
+  forkDeploymentScope,
+} from "../src/infrastructure/fork-config.ts";
 
 class FixtureFailed extends Schema.TaggedError<FixtureFailed>()("FixtureFailed", {
   phase: Schema.Literals(["configuration", "database", "accounts", "output"]),
@@ -20,6 +24,8 @@ const provision = Effect.scoped(
   Effect.gen(function* () {
     const stage = yield* Config.String("ALCHEMY_STAGE");
     const origin = yield* Config.String("BETTER_AUTH_URL");
+    yield* forkDeploymentScope.pipe(Effect.orDie);
+    const domain = yield* configuredTestStageDomain.pipe(Effect.orDie);
     const databaseUrl = yield* Config.Redacted("DATABASE_URL");
     const secret = yield* Config.Redacted("BETTER_AUTH_SECRET");
     const output = yield* Config.String("TEST_STAGE_ACCOUNTS_OUTPUT");
@@ -32,7 +38,7 @@ const provision = Effect.scoped(
     const fs = yield* FileSystem.FileSystem;
     if (
       !stagePattern.test(stage) ||
-      origin !== `https://${stage.slice(5)}.executor.engineering` ||
+      origin !== `https://${stage.slice(5)}.${domain}` ||
       !path.isAbsolute(output)
     )
       return yield* new FixtureFailed({ phase: "configuration" });

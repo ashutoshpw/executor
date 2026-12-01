@@ -5,6 +5,7 @@ import {
   observeProductOperation,
   traceProductRead,
 } from "../contracts/product-analytics.ts";
+import { CurrentToolArguments } from "../contracts/usage.ts";
 import { McpSchema } from "effect/ai";
 import { authorizeApp, authorizeSavedTool, authorizeTool } from "./authorization.ts";
 import { callerLinkedAccounts, linkedAccounts } from "./app-accounts.ts";
@@ -23,7 +24,13 @@ import {
   visibleApps,
   requireAppAccess,
 } from "./resource-policy.ts";
-import { CurrentMcpExecution, ToolCallRecorded, type McpBackend } from "@executor-js/mcp";
+import {
+  CurrentMcpExecution,
+  ToolCallRecorded,
+  fileBackend,
+  type McpBackend,
+} from "@executor-js/mcp";
+import { FileTransferHost } from "@executor-js/sdk/blobs";
 import {
   AccountRequired,
   AppNotFound,
@@ -95,6 +102,7 @@ export const hostedMcpBackend = Effect.gen(function* () {
     Context.add(GroupDatabase, database),
     Context.add(CurrentUserId, user),
     Context.add(HostedBackground, background),
+    Context.add(CurrentMcpGrant, grant),
   );
   const observe = <A, E, R>(
     operation: string,
@@ -307,7 +315,23 @@ export const hostedMcpBackend = Effect.gen(function* () {
       if (logged.reference !== undefined) (yield* ToolCallRecorded)?.(logged.reference);
       return yield* logged.exit;
     }).pipe((work) => observe("callTool", work));
+  const files = fileBackend({
+    transfer: Effect.map(sdk, (executor) => executor[FileTransferHost]),
+    owner: organization.owner,
+    organization: organization.organization,
+    subject: user === undefined ? undefined : `user:${user}`,
+  });
   const backend = {
+    files: {
+      organization: files.organization,
+      stat: (input) => observe("statFile", files.stat(input), "read"),
+      read: (input) => observe("readFile", files.read(input)),
+    },
+    appEventDefinitions: (input) =>
+      Effect.gen(function* () {
+        yield* authorizeApp(input.app);
+        return yield* (yield* sdk).events.definitions(input);
+      }).pipe((work) => observe("eventDefinitions", work, "read")),
     findEventSubscription: (key) =>
       Effect.gen(function* () {
         const { principal } = yield* subscriber;
@@ -435,6 +459,7 @@ export const hostedMcpBackend = Effect.gen(function* () {
                 app_id: request.invocation.app,
                 tool_name: request.invocation.tool,
               }),
+              Effect.provideService(CurrentToolArguments, request.invocation.input),
             );
         }),
       ).pipe(

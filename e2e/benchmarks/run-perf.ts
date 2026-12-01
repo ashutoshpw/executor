@@ -88,11 +88,15 @@ const shape = Command.make(
   "shape",
   {
     pull: Flag.Boolean("pull").pipe(Flag.withDefault(false)),
-    dataset: Flag.String("dataset").pipe(Flag.withDefault("executor-next-v2-traces")),
+    dataset: Flag.String("dataset").pipe(Flag.withDefault("")),
     hours: Flag.Int("hours").pipe(Flag.withDefault(36)),
   },
   (input) =>
     Effect.gen(function* () {
+      if (input.pull && input.dataset === "")
+        return yield* Effect.die(
+          new Error("Pass --dataset <fork-owned Axiom dataset> before querying Axiom."),
+        );
       const value = input.pull ? yield* pullShape(input.dataset, input.hours) : productionShape;
       yield* Console.log(JSON.stringify(value, null, 2));
     }),

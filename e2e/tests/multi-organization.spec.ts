@@ -1,4 +1,3 @@
-/** Self-host organizations: owner-only creation, isolation, and joining by invitation. */
 import { expect, layer } from "@effect/vitest";
 import { Effect, Schema } from "effect";
 import type { Page } from "playwright";
@@ -50,16 +49,13 @@ layer(HostedLive, { excludeTestServices: true })("Self-host organizations", (it)
             return (yield* body(Resource, response)).id;
           });
 
-        // Only the instance owner creates organizations; an administrator of the setup
-        // organization and a member are refused by the server, whatever the interface shows.
         const refused = `refused-${suffix}`;
         expect((yield* create(actors.admin, refused)).status).toBe(403);
         expect((yield* create(actors.member, refused)).status).toBe(403);
         expect((yield* organizations(actors.owner)).some((item) => item.slug === refused)).toBe(
           false,
         );
-        // The server tells each person whether they are the instance owner; the interface
-        // trusts that answer, and a person without a session is not told at all.
+
         const ownerOf = (session: Session) =>
           api.request(session, "GET", "/api/auth/self-host/me").pipe(
             Effect.flatMap((response) =>
@@ -76,8 +72,6 @@ layer(HostedLive, { excludeTestServices: true })("Self-host organizations", (it)
         yield* browser.login(actors.admin);
         yield* browser.use("Open the switcher as an administrator", (page) =>
           Promise.all([
-            // The entry is absent while the answer loads too, so look only once it has arrived
-            // and the page has painted with it.
             page.waitForResponse(
               (response) =>
                 response.url().endsWith("/api/auth/self-host/me") && response.status() === 200,
@@ -103,7 +97,6 @@ layer(HostedLive, { excludeTestServices: true })("Self-host organizations", (it)
           ),
         ).toBe(0);
 
-        // The owner creates a second organization in the interface and lands in it.
         const slug = `second-${suffix}`;
         yield* browser.login(actors.owner);
         yield* browser.use("Open the switcher as the owner", (page) =>
@@ -131,7 +124,7 @@ layer(HostedLive, { excludeTestServices: true })("Self-host organizations", (it)
         );
         const second = (yield* organizations(actors.owner)).find((item) => item.slug === slug);
         if (second === undefined) throw new Error("The second organization was not created");
-        // The creator owns the new organization.
+
         const Members = Schema.Struct({
           members: Schema.Array(
             Schema.Struct({ role: Schema.String, user: Schema.Struct({ email: Schema.String }) }),
@@ -149,8 +142,7 @@ layer(HostedLive, { excludeTestServices: true })("Self-host organizations", (it)
               Effect.map((view) => view.members.map((member) => [member.user.email, member.role])),
             );
         expect(yield* membersOf(second.id)).toEqual([["owner@example.test", "owner"]]);
-        // Handles must be valid URL segments, and a taken handle is refused; deletion stays
-        // unavailable.
+
         for (const malformed of [
           "Upper-Case",
           "has space",
@@ -168,7 +160,6 @@ layer(HostedLive, { excludeTestServices: true })("Self-host organizations", (it)
           })).status,
         ).not.toBe(200);
 
-        // Data is isolated in both directions.
         const post = (organization: string, name: string) =>
           api.request(actors.owner, "POST", `/api/organizations/${organization}/groups`, {
             name,
@@ -188,10 +179,9 @@ layer(HostedLive, { excludeTestServices: true })("Self-host organizations", (it)
         expect(inA).not.toContain(`Only B ${suffix}`);
         expect(inB).toContain(`Only B ${suffix}`);
         expect(inB).not.toContain(`Only A ${suffix}`);
-        // Membership of the setup organization grants nothing in the new one.
+
         expect((yield* groups(actors.admin, second.id)).status).toBeGreaterThanOrEqual(400);
 
-        // A newcomer invited only to the second organization signs in and lands there.
         const email = `only-b-${suffix}@example.test`;
         const newcomer = yield* api.session();
         const joined = yield* api.request(newcomer, "POST", "/api/auth/self-host/register", {
@@ -215,7 +205,6 @@ layer(HostedLive, { excludeTestServices: true })("Self-host organizations", (it)
           page.goto("/").then(() => page.waitForURL(`**/org/${slug}`)),
         );
 
-        // An existing member of the setup organization accepts an invitation to the second one.
         const adminInvitation = yield* invite(second.id, "admin@example.test");
         yield* browser.login(actors.admin);
         yield* browser.use("Open the invitation", (page) =>
@@ -241,7 +230,7 @@ layer(HostedLive, { excludeTestServices: true })("Self-host organizations", (it)
             )
             .then(() => page.waitForURL(`**/org/${actors.organization.slug}`)),
         );
-        // Still not an owner: joining organizations grants no creation right.
+
         expect((yield* create(actors.admin, `refused2-${suffix}`)).status).toBe(403);
       }),
     ),
@@ -253,7 +242,7 @@ layer(HostedLive, { excludeTestServices: true })("Self-host organizations", (it)
       Effect.gen(function* () {
         const browser = yield* Browser,
           target = yield* Target;
-        // Ownership moves, so this scenario owns its instance instead of sharing the actors'.
+
         const origin = yield* startFreshSelfHost(target);
         const { request, decode } = instanceClient(origin);
         const people = {
@@ -334,8 +323,6 @@ layer(HostedLive, { excludeTestServices: true })("Self-host organizations", (it)
             Effect.andThen(
               browser.use(`Open ${role}'s security settings`, (page) =>
                 Promise.all([
-                  // The card is absent while the answer loads too, so look only once it has
-                  // arrived and the page has painted with it.
                   page.waitForResponse(
                     (response) =>
                       response.url().endsWith("/api/auth/self-host/me") &&
@@ -357,7 +344,6 @@ layer(HostedLive, { excludeTestServices: true })("Self-host organizations", (it)
             ),
           );
 
-        // Only the owner may ask who can take over, or hand the instance over.
         for (const role of ["admin", "member"] as const) {
           expect(
             (yield* request(cookies[role], "GET", "/api/auth/self-host/transfer-candidates"))
@@ -370,7 +356,6 @@ layer(HostedLive, { excludeTestServices: true })("Self-host organizations", (it)
         expect(yield* ownerOf(cookies.owner)).toBe(true);
         expect(yield* ownerOf(cookies.admin)).toBe(false);
 
-        // The owner may choose only an owner or administrator of an organization.
         const candidates = yield* request(
           cookies.owner,
           "GET",
@@ -395,12 +380,10 @@ layer(HostedLive, { excludeTestServices: true })("Self-host organizations", (it)
         expect((yield* transfer(cookies.owner, "no-such-user")).status).toBe(400);
         expect(yield* ownerOf(cookies.owner)).toBe(true);
 
-        // Before the transfer only the owner is offered the Instance settings.
         expect(yield* instanceCards("admin")).toBe(0);
         expect(yield* instanceCards("member")).toBe(0);
         expect(yield* instanceCards("owner")).toBe(1);
 
-        // The owner picks the administrator and confirms by typing their email.
         yield* browser.use("Choose the new owner", (page) =>
           page
             .getByRole("combobox", { name: "New owner" })
@@ -431,7 +414,6 @@ layer(HostedLive, { excludeTestServices: true })("Self-host organizations", (it)
           page.getByRole("status").filter({ hasText: "now owns this instance" }).waitFor(),
         );
 
-        // The old owner is refused everywhere; the new owner has the right.
         expect(yield* ownerOf(cookies.owner)).toBe(false);
         expect(yield* ownerOf(cookies.admin)).toBe(true);
         expect((yield* create(cookies.owner, "from-old-owner")).status).toBe(403);
@@ -467,7 +449,7 @@ layer(HostedLive, { excludeTestServices: true })("Self-host organizations", (it)
         const created = yield* create(cookies.admin, "from-new-owner");
         expect(created.status).toBe(200);
         expect((yield* create(cookies.member, "from-member")).status).toBe(403);
-        // The previous owner is still an owner of the setup organization, so may be chosen back.
+
         const back = yield* request(
           cookies.admin,
           "GET",

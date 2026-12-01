@@ -50,13 +50,15 @@ independently. Its accounts and data are separate.
 **Package name**:
 The scoped name used to discover a public app listing, such as
 `@acme.executor.community/notes`. Its label, `notes`, identifies the listing
-within its publisher.
+within its publisher. `executor.community` is the upstream catalog namespace;
+this fork does not claim or configure that domain.
 
 **Publisher scope**:
 An organization's publishing namespace, `<slug>.executor.community`. It follows
 the organization's current slug and is never claimed: a rename moves every
 listing to the new scope, and the old one is free for the next organization
-that takes the slug.
+that takes the slug. This describes the upstream Executor catalog contract, not
+a domain owned by this fork.
 
 **Publication**:
 A public listing pointing to one selected Git commit. Republishing changes the

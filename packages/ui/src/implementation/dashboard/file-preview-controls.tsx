@@ -9,7 +9,6 @@ import {
   TooltipTrigger,
 } from "../components/tooltip.tsx";
 
-/** A message filling the drawer body. */
 export function Notice({ children }: { readonly children: React.ReactNode }) {
   return (
     <div
@@ -21,7 +20,6 @@ export function Notice({ children }: { readonly children: React.ReactNode }) {
   );
 }
 
-/** The strip above a viewer's content. */
 export function PreviewToolbar({ children }: { readonly children: React.ReactNode }) {
   return (
     <div className="flex items-center gap-3 border-b px-4 py-2 text-xs text-muted-foreground">
@@ -33,14 +31,10 @@ export function PreviewToolbar({ children }: { readonly children: React.ReactNod
 export interface ViewOption<T extends string> {
   readonly value: T;
   readonly label: string;
-  /** An icon replaces the visible label, which then names the button and its tooltip. */
+
   readonly icon?: React.ComponentProps<typeof HugeiconsIcon>["icon"];
 }
 
-/**
- * Choose one of a few views. A radiogroup is one tab stop; the arrow keys move the choice, as a
- * native radio group does.
- */
 export function ViewSwitch<T extends string>({
   label,
   options,

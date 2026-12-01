@@ -1,5 +1,6 @@
 import { CurrentActor, type AppAccountUse, type ResourceLifecycle } from "../contracts/executor.ts";
 import type { BackgroundWork } from "../contracts/declarations.ts";
+import { importSigningKey, parseServiceAccountKey } from "./service-account-key.ts";
 import { parseDestination, parseEndpoint, httpsOnlyUrlPolicy } from "@executor-js/utils/url-policy";
 import {
   Array as Arr,
@@ -71,6 +72,8 @@ import {
   isFirstPartyGrant,
   OAuthClientId,
   OAuthGrant,
+  isMachineGrant,
+  type OAuthJwtBearerKey,
   OAuthReconnectRequired,
   OAuthRegistration,
   OAuthRenewalFailed,
@@ -94,6 +97,7 @@ import {
   OAuthClientNotFound,
   OAuthClientReference,
   OAuthClientsUnsupported,
+  OAuthServiceAccountEntry,
 } from "../contracts/oauth-clients.ts";
 import {
   AuthMethodInvalid,
@@ -465,11 +469,6 @@ const sentResource = (
   return Schema.is(OAuthResourceIndicator)(indicator) ? indicator : undefined;
 };
 
-/**
- * RFC 8707 §2: the service refused the resource indicator the sign-in sent, or its absence. Only
- * a refusal is: a 429 or an outage answered with `invalid_target` keeps its own classification and
- * Retry-After.
- */
 const resourceRefused = (
   stage: "authorize" | "exchange",
   error: OAuthProtocolFailed,
@@ -483,6 +482,27 @@ const resourceRefused = (
         resource: sent,
       })
     : undefined;
+
+const jwtBearerFailed = (error: OAuthProtocolFailed) => {
+  const reason =
+    error.reason === "unsupported"
+      ? error.reason
+      : error.reason === "invalid_client"
+        ? ("invalid_service_account_key" as const)
+        : Match.value(outcome(error)).pipe(
+            Match.when("unavailable", () => "service_unavailable" as const),
+            Match.when("limited", () => "rate_limited" as const),
+            Match.when("incompatible", () => "incompatible_response" as const),
+            Match.whenOr("blocked", "rejected", "unanswered", () => "token_exchange" as const),
+            Match.exhaustive,
+          );
+  return new OAuthSetupFailed({
+    cause: causeOf("jwtBearer", error),
+    ...serviceErrorOf(error),
+    ...retryAfterOf(reason, error),
+    reason,
+  });
+};
 
 const exchangeFailed = (error: OAuthProtocolFailed, sent: OAuthResourceIndicator | undefined) => {
   const refused =
@@ -644,9 +664,9 @@ export const makeOAuth = (
   const grantClientKind = (grant: OAuthGrant): OAuthClientKind =>
     isFirstPartyGrant(grant)
       ? { kind: "first_party", id: grant.firstParty }
-      : grant.grant !== "client_credentials" && grant.oauthClient !== undefined
+      : grant.grant === "authorization_code" && grant.oauthClient !== undefined
         ? { kind: "stored" }
-        : grant.grant !== "client_credentials" && grant.connectionClient !== undefined
+        : grant.grant === "authorization_code" && grant.connectionClient !== undefined
           ? { kind: "connection" }
           : { kind: "entered" };
 
@@ -654,6 +674,13 @@ export const makeOAuth = (
     Effect.gen(function* () {
       const operating = yield* operatingGrant(grant);
       if (operating === undefined) return undefined;
+      if (operating.grant === "jwt_bearer")
+        return {
+          attributes: {
+            "oauth.token_endpoint.host": new URL(operating.tokenUrl).hostname,
+          },
+          request: protocol.jwtBearer(operating),
+        };
       const clientKind = grantClientKind(grant);
       const attributes = clientSpanAttributes(
         clientKind,
@@ -788,11 +815,14 @@ export const makeOAuth = (
       if (method === undefined || method.type !== "oauth2")
         return yield* new AuthMethodInvalid({ provider: provider.id, method: input.method });
       const redirect =
-        method.grant === "client_credentials" || input.redirectUri === undefined
+        method.grant === "client_credentials" ||
+        method.grant === "jwt_bearer" ||
+        input.redirectUri === undefined
           ? undefined
           : parseEndpoint(input.redirectUri, options.urlPolicy);
       if (
         method.grant !== "client_credentials" &&
+        method.grant !== "jwt_bearer" &&
         (redirect === undefined ||
           ["code", "state", "error", "error_description", "error_uri", "iss"].some((key) =>
             redirect.searchParams.has(key),
@@ -818,7 +848,11 @@ export const makeOAuth = (
       const issuer = oauthClientIssuer(discovered.server);
       return { method, redirect, discovered, registration, previous, issuer };
     });
-  type Resolved = Effect.Success<ReturnType<typeof resolveSetup>>;
+
+  type SetupResolution = Effect.Success<ReturnType<typeof resolveSetup>>;
+  type Resolved = Omit<SetupResolution, "discovered"> & {
+    readonly discovered: Exclude<SetupResolution["discovered"], { readonly grant: "jwt_bearer" }>;
+  };
 
   const automaticKey = (
     owner: OwnerId,
@@ -1043,8 +1077,18 @@ export const makeOAuth = (
 
   const oauthSetup = (input: typeof CheckOAuthSetup.Type) =>
     Effect.gen(function* () {
-      const resolved = yield* resolveSetup(input);
-      const { discovered, method, registration } = resolved;
+      const resolution = yield* resolveSetup(input);
+      const { discovered, method, registration } = resolution;
+      if (discovered.grant === "jwt_bearer")
+        return {
+          mode: "automatic",
+          scopes: discovered.scopes,
+          grant: "jwt_bearer",
+          subject: discovered.subject,
+          resource: { value: null, source: "none" },
+        } satisfies OAuthClientSetup;
+
+      const resolved: Resolved = { ...resolution, discovered };
       const existing = yield* existingAutomatic(input.owner, resolved);
       const operating = existing === undefined ? firstPartyClient(discovered) : {};
       const firstParty = operating.offered;
@@ -1056,11 +1100,12 @@ export const makeOAuth = (
         mode === "client-required" && operating.refused !== undefined
           ? { operatorScopeRefusal: operating.refused }
           : {};
-      const resource =
+      const selectedResource =
         firstParty !== undefined
           ? sentResource(firstParty.client.server.resource, "operator")
           : sentResource(discovered.resource, discovered.resourceSource);
-      if (resource === undefined)
+
+      if (selectedResource === undefined)
         return yield* Effect.die(new Error("OAuth discovery recorded no resource source"));
       if (method.grant === "client_credentials")
         return {
@@ -1068,7 +1113,7 @@ export const makeOAuth = (
           scopes: discovered.scopes,
           grant: method.grant,
           tokenEndpointAuthMethod: method.tokenEndpointAuthMethod,
-          resource,
+          resource: selectedResource,
         } satisfies OAuthClientSetup;
       const operator =
         firstParty === undefined ? {} : { firstParty: { label: firstParty.client.label } };
@@ -1093,7 +1138,7 @@ export const makeOAuth = (
           : { tokenEndpointAuthMethod: discovered.tokenEndpointAuthMethod }),
         ...(user.length === 0 ? {} : { userScopes: user }),
         ...(firstParty === undefined && registration === "dynamic" ? { chooseAgain: true } : {}),
-        resource,
+        resource: selectedResource,
       } satisfies OAuthClientSetup;
     }).pipe(Effect.withSpan("oauth.setup"));
 
@@ -1207,7 +1252,11 @@ export const makeOAuth = (
       if (row === null) return yield* new ProviderNotFound({ provider: input.provider });
       const provider = yield* decode(Provider, row);
       const methods = Object.entries(provider.definition.auth).flatMap(([name, method]) =>
-        method.type === "oauth2" && method.grant !== "client_credentials" ? [{ name, method }] : [],
+        method.type === "oauth2" &&
+        method.grant !== "client_credentials" &&
+        method.grant !== "jwt_bearer"
+          ? [{ name, method }]
+          : [],
       );
       if (methods.length === 0)
         return yield* new OAuthClientsUnsupported({ provider: input.provider });
@@ -1396,7 +1445,7 @@ export const makeOAuth = (
         const grant = read.value;
         if (
           isFirstPartyGrant(grant) ||
-          grant.grant === "client_credentials" ||
+          isMachineGrant(grant) ||
           oauthClientIssuer(grant.server) !== issuer
         )
           continue;
@@ -1479,11 +1528,7 @@ export const makeOAuth = (
 
   const retireConnectionClient = (owner: OwnerId, grant: OAuthGrant) =>
     Effect.gen(function* () {
-      if (
-        isFirstPartyGrant(grant) ||
-        grant.grant === "client_credentials" ||
-        grant.connectionClient === undefined
-      )
+      if (isFirstPartyGrant(grant) || isMachineGrant(grant) || grant.connectionClient === undefined)
         return;
       const { registrationClientUri, registrationAccessToken } = grant.connectionClient;
       const outcome = yield* Effect.gen(function* () {
@@ -1559,7 +1604,7 @@ export const makeOAuth = (
         automatic &&
         previous !== undefined &&
         !isFirstPartyGrant(previous) &&
-        previous.grant !== "client_credentials" &&
+        !isMachineGrant(previous) &&
         (previous.grant ?? "authorization_code") === discovered.grant &&
         previous.connectionClient !== undefined
           ? previous
@@ -1599,19 +1644,18 @@ export const makeOAuth = (
         const reusable =
           previous === undefined ||
           isFirstPartyGrant(previous) ||
+          isMachineGrant(previous) ||
           (previous.grant ?? "authorization_code") !== discovered.grant
             ? undefined
             : previous;
         const named =
-          reusable === undefined ||
-          reusable.grant === "client_credentials" ||
-          reusable.oauthClient === undefined
+          reusable === undefined || isMachineGrant(reusable) || reusable.oauthClient === undefined
             ? undefined
             : yield* storedRow(reusable.oauthClient, scope);
         const holder =
           named !== undefined
             ? ({ kind: "held", row: named } as const)
-            : reusable === undefined || reusable.grant === "client_credentials"
+            : reusable === undefined || isMachineGrant(reusable)
               ? undefined
               : yield* credentialsHolder(
                   scope,
@@ -1676,6 +1720,8 @@ export const makeOAuth = (
             : yield* furtherConnection(input, resolved, chosen),
         );
       }
+      if (Schema.is(OAuthServiceAccountEntry)(choice))
+        return yield* new OAuthSetupFailed({ reason: "invalid_client" });
       if (choice.save === true && discovered.grant === "client_credentials")
         return yield* new OAuthSetupFailed({ reason: "invalid_client" });
       const client = yield* enteredClient(
@@ -1720,6 +1766,174 @@ export const makeOAuth = (
       ? Effect.succeed(false)
       : holdsSharedConsent(input.owner, resolved.issuer, chosen.client.client_id);
 
+  const completeMachine = (
+    input: typeof StartConnectionOAuth.Type & {
+      readonly owner: OwnerId;
+      readonly provider: ProviderId;
+    },
+    existing: Account | undefined,
+    response: JsonObject,
+    tokens: unknown,
+    grantOf: (fields: JsonObject, completedAt: number) => unknown,
+    projectionFailed: OAuthSetupFailed,
+  ) =>
+    Effect.gen(function* () {
+      const fields = yield* project(response, tokens).pipe(Effect.mapError(() => projectionFailed));
+      const completedAt = yield* Clock.currentTimeMillis;
+      const account = existing ?? {
+        id: AccountId.make(`acc_${yield* nextId}`),
+        owner: input.owner,
+        provider: input.provider,
+        method: input.method,
+        createdAt: new Date(completedAt),
+      };
+      const grant = yield* decode(OAuthGrant, grantOf(fields, completedAt));
+      const encryptedCredentials = yield* encrypt(account.id, fields);
+      const encryptedGrant = yield* encrypt(account.id, grant);
+      const ready = `ready_${yield* nextId}`;
+      const saved = yield* savedAfterCheck(
+        (check, checked) =>
+          transaction(db, (tx) =>
+            Effect.gen(function* () {
+              const current = yield* lockConnection(tx, input, crypto);
+              if (current.state.status === "completed") return current.state.account;
+              const claimed = yield* requireOpen(input, current);
+              if (!checked && wantsCheck(lifecycle?.newFormatAccounts, claimed)) return needsCheck;
+              const stored =
+                existing === undefined
+                  ? undefined
+                  : yield* lockedAccount(tx, { account: account.id, owner: input.owner });
+              const saved = stored ?? {
+                ...account,
+                label: input.label ?? (yield* defaultLabel(tx, input.owner, input.provider)),
+                description: null,
+              };
+              if (stored === undefined) {
+                yield* query(() => tx.create("accounts", { ...saved, encryptedCredentials }));
+                if (lifecycle) yield* lifecycle.accountCreated(saved);
+              } else {
+                yield* query(() =>
+                  tx.updateMany("accounts", {
+                    where: (b) => b("id", "=", stored.id),
+                    set: {
+                      encryptedCredentials,
+                      credentialGeneration: stored.credentialGeneration + 1,
+                    },
+                  }),
+                );
+                yield* resumeWaitingSources(tx, stored.id);
+              }
+              const state = {
+                encrypted: encryptedGrant,
+                status: ready,
+                updatedAt: new Date(completedAt),
+              };
+              yield* query(() =>
+                tx.upsert("oauthGrants", {
+                  where: (b) => b("id", "=", saved.id),
+                  create: { id: saved.id, ...state },
+                  update: state,
+                }),
+              );
+              if (lifecycle)
+                yield* lifecycle.connectionCompleting({
+                  id: current.id,
+                  owner: current.owner,
+                  reconnectAccount: current.reconnectAccount,
+                  target: { app: current.target.app, requirement: current.target.requirement },
+                });
+              yield* finishConnection(tx, claimed, saved, lifecycle, check);
+              return saved;
+            }),
+          ),
+        checkBeforeLink(db, lifecycle?.newFormatAccounts, input, input.method, fields),
+      );
+      return { status: "completed" as const, account: saved };
+    });
+
+  const beginServiceAccount = (
+    input: typeof StartConnectionOAuth.Type & {
+      readonly owner: OwnerId;
+      readonly provider: ProviderId;
+    },
+    existing: Account | undefined,
+    discovered: Extract<SetupResolution["discovered"], { readonly grant: "jwt_bearer" }>,
+    response: JsonObject,
+  ) =>
+    Effect.gen(function* () {
+      if (protocol === undefined) return yield* new OAuthClientUnavailable(input);
+      const choice = input.client;
+      const sameUrl = (left: string, right: string) => new URL(left).href === new URL(right).href;
+      const entered: { readonly key: OAuthJwtBearerKey; readonly subject: string | undefined } =
+        choice === undefined
+          ? yield* Effect.gen(function* () {
+              const row =
+                existing === undefined
+                  ? null
+                  : yield* query(() =>
+                      db.findFirst("oauthGrants", { where: (b) => b("id", "=", existing.id) }),
+                    );
+              const previous =
+                existing === undefined || row === null
+                  ? undefined
+                  : yield* decrypt(existing.id, row.encrypted, OAuthGrant);
+              if (previous === undefined || previous.grant !== "jwt_bearer")
+                return yield* new OAuthSetupFailed({ reason: "invalid_client" });
+              if (!sameUrl(previous.tokenUrl, discovered.tokenUrl))
+                return yield* new OAuthSetupFailed({ reason: "token_url_mismatch" });
+              return { key: previous.key, subject: previous.subject };
+            })
+          : Schema.is(OAuthServiceAccountEntry)(choice)
+            ? yield* Effect.gen(function* () {
+                const parsed = yield* parseServiceAccountKey(
+                  Redacted.value(choice.serviceAccountKey),
+                ).pipe(
+                  Effect.mapError(
+                    () => new OAuthSetupFailed({ reason: "invalid_service_account_key" }),
+                  ),
+                );
+                if (!sameUrl(parsed.tokenUri, discovered.tokenUrl))
+                  return yield* new OAuthSetupFailed({ reason: "token_url_mismatch" });
+                const { tokenUri: _tokenUri, ...key } = parsed;
+                return { key, subject: choice.subject };
+              })
+            : yield* new OAuthSetupFailed({ reason: "invalid_client" });
+      if (entered.subject === undefined && discovered.subject === "required")
+        return yield* new OAuthSetupFailed({ reason: "subject_required" });
+      yield* importSigningKey(entered.key.privateKey).pipe(
+        Effect.mapError(() => new OAuthSetupFailed({ reason: "invalid_service_account_key" })),
+      );
+      const tokens = yield* protocol
+        .jwtBearer({
+          tokenUrl: discovered.tokenUrl,
+          key: entered.key,
+          subject: entered.subject,
+          scopes: discovered.scopes,
+          scopeSeparator: discovered.scopeSeparator,
+        })
+        .pipe(Effect.mapError(jwtBearerFailed));
+      return yield* completeMachine(
+        input,
+        existing,
+        response,
+        tokens,
+        (fields, completedAt) => ({
+          grant: "jwt_bearer",
+          tokenUrl: discovered.tokenUrl,
+          key: entered.key,
+          ...(entered.subject === undefined ? {} : { subject: entered.subject }),
+          scopes: discovered.scopes,
+          ...(discovered.scopeSeparator === undefined
+            ? {}
+            : { scopeSeparator: discovered.scopeSeparator }),
+          fields,
+          response,
+          ...expiry(completedAt, tokens.expires_in),
+        }),
+        new OAuthSetupFailed({ reason: "incompatible_response" }),
+      );
+    }).pipe(Effect.withSpan("oauth.beginServiceAccount"));
+
   const beginOAuth = (
     input: typeof StartConnectionOAuth.Type & {
       readonly owner: OwnerId;
@@ -1730,8 +1944,11 @@ export const makeOAuth = (
     Effect.gen(function* () {
       if (protocol === undefined || options === undefined)
         return yield* new OAuthClientUnavailable(input);
-      const resolved = yield* resolveSetup(input);
-      const { method, discovered } = resolved;
+      const resolution = yield* resolveSetup(input);
+      const { method, discovered } = resolution;
+      if (discovered.grant === "jwt_bearer")
+        return yield* beginServiceAccount(input, existing, discovered, method.response);
+      const resolved: Resolved = { ...resolution, discovered };
       const chosen = yield* chooseClient(input, resolved, existing);
       if (chosen.kind === "firstParty")
         return yield* beginFirstParty(
@@ -1765,86 +1982,20 @@ export const makeOAuth = (
             clientKind: { kind: chosen.kind },
           })
           .pipe(Effect.mapError(clientCredentialsFailed));
-        const fields = yield* project(method.response, tokens).pipe(
-          Effect.mapError(() => new OAuthSetupFailed({ reason: "invalid_client" })),
+        return yield* completeMachine(
+          input,
+          existing,
+          method.response,
+          tokens,
+          (fields, completedAt) => ({
+            ...discovered,
+            client: confidential,
+            fields,
+            response: method.response,
+            ...expiry(completedAt, tokens.expires_in),
+          }),
+          new OAuthSetupFailed({ reason: "invalid_client" }),
         );
-        const completedAt = yield* Clock.currentTimeMillis;
-        const account = existing ?? {
-          id: AccountId.make(`acc_${yield* nextId}`),
-          owner: input.owner,
-          provider: input.provider,
-          method: input.method,
-          createdAt: new Date(completedAt),
-        };
-        const grant = yield* decode(OAuthGrant, {
-          ...discovered,
-          client: confidential,
-          fields,
-          response: method.response,
-          ...expiry(completedAt, tokens.expires_in),
-        });
-        const encryptedCredentials = yield* encrypt(account.id, fields);
-        const encryptedGrant = yield* encrypt(account.id, grant);
-        const ready = `ready_${yield* nextId}`;
-        const saved = yield* savedAfterCheck(
-          (check, checked) =>
-            transaction(db, (tx) =>
-              Effect.gen(function* () {
-                const current = yield* lockConnection(tx, input, crypto);
-                if (current.state.status === "completed") return current.state.account;
-                const claimed = yield* requireOpen(input, current);
-                if (!checked && wantsCheck(lifecycle?.newFormatAccounts, claimed))
-                  return needsCheck;
-                const stored =
-                  existing === undefined
-                    ? undefined
-                    : yield* lockedAccount(tx, { account: account.id, owner: input.owner });
-                const saved = stored ?? {
-                  ...account,
-                  label: input.label ?? (yield* defaultLabel(tx, input.owner, input.provider)),
-                  description: null,
-                };
-                if (stored === undefined) {
-                  yield* query(() => tx.create("accounts", { ...saved, encryptedCredentials }));
-                  if (lifecycle) yield* lifecycle.accountCreated(saved);
-                } else {
-                  yield* query(() =>
-                    tx.updateMany("accounts", {
-                      where: (b) => b("id", "=", stored.id),
-                      set: {
-                        encryptedCredentials,
-                        credentialGeneration: stored.credentialGeneration + 1,
-                      },
-                    }),
-                  );
-                  yield* resumeWaitingSources(tx, stored.id);
-                }
-                const state = {
-                  encrypted: encryptedGrant,
-                  status: ready,
-                  updatedAt: new Date(completedAt),
-                };
-                yield* query(() =>
-                  tx.upsert("oauthGrants", {
-                    where: (b) => b("id", "=", saved.id),
-                    create: { id: saved.id, ...state },
-                    update: state,
-                  }),
-                );
-                if (lifecycle)
-                  yield* lifecycle.connectionCompleting({
-                    id: current.id,
-                    owner: current.owner,
-                    reconnectAccount: current.reconnectAccount,
-                    target: { app: current.target.app, requirement: current.target.requirement },
-                  });
-                yield* finishConnection(tx, claimed, saved, lifecycle, check);
-                return saved;
-              }),
-            ),
-          checkBeforeLink(db, lifecycle?.newFormatAccounts, input, input.method, fields),
-        );
-        return { status: "completed" as const, account: saved };
       }
       if (redirect === undefined)
         return yield* new OAuthSetupFailed({ reason: "invalid_redirect" });
@@ -2447,7 +2598,7 @@ export const makeOAuth = (
         const grant = yield* decrypt(account, row.encrypted, OAuthGrant);
         if (
           isFirstPartyGrant(grant) ||
-          grant.grant === "client_credentials" ||
+          isMachineGrant(grant) ||
           grant.connectionClient === undefined ||
           grant.client.client_id !== client.clientId ||
           oauthClientIssuer(grant.server) !== client.issuer
@@ -2558,7 +2709,7 @@ export const makeOAuth = (
         }
         const abandoned = claimed;
         const grant = yield* decrypt(account.id, row.encrypted, OAuthGrant);
-        const renewable = grant.grant === "client_credentials" || grant.refreshToken !== undefined;
+        const renewable = isMachineGrant(grant) || grant.refreshToken !== undefined;
         const refused = rejected !== undefined && sameFields(grant.fields, rejected);
         const held = (fields: JsonObject, expiresAt: number | undefined): AccountCredential => ({
           fields: Redacted.make(fields),
@@ -2592,7 +2743,11 @@ export const makeOAuth = (
           return held(grant.fields, grant.expiresAt);
         }
         if (protocol === undefined) return yield* reconnect("not_renewable");
-        const stage = grant.grant === "client_credentials" ? "clientCredentials" : "refresh";
+        const stage = isMachineGrant(grant)
+          ? grant.grant === "jwt_bearer"
+            ? "jwtBearer"
+            : "clientCredentials"
+          : "refresh";
         const renewal = yield* renewalOf(protocol, grant);
         if (renewal === undefined) return yield* reconnect("not_renewable");
         const claim = `refresh_${yield* nextId}`;
@@ -2693,17 +2848,14 @@ export const makeOAuth = (
           }
           const { fields, tokens } = result.success;
           const updatedAt = new Date(yield* Clock.currentTimeMillis);
-          const refreshToken =
-            grant.grant === "client_credentials"
-              ? undefined
-              : (tokens.refresh_token ?? grant.refreshToken);
+          const refreshToken = isMachineGrant(grant)
+            ? undefined
+            : (tokens.refresh_token ?? grant.refreshToken);
           const renewedFrom = (base: OAuthGrant) =>
             decode(OAuthGrant, {
               ...Struct.omit(base, ["expiresAt"]),
               fields,
-              ...(base.grant === "client_credentials" || refreshToken === undefined
-                ? {}
-                : { refreshToken }),
+              ...(isMachineGrant(base) || refreshToken === undefined ? {} : { refreshToken }),
               ...expiry(updatedAt.getTime(), tokens.expires_in),
             }).pipe(Effect.flatMap((updated) => encrypt(account.id, updated)));
           const renewed = yield* renewedFrom(grant);
@@ -2952,7 +3104,7 @@ export const makeOAuth = (
         if (!row.status.startsWith("ready_")) continue;
         const now = yield* Clock.currentTimeMillis;
         const grant = yield* decrypt(account.id, row.encrypted, OAuthGrant);
-        const renewable = grant.grant === "client_credentials" || grant.refreshToken !== undefined;
+        const renewable = isMachineGrant(grant) || grant.refreshToken !== undefined;
         if (
           grant.expiresAt === undefined ||
           grant.expiresAt > now + 30_000 ||
@@ -3252,7 +3404,7 @@ export const makeOAuth = (
       yield* Effect.annotateCurrentSpan("oauth.provider.id", removed.provider);
       const stored = yield* decrypt(removed.account, removed.encrypted, OAuthGrant);
       const grant = yield* operatingGrant(stored);
-      if (grant === undefined) return "unsupported" as const;
+      if (grant === undefined || grant.grant === "jwt_bearer") return "unsupported" as const;
       return yield* revokeTokens(grant, grantClientKind(stored), {
         refreshToken: grant.grant === "client_credentials" ? undefined : grant.refreshToken,
         accessToken: grant.fields["access_token"],
@@ -3302,10 +3454,11 @@ export const makeOAuth = (
       );
       if (row === null) return { revocation: "manual" as const };
       const grant = yield* operatingGrant(yield* decrypt(account, row.encrypted, OAuthGrant));
-      if (grant === undefined) return { revocation: "manual" as const };
+      if (grant === undefined || grant.grant === "jwt_bearer")
+        return { revocation: "manual" as const };
       const accessToken = grant.fields["access_token"];
       const token =
-        (grant.grant !== "client_credentials" && grant.refreshToken !== undefined) ||
+        (!isMachineGrant(grant) && grant.refreshToken !== undefined) ||
         (typeof accessToken === "string" && accessToken !== "");
       return {
         revocation:

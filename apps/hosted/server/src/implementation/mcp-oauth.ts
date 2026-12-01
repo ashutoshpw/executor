@@ -35,7 +35,13 @@ import {
   type ConnectionPolicy,
 } from "@executor-js/mcp-auth/connections";
 import { ConnectedAgent, ConnectedAgentNotFound } from "@executor-js/mcp-auth/agents";
-import { OrganizationId, OrganizationRole, organizationOwner } from "../contracts/organization.ts";
+import {
+  OrganizationId,
+  OrganizationReference,
+  OrganizationRole,
+  organizationOwner,
+} from "../contracts/organization.ts";
+import { resolveOrganizationReference } from "./organization-reference.ts";
 const Member = Schema.Struct({ role: OrganizationRole });
 const membership = (
   context: GenericEndpointContext["context"],
@@ -106,18 +112,25 @@ const hostedGrantOAuth = ({
     selectResource: (ctx, userId, required) =>
       Effect.gen(function* () {
         const header = ctx.headers?.get("x-executor-organization") ?? undefined;
+
         const organization = yield* Schema.decodeUnknownEffect(OrganizationId)(
           required ?? header,
         ).pipe(Effect.mapError(() => new APIError("BAD_REQUEST")));
         if (required !== undefined && header !== undefined && header !== required)
           return yield* Effect.fail(
             new APIError("FORBIDDEN", {
-              message: "This connection belongs to a different organization.",
+              message: "This URL belongs to a different organization.",
             }),
           );
         yield* membership(ctx.context, userId, organization);
         return organization;
       }),
+    organizationResource: (ctx, handle) =>
+      Schema.decodeUnknownEffect(OrganizationReference)(handle).pipe(
+        Effect.flatMap((reference) => resolveOrganizationReference(ctx.context.adapter, reference)),
+        Effect.catchTag("OrganizationForbidden", () => Effect.succeed(undefined)),
+        Effect.mapError(() => new APIError("SERVICE_UNAVAILABLE")),
+      ),
     checkResource: (ctx, userId, resource) =>
       Schema.decodeUnknownEffect(OrganizationId)(resource).pipe(
         Effect.mapError(() => new APIError("FORBIDDEN")),

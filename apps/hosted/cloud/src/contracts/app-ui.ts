@@ -1,5 +1,6 @@
 import { AppUiBaseUrl } from "@executor-js/hosted-server/app-ui";
 import { Config, Effect, Option, Schema } from "effect";
+import { configuredOwnedDomain } from "../infrastructure/fork-config.ts";
 import { testStage } from "../infrastructure/stage.ts";
 
 export const cloudAppUiBase = Config.String("EXECUTOR_APP_UI_BASE_URL").pipe(
@@ -25,7 +26,7 @@ export const cloudAppUiRoute = Effect.gen(function* () {
   const preview = yield* testStage;
   const hostname = new URL(base).hostname;
   if (Option.isSome(preview)) {
-    const zone = yield* Config.NonEmptyString("EXECUTOR_APP_DOMAIN_ZONE");
+    const zone = yield* configuredOwnedDomain("EXECUTOR_APP_DOMAIN_ZONE");
     if (!hostname.endsWith(`.${zone}`))
       return yield* Effect.die(new Error("Test stages require a dedicated app-domain subdomain"));
   }

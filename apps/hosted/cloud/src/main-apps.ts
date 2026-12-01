@@ -13,6 +13,8 @@ import { hostedAppUi, appAddresses } from "@executor-js/hosted-server/app-ui";
 import { cloudAppUiBase } from "./contracts/app-ui.ts";
 import { cloudAppDomains } from "./infrastructure/app-domains.ts";
 import { AppRepositoryRecovery, WorkflowHost } from "@executor-js/sdk/core";
+import { makeFileHandleStore, sweepFileHandles } from "@executor-js/sdk/blobs";
+import { cloudUserContent } from "./infrastructure/blobs.ts";
 import { AppWorkflows } from "./infrastructure/workflows.ts";
 import { cloudDataSteps } from "./infrastructure/data-steps.ts";
 import { expireIdleAgentGrants } from "@executor-js/app-management/data-steps";
@@ -53,6 +55,7 @@ import {
   clientMetadataDocument,
   clientMetadataDocumentPath,
   hostedWebhookCallback,
+  hostedFileLink,
   catalogLive,
   hostedMiddlewareLive,
   mcpProtectedResource,
@@ -127,11 +130,7 @@ import {
 import { v1AuthKitHost } from "./implementation/v1-authkit.ts";
 import { withNotFoundDocument, notFoundDocument } from "./implementation/not-found.ts";
 import { openAiAppsChallenge } from "./implementation/openai-apps-challenge.ts";
-import {
-  cloudDashboard,
-  dashboardPageRoutes,
-  organizationRoot,
-} from "./implementation/dashboard.ts";
+import { cloudDashboard, dashboardPageRoutes } from "./implementation/dashboard.ts";
 import { withHostPipeline } from "@executor-js/dashboard-start/in-process";
 import { dashboardBatchPath } from "@executor-js/dashboard-start/batch";
 import { workerFirstRoutes } from "./contracts/worker-first-routes.ts";
@@ -393,6 +392,22 @@ export default Api.make(
       Effect.as(jobCompleted),
       handledJob(Effect.logWarning("Tool call log pruning failed")),
     );
+
+    const userContent = yield* cloudUserContent;
+    const fileHandleExpiry = Effect.gen(function* () {
+      const sql = yield* Effect.flatten(GroupDatabase);
+      yield* sweepFileHandles({
+        handles: makeFileHandleStore({ sql, table: "hosted_file_handles" }),
+        store: userContent,
+      });
+    }).pipe(
+      Effect.provide(executor),
+      reportErrors,
+      Effect.scoped,
+      Effect.withSpan("job.file_handles.expire"),
+      Effect.as(jobCompleted),
+      handledJob(Effect.logWarning("File handle expiry failed")),
+    );
     const jobs = yield* cloudBackgroundJobs;
     yield* jobs.schedule(
       "* * * * *",
@@ -410,6 +425,7 @@ export default Api.make(
       "app-domain-heartbeat",
       "tool-call-log",
     );
+    yield* jobs.schedule("*/10 * * * *", "file-handle-expiry");
     yield* jobs.schedule("17 4 * * *", "billing-reconcile", "agent-grant-expiry");
     const backgroundJobs = {
       "organization-removal": organizationRemovals,
@@ -424,6 +440,7 @@ export default Api.make(
       "billing-reconcile": billingReconcile,
       "agent-grant-expiry": agentGrantExpiry,
       "tool-call-log": toolCallLog,
+      "file-handle-expiry": fileHandleExpiry,
     } satisfies Record<BackgroundJob, unknown>;
 
     const egress = yield* cloudEgress;
@@ -525,9 +542,14 @@ export default Api.make(
       HttpRouter.add("GET", mcpWhoamiPath, mcpWhoami),
       HttpRouter.add("GET", "/.well-known/oauth-protected-resource", mcpProtectedResource),
       HttpRouter.add("GET", "/.well-known/oauth-protected-resource/mcp", mcpProtectedResource),
+      HttpRouter.add(
+        "GET",
+        "/.well-known/oauth-protected-resource/org/:organization/mcp",
+        mcpProtectedResource,
+      ),
     ).pipe(HttpRouter.provideRequest(auth.mcpIdentity));
     const withSql = yield* invocationSql;
-    const legacy = legacyMcp(withSql, mcp.http);
+    const legacy = legacyMcp(withSql, mcp.http, auth.resourceOrigins);
     const legacyDiscovery = legacyProtectedResource(withSql);
     const legacyMcpRoutes = Layer.mergeAll(
       HttpRouter.add("*", "/mcp", legacy),
@@ -561,7 +583,15 @@ export default Api.make(
       "*",
       "/api/webhooks/:appId/:subscriptionId",
       hostedWebhookCallback,
-    ).pipe(HttpRouter.provideRequest(executor), HttpRouter.provideRequest(schedules.layer));
+    ).pipe(
+      HttpRouter.provideRequest(executor),
+
+      HttpRouter.provideRequest(schedules.layer),
+    );
+
+    const fileLinkRoutes = HttpRouter.add("*", "/api/file-links/*", hostedFileLink).pipe(
+      HttpRouter.provideRequest(executor),
+    );
     const withGitAccess = <A, E, R>(layer: Layer.Layer<A, E, R>) =>
       layer.pipe(
         HttpRouter.provideRequest(hostedAppGitAccess),
@@ -621,7 +651,6 @@ export default Api.make(
       siteTelemetryRoutes,
       browserTelemetry.pipe(HttpRouter.provideRequest(auth.identity)),
       HttpRouter.add("GET", "/", homepage(auth.cookiePrefix, dashboard(null))),
-      HttpRouter.add("GET", "/org/:organizationSlug", organizationRoot),
       ...dashboardPageRoutes.map((route) =>
         route === "/app-auth"
           ? HttpRouter.add(
@@ -636,6 +665,7 @@ export default Api.make(
           : HttpRouter.add("GET", route, dashboard(null)),
       ),
       appWebhookRoutes,
+      fileLinkRoutes,
       HttpRouter.add(
         "GET",
         "/api/auth/organization/list",
@@ -703,6 +733,8 @@ export default Api.make(
       ),
       authorizationServerRoutes,
       appWebhookRoutes,
+
+      fileLinkRoutes,
       publishedSkillRoutes(authoring),
       withGitAccess(registryRoutes),
     ).pipe(

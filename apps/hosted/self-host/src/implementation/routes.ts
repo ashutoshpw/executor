@@ -15,6 +15,7 @@ import {
   frameworkDocumentation,
   gitRoutes,
   newFormatFrameworkDocumentation,
+  registryRoutes,
 } from "@executor-js/app-management";
 import { hostedAppGitAccess } from "@executor-js/hosted-server/app-management";
 import {
@@ -29,6 +30,7 @@ import {
   clientMetadataSetting,
   authSettings,
   hostedWebhookCallback,
+  hostedFileLink,
   catalogLive,
   hostedMiddlewareLive,
   mcpProtectedResource,
@@ -41,6 +43,8 @@ import {
   desktopProtectedResource,
   lazyHostedApiDocument,
   ProductAnalytics,
+  UsageStore,
+  PublishingDomain,
 } from "@executor-js/hosted-server";
 import { recordRequestRejections, requestTiming } from "@executor-js/telemetry/http";
 import { appAddresses, hostedAppUi } from "@executor-js/hosted-server/app-ui";
@@ -58,7 +62,7 @@ import {
   serverIdentityResponse,
 } from "@executor-js/utils/server-identity";
 import { HttpApiBuilder } from "effect/http-api";
-import { appUiBaseUrl } from "../contracts/config.ts";
+import { appUiBaseUrl, publishingDomain } from "../contracts/config.ts";
 import { catalogFeedSetting } from "@executor-js/catalog/contracts";
 import { type HostEgress } from "@executor-js/utils/url-policy";
 import { Config, Effect, Layer, Option } from "effect";
@@ -100,10 +104,17 @@ export const selfHostRouteMap = <DashboardE, DashboardR>(options: {
       yield* Config.NonEmptyString("EXECUTOR_INSTALL_ID"),
     );
     const analytics = yield* selfHostAnalytics;
-    const observed = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
-      analytics === undefined
-        ? effect
-        : effect.pipe(Effect.provideService(ProductAnalytics, analytics.product));
+
+    const usage = yield* Effect.provide(UsageStore, executorServices);
+
+    const observed = <A, E, R>(effect: Effect.Effect<A, E, R>) => {
+      const recorded = usage.available
+        ? effect.pipe(Effect.provideService(UsageStore, usage))
+        : effect;
+      return analytics === undefined
+        ? recorded
+        : recorded.pipe(Effect.provideService(ProductAnalytics, analytics.product));
+    };
     const scheduler = yield* Effect.gen(function* () {
       const executor = yield* Effect.flatten(HostedExecutor);
       const authorize = yield* ScheduledAuthority;
@@ -206,6 +217,11 @@ export const selfHostRouteMap = <DashboardE, DashboardR>(options: {
       HttpRouter.add("GET", mcpWhoamiPath, mcpWhoami),
       HttpRouter.add("GET", "/.well-known/oauth-protected-resource", mcpProtectedResource),
       HttpRouter.add("GET", "/.well-known/oauth-protected-resource/mcp", mcpProtectedResource),
+      HttpRouter.add(
+        "GET",
+        "/.well-known/oauth-protected-resource/org/:organization/mcp",
+        mcpProtectedResource,
+      ),
       HttpRouter.add("GET", "/.well-known/oauth-authorization-server", mcpAuthorizationServer),
       HttpRouter.add(
         "GET",
@@ -216,8 +232,17 @@ export const selfHostRouteMap = <DashboardE, DashboardR>(options: {
       HttpRouter.provideRequest(executorServices),
       HttpRouter.provideRequest(auth.mcpIdentity),
     );
-    const authoring = gitRoutes.pipe(
-      HttpRouter.provideRequest(hostedAppGitAccess),
+
+    const domain = yield* publishingDomain;
+    const authoring = Layer.mergeAll(
+      gitRoutes.pipe(
+        HttpRouter.provideRequest(
+          hostedAppGitAccess.pipe(Layer.provide(Layer.succeed(PublishingDomain, domain))),
+        ),
+      ),
+
+      registryRoutes,
+    ).pipe(
       HttpRouter.provideRequest(executorServices),
       Layer.provide(auth.identity),
       Layer.provide(auth.apiIdentity),
@@ -229,6 +254,10 @@ export const selfHostRouteMap = <DashboardE, DashboardR>(options: {
       appsHostApi,
       browserTelemetry.pipe(HttpRouter.provideRequest(auth.identity)),
       HttpRouter.add("*", "/api/webhooks/:appId/:subscriptionId", hostedWebhookCallback).pipe(
+        HttpRouter.provideRequest(executorServices),
+      ),
+
+      HttpRouter.add("*", "/api/file-links/*", hostedFileLink).pipe(
         HttpRouter.provideRequest(executorServices),
       ),
       HttpRouter.add("*", "/api/auth/*", auth.handler),

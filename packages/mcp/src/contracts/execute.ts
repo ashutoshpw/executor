@@ -11,6 +11,7 @@ import { NativeElicitationFailed } from "./elicitation.ts";
 import { TaskIdArgument } from "./task.ts";
 import { CallLog, ToolCallReference } from "./call-log.ts";
 export * from "./call-log.ts";
+import { ToolName } from "@executor-js/sdk/core";
 
 export const McpRuntimeLimits = Schema.Struct({
   maxCodeChars: Schema.Int.check(Schema.isGreaterThan(0)),
@@ -63,6 +64,24 @@ export const AppDiscoveryTimedOut = UserFacingError.define({
     },
   }),
 });
+
+export const ApprovalTooLarge = UserFacingError.define({
+  tag: "ApprovalTooLarge",
+  status: 413,
+  fields: { tool: ToolName, bytes: Schema.Int, limit: Schema.Int },
+  recorded: ({ bytes, limit }) =>
+    `Approval request of ${bytes} bytes is over the ${limit}-byte limit`,
+  presentation: ({ tool, bytes, limit }) => ({
+    title: "Approval request too large",
+    description: `The approval request for “${tool}” is ${bytes} bytes, over the ${limit}-byte limit for an approval request, so Executor did not ask for approval and will not run the call.`,
+    recovery: {
+      action:
+        "Make the arguments smaller, for example by passing large content as a URL or an uploaded file, then call the tool again.",
+      instructions: `An approval request carries the call's arguments and must fit in ${limit} bytes of JSON; this one is ${bytes}. Calling it again with the same arguments fails the same way, and changing unrelated arguments does not help. Pass large content by reference instead of inline. For a file, upload it with executor.files.uploadUrl and an HTTP PUT of the bytes, then pass the returned handle if the tool accepts a file handle. Otherwise use a URL or ID the tool accepts, or several smaller calls if the tool supports that. Code that ran before approval was requested, in this tool or earlier in the program, may already have made changes; check current state with a safe read before calling again.`,
+    },
+  }),
+});
+export type ApprovalTooLarge = typeof ApprovalTooLarge.Type;
 
 export const ApprovalUnavailable = UserFacingError.define({
   tag: "ApprovalUnavailable",

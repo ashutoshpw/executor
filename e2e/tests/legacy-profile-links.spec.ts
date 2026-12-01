@@ -31,7 +31,7 @@ export default defineApp({ user: { accounts: { primary: service, extras: service
   }),
 }));`;
 
-const before = [
+const ledger = [
   "baseline",
   "api_key_memberships",
   "upgrade_executor_apps",
@@ -40,11 +40,17 @@ const before = [
   "upgrade_pinned_executor_apps",
   "require_connection_targets",
   "oauth_client_access",
+  "app_account_links",
+  "file_handles",
+  "file_handle_listing",
+  "task_insights",
+  "task_insights_responses",
+  "task_insights_default_on",
+  "personal_account_compatibility",
+  "group_account_connections",
+  "tool_call_log",
+  "personal_accounts",
 ].map((name, index) => ({ migration_id: index + 1, name }));
-const proved = [
-  { migration_id: 9, name: "app_account_links" },
-  { migration_id: 12, name: "personal_accounts" },
-];
 
 const AuthSession = Schema.Struct({ user: Schema.Struct({ id: Schema.String }) });
 const Tokens = Schema.Struct({ primary: Schema.String, extras: Schema.Array(Schema.String) });
@@ -207,12 +213,25 @@ layer(HostedLive, { excludeTestServices: true })("Legacy profile links", (it) =>
         );
         yield* evidence.json("fixture.json", fixture);
 
-        const [recorded, rolledBack, , sharedBack] = yield* legacyStorage([
+        const [recorded, rolledBack, , , , , , sharedBack] = yield* legacyStorage([
           { sql: "SELECT migration_id, name FROM private_hosted_migrations ORDER BY migration_id" },
           {
             sql: "DELETE FROM private_hosted_migrations WHERE migration_id >= 9 RETURNING migration_id",
           },
+          {
+            sql: "DROP TRIGGER IF EXISTS executor_hosted_personal_account_compatibility ON hosted_account_access",
+          },
+          {
+            sql: "DROP TRIGGER IF EXISTS executor_hosted_personal_group_compatibility ON hosted_account_groups",
+          },
+          {
+            sql: "DROP TRIGGER IF EXISTS executor_hosted_personal_connection_compatibility ON hosted_connection_access",
+          },
+          {
+            sql: "DROP TRIGGER IF EXISTS executor_hosted_personal_link_compatibility ON hosted_app_account_links",
+          },
           { sql: "DROP TABLE hosted_app_account_links" },
+
           {
             sql: `UPDATE hosted_account_access
               SET kind = 'shared', personal_user_id = NULL, audience = 'everyone'
@@ -230,6 +249,7 @@ layer(HostedLive, { excludeTestServices: true })("Legacy profile links", (it) =>
             status: "ready",
             createdAt: "2026-01-01 00:00:00",
           }),
+
           profile({
             id: `ins_second_${suffix}`,
             app: fixture.app,
@@ -274,6 +294,7 @@ layer(HostedLive, { excludeTestServices: true })("Legacy profile links", (it) =>
             status: "ready",
             createdAt: "2026-01-05 00:00:00",
           }),
+
           profile({
             id: `ins_shared_${suffix}`,
             app: fixture.app,
@@ -285,6 +306,7 @@ layer(HostedLive, { excludeTestServices: true })("Legacy profile links", (it) =>
             status: "ready",
             createdAt: "2026-01-06 00:00:00",
           }),
+
           profile({
             id: `ins_owner_executor_${suffix}`,
             app: fixture.executor,
@@ -308,14 +330,12 @@ layer(HostedLive, { excludeTestServices: true })("Legacy profile links", (it) =>
             createdAt: "2026-01-08 00:00:00",
           }),
         ]);
-        expect(recorded?.slice(0, before.length), "steps 1 to 8 stay recorded").toEqual(before);
-        expect(recorded, "this build records steps 9 and 12").toEqual(
-          expect.arrayContaining(proved),
-        );
+
+        expect(recorded, "current hosted ledger").toEqual(ledger);
         expect(
-          rolledBack?.map((row) => Number(row.migration_id)).toSorted((a, b) => a - b),
-          "step 9 and every later step are pending again",
-        ).toEqual(recorded?.slice(before.length).map((row) => row.migration_id));
+          (rolledBack ?? []).map((row) => Number(row.migration_id)).toSorted((a, b) => a - b),
+          "steps 9 and later are pending again",
+        ).toEqual(ledger.slice(8).map((row) => row.migration_id));
         expect(sharedBack, "the member's account is shared again").toEqual([
           { account_id: fixture.shared },
         ]);
@@ -341,7 +361,7 @@ layer(HostedLive, { excludeTestServices: true })("Legacy profile links", (it) =>
           expect(sharedDetail.status, JSON.stringify(sharedDetail.body)).toBe(200);
           expect(
             sharedDetail.body,
-            "step 12 made the shared account its creator's own",
+            "step 18 made the shared account its creator's own",
           ).toMatchObject({ account: { id: fixture.shared }, canManage: true });
           expect(
             (yield* api.request(actors.admin, "GET", `${prefix}/accounts/${fixture.shared}`))
@@ -441,6 +461,7 @@ layer(HostedLive, { excludeTestServices: true })("Legacy profile links", (it) =>
         }
         const [after, stored, ownership] = yield* legacyStorage([
           { sql: "SELECT migration_id, name FROM private_hosted_migrations ORDER BY migration_id" },
+
           {
             sql: "SELECT app, requirement, subject, account, linked_by FROM hosted_app_account_links",
           },

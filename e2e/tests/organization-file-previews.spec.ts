@@ -1,7 +1,3 @@
-/**
- * The Files page previews images, text, HTML, CSV, TSV and Excel workbooks in its drawer. Each file is
- * uploaded over HTTP and opened through the real page, so the assertions see what a person sees.
- */
 import { expect, layer } from "@effect/vitest";
 import { Effect, Redacted, Schema } from "effect";
 import { HttpClient, HttpClientRequest } from "effect/http";
@@ -20,7 +16,6 @@ const Stored = Schema.Struct({ id: Schema.String });
 const sheetXml = (rows: string) =>
   `<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>${rows}</sheetData></worksheet>`;
 
-/** A two-sheet workbook with a shared string, a number, a boolean and a date (number format 14). */
 const workbook = () =>
   zipSync({
     "[Content_Types].xml": strToU8(
@@ -57,7 +52,7 @@ const png = Uint8Array.from(
 const svg = strToU8(
   `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20"><rect width="40" height="20" fill="teal"/></svg>`,
 );
-// 24,576 lines of 64 bytes: 1.5 MiB, of which the preview shows the first 16,384 lines.
+
 const large = strToU8(
   Array.from(
     { length: 24_576 },
@@ -159,8 +154,6 @@ layer(HostedLive, { excludeTestServices: true })("Organization file previews", (
           );
         });
 
-        // The drawer is bookmarkable: opening a file puts it in the address, a direct visit to
-        // that address opens it, and closing removes it again.
         const fileParam = (page: Page) =>
           Promise.resolve(new URL(page.url()).searchParams.get("file"));
         yield* open(textId);
@@ -173,7 +166,7 @@ layer(HostedLive, { excludeTestServices: true })("Organization file previews", (
         yield* browser.use("The address drops the file", (page) =>
           page.waitForURL((url) => url.searchParams.get("file") === null),
         );
-        // Closing replaces the history entry the open added, so Back does not reopen the drawer.
+
         yield* browser.use("Go back after closing", (page) => page.goBack());
         yield* browser.use("The drawer stays closed", (page) =>
           drawerOf(page).waitFor({ state: "hidden" }),
@@ -205,7 +198,6 @@ layer(HostedLive, { excludeTestServices: true })("Organization file previews", (
         );
         expect(yield* browser.use("Read the address", (page) => fileParam(page))).toBeNull();
 
-        // An image is shown from its link, and its natural size is read once it loads.
         for (const [id, size] of [
           [pngId, "1 × 1"],
           [svgId, "40 × 20"],
@@ -232,7 +224,6 @@ layer(HostedLive, { excludeTestServices: true })("Organization file previews", (
           yield* close;
         }
 
-        // Text keeps its non-ASCII characters and numbers its lines.
         yield* open(textId);
         const region = (page: Page) => drawerOf(page).getByRole("region", { name: "File text" });
         yield* browser.use("The text appears", (page) => region(page).waitFor());
@@ -249,10 +240,8 @@ layer(HostedLive, { excludeTestServices: true })("Organization file previews", (
         expect(plain[2]).toBe("3 lines");
         yield* close;
 
-        // HTML renders in a sandboxed frame: its script does not run and nothing it names is fetched.
         const remoteRequests: string[] = [];
-        // A route answers the remote hosts, so a request that leaves the page is recorded; one the
-        // frame's policy blocks never reaches it.
+
         yield* browser.use("Answer the document's remote hosts", (page) =>
           page.route(/^https?:\/\/example\.invalid\//u, (route) => {
             remoteRequests.push(route.request().url());
@@ -299,7 +288,6 @@ layer(HostedLive, { excludeTestServices: true })("Organization file previews", (
         expect(remoteRequests).toEqual([]);
         yield* close;
 
-        // A file past the text limit is cut, with a note, instead of refused.
         yield* open(largeId);
         yield* browser.use("The note appears", (page) =>
           drawerOf(page).locator("[data-truncated]").waitFor(),
@@ -316,7 +304,6 @@ layer(HostedLive, { excludeTestServices: true })("Organization file previews", (
         expect(cut[1]).toBe("16,384 lines");
         yield* close;
 
-        // CSV: quoted commas and line breaks stay in one cell; the first row is the header.
         yield* open(csvId);
         const grid = (page: Page, name: string) => drawerOf(page).getByRole("region", { name });
         yield* browser.use("The table appears", (page) => grid(page, "Table").waitFor());
@@ -352,7 +339,6 @@ layer(HostedLive, { excludeTestServices: true })("Organization file previews", (
         expect(tsv[1]).toEqual(["1", "2"]);
         yield* close;
 
-        // A workbook: sheet tabs switch the cells, sparse rows keep their numbers, dates are ISO.
         yield* open(xlsxId);
         yield* browser.use("The sheet appears", (page) => grid(page, "Sheet").waitFor());
         const readSheet = (label: string) =>
@@ -383,7 +369,6 @@ layer(HostedLive, { excludeTestServices: true })("Organization file previews", (
         expect(notes[2]).toEqual(["Second sheet"]);
         yield* close;
 
-        // Anything else is still downloaded, not previewed.
         yield* open(zipId);
         expect(
           yield* browser.use("Read the notice", (page) =>

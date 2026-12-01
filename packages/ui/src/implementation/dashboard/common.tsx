@@ -13,7 +13,7 @@ import {
   type CatalogIcons,
 } from "../../contracts/icons.ts";
 import { providerDisplayUrl } from "../../contracts/dashboard.ts";
-import { accountNeeds, type App, type ProviderDefinition, isDeployed } from "@executor-js/sdk";
+import type { App, ProviderDefinition } from "@executor-js/sdk";
 import type { CatalogIcon } from "@executor-js/catalog/contracts";
 import { Input } from "@executor-js/ui/components/input";
 import { cn } from "@executor-js/ui/lib/utils";
@@ -53,19 +53,26 @@ export function ProviderIcon({
   readonly url?: string | null | undefined;
   readonly icons?: readonly CatalogIcon[] | undefined;
   readonly large?: boolean;
+
   readonly declared?: AppIconSources | null;
+
   readonly pending?: boolean;
 }) {
   const catalogIcons = useCatalogIcons();
   const [failed, setFailed] = useState<readonly string[]>([]);
   const normalized = name.toLowerCase().trim();
+
   const fetchSize = 64;
   const catalog = icons ?? catalogIcons.byName.get(normalized) ?? undefined;
   const domain = url ?? (/^[a-z\d-]+(?:\.[a-z\d-]+)+$/i.test(normalized) ? normalized : null);
   const source = normalized === "executor" ? "/favicon.png" : faviconUrl(domain, fetchSize);
   const sources = declared ?? catalogIconSources(catalog);
   const waiting = sources === null && (pending || (icons === undefined && !catalogIcons.settled));
-  const own = sources !== null && !failed.includes(sources.light) ? sources : null;
+
+  const own =
+    sources !== null && !failed.includes(sources.light) && !failed.includes(sources.dark)
+      ? sources
+      : null;
   const icon =
     own === null && !waiting && source !== null && !failed.includes(source) ? source : null;
   const fail = (key: string) => () =>
@@ -79,13 +86,7 @@ export function ProviderIcon({
       aria-hidden
     >
       {own ? (
-        <picture className="contents">
-          {own.dark !== own.light && (
-            <source
-              media="(prefers-color-scheme: dark)"
-              srcSet={own.dark.replace(/\s/gu, encodeURIComponent)}
-            />
-          )}
+        own.dark === own.light ? (
           <img
             src={own.light}
             alt=""
@@ -95,7 +96,32 @@ export function ProviderIcon({
             data-icon="app"
             onError={fail(own.light)}
           />
-        </picture>
+        ) : (
+          <>
+            <img
+              className="dark:hidden"
+              loading="lazy"
+              src={own.light}
+              alt=""
+              width={fetchSize}
+              height={fetchSize}
+              referrerPolicy="no-referrer"
+              data-icon="app"
+              onError={fail(own.light)}
+            />
+            <img
+              className="hidden dark:block"
+              loading="lazy"
+              src={own.dark}
+              alt=""
+              width={fetchSize}
+              height={fetchSize}
+              referrerPolicy="no-referrer"
+              data-icon="app"
+              onError={fail(own.dark)}
+            />
+          </>
+        )
       ) : icon ? (
         <img
           src={icon}
@@ -120,40 +146,20 @@ export function AppIcon({
   large = false,
 }: {
   readonly app: App | undefined;
+
   readonly name?: string;
   readonly large?: boolean;
 }) {
-  const provider = app && accountNeeds(app)[0]?.definition;
+  const provider = app && Object.values(app.requirements.accounts)[0]?.definition;
   const { sources, pending } = useAppIconSources(app);
-  const dashboard = useOptionalDashboard();
-  const retained =
-    sources === null && !pending && app !== undefined && isDeployed(app)
-      ? dashboard?.appIconUrl?.(app)
-      : undefined;
-  const [loaded, setLoaded] = useState<string | null>(null);
-  const shown = retained !== undefined && loaded === retained ? retained : null;
   return (
-    <>
-      <ProviderIcon
-        name={provider?.name ?? app?.name ?? name ?? "App"}
-        url={providerDisplayUrl(provider)}
-        large={large}
-        declared={shown === null ? sources : { light: shown, dark: shown }}
-        pending={pending}
-      />
-      {retained !== undefined && shown === null && (
-        <img
-          src={retained}
-          alt=""
-          hidden
-          referrerPolicy="no-referrer"
-          ref={(image) => {
-            if (image?.complete === true && image.naturalWidth > 0) setLoaded(retained);
-          }}
-          onLoad={() => setLoaded(retained)}
-        />
-      )}
-    </>
+    <ProviderIcon
+      name={provider?.name ?? app?.name ?? name ?? "App"}
+      url={providerDisplayUrl(provider)}
+      large={large}
+      declared={sources}
+      pending={pending}
+    />
   );
 }
 
@@ -167,7 +173,9 @@ export function AppProviderIcon({
   readonly large?: boolean;
 }) {
   const { sources, pending } = useAppIconSources(app);
-  const single = new Set(accountNeeds(app).map((need) => need.definition.name)).size === 1;
+  const single =
+    new Set(Object.values(app.requirements.accounts).map((slot) => slot.definition.name)).size ===
+    1;
   return (
     <ProviderIcon
       name={provider.name}

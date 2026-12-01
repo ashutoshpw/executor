@@ -1125,21 +1125,17 @@ export const withAppsHost = (options: AppsHostOptions) => (executor: Executor) =
         copy: (input) =>
           Effect.gen(function* () {
             const from = input.from;
-            const newFormatSource =
+            const needsDeferredDeploy =
               typeof from === "string"
                 ? yield* hostedOrToday(from)
                 : "package" in from
-                  ? isNewFormat(
-                      (yield* executor.registry.snapshot({
-                        name: from.package,
-                        commit: from.commit,
-                      })).files,
-                    )
+                  ? true
                   : isNewFormat(from.files);
-            if (!newFormatSource)
+            if (!needsDeferredDeploy)
               return yield* executor.apps
                 .copyChecked(input, unlessVersioned)
                 .pipe(Effect.catchTag("Unversioned", () => executor.apps.copy(input)));
+
             const id = AppId.make(`app_${crypto.randomUUID()}`);
             yield* executor.apps.copyAs({ ...input, id, save: true });
             const removeCopy = executor.apps

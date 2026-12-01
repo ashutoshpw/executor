@@ -3,19 +3,34 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 import { BlobKey, BlobStoreError, type BlobStorage } from "../contracts/blobs.ts";
 import { pageOf, rangeWindow, removeEach } from "./blob-streams.ts";
 
-export const filesystemBlobStore = (options: { readonly directory: string }): BlobStorage => {
+class SourceFailure<E> {
+  readonly error: E;
+  constructor(error: E) {
+    this.error = error;
+  }
+}
+
+export const filesystemBlobStore = (options: {
+  readonly directory: string;
+  readonly mode?: number;
+}): BlobStorage => {
+  const directoryOptions = {
+    recursive: true,
+    ...(options.mode === undefined ? {} : { mode: options.mode }),
+  } as const;
   const location = (key: BlobKey, write: boolean) =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
       yield* Schema.decodeUnknownEffect(BlobKey)(key);
       const root = path.resolve(options.directory);
-      if (write) yield* fs.makeDirectory(root, { recursive: true });
+      if (write) yield* fs.makeDirectory(root, directoryOptions);
       if (!(yield* fs.exists(root))) return undefined;
       const realRoot = yield* fs.realPath(root);
       const target = path.resolve(root, key);
       if (!target.startsWith(root + path.sep))
         return yield* Effect.fail(new BlobStoreError({ operation: write ? "put" : "get" }));
+
       let parent = path.dirname(target);
       while (!(yield* fs.exists(parent))) parent = path.dirname(parent);
       const actualParent = yield* fs.realPath(parent);
@@ -68,7 +83,7 @@ export const filesystemBlobStore = (options: { readonly directory: string }): Bl
           if (found === undefined) return yield* new BlobStoreError({ operation: "put" });
           const { fs, path, target } = found;
           const parent = path.dirname(target);
-          yield* fs.makeDirectory(parent, { recursive: true });
+          yield* fs.makeDirectory(parent, directoryOptions);
           const staging = yield* fs.makeTempDirectoryScoped({
             directory: parent,
             prefix: ".blob-",
@@ -81,6 +96,45 @@ export const filesystemBlobStore = (options: { readonly directory: string }): Bl
         Effect.mapError(() => new BlobStoreError({ operation: "put" })),
         Effect.provide(NodeServices.layer),
       ),
+    putStream: <E>(
+      key: BlobKey,
+      body: Stream.Stream<Uint8Array, E>,
+      putOptions?: { readonly size?: number },
+    ) =>
+      Effect.scoped(
+        Effect.gen(function* () {
+          const found = yield* location(key, true);
+          if (found === undefined) return yield* new BlobStoreError({ operation: "put" });
+          const { fs, path, target } = found;
+          const parent = path.dirname(target);
+          yield* fs.makeDirectory(parent, directoryOptions);
+          const staging = yield* fs.makeTempDirectoryScoped({
+            directory: parent,
+            prefix: ".blob-",
+          });
+          const file = path.join(staging, "body");
+          let written = 0;
+          yield* body.pipe(
+            Stream.mapError((error) => new SourceFailure(error)),
+            Stream.tap((chunk) =>
+              Effect.sync(() => {
+                written += chunk.byteLength;
+              }),
+            ),
+            Stream.run(fs.sink(file)),
+          );
+          if (putOptions?.size !== undefined && written !== putOptions.size)
+            return yield* new BlobStoreError({ operation: "put" });
+          yield* fs.rename(file, target);
+        }),
+      ).pipe(
+        Effect.mapError((error): BlobStoreError | E =>
+          error instanceof SourceFailure
+            ? (error.error as E)
+            : new BlobStoreError({ operation: "put" }),
+        ),
+        Effect.provide(NodeServices.layer),
+      ),
     remove,
     removeAll: (keys) => removeEach(keys, remove),
     list: (folder, options) =>
@@ -89,6 +143,7 @@ export const filesystemBlobStore = (options: { readonly directory: string }): Bl
         if (found === undefined || !(yield* found.fs.exists(found.target)))
           return { names: [], truncated: false };
         const names = yield* found.fs.readDirectory(found.target);
+
         const files = yield* Effect.filter(names, (name) =>
           found.fs
             .stat(found.path.join(found.target, name))

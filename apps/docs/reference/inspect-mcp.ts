@@ -18,10 +18,12 @@ const backend: McpBackend<Error> = {
   listTools: unused,
   searchableTools: unused,
   searchTools: unused,
+  appEventDefinitions: unused,
   callTool: unused,
   findEventSubscription: unused,
   subscribeEvent: unused,
   unsubscribeEvent: unused,
+  files: { stat: unused, read: unused, organization: Effect.die("Reference generation only") },
   resumeInvocation: unused,
 };
 

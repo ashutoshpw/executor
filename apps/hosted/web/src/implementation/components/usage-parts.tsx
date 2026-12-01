@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 
-/** Number formatting and table primitives shared by the Home and Tasks pages. */
 export const count = new Intl.NumberFormat();
 export const percent = (rate: number) =>
   `${(rate * 100).toFixed(rate === 1 || rate === 0 ? 0 : 1)}%`;

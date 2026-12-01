@@ -120,7 +120,7 @@ export const makeSavedOAuthClients = (
       const account = accounts.get(AccountId.make(row.id));
       if (account === undefined) continue;
       const grant = yield* decrypt(account.id, row.encrypted, OAuthGrant).pipe(Effect.option);
-      // A service account key is no client's credentials, and a first-party grant holds none.
+
       if (
         Option.isNone(grant) ||
         isFirstPartyGrant(grant.value) ||

@@ -3,7 +3,7 @@ import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
 import { createHash } from "node:crypto";
 import { createServer } from "node:http";
 import { Config, Effect, FileSystem, Layer, Option, Path, Schema, Stream } from "effect";
-import { HttpRouter, HttpServer, HttpServerResponse } from "effect/http";
+import { HttpRouter, HttpServer, HttpServerRequest, HttpServerResponse } from "effect/http";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { scenarios } from "../test-plan.ts";
 import { TestLive, withCase } from "../support/case.ts";
@@ -32,8 +32,8 @@ if (mode === "fail") {
   console.error(name + " error: 503 Service Unavailable from the fake registry");
   process.exit(1);
 }
-const version = args.find((arg) => arg.startsWith("executor@")).slice("executor@".length);
-console.log("installed executor@" + version + " with fake " + name);
+const version = args.find((arg) => arg.startsWith("@fixture/executor@")).slice("@fixture/executor@".length);
+console.log("installed @fixture/executor@" + version + " with fake " + name);
 const directory = process.env.FAKE_PM_BIN;
 const node = JSON.stringify(process.execPath);
 const cli = JSON.stringify(process.env.FAKE_PM_CLI ?? "");
@@ -72,9 +72,7 @@ const standaloneUpgrade = (options: {
     const executableName = windows ? "executor.exe" : "executor";
     const runtime = path.join(options.root, "home", ".executor", "v2", "runtime");
     const versions = path.join(runtime, "versions");
-    yield* shadowInstall(options.entry, path.join(versions, options.version));
     const current = path.join(runtime, "current");
-    yield* fs.symlink(path.join(versions, options.version), current);
     const exec = (
       command: string,
       args: ReadonlyArray<string>,
@@ -112,7 +110,11 @@ const standaloneUpgrade = (options: {
     const publish = (
       release: string,
       reports: string,
-      settings: { readonly listed?: string; readonly cli?: boolean } = {},
+      settings: {
+        readonly listed?: string;
+        readonly cli?: boolean;
+        readonly original?: boolean;
+      } = {},
     ) =>
       Effect.gen(function* () {
         const work = yield* fs.makeTempDirectoryScoped({ prefix: "executor-release-" });
@@ -131,12 +133,19 @@ const standaloneUpgrade = (options: {
               ].join("\n")
             : `console.log(${JSON.stringify(`executor v${reports}`)});\n`,
         );
-        const built = yield* exec(
-          "bun",
-          ["build", "--compile", "stub.mjs", "--outfile", path.join("package", executableName)],
-          { cwd: work },
-        );
-        expect(built.code, built.stderr).toBe(0);
+        if (settings.original === true) {
+          yield* shadowInstall(options.entry, path.join(work, "package"));
+          yield* fs.remove(path.join(work, "package", ".executor-runtime-source.json"), {
+            force: true,
+          });
+        } else {
+          const built = yield* exec(
+            "bun",
+            ["build", "--compile", "stub.mjs", "--outfile", path.join("package", executableName)],
+            { cwd: work },
+          );
+          expect(built.code, built.stderr).toBe(0);
+        }
         const file = `executor-${release}-${process.platform}-${process.arch}.tgz`;
         const tar = windows
           ? path.join(process.env.SystemRoot ?? "C:\\Windows", "System32", "tar.exe")
@@ -156,6 +165,28 @@ const standaloneUpgrade = (options: {
         Effect.map((target) => path.basename(path.resolve(runtime, target))),
         Effect.orElseSucceed(() => undefined),
       );
+    yield* publish(options.version, options.version, { original: true });
+    const installed = yield* exec(
+      windows ? "powershell" : "sh",
+      windows
+        ? [
+            "-NoProfile",
+            "-ExecutionPolicy",
+            "Bypass",
+            "-File",
+            path.resolve("apps/docs/public/install.ps1"),
+            options.version,
+          ]
+        : [path.resolve("apps/docs/public/install.sh"), options.version],
+      {
+        env: {
+          EXECUTOR_INSTALL_DIR: runtime,
+          EXECUTOR_BIN_DIR: path.join(options.root, "standalone-bin"),
+          EXECUTOR_NO_MODIFY_PATH: "1",
+        },
+      },
+    );
+    expect(installed.code, installed.stderr).toBe(0);
     const previous = path.join(versions, options.version, executableName);
     const status = exec(previous, ["service", "status"], { env: options.serving }).pipe(
       Effect.map((result) => result.stdout.trim()),
@@ -208,6 +239,22 @@ const standaloneUpgrade = (options: {
     expect(yield* linked("current")).toBe("2.999.0");
     expect(yield* status).toContain("(version 2.999.0, process");
 
+    const previousSource = path.join(versions, options.version, ".executor-runtime-source.json");
+    const trustedSource = yield* fs.readFileString(previousSource);
+    yield* fs.writeFileString(
+      previousSource,
+      JSON.stringify({
+        ...(JSON.parse(trustedSource) as Record<string, unknown>),
+        repository: "other-owner/executor",
+      }),
+    );
+    const foreign = yield* exec(previous, ["upgrade", "--rollback", "--yes"], {
+      env: options.serving,
+    }).pipe(Effect.ensuring(fs.writeFileString(previousSource, trustedSource).pipe(Effect.orDie)));
+    expect(foreign.code).toBe(1);
+    expect(foreign.stderr).toContain("no verified installation provenance");
+    expect(foreign.stdout).not.toContain("Stopping the background Executor");
+    expect(yield* linked("current")).toBe("2.999.0");
     const rolledBack = yield* exec(previous, ["upgrade", "--rollback", "--yes"], {
       env: options.serving,
     });
@@ -274,27 +321,35 @@ layer(TestLive, { excludeTestServices: true })("Local upgrade", (it) => {
 
           let published: Record<string, string> = {};
           let nodeRange = ">=24.14.0";
+          const releaseRepositories: Array<string> = [];
+          const registryRequests: Array<{ url: string; status?: number }> = [];
+          const registryServer = createServer();
+          registryServer.on("request", (request, response) => {
+            const observed: { url: string; status?: number } = { url: request.url ?? "/" };
+            registryRequests.push(observed);
+            response.once("finish", () => {
+              observed.status = response.statusCode;
+            });
+          });
           const downloads = new Map<string, Uint8Array>();
           const services = yield* Layer.build(
             HttpRouter.serve(
               Layer.mergeAll(
                 HttpRouter.add(
                   "GET",
-                  "/-/package/executor/dist-tags",
-                  Effect.suspend(() => HttpServerResponse.json(published)),
-                ),
-                HttpRouter.add(
-                  "GET",
-                  "/executor/:version",
+                  "/repos/:owner/:repository/releases",
                   Effect.gen(function* () {
-                    const { version } = yield* HttpRouter.schemaPathParams(
-                      Schema.Struct({ version: Schema.String }),
+                    const { owner, repository } = yield* HttpRouter.schemaPathParams(
+                      Schema.Struct({ owner: Schema.String, repository: Schema.String }),
                     );
-                    return yield* HttpServerResponse.json({
-                      name: "executor",
-                      version,
-                      engines: { node: nodeRange },
-                    });
+                    releaseRepositories.push(`${owner}/${repository}`);
+                    return yield* HttpServerResponse.json(
+                      Object.entries(published).map(([channel, version]) => ({
+                        tag_name: `executor@${version}`,
+                        draft: false,
+                        prerelease: channel === "beta",
+                      })),
+                    );
                   }).pipe(Effect.orDie),
                 ),
                 HttpRouter.add(
@@ -307,6 +362,25 @@ layer(TestLive, { excludeTestServices: true })("Local upgrade", (it) => {
                     return downloads.has(`${decodeURIComponent(tag)}/${file}`)
                       ? HttpServerResponse.redirect(`/assets/${tag}/${file}`, { status: 302 })
                       : HttpServerResponse.empty({ status: 404 });
+                  }).pipe(Effect.orDie),
+                ),
+                HttpRouter.add(
+                  "GET",
+                  "/*",
+                  Effect.gen(function* () {
+                    const request = yield* HttpServerRequest.HttpServerRequest;
+                    const requestPath = decodeURIComponent(request.url.split("?")[0] ?? "/");
+                    const prefix = "/@fixture/executor/";
+                    const version = requestPath.startsWith(prefix)
+                      ? requestPath.slice(prefix.length)
+                      : "";
+                    if (version.length > 0 && !version.includes("/"))
+                      return yield* HttpServerResponse.json({
+                        name: "@fixture/executor",
+                        version,
+                        engines: { node: nodeRange },
+                      });
+                    return HttpServerResponse.empty({ status: 404 });
                   }).pipe(Effect.orDie),
                 ),
                 HttpRouter.add(
@@ -326,7 +400,7 @@ layer(TestLive, { excludeTestServices: true })("Local upgrade", (it) => {
               { disableLogger: true, disableListenLog: true },
             ).pipe(
               Layer.provideMerge(
-                NodeHttpServer.layer(createServer, { host: "127.0.0.1", port: 0 }),
+                NodeHttpServer.layer(() => registryServer, { host: "127.0.0.1", port: 0 }),
               ),
             ),
           );
@@ -351,39 +425,61 @@ layer(TestLive, { excludeTestServices: true })("Local upgrade", (it) => {
               yield* fs.writeFileString(
                 path.join(directory, "package.json"),
                 JSON.stringify({
-                  name: "executor",
+                  name: "@fixture/executor",
                   version: "2.0.0-beta.2",
                   type: "module",
+                  repository: {
+                    type: "git",
+                    url: "https://github.com/ashutoshpw/executor.git",
+                  },
                   runtimes: { [`${process.platform}-${process.arch}`]: "0".repeat(64) },
                 }),
               );
               const runtime = path.join(root, ".executor", "v2", "launcher", "2.0.0-beta.2");
               if (!(yield* fs.exists(runtime))) {
                 yield* fs.makeDirectory(path.dirname(runtime), { recursive: true });
-                yield* fs.symlink(path.dirname(entry), runtime);
+                yield* fs.makeDirectory(runtime, { recursive: true });
+                yield* fs.symlink(entry, path.join(runtime, windows ? "executor.exe" : "executor"));
+                yield* fs.writeFileString(
+                  path.join(runtime, ".executor-runtime-source.json"),
+                  JSON.stringify({
+                    repository: "ashutoshpw/executor",
+                    digest: "0".repeat(64),
+                    target: `${process.platform}-${process.arch}`,
+                  }),
+                );
               }
               return launcher;
             });
           const data = path.join(root, "data");
-          const environment = (extra: Readonly<Record<string, string>>) => ({
-            PATH: bin,
-            ...(windows
-              ? {
-                  SystemRoot: process.env.SystemRoot ?? "",
-                  ComSpec: process.env.ComSpec ?? "",
-                  PATHEXT: process.env.PATHEXT ?? "",
-                  USERPROFILE: root,
-                }
-              : {}),
-            HOME: root,
-            DO_NOT_TRACK: "1",
-            EXECUTOR_BUILD_VERSION: "2.0.0-beta.2",
-            EXECUTOR_NPM_REGISTRY: registryUrl,
-            EXECUTOR_DATA_DIR: data,
-            FAKE_PM_LOG: log,
-            FAKE_PM_BIN: bin,
-            ...extra,
-          });
+          const environment = (extra: Readonly<Record<string, string>>) => {
+            const result: Record<string, string> = {
+              PATH: bin,
+              ...(windows
+                ? {
+                    SystemRoot: process.env.SystemRoot ?? "",
+                    ComSpec: process.env.ComSpec ?? "",
+
+                    PATHEXT: process.env.PATHEXT ?? "",
+                    USERPROFILE: root,
+                  }
+                : {}),
+
+              HOME: root,
+
+              DO_NOT_TRACK: "1",
+              EXECUTOR_BUILD_VERSION: "2.0.0-beta.2",
+              EXECUTOR_NPM_REGISTRY: registryUrl,
+              EXECUTOR_NPM_PACKAGE: "@fixture/executor",
+              EXECUTOR_RELEASE_API_URL: registryUrl,
+              EXECUTOR_DATA_DIR: data,
+              FAKE_PM_LOG: log,
+              FAKE_PM_BIN: bin,
+              ...extra,
+            };
+            if (extra.EXECUTOR_NPM_PACKAGE === "__unset__") delete result.EXECUTOR_NPM_PACKAGE;
+            return result;
+          };
           const run = (
             launcher: string,
             args: ReadonlyArray<string>,
@@ -416,49 +512,68 @@ layer(TestLive, { excludeTestServices: true })("Local upgrade", (it) => {
               ),
             );
 
-          const npm = yield* installedAt("npm-prefix/lib/node_modules/executor");
+          const npm = yield* installedAt("npm-prefix/lib/node_modules/@fixture/executor");
           const printed = yield* run(npm, ["--version"]);
           const version = printed.stdout.trim().replace(/^executor v/u, "");
           const channel = version.includes("-beta.") ? "beta" : "latest";
           published = { beta: "2.999.0-beta.1", latest: "2.999.0" };
           const upgraded = `Upgraded Executor from v${version} to v2.999.0.`;
 
+          const noPackage = yield* run(npm, ["upgrade"], {
+            EXECUTOR_NPM_PACKAGE: "__unset__",
+          });
+          expect(noPackage.code).toBe(1);
+          expect(noPackage.stderr).toContain("This fork has no configured npm package");
+          expect(yield* calls).toEqual([]);
+
           const byNpm = yield* run(npm, ["upgrade"]);
           yield* evidence.json("npm.json", byNpm);
-          expect(byNpm.code, byNpm.stderr).toBe(0);
-          expect(byNpm.stdout).toContain("installed executor@2.999.0 with fake npm");
+          yield* evidence.json("registry-requests.json", registryRequests);
+          expect(byNpm.code, `${byNpm.stderr}\nRegistry: ${JSON.stringify(registryRequests)}`).toBe(
+            0,
+          );
+          expect(byNpm.stdout).toContain("installed @fixture/executor@2.999.0 with fake npm");
           expect(byNpm.stdout).toContain(upgraded);
+          expect([...new Set(releaseRepositories)]).toEqual(["ashutoshpw/executor"]);
           expect(yield* calls).toEqual([
-            { name: "npm", args: ["install", "-g", "executor@2.999.0"] },
+            { name: "npm", args: ["install", "-g", "@fixture/executor@2.999.0"] },
           ]);
 
           for (const [location, name, args] of [
-            ["pnpm/global/5/.pnpm/executor@2.0.0/node_modules/executor", "pnpm", ["add", "-g"]],
-            [".bun/install/global/node_modules/executor", "bun", ["add", "-g"]],
-            [".config/yarn/global/node_modules/executor", "yarn", ["global", "add"]],
+            [
+              "pnpm/global/5/.pnpm/@fixture+executor@2.0.0/node_modules/@fixture/executor",
+              "pnpm",
+              ["add", "-g"],
+            ],
+            [".bun/install/global/node_modules/@fixture/executor", "bun", ["add", "-g"]],
+            [".config/yarn/global/node_modules/@fixture/executor", "yarn", ["global", "add"]],
           ] as const) {
             const result = yield* run(yield* installedAt(location), ["upgrade"]);
             expect(result.code, result.stderr).toBe(0);
             expect(result.stdout).toContain(upgraded);
-            expect(yield* calls).toEqual([{ name, args: [...args, "executor@2.999.0"] }]);
+            expect(yield* calls).toEqual([{ name, args: [...args, "@fixture/executor@2.999.0"] }]);
           }
 
           const overridden = yield* run(npm, ["upgrade", "--method", "pnpm"]);
           expect(overridden.code, overridden.stderr).toBe(0);
-          expect(yield* calls).toEqual([{ name: "pnpm", args: ["add", "-g", "executor@2.999.0"] }]);
+          expect(yield* calls).toEqual([
+            { name: "pnpm", args: ["add", "-g", "@fixture/executor@2.999.0"] },
+          ]);
 
           for (const [location, runner] of [
-            [".npm/_npx/0a1b2c3d/node_modules/executor", "npx"],
-            ["tmp/bunx-501-executor@beta/node_modules/executor", "bunx"],
+            [".npm/_npx/0a1b2c3d/node_modules/@fixture/executor", "npx"],
+            ["tmp/bunx-501-@fixture/executor@beta/node_modules/@fixture/executor", "bunx"],
             [
-              "pnpm-cache/dlx/abc/1/node_modules/.pnpm/executor@2.0.0/node_modules/executor",
+              "pnpm-cache/dlx/abc/1/node_modules/.pnpm/@fixture+executor@2.0.0/node_modules/@fixture/executor",
               "pnpm dlx",
             ],
           ] as const) {
             const result = yield* run(yield* installedAt(location), ["upgrade"]);
             yield* evidence.json(`${runner.replace(" ", "-")}.json`, result);
             expect(result.code, result.stderr).toBe(0);
-            expect(result.stdout).toContain(`Run the release with: ${runner} executor@${channel}`);
+            expect(result.stdout).toContain(
+              `Run the release with: ${runner} @fixture/executor@${channel}`,
+            );
             expect(yield* calls).toEqual([]);
           }
 
@@ -469,10 +584,10 @@ layer(TestLive, { excludeTestServices: true })("Local upgrade", (it) => {
             "Executor could not tell which package manager installed it",
           );
           for (const command of [
-            "npm install -g executor@2.999.0",
-            "pnpm add -g executor@2.999.0",
-            "bun add -g executor@2.999.0",
-            "yarn global add executor@2.999.0",
+            "npm install -g @fixture/executor@2.999.0",
+            "pnpm add -g @fixture/executor@2.999.0",
+            "bun add -g @fixture/executor@2.999.0",
+            "yarn global add @fixture/executor@2.999.0",
           ])
             expect(unknown.stderr).toContain(command);
           expect(yield* calls).toEqual([]);
@@ -519,7 +634,7 @@ layer(TestLive, { excludeTestServices: true })("Local upgrade", (it) => {
             `Upgraded Executor from v${version} to v2.0.0-beta.1.`,
           );
           expect(yield* calls).toEqual([
-            { name: "npm", args: ["install", "-g", "executor@2.0.0-beta.1"] },
+            { name: "npm", args: ["install", "-g", "@fixture/executor@2.0.0-beta.1"] },
           ]);
 
           const port = yield* freePort;

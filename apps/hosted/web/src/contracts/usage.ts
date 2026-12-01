@@ -1,4 +1,3 @@
-/** Usage insights read from the host's own records; the range selects the window. */
 import { Data } from "effect";
 import { Atom } from "effect/reactivity";
 import { hydrated } from "@executor-js/ui/contracts/http";

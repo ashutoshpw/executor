@@ -11,6 +11,8 @@ import {
   type Scope,
   Semaphore,
 } from "effect";
+import type { BlobStorage } from "../contracts/blobs.ts";
+import { blobTransfer } from "./blob-transfer.ts";
 import {
   ElicitationReply,
   type HostRequest,
@@ -65,7 +67,9 @@ export interface AppDataHost {
     input: typeof FacetInvocation.Type,
     load: () => Promise<typeof FacetBundle.Type>,
     elicit: Callback | null,
+
     controls: Callback | null,
+    blobs: Callback | null,
   ) => Effect.Effect<unknown, unknown>;
   readonly cancel: (id: string) => Effect.Effect<void, unknown>;
   readonly cache: (namespace: string, command: unknown) => Effect.Effect<unknown, unknown>;
@@ -76,7 +80,10 @@ export type SupervisorWakeReason = "build" | "app";
 
 export interface AppRunnerHost {
   readonly loader: Pick<WorkerLoader, "get">;
+
   readonly outbound: (app: string, hostApi: HostApiCheck | undefined) => Fetcher;
+
+  readonly userContent?: BlobStorage;
   readonly credentialKey: Effect.Effect<CryptoKey>;
   readonly data: (app: string) => AppDataHost;
   readonly waitUntil: (task: Promise<unknown>) => void;
@@ -104,7 +111,9 @@ export interface AppInvocation {
 export interface AppCapabilities {
   readonly load: () => Promise<LoadedWorkerBuild>;
   readonly elicit: Callback | null;
+
   readonly controls: Callback | null;
+  readonly blobs?: Callback | null;
   readonly workflow?: WorkflowExecution;
 }
 
@@ -427,7 +436,9 @@ export const makeAppRunner = (host: AppRunnerHost) => {
       readonly headers: Readonly<Record<string, string>>;
       readonly globalOutbound: Fetcher | null;
       readonly elicit: Callback | null;
+
       readonly controls: Callback | null;
+      readonly blobs: { readonly control: Callback; readonly store: BlobStorage } | null;
       readonly workflow?: WorkflowExecution;
       readonly cache: Effect.Effect<CacheSession> | null;
       readonly explain: boolean;
@@ -495,6 +506,16 @@ export const makeAppRunner = (host: AppRunnerHost) => {
                 Schema.encodeSync(ElicitationReply)(
                   Schema.decodeUnknownSync(ElicitationReply)(await elicit(input)),
                 );
+        const outbound = options.globalOutbound;
+        const blobs =
+          options.blobs === null || outbound === null
+            ? null
+            : blobTransfer({
+                control: options.blobs.control,
+                store: options.blobs.store,
+                outbound,
+                signal: lifetime.signal,
+              });
         const cache = options.cache === null ? undefined : yield* options.cache;
         const closeCache = cache?.close ?? Effect.void;
         const call = yield* Effect.acquireRelease(
@@ -507,6 +528,7 @@ export const makeAppRunner = (host: AppRunnerHost) => {
                 workflow,
                 options.controls,
                 cache?.callback ?? null,
+                blobs,
               ),
             catch: (cause) => cause,
           }).pipe(
@@ -601,7 +623,22 @@ export const makeAppRunner = (host: AppRunnerHost) => {
   ) =>
     Effect.gen(function* () {
       const id = crypto.randomUUID();
+
       const { command } = invocation;
+
+      const store = host.userContent;
+      const transfer =
+        capabilities.blobs == null || store === undefined
+          ? null
+          : blobTransfer({
+              control: capabilities.blobs,
+              store,
+              outbound: host.outbound(invocation.app, invocation.hostApi),
+              signal: (yield* Effect.acquireRelease(
+                Effect.sync(() => new AbortController()),
+                (controller) => Effect.sync(() => controller.abort()),
+              )).signal,
+            });
       const result = yield* target
         .invoke(
           {
@@ -630,6 +667,7 @@ export const makeAppRunner = (host: AppRunnerHost) => {
           },
           capabilities.elicit,
           capabilities.controls,
+          transfer,
         )
         .pipe(
           waiting,
@@ -794,6 +832,10 @@ export const makeAppRunner = (host: AppRunnerHost) => {
           globalOutbound: host.outbound(invocation.app, invocation.hostApi),
           elicit: capabilities.elicit,
           controls: capabilities.controls,
+          blobs:
+            capabilities.blobs == null || host.userContent === undefined
+              ? null
+              : { control: capabilities.blobs, store: host.userContent },
           ...(capabilities.workflow === undefined
             ? {}
             : {
@@ -829,6 +871,7 @@ export const makeAppRunner = (host: AppRunnerHost) => {
           globalOutbound: null,
           elicit: null,
           controls: null,
+          blobs: null,
           cache: null,
           explain: true,
           waiting: notTimed,

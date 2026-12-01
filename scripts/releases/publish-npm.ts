@@ -23,6 +23,7 @@ const RegistryVersion = Schema.Struct({
 });
 const Launcher = Schema.fromJsonString(
   Schema.Struct({
+    name: Schema.String,
     version: Schema.String,
     runtimes: Schema.Record(Schema.String, Schema.String),
   }),
@@ -35,6 +36,13 @@ NodeRuntime.runMain(
       const path = yield* Path.Path;
       const http = yield* HttpClient.HttpClient;
       const processes = yield* ChildProcessSpawner.ChildProcessSpawner;
+      const packageName = release.npmPackage;
+      if (packageName === undefined)
+        return yield* Effect.die(
+          new Error(
+            "Set EXECUTOR_NPM_PACKAGE to a fork-owned npm package before publishing; this fork does not publish the upstream executor package.",
+          ),
+        );
       const token = yield* Config.Redacted("NPM_TOKEN");
       const directory = process.argv[2];
       if (directory === undefined)
@@ -68,6 +76,12 @@ NodeRuntime.runMain(
       const launcher = yield* fs
         .readFileString(path.join(launcherDirectory, "package.json"))
         .pipe(Effect.flatMap(Schema.decodeUnknownEffect(Launcher)));
+      if (launcher.name !== packageName)
+        return yield* Effect.die(
+          new Error(
+            `The launcher package is ${launcher.name}, not configured package ${packageName}.`,
+          ),
+        );
       if (launcher.version !== release.version)
         return yield* Effect.die(
           new Error(`The launcher is ${launcher.version}, not ${release.version}.`),
@@ -103,9 +117,12 @@ NodeRuntime.runMain(
       }
 
       const registry = npmRegistry;
-      const before = yield* distTagsBeforePublishing(registry, "executor");
+
+      const before = yield* distTagsBeforePublishing(registry, packageName);
+
       const integrity = `sha512-${(yield* digest(file, "sha512")).digest("base64")}`;
-      const existing = yield* http.get(`${registry}/executor/${release.version}`);
+      const packageVersionUrl = `${registry}/${encodeURIComponent(packageName)}/${release.version}`;
+      const existing = yield* http.get(packageVersionUrl);
       if (existing.status === 404) {
         yield* existing.text;
         const temporary = yield* fs.makeTempDirectoryScoped({ prefix: "executor-npm-" });
@@ -144,7 +161,7 @@ NodeRuntime.runMain(
           );
         yield* Console.log(`Already published ${release.version} with matching integrity`);
       }
-      yield* http.get(`${registry}/executor/${release.version}`).pipe(
+      yield* http.get(packageVersionUrl).pipe(
         Effect.flatMap((response) => response.json),
         Effect.flatMap(Schema.decodeUnknownEffect(RegistryVersion)),
         Effect.flatMap((published) =>
@@ -158,13 +175,13 @@ NodeRuntime.runMain(
       yield* Console.log(`Verified public npm archive ${release.version}`);
       const after = yield* awaitNpmChannel({
         registry,
-        packageName: "executor",
+        packageName,
         channel: release.channel,
         version: release.version,
         before,
       });
       yield* Console.log(
-        `Published executor@${release.channel}: ${release.version}; latest=${after.latest}`,
+        `Published ${packageName}@${release.channel}: ${release.version}; latest=${after.latest}`,
       );
     }),
   ).pipe(Effect.provide(NodeServices.layer), Effect.provide(FetchHttpClient.layer)),

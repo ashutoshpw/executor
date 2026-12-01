@@ -22,6 +22,7 @@ const run = (
   }).pipe(Effect.scoped);
 
 const world = Effect.gen(function* () {
+  const releaseBranch = "v2";
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const check = path.resolve("scripts/check-lockfile.ts");
@@ -30,7 +31,7 @@ const world = Effect.gen(function* () {
   const gitConfig = path.join(root, "gitconfig");
   yield* fs.writeFileString(
     gitConfig,
-    "[init]\n\tdefaultBranch = main\n[user]\n\tname = Maintainer\n\temail = maintainer@example.com\n",
+    `[init]\n\tdefaultBranch = ${releaseBranch}\n[user]\n\tname = Maintainer\n\temail = maintainer@example.com\n`,
   );
   const env = {
     GIT_CONFIG_GLOBAL: gitConfig,
@@ -152,7 +153,8 @@ const world = Effect.gen(function* () {
         output: prepared.output + pushed.output,
       };
     });
-  const remoteHead = (remote: string) => ok(remote, "git", ["rev-parse", "main"]);
+
+  const remoteHead = (remote: string) => ok(remote, "git", ["rev-parse", releaseBranch]);
   const editLock = (checkout: string, edit: (text: string) => string) =>
     Effect.gen(function* () {
       const text = yield* lock(checkout);
@@ -206,6 +208,7 @@ esac
       readonly pushed?: { readonly outputs: Record<string, string> } | undefined;
     },
     outcomes: { readonly lock?: string; readonly push?: string } = {},
+    enableIssues = false,
   ) =>
     Effect.gen(function* () {
       yield* fs.writeFileString(path.join(gh, "calls"), "");
@@ -218,6 +221,8 @@ esac
         GITHUB_SERVER_URL: "https://github.com",
         GITHUB_REPOSITORY: "example/repo",
         GITHUB_RUN_ID: "100",
+        EXECUTOR_RELEASE_BRANCH: releaseBranch,
+        EXECUTOR_ENABLE_GITHUB_ISSUES: enableIssues ? "true" : "false",
         LOCK_OUTCOME: outcomes.lock ?? "success",
         PUSH_OUTCOME: outcomes.push ?? (tick.pushed ? "success" : "skipped"),
         REFUSED: p.refused || q.refused || "",
@@ -242,6 +247,7 @@ esac
     checkPullRequest,
     commit,
     env,
+    releaseBranch,
     install,
     lock,
     ok,
@@ -424,7 +430,7 @@ layer(NodeServices.layer, { excludeTestServices: true })("bun.lock stays in sync
     }).pipe(Effect.scoped),
   );
 
-  it.effect("the repair prepares without pushing, then pushes a fresh lock to a stale main", () =>
+  it.effect("the repair prepares without pushing, then pushes a fresh lock to stale v2", () =>
     Effect.gen(function* () {
       const w = yield* world;
       const main = yield* w.checkout("main");
@@ -444,14 +450,21 @@ layer(NodeServices.layer, { excludeTestServices: true })("bun.lock stays in sync
       expect(pushed.exitCode, pushed.output).toBe(0);
       expect(pushed.outputs).toEqual({ pushed: "true", repaired: commit });
       expect(yield* w.remoteHead(remote)).toBe(commit);
-      expect(yield* w.ok(remote, "git", ["log", "-1", "--format=%s|%an|%ae", "main"])).toBe(
+      expect(
+        yield* w.ok(remote, "git", ["log", "-1", "--format=%s|%an|%ae", w.releaseBranch]),
+      ).toBe(
         "Refresh bun.lock [skip ci]|github-actions[bot]|41898282+github-actions[bot]@users.noreply.github.com",
       );
-      expect(yield* w.ok(remote, "git", ["log", "-1", "--format=%b", "main"])).toBe(
+      expect(yield* w.ok(remote, "git", ["log", "-1", "--format=%b", w.releaseBranch])).toBe(
         '"packages/a": "1.0.0" -> "1.0.1"',
       );
       expect(yield* w.ok(remote, "git", ["diff", "--name-only", before, "main"])).toBe("bun.lock");
       expect(yield* w.ok(remote, "git", ["rev-parse", "main^"])).toBe(before);
+      expect(yield* w.ok(remote, "git", ["diff", "--name-only", before, w.releaseBranch])).toBe(
+        "bun.lock",
+      );
+
+      expect(yield* w.ok(remote, "git", ["rev-parse", `${w.releaseBranch}^`])).toBe(before);
       expect((yield* run(main, "node", [w.check], w.env)).exitCode).toBe(0);
       const again = yield* w.repairMain(main, remote);
       expect(again.output).toContain("bun.lock is what `bun install` writes.");
@@ -461,7 +474,7 @@ layer(NodeServices.layer, { excludeTestServices: true })("bun.lock stays in sync
     }).pipe(Effect.scoped),
   );
 
-  it.effect("after a push the checkout holds main exactly, for the version bump after it", () =>
+  it.effect("after a push the checkout holds v2 exactly, for the version bump after it", () =>
     Effect.gen(function* () {
       const w = yield* world;
       const main = yield* w.checkout("main");
@@ -502,13 +515,14 @@ layer(NodeServices.layer, { excludeTestServices: true })("bun.lock stays in sync
     }).pipe(Effect.scoped),
   );
 
-  it.effect("when main moved after the checkout, the repair pushes nothing and exits 0", () =>
+  it.effect("when v2 moved after the checkout, the repair pushes nothing and exits 0", () =>
     Effect.gen(function* () {
       const w = yield* world;
       const main = yield* w.checkout("main");
       yield* w.setVersion(main, "a", "1.0.1");
       yield* w.commit(main, "Bump a without the lock (#1)");
       const read = yield* w.ok(main, "git", ["rev-parse", "HEAD"]);
+
       const remote = yield* w.remoteFor(main);
       const other = `${w.root}/other`;
       yield* w.ok(w.root, "git", ["clone", "--quiet", remote, other]);
@@ -519,19 +533,20 @@ layer(NodeServices.layer, { excludeTestServices: true })("bun.lock stays in sync
         "-m",
         "Change the product (#2)",
       ]);
-      yield* w.ok(other, "git", ["push", "--quiet", "origin", "HEAD:main"]);
+      yield* w.ok(other, "git", ["push", "--quiet", "origin", `HEAD:${w.releaseBranch}`]);
       const moved = yield* w.remoteHead(remote);
 
       const result = yield* w.repairMain(main, remote);
       expect(result.output).toContain("so the bun.lock refresh was not pushed");
       expect(result.pushed?.outputs).toEqual({});
+
       expect(yield* w.remoteHead(remote)).toBe(moved);
       expect(yield* w.ok(main, "git", ["rev-parse", "HEAD"])).toBe(read);
       expect(yield* w.ok(main, "git", ["status", "--porcelain"])).toBe("");
     }).pipe(Effect.scoped),
   );
 
-  it.effect("a refused push while main is unchanged warns and leaves main as it was", () =>
+  it.effect("a refused push while v2 is unchanged warns and leaves it as it was", () =>
     Effect.gen(function* () {
       const w = yield* world;
       const main = yield* w.checkout("main");
@@ -551,7 +566,7 @@ layer(NodeServices.layer, { excludeTestServices: true })("bun.lock stays in sync
       );
       const result = yield* w.repairMain(main, remote);
       expect(result.output).toContain(
-        "::warning::Pushing the bun.lock refresh to main was refused",
+        `::warning::Pushing the bun.lock refresh to ${w.releaseBranch} was refused`,
       );
       expect(result.pushed?.outputs).toEqual({ refused: "true" });
       expect(yield* w.remoteHead(remote)).toBe(read);
@@ -560,15 +575,18 @@ layer(NodeServices.layer, { excludeTestServices: true })("bun.lock stays in sync
     }).pipe(Effect.scoped),
   );
 
-  it.effect("a push that cannot reach main at all warns and leaves main as it was", () =>
+  it.effect("a push that cannot reach v2 warns and leaves it as it was", () =>
     Effect.gen(function* () {
       const w = yield* world;
       const main = yield* w.checkout("main");
       yield* w.setVersion(main, "a", "1.0.1");
       yield* w.commit(main, "Bump a without the lock (#1)");
+
       const read = yield* w.ok(main, "git", ["rev-parse", "HEAD"]);
       const result = yield* w.repairMain(main, `${w.root}/no-such-remote.git`);
-      expect(result.output).toContain("::warning::Pushing the bun.lock refresh to main failed");
+      expect(result.output).toContain(
+        `::warning::Pushing the bun.lock refresh to ${w.releaseBranch} failed`,
+      );
       expect(result.pushed?.outputs).toEqual({ refused: "true" });
       expect(yield* w.ok(main, "git", ["rev-parse", "HEAD"])).toBe(read);
       expect(yield* w.ok(main, "git", ["status", "--porcelain"])).toBe("");
@@ -582,6 +600,7 @@ layer(NodeServices.layer, { excludeTestServices: true })("bun.lock stays in sync
       yield* w.setVersion(main, "a", "1.0.1");
       yield* w.commit(main, "Bump a without the lock (#1)");
       const start = yield* w.ok(main, "git", ["rev-parse", "HEAD"]);
+
       const remote = yield* w.remoteFor(main);
       yield* w.install(main);
       yield* Effect.flatMap(FileSystem.FileSystem, (fs) =>
@@ -646,13 +665,15 @@ exit $status
       const first = yield* w.ok(main, "git", ["rev-parse", "HEAD"]);
       const remote = yield* w.remoteFor(main);
 
-      const opened = yield* w.issueStep(main, yield* w.repairMain(main, remote));
+      const opened = yield* w.issueStep(main, yield* w.repairMain(main, remote), {}, true);
       expect(opened.calls.filter((call) => /^(label|issue) create/.test(call))).toHaveLength(2);
       expect(opened.calls.find((call) => call.startsWith("issue create"))).toContain(
-        "--title The bun.lock repair on main needs a person --label lock-repair-refused",
+        `--title The bun.lock repair on ${w.releaseBranch} needs a person --label lock-repair-refused`,
       );
       expect(opened.open).toBe("7");
-      expect(opened.body).toContain("~~~text\nbun.lock on main is not what `bun install` writes");
+      expect(opened.body).toContain(
+        `~~~text\nbun.lock on ${w.releaseBranch} is not what \`bun install\` writes`,
+      );
       expect(opened.body).toContain('+    "a": ["a@workspace:packages/a"],');
       expect(opened.body).toContain(
         `- Latest: https://github.com/example/repo/actions/runs/100 on ${first}`,
@@ -664,7 +685,7 @@ exit $status
 
       yield* w.ok(main, "git", ["commit", "--quiet", "--allow-empty", "-m", "Change (#2)"]);
       const later = yield* w.ok(main, "git", ["rev-parse", "HEAD"]);
-      const updated = yield* w.issueStep(main, yield* w.repairMain(main, remote));
+      const updated = yield* w.issueStep(main, yield* w.repairMain(main, remote), {}, true);
       expect(updated.calls.filter((call) => call.includes("create"))).toEqual([]);
       expect(updated.calls.some((call) => call.startsWith("issue edit 7"))).toBe(true);
       expect(updated.body).toContain(
@@ -674,28 +695,46 @@ exit $status
 
       yield* w.install(main);
       yield* w.commit(main, "Refresh bun.lock (#3)");
-      const closed = yield* w.issueStep(main, yield* w.repairMain(main, remote));
+      const closed = yield* w.issueStep(main, yield* w.repairMain(main, remote), {}, true);
       expect(closed.calls.filter((call) => call.startsWith("issue close 7"))).toHaveLength(1);
       expect(closed.open).toBe("");
+
       expect(closed.body).toContain("is what `bun install` writes again");
-      const quiet = yield* w.issueStep(main, yield* w.repairMain(main, remote));
+      const quiet = yield* w.issueStep(main, yield* w.repairMain(main, remote), {}, true);
       expect(quiet.calls.map((call) => call.split(" ").slice(0, 2).join(" "))).toEqual([
         "issue list",
       ]);
     }).pipe(Effect.scoped),
   );
 
-  it.effect("a repair step that fails or times out opens the issue; a moved main leaves it", () =>
+  it.effect("GitHub issue automation stays disabled unless an operator enables it", () =>
+    Effect.gen(function* () {
+      const w = yield* world;
+      const checkout = yield* w.checkout("issues-disabled");
+      const result = yield* w.issueStep(checkout, {}, { lock: "failure" });
+      expect(result.output).toContain("GitHub Issues are disabled for this fork");
+      expect(result.calls).toEqual([]);
+      expect(result.open).toBe("");
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("a repair step that fails or times out opens the issue; a moved v2 leaves it", () =>
     Effect.gen(function* () {
       const w = yield* world;
       const main = yield* w.checkout("main");
-      const crashed = yield* w.issueStep(main, {}, { lock: "failure" });
+      const crashed = yield* w.issueStep(main, {}, { lock: "failure" }, true);
       expect(crashed.open).toBe("7");
+
       expect(crashed.body).toContain("The step that refreshes bun.lock failed or ran out of time.");
-      const moved = yield* w.issueStep(main, {
-        prepared: { outputs: { ready: "true" } },
-        pushed: { outputs: {} },
-      });
+      const moved = yield* w.issueStep(
+        main,
+        {
+          prepared: { outputs: { ready: "true" } },
+          pushed: { outputs: {} },
+        },
+        {},
+        true,
+      );
       expect(moved.output).toContain("the issue stays as it is");
       expect(moved.calls.map((call) => call.split(" ").slice(0, 2).join(" "))).toEqual([
         "issue list",
@@ -711,7 +750,12 @@ exit $status
       yield* Effect.flatMap(FileSystem.FileSystem, (fs) =>
         fs.writeFileString(`${w.root}/lock-repair-refused.md`, "line one\n~~~\nping @someone\n"),
       );
-      const result = yield* w.issueStep(main, { prepared: { outputs: { refused: "true" } } });
+      const result = yield* w.issueStep(
+        main,
+        { prepared: { outputs: { refused: "true" } } },
+        {},
+        true,
+      );
       const body = result.body;
       const fence = body.indexOf("~~~text\n");
       const end = body.indexOf("\n~~~\n", fence);

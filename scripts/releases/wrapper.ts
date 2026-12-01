@@ -46,7 +46,14 @@ const build = Effect.gen(function* () {
     JSON.stringify(
       {
         ...manifest,
-        private: false,
+        name: release.npmPackage ?? manifest.name,
+        repository: {
+          ...manifest.repository,
+          url: `https://github.com/${release.repository}.git`,
+        },
+        homepage: `https://github.com/${release.repository}`,
+
+        private: release.npmPackage === undefined,
         bin: { executor: "bin.mjs" },
         files: ["bin.mjs", "bin/executor", "bin/package.json", "README.md", "LICENSE"],
         publishConfig: { access: "public", tag: release.channel },

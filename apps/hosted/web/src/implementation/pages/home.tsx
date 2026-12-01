@@ -30,7 +30,6 @@ export const ranges = [
   { value: "30d", label: "30 days" },
 ] as const satisfies readonly { readonly value: UsageRange; readonly label: string }[];
 
-/** The range the page shows when the address names none. */
 export const defaultRange = "7d" as const satisfies UsageRange;
 
 const dayFormat = new Intl.DateTimeFormat(undefined, {
@@ -40,7 +39,6 @@ const dayFormat = new Intl.DateTimeFormat(undefined, {
 });
 const formatDay = (date: string) => dayFormat.format(new Date(`${date}T00:00:00Z`));
 
-/** Who is using the connected apps, and which apps and tools they use most. */
 export function HomePage({
   range = defaultRange,
   onRangeChange,
@@ -279,7 +277,6 @@ function AgentsTable({ agents }: { readonly agents: UsageReport["agents"] }) {
   );
 }
 
-/** Stacked bars: successful calls in the accent colour, failures in the destructive one. */
 function DailyChart({ days }: { readonly days: UsageReport["daily"] }) {
   const width = 600;
   const height = 160;

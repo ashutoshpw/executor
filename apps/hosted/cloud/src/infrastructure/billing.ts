@@ -11,6 +11,7 @@ import { AutumnServerUrl } from "../contracts/autumn.ts";
 import { Config, Effect, Option, Redacted, Schema } from "effect";
 import { productionStage, testStage } from "./stage.ts";
 import { cloudEmulators, testStageEmulatorHost } from "./emulators.ts";
+import { forkBillingScope } from "./fork-config.ts";
 import { seedBillingCatalog } from "./billing-catalog-seed.ts";
 
 export const autumnServer = "https://api.useautumn.com";
@@ -56,10 +57,7 @@ const instanceKey = (value: Redacted.Redacted<string>) =>
   Redacted.make(`am_sk_test_${Redacted.value(value)}`);
 
 const configuredServerUrl = Config.NonEmptyString("AUTUMN_SERVER_URL").pipe(
-  Config.option,
-  Effect.flatMap((value) =>
-    decodeServerUrl(Redacted.make(Option.getOrElse(value, () => autumnServer))),
-  ),
+  Effect.flatMap((value) => decodeServerUrl(Redacted.make(value))),
 );
 
 const instanceUrl = (host: string, slug: string, instance: Redacted.Redacted<string>) =>
@@ -101,6 +99,7 @@ const billingEndpoint = Effect.gen(function* () {
     } satisfies BillingSettings;
   }
   const serverUrl = yield* configuredServerUrl;
+  yield* forkBillingScope;
   const secretKey = yield* Config.Redacted("AUTUMN_SECRET_KEY");
   yield* keyEnvironment(secretKey);
   yield* assertCredentialEndpoint(secretKey, Redacted.value(serverUrl));
@@ -159,6 +158,7 @@ export const billingBindings = Effect.gen(function* () {
     );
   }
   const serverUrl = yield* configuredServerUrl;
+  yield* forkBillingScope;
   const secretKey = yield* Config.Redacted("AUTUMN_SECRET_KEY");
   const environment = yield* keyEnvironment(secretKey);
   if (stage === productionStage && environment !== "live")

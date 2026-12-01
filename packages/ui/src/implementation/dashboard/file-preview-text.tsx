@@ -4,45 +4,35 @@ import { useMemo, useState } from "react";
 import { Button } from "../components/button.tsx";
 import { PreviewToolbar } from "./file-preview-controls.tsx";
 
-/** The charset parameter of a content type, or undefined. */
 const charsetOf = (contentType: string) =>
   /;\s*charset\s*=\s*"?([^";\s]+)"?/iu.exec(contentType)?.[1];
 
-/**
- * Decode text bytes with the charset the content type names, or UTF-8 when it names none or one
- * this browser does not know. A byte order mark is dropped. With `partial`, a multibyte character
- * cut off at the end of the bytes is left out, not turned into a replacement character.
- */
 export function decodeText(bytes: ArrayBuffer, contentType: string, partial: boolean): string {
   const label = charsetOf(contentType);
   let decoder: TextDecoder;
   try {
     decoder = new TextDecoder(label ?? "utf-8");
   } catch {
-    // An unknown label is a mistake in the file's metadata, not a reason to show nothing.
     decoder = new TextDecoder("utf-8");
   }
   const text = decoder.decode(new Uint8Array(bytes), { stream: partial });
   return text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
 }
 
-/** Lines are mounted this many at a time, so a long file cannot flood the page. */
 const linesPerPage = 2000;
 
-/** Split text into lines on LF, CRLF or CR. A final line break does not start another line. */
 const splitLines = (text: string) => {
   const lines = text.split(/\r\n|\r|\n/u);
   if (lines.length > 1 && lines[lines.length - 1] === "") lines.pop();
   return lines;
 };
 
-/** Monospace text with line numbers, a wrap toggle and the line count. */
 export function TextView({
   text,
   note,
 }: {
   readonly text: string;
-  /** A line above the text, for instance that the file was cut short. */
+
   readonly note?: React.ReactNode;
 }) {
   const [wrap, setWrap] = useState(false);
@@ -105,7 +95,6 @@ export function TextView({
   );
 }
 
-/** The banner above a file that was cut at the preview limit. */
 export function TruncationNote({ children }: { readonly children: React.ReactNode }) {
   return (
     <p
