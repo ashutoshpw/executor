@@ -8,7 +8,7 @@ class CheckFailed extends Schema.TaggedError<CheckFailed>()("CheckFailed", {
 }) {}
 
 const usage =
-  "Usage: bun run e2e:check-description (--file <description.md> | - | --pr <number>) [--base <branch>] [--default <ref>]";
+  "Usage: bun run e2e:check-description (--file <description.md> | - | --pr <number>) [--base <branch>] [--default <ref>] [--no-ci-schedule]";
 
 const run = (command: string, args: ReadonlyArray<string>, stdin?: string) =>
   Effect.gen(function* () {
@@ -48,6 +48,7 @@ const program = Effect.gen(function* () {
   };
   const file = option("--file");
   const pr = option("--pr");
+  const noCISchedule = args.includes("--no-ci-schedule");
   const stdin = args.includes("-");
   if (
     [file, pr].filter((given) => given !== undefined).length + (stdin ? 1 : 0) !== 1 ||
@@ -166,6 +167,7 @@ const program = Effect.gen(function* () {
         E2E_COMPARE_BASE: defaultBranch,
         E2E_COMPARE_HEAD: head,
         E2E_LOCAL_CHECK: "1",
+        E2E_NO_CI_WORKFLOWS: noCISchedule ? "1" : "",
 
         GITHUB_ACTIONS: "",
 

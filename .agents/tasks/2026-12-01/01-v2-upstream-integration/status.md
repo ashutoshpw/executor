@@ -1,6 +1,6 @@
 # Status
 
-- **State:** done
+- **State:** in progress
 - **Updated:** 2026-12-01
 - **Owner:** Codex implementation sub-agent
 - **Checkout:** `/home/ashutosh/.worktrees/executor/rebase-v2-upstream-20261116`
@@ -18,3 +18,8 @@
 - Required `notes/coding-style.md`, `notes/project-orientation.md`, and `notes/deferred.md` are absent from this pinned tree; see `plan.md` for substitute guidance sources.
 - The self-host publishing failure was traced to looking up upstream package source through the host-only registry snapshot. Package copies now stage through the shared copy path and deploy from the saved workspace. The named publishing scenario passed once after the fix; see `references/integration-ledger.md` for the failure history and run evidence.
 - Final `bun run format`, `bun run check` (31/31), `bun run lockfile:check`, `bun run apps:protocols`, and `bun run workspace:check --task` passed. Only the unrelated configured-domain publishing scenario was skipped by the focused E2E filter. The candidate descends from the pinned base, upstream snapshot, and reviewed fork candidate; it is clean locally. No push is authorized.
+- A newer upstream export, `3cecd7141d0a84a485ef2ea5db8eebeabc8c4a53` (parent `ffc88b54af898598a4ff65dcaf6866923495f140`), was merged normally on this same branch; no additional worktree was created. The only content conflict in `packages/app-management/src/cli.ts` was reconciled. Its 200 changed files add app-host limits, app-domain controls, builder fairness, account connect links, and remote-tool revision checks. Config review against the export's merge base found no changes to fork release destinations, installers, runtime provenance, or deploy guards.
+- `bun install` after the exported package manifest changes completed without lockfile changes. `bun run e2e:prepare` passed and rebuilt the current app-host test artifacts.
+- Focused validation for the new export passed: five app-host/domain scenarios, two remote MCP member-tool scenarios, one local reserved-connect deployment scenario, and one local sandboxed page-build timeout scenario. The two retained local reports and their exact counts are in the integration ledger.
+- Final `bun run format`, `bun run check` (31/31), `bun run lockfile:check`, and `bun run apps:protocols` passed after the local check adaptations. `bun run workspace:check --task` still needs its clean-after-commit run.
+- The explicit local description check reaches the E2E block validation but fails on `self-host-sso-auto-join.spec.ts` being changed without a matching scenario plan/config entry. `origin/v2` maps this scenario to that file; the previous combined candidate maps it to `self-host-sso.spec.ts` and changes both files. This is a pre-existing candidate issue outside the new export and is left for independent review. No hosted CI, production, or secret validation was performed.

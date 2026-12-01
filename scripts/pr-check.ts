@@ -11,18 +11,18 @@ const usage =
   "Usage: bun run pr:check [--description <file>] [--only static|description|apps-version|release-notes]";
 
 export const notChecked = [
-  "the skip check of a layer whose block says skip (that the layer above's CI run was computed on this layer, scripts/ci/worker-baseline.ts above)",
+  "the upstream CI skip check for a layer whose block says skip (that the layer above's run was computed on this layer, scripts/ci/worker-baseline.ts above)",
   "site: the site build, its links, and the Cloud Workers' upload and start-up size budgets",
   "apps-package: the packed apps package and its scenarios",
   "tooling, tooling-release and tooling-cloud: the tooling suites and their scenarios",
   "self-host-native, collector-native and collector: native tests and the collector build",
   "every E2E scenario and release lane the selection names (local, self-host, scale, Cloud, Docker, CLI, desktop)",
-  "line coverage, and the aggregate check and e2e jobs that judge every job's result",
+  "line coverage, and the upstream aggregate check and e2e jobs that judge every job's result",
 ];
 
 const offline = (what: string, detail: string) =>
   new PrCheckFailed({
-    message: `pr:check could not ${what}. It needs the network, and cannot check offline: it fetches main and the base from origin (an HTTPS remote needs git credentials), and reads the pull request, its stack and their descriptions with gh, signed in. ${detail.trim()}`,
+    message: `pr:check could not ${what}. It needs the network, and cannot check offline: it fetches origin's default branch and the base from origin (an HTTPS remote needs git credentials), and reads the pull request, its stack and their descriptions with gh, signed in. ${detail.trim()}`,
   });
 
 const run = (command: string, args: ReadonlyArray<string>) =>
@@ -130,7 +130,7 @@ const program = Effect.gen(function* () {
 
   const branch = yield* read("git", ["rev-parse", "--abbrev-ref", "HEAD"]);
   const viewed =
-    branch === "HEAD"
+    branch === "HEAD" || descriptionFile !== undefined
       ? undefined
       : yield* run("gh", ["pr", "view", "--json", "number,title,body,baseRefName"]);
   if (
@@ -147,21 +147,32 @@ const program = Effect.gen(function* () {
     return yield* new PrCheckFailed({
       message: `${branch === "HEAD" ? "HEAD is detached" : `No open pull request for ${branch}`}, so there is no description to check. Write it to a file and run: bun run pr:check --description <file>`,
     });
-  const baseBranch = pullRequest?.baseRefName ?? "main";
+  const advertised = yield* read("git", ["ls-remote", "--symref", "origin", "HEAD"]).pipe(
+    Effect.catchTag("PrCheckFailed", (error) =>
+      Effect.fail(offline("read origin's default branch", error.message)),
+    ),
+  );
+  const defaultBranch = /^ref:\s+refs\/heads\/([^\t\n]+)\tHEAD$/mu.exec(advertised)?.[1];
+  if (defaultBranch === undefined)
+    return yield* new PrCheckFailed({
+      message: "Origin does not advertise its default branch; set it before checking.",
+    });
+  const noTrackedWorkflows = (yield* read("git", ["ls-files", "--", ".github/workflows"])) === "";
+  const baseBranch = pullRequest?.baseRefName ?? defaultBranch;
   yield* read("git", [
     "fetch",
     "--quiet",
     "--refmap=",
     "origin",
-    "+refs/heads/main:refs/pr-check/main",
+    `+refs/heads/${defaultBranch}:refs/pr-check/default`,
     `+refs/heads/${baseBranch}:refs/pr-check/base`,
   ]).pipe(
     Effect.catchTag("PrCheckFailed", (error) =>
-      Effect.fail(offline(`fetch main and ${baseBranch} from origin`, error.message)),
+      Effect.fail(offline(`fetch ${defaultBranch} and ${baseBranch} from origin`, error.message)),
     ),
   );
-  const main = yield* read("git", ["rev-parse", "refs/pr-check/main"]);
-  const meets = yield* read("git", ["merge-base", "HEAD", main]);
+  const defaultCommit = yield* read("git", ["rev-parse", "refs/pr-check/default"]);
+  const meets = yield* read("git", ["merge-base", "HEAD", defaultCommit]);
   const layerBase = yield* read("git", ["merge-base", "HEAD", "refs/pr-check/base"]);
 
   const work = path.resolve(".local", "pr-check");
@@ -170,11 +181,11 @@ const program = Effect.gen(function* () {
   const body = pullRequest?.body ?? (yield* fs.readFileString(descriptionFile!));
   yield* fs.writeFileString(description, body);
   yield* Console.log(
-    `Checking ${branch} at ${(yield* read("git", ["rev-parse", "--short", "HEAD"])).trim()} against main at ${main.slice(0, 9)}${pullRequest === undefined ? `, with the description in ${descriptionFile}` : `, with #${pullRequest.number}'s description`}.`,
+    `Checking ${branch} at ${(yield* read("git", ["rev-parse", "--short", "HEAD"])).trim()} against origin/${defaultBranch} at ${defaultCommit.slice(0, 9)}${pullRequest === undefined ? `, with the description in ${descriptionFile}` : `, with #${pullRequest.number}'s description`}.`,
   );
 
   const otherLayers = Effect.gen(function* () {
-    if (branch === "HEAD") return { passed: true, output: "" };
+    if (branch === "HEAD" || pullRequest === undefined) return { passed: true, output: "" };
     const stack = yield* run("gh", ["stack", "view", "--json"]);
     if (stack.exitCode === 2) return { passed: true, output: "" };
     if (stack.exitCode !== 0)
@@ -249,14 +260,18 @@ const program = Effect.gen(function* () {
   });
 
   const apps = Effect.gen(function* () {
-    const mainCheckout = path.join(work, "main");
-    const lockCheckout = path.join(work, "meets-main");
-    yield* checkout(mainCheckout, main);
+    const defaultCheckout = path.join(work, "default");
+    const lockCheckout = path.join(work, "meets-default");
+    yield* checkout(defaultCheckout, defaultCommit);
     yield* checkout(lockCheckout, meets);
     const steps = ["base-build", "lockfile", "bump", "protocols"];
     let output = "";
     for (const name of steps) {
-      const result = yield* run("scripts/ci/apps-version.sh", [name, mainCheckout, lockCheckout]);
+      const result = yield* run("scripts/ci/apps-version.sh", [
+        name,
+        defaultCheckout,
+        lockCheckout,
+      ]);
       output += `--- ${name}\n${result.output}`;
       if (result.exitCode !== 0) return { passed: false, output };
     }
@@ -278,6 +293,7 @@ const program = Effect.gen(function* () {
                 description,
                 "--base",
                 baseBranch,
+                ...(noTrackedWorkflows ? ["--no-ci-schedule"] : []),
                 ...(pullRequest === undefined ? [] : ["--pull", String(pullRequest.number)]),
               ]);
               const others = yield* otherLayers;
@@ -307,7 +323,7 @@ const program = Effect.gen(function* () {
       `\n=== release-notes: check each note's kind and who it will be shown to:\n${notes.output.trimEnd()}`,
     );
   yield* Console.log(
-    `\nNot checked here; CI runs these after the push:\n${[
+    `\nNot checked by this local command. This fork has no tracked GitHub workflows, so no hosted CI result is implied:\n${[
       ...(only === undefined
         ? []
         : known.filter((name) => name !== only).map((name) => `${name} (left out by --only)`)),

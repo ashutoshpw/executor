@@ -16,6 +16,7 @@ import {
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { createHash } from "node:crypto";
 import { collectorChanged, collectorScenarios } from "./collector-inputs.ts";
+import { nodeSuitesChanged, notRunInChecks } from "./node-suites.ts";
 import { desktopServersChanged } from "./desktop-servers-inputs.ts";
 import { sandboxedPageBuildScenarios } from "./sandboxed-page-builds.ts";
 import { lanesFor, releaseSources } from "./release-lanes.ts";
@@ -589,6 +590,32 @@ const everyRunJobs = [
 ];
 
 const PackageScripts = Schema.Struct({ scripts: Schema.Record(Schema.String, Schema.String) });
+const appsPlatformUnsettled = (): ReadonlyArray<string> => {
+  const byFile = new Map<
+    string,
+    Array<readonly [string, (typeof scenarios)[keyof typeof scenarios]]>
+  >();
+  for (const [key, scenario] of Object.entries(scenarios))
+    byFile.set(scenario.file, [...(byFile.get(scenario.file) ?? []), [key, scenario] as const]);
+  const problems: Array<string> = [];
+  for (const [file, entries] of byFile) {
+    const pinned = (scenario: (typeof entries)[number][1]) =>
+      scenario.serverEnvironment?.["EXECUTOR_APPS_PLATFORM"] !== undefined;
+    for (const [key, scenario] of entries)
+      if (scenario.newFormat === true && pinned(scenario))
+        problems.push(
+          `${key} (e2e/tests/${file}) has newFormat: true and pins EXECUTOR_APPS_PLATFORM; keep one.`,
+        );
+    if (!entries.some(([, scenario]) => scenario.newFormat === true)) continue;
+    for (const [key, scenario] of entries)
+      if (scenario.newFormat !== true && !pinned(scenario))
+        problems.push(
+          `${key} (e2e/tests/${file}) has neither: add newFormat: true if it needs new-format apps, or pin EXECUTOR_APPS_PLATFORM: "false" if it is today's.`,
+        );
+  }
+  return problems;
+};
+
 const suiteConfigs: Record<string, () => Promise<unknown>> = {
   "alchemy-dev-output.config.ts": () => import("./alchemy-dev-output.config.ts"),
   "alchemy-first-builds.config.ts": () => import("./alchemy-first-builds.config.ts"),
@@ -677,6 +704,7 @@ const suiteConfigs: Record<string, () => Promise<unknown>> = {
   "typecheck-runner.config.ts": () => import("./typecheck-runner.config.ts"),
   "webhook-sweep-waits.config.ts": () => import("./webhook-sweep-waits.config.ts"),
   "welcome-email.config.ts": () => import("./welcome-email.config.ts"),
+  "workspace-check.config.ts": () => import("./workspace-check.config.ts"),
   "worker-sizes.config.ts": () => import("./worker-sizes.config.ts"),
   "apps-next-page.config.ts": () => import("./apps-next-page.config.ts"),
   "apps-r2-stores.config.ts": () => import("./apps-r2-stores.config.ts"),
@@ -716,6 +744,7 @@ const separateSuites = Effect.gen(function* () {
       )
     : [];
   const suites = new Map<string, Suite>();
+  const noTrackedWorkflows = workflows.length === 0;
   const checksText =
     workflows.find(({ label }) => label.endsWith("(.github/workflows/checks.yml)"))?.text ?? "";
   const checksJob = (job: string) => {
@@ -725,6 +754,11 @@ const separateSuites = Effect.gen(function* () {
     const end = rest.slice(1).search(/\n {2}[a-z0-9-]+:\n/);
     return end === -1 ? rest : rest.slice(0, end + 1);
   };
+  const unsettled = appsPlatformUnsettled();
+  if (unsettled.length > 0)
+    return yield* new SelectionFailed({
+      message: `Every scenario in a spec file with new-format scenarios says how its server runs: newFormat: true (the setting on) or a pinned EXECUTOR_APPS_PLATFORM in serverEnvironment, and none says both. Servers start with the setting off unless their scenario says otherwise, as every released build does. ${unsettled.join(" ")}`,
+    });
   const configs = (yield* fs.readDirectory(e2e))
     .filter((name) => name.endsWith(".config.ts") && name !== "vitest.config.ts")
     .sort();
@@ -737,6 +771,7 @@ const separateSuites = Effect.gen(function* () {
         ...missing.map((name) => `Remove ${name}, which no longer exists.`),
       ].join(" ")}`,
     });
+  const unrun: Array<string> = [];
   for (const name of configs) {
     const config = `e2e/${name}`;
     const unsupported = `${config} must export a config object whose test.include lists e2e/tests/*.spec.ts paths, so the selection can tell which suite runs them.`;
@@ -760,6 +795,13 @@ const separateSuites = Effect.gen(function* () {
     const runs = (text: string) =>
       passesConfig.test(text) ||
       commands.some((command) => new RegExp(`${escape(command)}(?![\\w:-])`).test(text));
+    const listed = Object.hasOwn(notRunInChecks, name);
+    if (!noTrackedWorkflows && workflows.some(({ text }) => runs(text)) === listed)
+      unrun.push(
+        listed
+          ? `${config} is run by a workflow, so remove it from notRunInChecks in e2e/node-suites.ts.`
+          : `No workflow runs ${config}. Run it in .github/workflows/checks.yml (e2e/node-suites.ts lists what e2e-node-suites runs), or list it in notRunInChecks in e2e/node-suites.ts with why CI cannot run it.`,
+      );
     for (const file of files)
       suites.set(file, {
         config,
@@ -768,6 +810,7 @@ const separateSuites = Effect.gen(function* () {
         everyPullRequest: everyRunJobs.some((job) => runs(checksJob(job))),
       });
   }
+  if (unrun.length > 0) return yield* new SelectionFailed({ message: unrun.join(" ") });
   return suites;
 });
 
@@ -988,6 +1031,7 @@ const checkNamed = (
   block: string,
   suites: ReadonlyMap<string, Suite>,
   changedDeployedOnly: ReadonlySet<string>,
+  noCIWorkflows: boolean,
   retry: string,
 ) =>
   Effect.gen(function* () {
@@ -1006,7 +1050,9 @@ const checkNamed = (
           `Correct each of these lines in the description's e2e block. ${retry}`,
         ].join("\n"),
       });
-    const elsewhere = named.filter((file) => !jobFiles.has(file) && !changedDeployedOnly.has(file));
+    const elsewhere = noCIWorkflows
+      ? []
+      : named.filter((file) => !jobFiles.has(file) && !changedDeployedOnly.has(file));
     if (elsewhere.length > 0)
       return yield* new SelectionFailed({
         message: [
@@ -1041,10 +1087,16 @@ runMain(
     const summary = yield* Config.String("GITHUB_STEP_SUMMARY").pipe(Config.option);
 
     const local = (yield* Config.String("E2E_LOCAL_CHECK").pipe(Config.withDefault(""))) !== "";
+    const noCIWorkflows =
+      (yield* Config.String("E2E_NO_CI_WORKFLOWS").pipe(Config.withDefault(""))) === "1";
     if (local && (yield* Config.String("GITHUB_ACTIONS").pipe(Config.withDefault(""))) === "true")
       return yield* new SelectionFailed({
         message:
           "E2E_LOCAL_CHECK is set in a GitHub Actions run. It is the mode of e2e/check-description.ts, which passes a skip that has no layer above; a workflow must never set it. Remove it from the workflow, runner or repository variables that set it.",
+      });
+    if (noCIWorkflows && !local)
+      return yield* new SelectionFailed({
+        message: "E2E_NO_CI_WORKFLOWS is only valid in the local description checker.",
       });
     const retry = local
       ? "Edit the description and check it again"
@@ -1172,7 +1224,7 @@ runMain(
         yield* fs.writeFileString(summary.value, `${report}\n`, { flag: "a" });
       return;
     }
-    const uncovered = coverageProblems();
+    const uncovered = noCIWorkflows ? [] : coverageProblems();
     if (uncovered.length > 0)
       return yield* new SelectionFailed({
         message: [
@@ -1181,6 +1233,10 @@ runMain(
           'Add a scenario to a job pattern in e2e/ci-selection.ts; a Cloud scenario without runtime "managed", "rate-limited" or "rolled-back" runs in Cloud tests on main. Otherwise mark the target not-run with its reason in e2e/test-plan.ts, or add it to notRunInCi in e2e/ci-selection.ts with why no CI job runs it.',
         ].join("\n"),
       });
+    if (noCIWorkflows)
+      yield* Console.log(
+        "This checkout has no tracked GitHub workflows; the local description check validates E2E block names against known specs and configs, but cannot validate hosted suite assignments or scheduling.",
+      );
     const compareBase = yield* Config.String("E2E_COMPARE_BASE").pipe(Config.withDefault(""));
     const compareHead = yield* Config.String("E2E_COMPARE_HEAD").pipe(Config.withDefault(""));
     const compared =
@@ -1307,6 +1363,7 @@ runMain(
           blocksIn(read!.body)[0]!,
           suites,
           new Set([...deployedOnlyRun].map((title) => fileOf.get(title)!)),
+          noCIWorkflows,
           `${retry}.`,
         )
       : block;
@@ -1322,12 +1379,14 @@ runMain(
       ready && Array.isArray(chosen) && broad.length > 0
         ? { all: `ready for review, and ${broadReason}` }
         : chosen;
-    const changedElsewhere = stackSpecs.filter(
-      (file) =>
-        (specFiles.has(file) || suites.has(file)) &&
-        !jobFiles.has(file) &&
-        ![...deployedOnlyRun].some((title) => fileOf.get(title) === file),
-    );
+    const changedElsewhere = noCIWorkflows
+      ? []
+      : stackSpecs.filter(
+          (file) =>
+            (specFiles.has(file) || suites.has(file)) &&
+            !jobFiles.has(file) &&
+            ![...deployedOnlyRun].some((title) => fileOf.get(title) === file),
+        );
     const repinned =
       read === undefined || defaultBranch === ""
         ? []
@@ -1388,6 +1447,8 @@ runMain(
             }))(lanesFor(yield* releaseSources, compared));
     const collector =
       compared === undefined || compared.length >= compareFileLimit || collectorChanged(compared);
+    const nodeSuites =
+      compared === undefined || compared.length >= compareFileLimit || nodeSuitesChanged(compared);
     const desktopServers =
       compared === undefined ||
       compared.length >= compareFileLimit ||
@@ -1585,6 +1646,7 @@ runMain(
       `collector=${collector}`,
       `desktop-servers=${desktopServers ? "true" : ""}`,
       `page-builds=${pageBuilds ? "true" : ""}`,
+      `node-suites=${files === undefined || nodeSuites ? "true" : ""}`,
       `full=${files === undefined}`,
       draftLine,
       `gate=${read === undefined ? "push" : draft === true ? "draft" : files === undefined ? "full" : "narrowed"}`,
@@ -1692,6 +1754,9 @@ runMain(
       pageBuilds
         ? "e2e-page-builds: runs, on GitHub's ubuntu-24.04 runner, since the selection has a sandboxed page build (e2e/sandboxed-page-builds.ts)."
         : "e2e-page-builds: skipped, the selection has no sandboxed page build (e2e/sandboxed-page-builds.ts).",
+      files === undefined || nodeSuites
+        ? "e2e-node-suites: runs the node suites (e2e/node-suites.ts)."
+        : "e2e-node-suites: skipped, nothing the node suites depend on changed (e2e/node-suites.ts).",
       "",
       ...selections
         .filter(({ repeated }) => repeated > 0)

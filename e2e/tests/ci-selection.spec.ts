@@ -386,6 +386,7 @@ const startedBy = {
     "self-host-catalog",
     "cloud-runners",
     "release-local",
+    "node-suites",
   ],
   "e2e-build": [
     "local-shards",
@@ -393,6 +394,7 @@ const startedBy = {
     "self-host-inventory",
     "self-host-catalog",
     "cloud-runners",
+    "node-suites",
   ],
   "e2e-local": ["local-shards"],
   "e2e-self-host": ["self-host-shards"],
@@ -403,6 +405,7 @@ const startedBy = {
   "release-local-desktop": ["release-local"],
   "e2e-desktop-servers": ["desktop-servers"],
   "e2e-page-builds": ["page-builds"],
+  "e2e-node-suites": ["node-suites"],
 } as const;
 type E2eJob = keyof typeof startedBy;
 const e2eJobs = Object.keys(startedBy) as ReadonlyArray<E2eJob>;
@@ -610,6 +613,7 @@ layer(NodeServices.layer)("CI E2E selection", (it) => {
           "collector",
           "desktop-servers",
           "page-builds",
+          "node-suites",
           "full",
           "draft",
           "gate",
@@ -617,6 +621,7 @@ layer(NodeServices.layer)("CI E2E selection", (it) => {
       );
       expect(run.outputs).toMatchObject({ draft: "false", gate: "push" });
       expect(run.outputs["page-builds"], "a full run proves the page-build sandbox").toBe("true");
+      expect(run.outputs["node-suites"], "a full run runs the node suites").toBe("true");
       for (const job of [...jobs, ...runnerOutputs]) expect(run.outputs[job], job).not.toBe("");
       for (const lane of [...laneOutputs, "release-docker-engine"])
         expect(run.outputs[lane], lane).toBe("");
@@ -5444,6 +5449,7 @@ layer(NodeServices.layer)("Release check after a push to main", (it) => {
                         "release-docker": "x",
                         "desktop-servers": "true",
                         "page-builds": "true",
+                        "node-suites": "true",
                       }
                     : {},
               },
