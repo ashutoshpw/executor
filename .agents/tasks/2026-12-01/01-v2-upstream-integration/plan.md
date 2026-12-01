@@ -40,7 +40,7 @@ The checkout's `AGENTS.md` points to `notes/coding-style.md`, `notes/project-ori
 - [x] Merge the newly fetched `3cecd7141d0a84a485ef2ea5db8eebeabc8c4a53` export on the existing branch and reconcile the CLI help conflict.
 - [x] Install the changed app manifests, prepare local E2E assets, and run named app-host, domain, account-connect, remote-tool, and page-build scenarios.
 - [x] Adapt local pre-push checks to the fork's `v2` default and absent hosted workflows; preserve the release/runtime provenance guards.
-- [ ] Commit, run scoped `pr:check` gates, verify ancestry and cleanliness, and record any independent-review blocker.
+- [x] Commit, run scoped `pr:check` gates, verify ancestry and cleanliness, and record independent-review blockers.
 
 ## Acceptance criteria
 
