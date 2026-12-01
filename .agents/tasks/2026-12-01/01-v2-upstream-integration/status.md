@@ -31,11 +31,18 @@
 
 ## Direct-sync acceptance follow-up
 
-- **State:** implementation complete; local commit pending
+- **State:** implementation committed in `51e610ed1`; acceptance record committed in `de0a24182`
 - Added `pr:check --direct-sync` for a no-workflow fork sync. It verifies fetched `origin/v2` ancestry and checks each preserved first-parent release-note commit. The normal PR squash path and hosted deployed-stage checks remain in place.
-- The no-workflow selector reports deployed-only scenarios as unverified. The release-note regression covers an ordinary merge, first-parent file reach, and rejection of an unrelated base. The CLI test covers both framework formats.
+- The no-workflow selector reports deployed-only scenarios as unverified. The release-note regression covers an ordinary merge, first-parent file reach, and rejection of an unrelated base. `localAppsCliRelease` checks that help text describes today's and new framework formats; its runtime check reads only the current framework version (`2.0.0-next.4`), so both formats are not runtime-tested.
 - `bun run e2e:prepare`, named release-note and no-workflow selection scenarios, retained SSO auto-join, and the local CLI scenario passed after fixing two stale test expectations/fixtures. `bun run lockfile:check` passed.
 - `bun run e2e:check` passed. After commit `51e610ed1`, the direct-sync release-note and description gates each passed again on the committed head.
 - Full `pr:check --direct-sync --description /tmp/executor-v2-local-description.md` passed description, apps-version and release-note gates. Static remains red in the shared dirty tree: 29/31 checks passed; two outside paths fail formatting, and the self-host typecheck reports errors. `apps 2 pins` passed after staging the duplicate deletion. The Cloud release pin warning remains visible.
 - A broad format check was not rerun over newly appeared shared edits. No push, PR, release, deployment, hosted CI or production validation occurred.
 - `bun run workspace:check --task` reported 194 ahead and 0 behind `origin/v2`, then exited 1 because the task ledger and shared worktree edits were uncommitted at the time. The implementation commit is cleanly recorded.
+
+## Independent review follow-up (2026-12-01)
+
+- Corrected the stale pending-commit label and narrowed the CLI coverage claim above. The implementation and acceptance-record commits are already present on this branch.
+- The P1 fixture-test conflict remains under root review. `packages/apps-next/test-apps/README.md` identifies the 96 `*.test.ts` files as repository-only, and `packages/apps-next/vitest.config.ts` plus `apps-next:test` execute them. The package's public `apps/testing` helper is documented in `packages/apps-next/src/testing.ts` as a local author test runtime that runs app code without Executor.
+- Product E2E already covers the user-facing connect path in `e2e/tests/local-apps-host-3.spec.ts` (`localAppsHostMemberConnectAnswer`) and OpenAPI listing/calls in `e2e/tests/cloud-apps-openapi.spec.ts` and `e2e/tests/live-openapi-import.spec.ts`. These do not assert every `apps/testing` helper contract or the fixture's exact multi-account, custom `connect` collision, and composed-client cases.
+- The same package Vitest config runs 15 more tests in `example/`, `template/`, and `skills/app-authoring/samples/`. No files in the SDK, examples, templates, skills, fixture apps, or runnable tests were changed in this follow-up. Resolution requires a root choice between a narrowly documented policy exception, retiring the in-process suites and moving distinct product behavior to public-boundary E2E, or redesigning the public testing helper for a supported process/server boundary.
