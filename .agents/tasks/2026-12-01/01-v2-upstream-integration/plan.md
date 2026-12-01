@@ -1,10 +1,10 @@
 # Integrate current upstream v2 into the fork
 
-**Date:** 2026-12-01  
-**Task:** 01-v2-upstream-integration  
-**Owner:** Codex implementation sub-agent  
-**Checkout:** `/home/ashutosh/.worktrees/executor/rebase-v2-upstream-20261116`  
-**Branch:** `sync/v2-upstream-20261201` tracking `origin/v2`  
+**Date:** 2026-12-01
+**Task:** 01-v2-upstream-integration
+**Owner:** Codex implementation sub-agent
+**Checkout:** `/home/ashutosh/.worktrees/executor/rebase-v2-upstream-20261116`
+**Branch:** `sync/v2-upstream-20261201` tracking `origin/v2`
 **Base:** `2050cfbfa2fef21c5ba5fdd55d0a7588cb1a78c2`
 
 **Follow-up export:** `3cecd7141d0a84a485ef2ea5db8eebeabc8c4a53` (parent `ffc88b54af898598a4ff65dcaf6866923495f140`)
@@ -42,13 +42,27 @@ The checkout's `AGENTS.md` points to `notes/coding-style.md`, `notes/project-ori
 - [x] Adapt local pre-push checks to the fork's `v2` default and absent hosted workflows; preserve the release/runtime provenance guards.
 - [x] Commit, run scoped `pr:check` gates, verify ancestry and cleanliness, and record independent-review blockers.
 
+## Direct-sync acceptance follow-up
+
+**Owner:** Codex implementation sub-agent
+**Checkout:** `/home/ashutosh/.worktrees/executor/rebase-v2-upstream-20261116`
+**Branch:** `sync/v2-upstream-20261201` tracking `origin/v2`
+**Starting commit:** `7b3aa0994229982b9d2eed2a60169dd1724f7054`
+
+The implementation resumed at `de0a719b9` after that existing release-note commit; all prior history is preserved.
+
+- [x] Keep the duplicate SSO scenario deletion recorded; the remaining `self-host-sso.spec.ts` scenario and its `e2e/test-plan.ts` entry retain the behavior coverage.
+- [x] Add a fork-only direct fast-forward pre-push mode that validates preserved first-parent release-note commits and does not request unavailable hosted or deployed-stage proof.
+- [x] Preserve the ordinary PR squash and deployed-stage evidence checks when hosted workflows apply.
+- [x] Verify the newest export's merged CLI help and pre-push behavior with focused E2E and the applicable local checks; update the evidence ledger and commit locally.
+
 ## Acceptance criteria
 
 - Candidate descends from `2050cfb`, `ffc88b5`, `a124f45`, and the follow-up export `3cecd714` with normal merge commits retained.
 - Existing fork and upstream product capabilities are represented, including migration data safety and fork release/runtime provenance.
 - Focused named E2E scenarios and `bun run check` / `bun run lockfile:check` results are recorded without treating skipped or blocked runs as passing.
 - Protocol history is handled without reading or displaying protocol JSON contents.
-- Candidate is committed and clean locally; no push, PR, release, or deployment occurs.
+- Implementation is committed locally; unrelated shared worktree edits remain untouched and are named in the handoff. No push, PR, release, or deployment occurs.
 
 ## References
 

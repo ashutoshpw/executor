@@ -1,12 +1,13 @@
 # Status
 
-- **State:** complete
+- **State:** done
 - **Updated:** 2026-12-01
 - **Owner:** Codex implementation sub-agent
 - **Checkout:** `/home/ashutosh/.worktrees/executor/rebase-v2-upstream-20261116`
 - **Branch:** `sync/v2-upstream-20261201`
 - **Base:** `2050cfbfa2fef21c5ba5fdd55d0a7588cb1a78c2` (`origin/v2`)
-- **Commit:** `50bdbd7200bfab1814487264f00559aef1429aa0`
+- **Export merge commit:** `50bdbd7200bfab1814487264f00559aef1429aa0`
+- **Acceptance implementation commit:** `51e610ed1153d736f207de13d9a692dea0567e52` (parent `de0a719b9d717f26353c9502f17ed7000b7e8d3d`)
 
 ## Notes
 
@@ -23,5 +24,18 @@
 - `bun install` after the exported package manifest changes completed without lockfile changes. `bun run e2e:prepare` passed and rebuilt the current app-host test artifacts.
 - Focused validation for the new export passed: five app-host/domain scenarios, two remote MCP member-tool scenarios, one local reserved-connect deployment scenario, and one local sandboxed page-build timeout scenario. The two retained local reports and their exact counts are in the integration ledger.
 - Final `bun run format`, `bun run check` (31/31), `bun run lockfile:check`, and `bun run apps:protocols` passed. `bun run workspace:check --task` passed after commit and confirmed 191 ahead, 0 behind `origin/v2`. The candidate has two-parent ancestry through the new export and remains local and clean.
-- `pr:check --only apps-version` passed. The local description check remains blocked by the earlier candidate's `self-host-sso-auto-join.spec.ts` plan/config mismatch; the branch-wide release-note check is blocked by an earlier commit message containing `<`. The new merge commit's release-note trailer passed its scoped check and was accepted for Cloud, CLI/desktop, and self-host. Details are in `references/integration-ledger.md` for independent review.
+- At the time of the first validation, the local description check was blocked by the duplicate `self-host-sso-auto-join.spec.ts` plan/config mismatch, and branch-wide PR-squash release-note validation was blocked by `<` in an earlier commit. The merge commit's own trailer passed its scoped check and was accepted for Cloud, CLI/desktop, and self-host. The duplicate was later verified and removed; the direct-sync check now models preserved commit messages. Details are in `references/integration-ledger.md`.
 - No hosted CI, production, secret validation, push, PR, release, or deployment occurred.
+- Root confirmed that `e2e/tests/self-host-sso-auto-join.spec.ts` duplicates `selfHostSsoAutoJoin` in `self-host-sso.spec.ts` after normalizing the session type. Its staged deletion removes duplicate execution, not SSO auto-join coverage; the plan entry remains mapped to the retained scenario.
+- The acceptance follow-up was handed off at `7b3aa0994229982b9d2eed2a60169dd1724f7054` and resumed on the same branch at `de0a719b9`. Seventeen other shared-worktree paths and one untracked task reference remain untouched. See the latest ledger section for scope and checks.
+
+## Direct-sync acceptance follow-up
+
+- **State:** implementation complete; local commit pending
+- Added `pr:check --direct-sync` for a no-workflow fork sync. It verifies fetched `origin/v2` ancestry and checks each preserved first-parent release-note commit. The normal PR squash path and hosted deployed-stage checks remain in place.
+- The no-workflow selector reports deployed-only scenarios as unverified. The release-note regression covers an ordinary merge, first-parent file reach, and rejection of an unrelated base. The CLI test covers both framework formats.
+- `bun run e2e:prepare`, named release-note and no-workflow selection scenarios, retained SSO auto-join, and the local CLI scenario passed after fixing two stale test expectations/fixtures. `bun run lockfile:check` passed.
+- `bun run e2e:check` passed. After commit `51e610ed1`, the direct-sync release-note and description gates each passed again on the committed head.
+- Full `pr:check --direct-sync --description /tmp/executor-v2-local-description.md` passed description, apps-version and release-note gates. Static remains red in the shared dirty tree: 29/31 checks passed; two outside paths fail formatting, and the self-host typecheck reports errors. `apps 2 pins` passed after staging the duplicate deletion. The Cloud release pin warning remains visible.
+- A broad format check was not rerun over newly appeared shared edits. No push, PR, release, deployment, hosted CI or production validation occurred.
+- `bun run workspace:check --task` reported 194 ahead and 0 behind `origin/v2`, then exited 1 because the task ledger and shared worktree edits were uncommitted at the time. The implementation commit is cleanly recorded.
