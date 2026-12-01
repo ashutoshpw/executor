@@ -13,7 +13,7 @@ import {
   type CatalogIcons,
 } from "../../contracts/icons.ts";
 import { providerDisplayUrl } from "../../contracts/dashboard.ts";
-import type { App, ProviderDefinition } from "@executor-js/sdk";
+import { accountNeeds, isDeployed, type App, type ProviderDefinition } from "@executor-js/sdk";
 import type { CatalogIcon } from "@executor-js/catalog/contracts";
 import { Input } from "@executor-js/ui/components/input";
 import { cn } from "@executor-js/ui/lib/utils";
@@ -146,20 +146,40 @@ export function AppIcon({
   large = false,
 }: {
   readonly app: App | undefined;
-
   readonly name?: string;
   readonly large?: boolean;
 }) {
-  const provider = app && Object.values(app.requirements.accounts)[0]?.definition;
+  const provider = app && accountNeeds(app)[0]?.definition;
   const { sources, pending } = useAppIconSources(app);
+  const dashboard = useOptionalDashboard();
+  const retained =
+    sources === null && !pending && app !== undefined && isDeployed(app)
+      ? dashboard?.appIconUrl?.(app)
+      : undefined;
+  const [loaded, setLoaded] = useState<string | null>(null);
+  const shown = retained !== undefined && loaded === retained ? retained : null;
   return (
-    <ProviderIcon
-      name={provider?.name ?? app?.name ?? name ?? "App"}
-      url={providerDisplayUrl(provider)}
-      large={large}
-      declared={sources}
-      pending={pending}
-    />
+    <>
+      <ProviderIcon
+        name={provider?.name ?? app?.name ?? name ?? "App"}
+        url={providerDisplayUrl(provider)}
+        large={large}
+        declared={shown === null ? sources : { light: shown, dark: shown }}
+        pending={pending}
+      />
+      {retained !== undefined && shown === null && (
+        <img
+          src={retained}
+          alt=""
+          hidden
+          referrerPolicy="no-referrer"
+          ref={(image) => {
+            if (image?.complete === true && image.naturalWidth > 0) setLoaded(retained);
+          }}
+          onLoad={() => setLoaded(retained)}
+        />
+      )}
+    </>
   );
 }
 
