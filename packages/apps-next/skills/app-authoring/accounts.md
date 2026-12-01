@@ -728,7 +728,7 @@ export const hooks = Accounts.hooks(accounts, {
 linked it. To answer as the service would, give the test an `http` client
 (testing.md).
 
-<!-- sample: samples/accounts.test.ts#test -->
+<!-- sample: samples/accounts.example.ts#test -->
 
 ```ts
 import { expect, it } from "@effect/vitest";

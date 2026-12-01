@@ -1,5 +1,4 @@
 export const nodeSuiteScripts: ReadonlyArray<string> = [
-  "apps-next:test",
   "e2e:apps-next",
   "e2e:apps-next-many",
   "e2e:apps-next-failing",

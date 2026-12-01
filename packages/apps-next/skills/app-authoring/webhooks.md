@@ -201,7 +201,7 @@ In `apps/testing`, `link` runs `register` through the stand-in `http`, which kee
 and secret it was sent. `fetch(path, { init })` then posts a delivery to the app as the provider
 does: to the subscription's path, with `content-length` and a signature made with that secret.
 
-<!-- sample: samples/webhooks.test.ts#webhooks-test -->
+<!-- sample: samples/webhooks.example.ts#webhooks-test -->
 
 ```ts
 import { expect, it } from "@effect/vitest";

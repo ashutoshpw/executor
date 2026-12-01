@@ -5,6 +5,7 @@ import { Api, body } from "../support/api.ts";
 import { TestLive, withCase } from "../support/case.ts";
 import { Evidence } from "../support/evidence.ts";
 import { McpClient } from "../support/mcp-client.ts";
+import { connectMcpApps } from "../support/mcp-apps-client.ts";
 import {
   declaredConflictRecovery,
   declaredErrorApi,
@@ -26,6 +27,44 @@ const Described = Schema.Struct({
 const PendingApproval = Schema.Struct({
   status: Schema.Literal("approval-required"),
   requestId: Schema.String,
+});
+
+const composedOpenapiClientApp = (api: string) => ({
+  path: "index.ts",
+  content: `import { Accounts, McpServer, Provider } from "apps";
+import { OpenApi } from "apps/openapi";
+import { Effect, Layer } from "effect";
+import { McpProtocol } from "effect/ai";
+import { HttpClient, HttpClientRequest } from "effect/http";
+
+export const accounts = Accounts.declare({
+  user: {
+    stripe: Provider.apiKey({ name: "Stripe", label: "Stripe key", hosts: [${JSON.stringify(new URL(api).host)}] }),
+  },
+});
+
+const Stripe = OpenApi.tools({
+  prefix: "stripe",
+  description: "Stripe customers, charges and refunds.",
+  source: { url: ${JSON.stringify(`${api}/openapi.json`)} },
+  allowedOrigin: ${JSON.stringify(api)},
+  http: Effect.map(accounts.user.stripe.mine, (account) =>
+    account.http.pipe(HttpClient.mapRequest(HttpClientRequest.setHeader("x-openapi-composed", "1"))),
+  ),
+  operations: { allow: ["GetCustomers", "PostRefunds", "GetAway"] },
+});
+
+export const app = Layer.mergeAll(Stripe).pipe(
+  Layer.provide(
+    McpServer.layerHttpRequestScoped({
+      name: "Stripe tools",
+      version: "1.0.0",
+      path: "/mcp",
+      protocols: [McpProtocol.v2026_07_28],
+    }),
+  ),
+);
+`,
 });
 
 layer(TestLive, { excludeTestServices: true })("Local app host, OpenAPI tools", (it) => {
@@ -225,6 +264,90 @@ layer(TestLive, { excludeTestServices: true })("Local app host, OpenAPI tools", 
       }).pipe(Effect.provide(McpClient.layer)),
     ),
   );
+  it.effect(scenarios.localAppsOpenapiComposedClient.title, (context) =>
+    withCase(
+      context,
+      Effect.gen(function* () {
+        const api = yield* Api,
+          target = yield* Target,
+          evidence = yield* Evidence;
+        const session = yield* api.session();
+        const headers = { authorization: `Bearer ${Redacted.value(target.apiKey)}` };
+        const elsewhere = yield* otherOrigin;
+        const shop = yield* shopApi(`${elsewhere.url}/stolen`, shopDocument);
+        const deployed = yield* session.send(
+          "POST",
+          "/v1/apps/deploy",
+          {
+            owner: "local",
+            name: "Composed OpenAPI client",
+            files: [openapiToolsManifest, composedOpenapiClientApp(shop.url)],
+          },
+          headers,
+        );
+        expect(deployed.status, JSON.stringify(deployed.body)).toBe(200);
+        const { app } = yield* body(Deployed, deployed);
+        yield* Effect.addFinalizer(() =>
+          session.send("DELETE", `/v1/apps/${app.id}`, undefined, headers).pipe(Effect.orDie),
+        );
+
+        const client = yield* connectMcpApps(`${target.metadata.origin}/mcp/apps/${app.slug}`, {
+          authorization: headers.authorization,
+        });
+        const before = yield* client.listTools;
+        expect(before.tools.map((tool) => tool.name)).toEqual(["connect"]);
+        const connected = yield* client.callTool("connect", {});
+        expect(connected.isError ?? false, JSON.stringify(connected.content)).toBe(false);
+        expect(connected.structuredContent).toMatchObject({ account: "stripe" });
+
+        const connection = yield* body(
+          Schema.Struct({ id: Schema.String }),
+          yield* session.send(
+            "POST",
+            "/v1/account-connections",
+            { owner: "local", target: { app: app.id, requirement: "stripe", scope: "user" } },
+            headers,
+          ),
+        );
+        const submitted = yield* session.send(
+          "POST",
+          "/v1/account-connections/submit",
+          {
+            connection: connection.id,
+            owner: "local",
+            method: "key",
+            label: "Shop",
+            fields: { api_key: shop.token },
+          },
+          headers,
+        );
+        expect(submitted.status, JSON.stringify(submitted.body)).toBe(200);
+
+        const after = yield* client.listTools;
+        expect(after.tools.map((tool) => tool.name).toSorted()).toEqual([
+          "stripe.GetAway",
+          "stripe.GetCustomers",
+          "stripe.PostRefunds",
+        ]);
+        const called = yield* client.callTool("stripe.GetCustomers", { query: { limit: 2 } });
+        expect(called.isError ?? false, JSON.stringify(called.content)).toBe(false);
+        expect(called.structuredContent).toMatchObject({ data: [{ id: "cus_1", name: "Ada" }] });
+        const calls = (yield* shop.received).filter((entry) => entry.url.startsWith("/v1/"));
+        yield* evidence.json("openapi-composed-client.json", {
+          toolsBeforeLinking: before.tools.map((tool) => tool.name),
+          toolsAfterLinking: after.tools.map((tool) => tool.name),
+          calls: calls.map((entry) => ({ method: entry.method, url: entry.url })),
+          composedHeader: calls[0]?.headers["x-openapi-composed"],
+        });
+        expect(calls.map((entry) => `${entry.method} ${entry.url}`)).toEqual([
+          "GET /v1/customers?limit=2",
+        ]);
+        expect(calls[0]?.headers["authorization"]).toBe(`Bearer ${shop.token}`);
+        expect(calls[0]?.headers["x-openapi-composed"]).toBe("1");
+      }),
+    ),
+  );
+
   it.effect(scenarios.localAppsHostOpenapiCancel.title, (context) =>
     withCase(
       context,

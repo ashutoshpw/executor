@@ -56,6 +56,19 @@ The implementation resumed at `de0a719b9` after that existing release-note commi
 - [x] Preserve the ordinary PR squash and deployed-stage evidence checks when hosted workflows apply.
 - [x] Verify the newest export's merged CLI help and pre-push behavior with focused E2E and the applicable local checks; update the evidence ledger and commit locally.
 
+## Apps-next in-process test retirement follow-up
+
+**Owner:** Codex implementation sub-agent
+**Checkout:** `/home/ashutosh/.worktrees/executor/rebase-v2-upstream-20261116`
+**Branch:** `sync/v2-upstream-20261201` tracking `origin/v2`
+**Starting commit:** `667458f8ba89ba846cd136db30a4ace81fcbb0ce`
+
+- [x] Remove the package-local apps-next fixture test runner and nested test-only support directories, and enforce the E2E-only file policy without exemptions.
+- [x] Preserve author samples and generated template output as inert source resources; keep `apps/testing` public and typecheck the author project.
+- [x] Extend local product E2E for multiple-account connect collision and composed account-backed OpenAPI clients.
+- [x] Run named E2E scenarios, format and static checks; update the dated coverage ledger with exact results and limits.
+- [ ] Commit only this follow-up's owned changes; leave root/worker edits unstaged and untouched.
+
 ## Acceptance criteria
 
 - Candidate descends from `2050cfb`, `ffc88b5`, `a124f45`, and the follow-up export `3cecd714` with normal merge commits retained.
@@ -71,3 +84,4 @@ The implementation resumed at `de0a719b9` after that existing release-note commi
 - [Prior status](../../2026-11-16/01-v2-upstream-rebase/status.md) — previous candidate, checks, and known gaps.
 - [Prior preservation ledger](../../2026-11-16/01-v2-upstream-rebase/references/preservation.md) — accepted fork/upstream behavior.
 - [Prior configuration ledger](../../2026-11-16/01-v2-upstream-rebase/references/configuration-ledger.md) — fork-owned and unconfigured release targets.
+- [Apps-next test retirement ledger](references/apps-next-test-retirement-ledger.md) — removed test inventory, retained product coverage, and proof limits.

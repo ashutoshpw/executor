@@ -88,7 +88,10 @@ export async function generateFrameworkReference() {
   const templateDirectory = join(root, "template");
   const templateFiles = await Promise.all(
     (await files(templateDirectory)).map(async (path) => ({
-      path: path.split("\\").join("/"),
+      path: path
+        .split("\\")
+        .join("/")
+        .replace(/\.example\.ts$/u, ".test.ts"),
       content: await readFile(join(templateDirectory, path), "utf8"),
     })),
   );

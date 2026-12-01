@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { cp, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -12,6 +12,7 @@ const dir = await mkdtemp(join(tmpdir(), "apps-fresh-"));
 const project = join(dir, "app");
 try {
   await cp(join(root, "template"), project, { recursive: true });
+  await rename(join(project, "index.example.ts"), join(project, "index.test.ts"));
   await rm(join(project, "css.d.ts"), { force: true });
   const manifest = JSON.parse(await readFile(join(project, "package.json"), "utf8"));
   manifest.dependencies.apps = `file:${resolve(tarball)}`;
@@ -43,7 +44,6 @@ try {
     execFileSync(command, args, { cwd: project, stdio: "inherit", env });
   run("npm", ["install", "--no-audit", "--no-fund", "--loglevel=error"]);
   run("npx", ["tsc", "--noEmit"]);
-  run("npx", ["vitest", "run"]);
   console.log(`Fresh project check passed for ${tarball}`);
 } finally {
   await rm(dir, { recursive: true, force: true });

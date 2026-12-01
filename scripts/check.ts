@@ -31,6 +31,7 @@ const steps: ReadonlyArray<readonly [name: string, command: string]> = [
   ["browser scripts", "node packages/apps/scripts/browser-scripts.mjs --check"],
   ["Executor skill texts", "node packages/app-templates/scripts/executor-intro.ts --check"],
   ["apps skill samples", "node packages/apps-next/testing/skill-samples.ts --check"],
+  ["apps 2 OpenAPI copy", "node packages/apps-next/scripts/copy-openapi.mjs --check"],
   ["apps 2 framework reference", "node packages/apps-next/scripts/reference.mjs --check"],
   ["apps 2 pins", "node scripts/check-apps-pins.ts"],
   ["no tests outside e2e", "node scripts/check-no-unit-tests.ts"],

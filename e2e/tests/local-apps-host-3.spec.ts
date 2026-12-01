@@ -8,6 +8,7 @@ import { McpClient } from "../support/mcp-client.ts";
 import { connectMcpApps } from "../support/mcp-apps-client.ts";
 import { Browser } from "../support/browser.ts";
 import { Evidence } from "../support/evidence.ts";
+import { readAppDirectory } from "../support/app-source.ts";
 import { rebuildProbe } from "../support/call-time-apps.ts";
 import { builtInPageFiles } from "../support/built-in-page-app.ts";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
@@ -1745,6 +1746,114 @@ export const app = HttpRouter.add("GET", "/api/ping", Effect.succeed(HttpServerR
         ).toEqual(expect.arrayContaining(searchedNames(after.items.map((item) => item.path))));
         expect(linkedThrough, "and no connect tool either").not.toContain("connect");
       }).pipe(Effect.provide(McpClient.layer)),
+    ),
+  );
+
+  it.effect(scenarios.localAppsHostCustomConnectCollision.title, (context) =>
+    withCase(
+      context,
+      Effect.gen(function* () {
+        const api = yield* Api,
+          target = yield* Target,
+          evidence = yield* Evidence;
+        const session = yield* api.session();
+        const headers = { authorization: `Bearer ${Redacted.value(target.apiKey)}` };
+        const files = yield* readAppDirectory("packages/apps-next/test-apps/connect-tool");
+        const deployed = yield* session.send(
+          "POST",
+          "/v1/apps/deploy",
+          { owner: "local", name: "Custom connect", files },
+          headers,
+        );
+        expect(deployed.status, JSON.stringify(deployed.body)).toBe(200);
+        const { app } = yield* body(Deployed, deployed);
+        yield* Effect.addFinalizer(() =>
+          session.send("DELETE", `/v1/apps/${app.id}`, undefined, headers).pipe(Effect.orDie),
+        );
+
+        const client = yield* connectMcpApps(`${target.metadata.origin}/mcp/apps/${app.slug}`, {
+          authorization: headers.authorization,
+        });
+        const unlinked = yield* client.listTools;
+        expect(unlinked.tools.map((tool) => tool.name).toSorted()).toEqual(["connect", "ping"]);
+        const generatedConnect = unlinked.tools.find((tool) => tool.name === "connect");
+        expect(generatedConnect?.description).not.toBe("The app's own connect");
+        expect(generatedConnect?.inputSchema).toEqual({
+          type: "object",
+          properties: { account: { type: "string", enum: ["tracker", "calendar"] } },
+          required: ["account"],
+        });
+        const selected = yield* client.callTool("connect", { account: "calendar" });
+        expect(selected.isError ?? false, JSON.stringify(selected.content)).toBe(false);
+        expect(selected.structuredContent).toMatchObject({ account: "calendar" });
+
+        const link = (requirement: string, label: string, value: string) =>
+          Effect.gen(function* () {
+            const connection = yield* body(
+              Schema.Struct({ id: Schema.String }),
+              yield* session.send(
+                "POST",
+                "/v1/account-connections",
+                { owner: "local", target: { app: app.id, requirement, scope: "user" } },
+                headers,
+              ),
+            );
+            const submitted = yield* session.send(
+              "POST",
+              "/v1/account-connections/submit",
+              {
+                connection: connection.id,
+                owner: "local",
+                method: "key",
+                label,
+                fields: { api_key: value },
+              },
+              headers,
+            );
+            expect(submitted.status, JSON.stringify(submitted.body)).toBe(200);
+          });
+
+        yield* link("tracker", "Tracker", "tracker-key");
+        const partial = yield* client.listTools;
+        expect(partial.tools.map((tool) => tool.name).toSorted()).toEqual([
+          "connect",
+          "ping",
+          "tracker_issues",
+        ]);
+        expect(partial.tools.find((tool) => tool.name === "connect")?.inputSchema).toEqual({
+          type: "object",
+          properties: {},
+        });
+        const remaining = yield* client.callTool("connect", {});
+        expect(remaining.isError ?? false, JSON.stringify(remaining.content)).toBe(false);
+        expect(remaining.structuredContent).toMatchObject({ account: "calendar" });
+
+        yield* link("calendar", "Calendar", "calendar-key");
+        const linked = yield* client.listTools;
+        const ownConnect = linked.tools.find((tool) => tool.name === "connect");
+        expect(linked.tools.map((tool) => tool.name).toSorted()).toEqual([
+          "connect",
+          "ping",
+          "tracker_issues",
+        ]);
+        expect(ownConnect?.description).toBe("The app's own connect");
+        const ownCall = yield* client.callTool("connect", {});
+        expect(ownCall.isError ?? false, JSON.stringify(ownCall.content)).toBe(false);
+        expect(
+          ownCall.content.map((item) => ("text" in item ? item.text : "")).join("\n"),
+        ).toContain("the app's own");
+        yield* evidence.json("custom-connect-collision.json", {
+          before: unlinked.tools.map((tool) => ({
+            name: tool.name,
+            description: tool.description,
+          })),
+          partial: partial.tools.map((tool) => ({
+            name: tool.name,
+            description: tool.description,
+          })),
+          after: linked.tools.map((tool) => ({ name: tool.name, description: tool.description })),
+        });
+      }),
     ),
   );
 

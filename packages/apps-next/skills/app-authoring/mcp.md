@@ -117,7 +117,7 @@ export const ReposLive = ReposTools.toLayer({
 
 <!-- /sample -->
 
-<!-- sample: samples/failures.test.ts#failures-test -->
+<!-- sample: samples/failures.example.ts#failures-test -->
 
 ```ts
 it.effect("an agent receives the failure's fields: which account to link", () =>
@@ -642,7 +642,7 @@ export const app = Layer.mergeAll(PullRequests, Mcp);
 
 In `apps/testing`, `events` reads what the app emitted (testing.md):
 
-<!-- sample: samples/events/index.test.ts#events-test -->
+<!-- sample: samples/events/index.example.ts#events-test -->
 
 ```ts
 it.effect("announces an opened issue once, for its repository", () =>

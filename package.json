@@ -112,7 +112,6 @@
     "e2e:openapi-tools": "vitest run --config e2e/openapi-tools.config.ts",
     "e2e:skills-github": "vitest run --config e2e/skills-github.config.ts",
     "e2e:apps-next": "vitest run --config e2e/apps-next.config.ts",
-    "apps-next:test": "bun install --cwd packages/apps-next --frozen-lockfile && bun run --cwd packages/apps-next test",
     "e2e:apps-next-many": "vitest run --config e2e/apps-next-many.config.ts",
     "e2e:apps-next-failing": "vitest run --config e2e/apps-next-failing.config.ts",
     "e2e:apps-next-page": "vitest run --config e2e/apps-next-page.config.ts",

@@ -2,14 +2,14 @@
 
 Not part of the skill: nothing here is served to authors.
 
-- The test apps (Gmail and Google Calendar, X direct messages, the
-  Friday digest) live under `e2e/apps/<name>/` as real app directories, and
-  scenarios deploy them with `readAppDirectory`. Their tests are the best
-  samples of `apps/testing` there are; quote from them when a page needs one.
 - Every code block in `app-authoring/` is quoted from `app-authoring/samples/`
-  by `testing/skill-samples.ts`; the samples typecheck as an author's project
-  (`testing/author-setup.ts`) and their `*.test.ts` run in `apps-next:test`.
-- To point a test app's provider at a stand-in, a scenario rewrites the one
+  by `testing/skill-samples.ts`; the sample sources typecheck as an author's
+  project (`testing/author-setup.ts`). Files named `*.example.ts` are
+  documentation resources and are not executed as repository tests.
+- The `apps/testing` export and its authoring guide remain public. Product
+  behavior is covered by app scenarios under `e2e/tests/`; in-process helper
+  details without a product boundary are recorded in the dated coverage ledger.
+- To point a fixture app's provider at a stand-in, a scenario rewrites the one
   module that names the provider's endpoints (`google.ts`, `x-endpoint.ts`)
   before it deploys the directory. Keep the endpoints in one module for that
   reason; the author's pages do not mention it.

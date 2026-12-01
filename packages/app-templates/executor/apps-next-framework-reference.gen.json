@@ -1,6 +1,6 @@
 {
  "version": "2.0.0-next.4",
- "digest": "b53a53b2c0ff0810c80785096869aa3cde70f716bf122a5802c8db8bb3b6f894",
+ "digest": "020f08c1a07d3aa4d08dd7fa091cd58fd365c283998f46d5aedebd51e312a86c",
  "entries": [
   {
    "symbol": "apps.Access.AccessDeclaration",
@@ -4110,6 +4110,10 @@
     {
      "path": "css.d.ts",
      "content": "/** A page imports stylesheets for their effect (`import \"apps/theme.css\"`); Vite bundles them. */\ndeclare module \"*.css\" {}\n"
+    },
+    {
+     "path": "index.test.ts",
+     "content": "import { expect, it } from \"@effect/vitest\";\nimport * as Testing from \"apps/testing\";\nimport { Effect } from \"effect\";\nimport { app } from \"./index.ts\";\n\nit.effect(\"remembers a note for each member separately\", () =>\n  Effect.gen(function* () {\n    const myApp = yield* Testing.make(app, {\n      migrations: new URL(\"./migrations\", import.meta.url),\n    });\n    expect((yield* myApp.callTool(\"remember\", { text: \"a\" }, { as: \"u1\" })).structured).toEqual({\n      notes: 1,\n    });\n    expect((yield* myApp.callTool(\"remember\", { text: \"b\" }, { as: \"u1\" })).structured).toEqual({\n      notes: 2,\n    });\n    expect((yield* myApp.callTool(\"remember\", { text: \"c\" }, { as: \"u2\" })).structured).toEqual({\n      notes: 1,\n    });\n    expect((yield* myApp.fetch(\"/mcp\", { init: { method: \"POST\" } })).status).toBe(401);\n  }).pipe(Effect.scoped),\n);\n"
     },
     {
      "path": "index.ts",

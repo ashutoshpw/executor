@@ -17,10 +17,10 @@ export const accounts = Accounts.declare({
   },
 });
 
-const tool = (name: string) =>
+const tool = (name: string, description = `The ${name} tool`) =>
   new McpSchema.Tool({
     name,
-    description: `The ${name} tool`,
+    description,
     inputSchema: { type: "object" },
     annotations: { readOnlyHint: true },
   });
@@ -37,8 +37,15 @@ export const trackerTools = McpServer.toolCatalog({
 });
 
 export const ownTools = McpServer.toolCatalog({
-  list: Effect.succeed([tool("ping")]),
-  call: (name) => Effect.succeed(name === "ping" ? answer("pong") : undefined),
+  list: Effect.succeed([tool("ping"), tool("connect", "The app's own connect")]),
+  call: (name) =>
+    Effect.succeed(
+      name === "ping"
+        ? answer("pong")
+        : name === "connect"
+          ? answer("the app's own connect")
+          : undefined,
+    ),
 });
 
 export const Mcp = Layer.mergeAll(trackerTools, ownTools).pipe(
