@@ -8,7 +8,7 @@ import {
   SidebarNews,
   sidebarNewsActionClass,
 } from "@executor-js/ui/dashboard/sidebar-news";
-import { releasePageUrl } from "@executor-js/utils/release-notes";
+import { releasePageUrl, releasesUrl } from "@executor-js/utils/release-notes";
 import {
   DesktopUpdate,
   desktopUpdateAttribute,
@@ -98,7 +98,7 @@ export function DesktopUpdateBlock({ update }: { readonly update: DesktopUpdate 
         }))}
         more={{
           label: "All releases",
-          url: "https://github.com/UsefulSoftwareCo/executor/releases",
+          url: releasesUrl,
         }}
         action={
           <Button asChild size="sm">

@@ -258,7 +258,7 @@ const installDialogOn = (device: string, userAgent: string) =>
     return yield* browser.use(`Open the install dialog on ${device}`, installDialog);
   });
 
-const desktopReleases = "https://api.github.com/repos/UsefulSoftwareCo/executor/releases*";
+const desktopReleases = "https://api.github.com/repos/ashutoshpw/executor/releases*";
 
 export const desktopHostAbsent = (
   path: string,

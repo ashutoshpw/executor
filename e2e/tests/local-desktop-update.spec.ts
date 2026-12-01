@@ -648,27 +648,27 @@ layer(TestLive, { excludeTestServices: true })("Local desktop update", (it) => {
               heading: "v2.4.0",
               notes: ["Apps open from the sidebar.", "The desktop app restarts faster."],
               empty: null,
-              page: "https://github.com/UsefulSoftwareCo/executor/releases/tag/executor%402.4.0",
+              page: "https://github.com/ashutoshpw/executor/releases/tag/executor%402.4.0",
             },
             {
               heading: "v2.3.0",
               notes: [],
               empty: "No changes were listed for this release.",
-              page: "https://github.com/UsefulSoftwareCo/executor/releases/tag/executor%402.3.0",
+              page: "https://github.com/ashutoshpw/executor/releases/tag/executor%402.3.0",
             },
           ],
           links: [
             [
               "Release page",
-              "https://github.com/UsefulSoftwareCo/executor/releases/tag/executor%402.4.0",
+              "https://github.com/ashutoshpw/executor/releases/tag/executor%402.4.0",
               "_blank",
             ],
             [
               "Release page",
-              "https://github.com/UsefulSoftwareCo/executor/releases/tag/executor%402.3.0",
+              "https://github.com/ashutoshpw/executor/releases/tag/executor%402.3.0",
               "_blank",
             ],
-            ["All releases", "https://github.com/UsefulSoftwareCo/executor/releases", "_blank"],
+            ["All releases", "https://github.com/ashutoshpw/executor/releases", "_blank"],
             ["Restart to update", "executor-update:restart", null],
           ],
           images: 0,
@@ -805,7 +805,7 @@ layer(TestLive, { excludeTestServices: true })("Local desktop update", (it) => {
           );
           expect(yield* browser.use(`Read the notes ${name}`, describe(version)), name).toEqual({
             ...expected,
-            more: ["https://github.com/UsefulSoftwareCo/executor/releases"],
+            more: ["https://github.com/ashutoshpw/executor/releases"],
           });
           if (name === "whole only after a later release")
             yield* browser.checkpoint("Notes the feed does not say are whole");
