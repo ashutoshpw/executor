@@ -9,7 +9,7 @@ import { serverControl } from "../support/server-control.ts";
 import { Target } from "../support/platform.ts";
 import { scenarios } from "../test-plan.ts";
 
-const distTags = "/-/package/executor/dist-tags";
+const releasesPath = "/repos/ashutoshpw/executor/releases";
 const password = "correct horse battery";
 
 interface Asked {
@@ -18,83 +18,107 @@ interface Asked {
   readonly headers: IncomingHttpHeaders;
 }
 
-type Answer = "tags" | "unavailable" | "malformed" | "hold";
+type Release = {
+  readonly tag_name: string;
+  readonly draft: boolean;
+  readonly prerelease: boolean;
+};
 
-const registry = (options: {
-  readonly tags: Record<string, string>;
+type Answer = "releases" | "unavailable" | "malformed" | "hold";
+
+const upstreamRegistry = Config.NonEmptyString("E2E_NPM_REGISTRY").pipe(Config.option);
+
+const releaseApi = (options: {
+  readonly releases: ReadonlyArray<Release>;
   readonly answer?: Answer;
-  readonly upstream: Option.Option<string>;
 }) =>
-  Effect.acquireRelease(
-    Effect.callback<{
-      readonly origin: string;
-      readonly asked: Array<Asked>;
-      answer: Answer;
-      close: () => void;
-    }>((resume) => {
-      const asked: Array<Asked> = [];
-      const state = { answer: options.answer ?? "tags" };
-      const server = createServer((request, response) => {
-        if (request.url?.split("?")[0] === distTags) {
-          asked.push({
-            method: request.method ?? "",
-            url: request.url,
-            headers: request.headers,
-          });
-          if (state.answer === "hold") return;
-          if (state.answer === "unavailable") {
-            response.writeHead(503);
+  Effect.gen(function* () {
+    const upstream = yield* upstreamRegistry;
+    return yield* Effect.acquireRelease(
+      Effect.callback<{
+        readonly origin: string;
+        readonly asked: Array<Asked>;
+        readonly npmReleaseChecks: Array<Asked>;
+        answer: Answer;
+        close: () => void;
+      }>((resume) => {
+        const asked: Array<Asked> = [];
+        const npmReleaseChecks: Array<Asked> = [];
+        const state = { answer: options.answer ?? "releases" };
+        const server = createServer((request, response) => {
+          if (request.url?.split("?")[0] === "/-/package/executor/dist-tags") {
+            npmReleaseChecks.push({
+              method: request.method ?? "",
+              url: request.url,
+              headers: request.headers,
+            });
+            response.writeHead(404);
             response.end();
             return;
           }
-          response.writeHead(200, { "content-type": "application/json" });
-          response.end(state.answer === "malformed" ? "{" : JSON.stringify(options.tags));
-          return;
-        }
-        if (Option.isNone(options.upstream)) {
+          if (request.url?.split("?")[0]?.endsWith("/releases")) {
+            asked.push({
+              method: request.method ?? "",
+              url: request.url,
+              headers: request.headers,
+            });
+            if (state.answer === "hold") return;
+            if (state.answer === "unavailable") {
+              response.writeHead(503);
+              response.end();
+              return;
+            }
+            response.writeHead(200, { "content-type": "application/json" });
+            response.end(state.answer === "malformed" ? "{" : JSON.stringify(options.releases));
+            return;
+          }
+          if (Option.isSome(upstream)) {
+            void fetch(`${upstream.value.replace(/\/+$/u, "")}${request.url}`, {
+              headers: { accept: request.headers.accept ?? "*/*" },
+            })
+              .then((answer) =>
+                answer.arrayBuffer().then((bytes) => {
+                  response.writeHead(answer.status, {
+                    "content-type":
+                      answer.headers.get("content-type") ?? "application/octet-stream",
+                  });
+                  response.end(Buffer.from(bytes));
+                }),
+              )
+              .catch(() => {
+                response.writeHead(502);
+                response.end();
+              });
+            return;
+          }
           response.writeHead(404);
           response.end();
-          return;
-        }
-        void fetch(`${options.upstream.value.replace(/\/+$/u, "")}${request.url}`, {
-          headers: { accept: request.headers.accept ?? "*/*" },
-        })
-          .then((answer) =>
-            answer.arrayBuffer().then((bytes) => {
-              response.writeHead(answer.status, {
-                "content-type": answer.headers.get("content-type") ?? "application/octet-stream",
-              });
-              response.end(Buffer.from(bytes));
+        });
+        server.listen(0, "127.0.0.1", () => {
+          const address = server.address();
+          const port = typeof address === "object" && address !== null ? address.port : 0;
+          resume(
+            Effect.succeed({
+              origin: `http://127.0.0.1:${port}`,
+              asked,
+              npmReleaseChecks,
+              get answer() {
+                return state.answer;
+              },
+              set answer(next: Answer) {
+                state.answer = next;
+              },
+              close: () => {
+                server.closeAllConnections();
+                server.close();
+              },
             }),
-          )
-          .catch(() => {
-            response.writeHead(502);
-            response.end();
-          });
-      });
-      server.listen(0, "127.0.0.1", () => {
-        const address = server.address();
-        const port = typeof address === "object" && address !== null ? address.port : 0;
-        resume(
-          Effect.succeed({
-            origin: `http://127.0.0.1:${port}`,
-            asked,
-            get answer() {
-              return state.answer;
-            },
-            set answer(next: Answer) {
-              state.answer = next;
-            },
-            close: () => {
-              server.closeAllConnections();
-              server.close();
-            },
-          }),
-        );
-      });
-    }),
-    (stub) => Effect.sync(() => stub.close()),
-  );
+          );
+        });
+      }),
+      (stub) => Effect.sync(() => stub.close()),
+    );
+  });
 
 const proxy = Effect.acquireRelease(
   Effect.callback<{ readonly origin: string; readonly seen: Array<string>; close: () => void }>(
@@ -215,13 +239,15 @@ const status = (origin: string, slug: string) =>
 
 const askedOnce = (asked: ReadonlyArray<Asked>) =>
   Effect.suspend(() =>
-    asked.length > 0 ? Effect.void : Effect.fail(new Error("The registry was not asked")),
+    asked.length > 0 ? Effect.void : Effect.fail(new Error("GitHub Releases was not asked")),
   ).pipe(Effect.retry({ schedule: Schedule.spaced("200 millis"), times: 100 }));
 
-const beta = { latest: "1.6.12", beta: "2.0.0-beta.142" };
+const beta: ReadonlyArray<Release> = [
+  { tag_name: "executor@1.6.12", draft: false, prerelease: false },
+  { tag_name: "executor@2.0.0-beta.142", draft: false, prerelease: true },
+];
 const release = { EXECUTOR_BUILD_VERSION: "2.0.0-beta.141" };
 const loopback = { EXECUTOR_URL_ALLOW_LOOPBACK_HTTP: "true" };
-const upstreamRegistry = Config.NonEmptyString("E2E_NPM_REGISTRY").pipe(Config.option);
 
 layer(TestLive, { excludeTestServices: true })("Self-host update check", (it) => {
   it.effect(scenarios.selfHostUpdateCheck.title, (context) =>
@@ -230,20 +256,26 @@ layer(TestLive, { excludeTestServices: true })("Self-host update check", (it) =>
       Effect.gen(function* () {
         const browser = yield* Browser;
         const target = yield* Target;
-        const upstream = yield* upstreamRegistry;
-
         yield* Effect.scoped(
           Effect.gen(function* () {
-            const stub = yield* registry({ tags: beta, upstream });
+            const stub = yield* releaseApi({ releases: beta });
             const origin = yield* startFreshSelfHost(target, {
               ...release,
               ...loopback,
+              EXECUTOR_RELEASE_API_URL: stub.origin,
               EXECUTOR_NPM_REGISTRY: stub.origin,
             });
             yield* askedOnce(stub.asked);
             const { slug, signIn } = yield* people(origin);
 
             yield* signIn("owner");
+            expect(JSON.parse((yield* status(origin, slug)).body)).toEqual({
+              update: {
+                current: "2.0.0-beta.141",
+                available: "2.0.0-beta.142",
+                repository: "ashutoshpw/executor",
+              },
+            });
             yield* openApps(origin, slug);
             yield* browser.use("Wait for the update block", (page) => opener(page).waitFor());
             yield* browser.checkpoint("Update available for the owner");
@@ -277,11 +309,11 @@ layer(TestLive, { excludeTestServices: true })("Self-host update check", (it) =>
                 "This instance runs v2.0.0-beta.141; v2.0.0-beta.142 is available. Only owners and admins see this.",
               steps: [
                 "Stop the container and back up its data volume.",
-                "Pull the new image: docker pull ghcr.io/usefulsoftwareco/executor-selfhost:2.0.0-beta.142",
+                "No container image is configured. Build v2.0.0-beta.142 from the source repository, or set EXECUTOR_CONTAINER_IMAGE to an image you publish.",
                 "Remove only the stopped container, then run it again with the same volume and settings.",
               ],
               notes:
-                "https://github.com/UsefulSoftwareCo/executor/releases/tag/executor%402.0.0-beta.142",
+                "https://github.com/ashutoshpw/executor/releases/tag/executor%402.0.0-beta.142",
             });
             yield* browser.use("Close how to update", (page) =>
               page.keyboard
@@ -320,12 +352,73 @@ layer(TestLive, { excludeTestServices: true })("Self-host update check", (it) =>
 
             expect(stub.asked).toHaveLength(1);
             const [question] = stub.asked;
-            expect([question!.method, question!.url]).toEqual(["GET", distTags]);
+            expect([question!.method, question!.url]).toEqual([
+              "GET",
+              `${releasesPath}?per_page=100`,
+            ]);
             const sent = JSON.stringify(question!.headers);
-            expect(Object.keys(question!.headers).toSorted(), sent).toEqual(["host"]);
+            expect(Object.keys(question!.headers)).toContain("host");
+            expect(Object.keys(question!.headers)).not.toContain("authorization");
             expect(question!.headers.host).toBe(new URL(stub.origin).host);
             for (const revealing of ["2.0.0-beta.141", slug, new URL(origin).host, "example"])
               expect(sent, revealing).not.toContain(revealing);
+            expect(stub.npmReleaseChecks).toEqual([]);
+          }),
+        );
+      }),
+    ),
+  );
+
+  it.effect(scenarios.selfHostUpdateCheckConfiguredRelease.title, (context) =>
+    withCase(
+      context,
+      Effect.gen(function* () {
+        const browser = yield* Browser;
+        const target = yield* Target;
+        const repository = "example-org/executor";
+        const image = "ghcr.io/example-org/executor-selfhost";
+        yield* Effect.scoped(
+          Effect.gen(function* () {
+            const stub = yield* releaseApi({ releases: beta });
+            const origin = yield* startFreshSelfHost(target, {
+              ...release,
+              ...loopback,
+              EXECUTOR_RELEASE_API_URL: stub.origin,
+              EXECUTOR_RELEASE_REPOSITORY: repository,
+              EXECUTOR_CONTAINER_IMAGE: image,
+              EXECUTOR_NPM_REGISTRY: stub.origin,
+            });
+            yield* askedOnce(stub.asked);
+            const { slug, signIn } = yield* people(origin);
+            yield* signIn("owner");
+            expect(JSON.parse((yield* status(origin, slug)).body)).toEqual({
+              update: {
+                current: "2.0.0-beta.141",
+                available: "2.0.0-beta.142",
+                repository,
+                image,
+              },
+            });
+            yield* openApps(origin, slug);
+            yield* browser.use("Open the update instructions", (page) =>
+              opener(page)
+                .click()
+                .then(() => page.getByRole("dialog", { name: "How to update" }).waitFor()),
+            );
+            expect(
+              yield* browser.use("Read the configured fork release details", (page) =>
+                page.getByRole("dialog", { name: "How to update" }).evaluate((dialog) => ({
+                  pull: [...dialog.querySelectorAll("pre")].map((element) => element.textContent),
+                  notes: dialog.querySelector("a")?.getAttribute("href"),
+                })),
+              ),
+            ).toEqual({
+              pull: [`docker pull ${image}:2.0.0-beta.142`],
+              notes: `https://github.com/${repository}/releases/tag/executor%402.0.0-beta.142`,
+            });
+            expect(stub.asked.map((question) => question.url)).toEqual([
+              `/repos/${repository}/releases?per_page=100`,
+            ]);
           }),
         );
       }),
@@ -338,17 +431,18 @@ layer(TestLive, { excludeTestServices: true })("Self-host update check", (it) =>
       Effect.gen(function* () {
         const browser = yield* Browser;
         const target = yield* Target;
-        const upstream = yield* upstreamRegistry;
-
         yield* Effect.scoped(
           Effect.gen(function* () {
-            const stub = yield* registry({
-              tags: { latest: "2.2.0-beta.2", beta: "2.2.0-beta.1" },
-              upstream,
+            const stub = yield* releaseApi({
+              releases: [
+                { tag_name: "executor@2.2.0-beta.2", draft: false, prerelease: true },
+                { tag_name: "executor@2.2.0-beta.1", draft: false, prerelease: true },
+              ],
             });
             const origin = yield* startFreshSelfHost(target, {
               ...loopback,
               EXECUTOR_BUILD_VERSION: "2.1.0",
+              EXECUTOR_RELEASE_API_URL: stub.origin,
               EXECUTOR_NPM_REGISTRY: stub.origin,
             });
             yield* askedOnce(stub.asked);
@@ -362,20 +456,27 @@ layer(TestLive, { excludeTestServices: true })("Self-host update check", (it) =>
 
         yield* Effect.scoped(
           Effect.gen(function* () {
-            const stub = yield* registry({
-              tags: { latest: "2.1.0", beta: "2.0.0-beta.142" },
-              upstream,
+            const stub = yield* releaseApi({
+              releases: [
+                { tag_name: "executor@2.1.0", draft: false, prerelease: false },
+                { tag_name: "executor@2.0.0-beta.142", draft: false, prerelease: true },
+              ],
             });
             const origin = yield* startFreshSelfHost(target, {
               ...release,
               ...loopback,
+              EXECUTOR_RELEASE_API_URL: stub.origin,
               EXECUTOR_NPM_REGISTRY: stub.origin,
             });
             yield* askedOnce(stub.asked);
             const { slug, signIn } = yield* people(origin);
             yield* signIn("owner");
             expect(JSON.parse((yield* status(origin, slug)).body)).toEqual({
-              update: { current: "2.0.0-beta.141", available: "2.1.0" },
+              update: {
+                current: "2.0.0-beta.141",
+                available: "2.1.0",
+                repository: "ashutoshpw/executor",
+              },
             });
           }),
         );
@@ -389,14 +490,13 @@ layer(TestLive, { excludeTestServices: true })("Self-host update check", (it) =>
       Effect.gen(function* () {
         const browser = yield* Browser;
         const target = yield* Target;
-        const upstream = yield* upstreamRegistry;
-
         yield* Effect.scoped(
           Effect.gen(function* () {
-            const stub = yield* registry({ tags: beta, answer: "unavailable", upstream });
+            const stub = yield* releaseApi({ releases: beta, answer: "unavailable" });
             const instance = yield* startControlledSelfHost(target, {
               ...release,
               ...loopback,
+              EXECUTOR_RELEASE_API_URL: stub.origin,
               EXECUTOR_NPM_REGISTRY: stub.origin,
             });
             const origin = instance.metadata.origin;
@@ -416,7 +516,7 @@ layer(TestLive, { excludeTestServices: true })("Self-host update check", (it) =>
               Effect.suspend(() =>
                 stub.asked.length >= count
                   ? Effect.void
-                  : Effect.fail(new Error(`The registry was asked ${stub.asked.length} times`)),
+                  : Effect.fail(new Error(`GitHub Releases was asked ${stub.asked.length} times`)),
               ).pipe(Effect.retry({ schedule: Schedule.spaced("200 millis"), times: 100 }));
 
             expect(yield* restart(false)).toEqual({ update: null });
@@ -426,21 +526,29 @@ layer(TestLive, { excludeTestServices: true })("Self-host update check", (it) =>
             yield* asks(2);
             expect(yield* restart(false)).toEqual({ update: null });
             expect(stub.asked).toHaveLength(2);
-            stub.answer = "tags";
+            stub.answer = "releases";
             yield* restart(true);
             yield* asks(3);
             yield* browser.use("Wait for the update after a day", (page) =>
               page.reload().then(() => opener(page).waitFor()),
             );
             expect(JSON.parse((yield* status(origin, slug)).body)).toEqual({
-              update: { current: "2.0.0-beta.141", available: "2.0.0-beta.142" },
+              update: {
+                current: "2.0.0-beta.141",
+                available: "2.0.0-beta.142",
+                repository: "ashutoshpw/executor",
+              },
             });
             expect(stub.asked).toHaveLength(3);
             stub.answer = "unavailable";
             yield* restart(true);
             yield* asks(4);
             expect(yield* restart(false)).toEqual({
-              update: { current: "2.0.0-beta.141", available: "2.0.0-beta.142" },
+              update: {
+                current: "2.0.0-beta.141",
+                available: "2.0.0-beta.142",
+                repository: "ashutoshpw/executor",
+              },
             });
             yield* browser.use("Wait for the update through the outage", (page) =>
               opener(page).waitFor(),
@@ -457,14 +565,13 @@ layer(TestLive, { excludeTestServices: true })("Self-host update check", (it) =>
       context,
       Effect.gen(function* () {
         const target = yield* Target;
-        const upstream = yield* upstreamRegistry;
-
         yield* Effect.scoped(
           Effect.gen(function* () {
-            const stub = yield* registry({ tags: beta, upstream });
+            const stub = yield* releaseApi({ releases: beta });
             const instance = yield* startControlledSelfHost(target, {
               ...release,
               ...loopback,
+              EXECUTOR_RELEASE_API_URL: stub.origin,
               EXECUTOR_NPM_REGISTRY: stub.origin,
             });
             const origin = instance.metadata.origin;
@@ -517,7 +624,11 @@ layer(TestLive, { excludeTestServices: true })("Self-host update check", (it) =>
             }
             yield* fs.remove(record, { recursive: true });
             expect(yield* restart(false)).toEqual({
-              update: { current: "2.0.0-beta.141", available: "2.0.0-beta.142" },
+              update: {
+                current: "2.0.0-beta.141",
+                available: "2.0.0-beta.142",
+                repository: "ashutoshpw/executor",
+              },
             });
             expect(stub.asked).toHaveLength(2);
           }),
@@ -531,21 +642,24 @@ layer(TestLive, { excludeTestServices: true })("Self-host update check", (it) =>
       context,
       Effect.gen(function* () {
         const target = yield* Target;
-        const upstream = yield* upstreamRegistry;
-
         yield* Effect.scoped(
           Effect.gen(function* () {
-            const stub = yield* registry({ tags: beta, upstream });
+            const stub = yield* releaseApi({ releases: beta });
             const origin = yield* startFreshSelfHost(target, {
               ...release,
-              EXECUTOR_URL_ALLOW_LOOPBACK_HTTP: "false",
+              ...loopback,
+              EXECUTOR_RELEASE_API_URL: stub.origin,
               EXECUTOR_NPM_REGISTRY: stub.origin,
             });
             yield* askedOnce(stub.asked);
             const { slug, signIn } = yield* people(origin);
             yield* signIn("owner");
             expect(JSON.parse((yield* status(origin, slug)).body)).toEqual({
-              update: { current: "2.0.0-beta.141", available: "2.0.0-beta.142" },
+              update: {
+                current: "2.0.0-beta.141",
+                available: "2.0.0-beta.142",
+                repository: "ashutoshpw/executor",
+              },
             });
             expect(stub.asked).toHaveLength(1);
           }),
@@ -553,11 +667,12 @@ layer(TestLive, { excludeTestServices: true })("Self-host update check", (it) =>
 
         yield* Effect.scoped(
           Effect.gen(function* () {
-            const stub = yield* registry({ tags: beta, upstream });
+            const stub = yield* releaseApi({ releases: beta });
             const through = yield* proxy;
             const origin = yield* startFreshSelfHost(target, {
               ...release,
               ...loopback,
+              EXECUTOR_RELEASE_API_URL: stub.origin,
               EXECUTOR_NPM_REGISTRY: stub.origin,
               HTTP_PROXY: through.origin,
               HTTPS_PROXY: through.origin,
@@ -570,10 +685,14 @@ layer(TestLive, { excludeTestServices: true })("Self-host update check", (it) =>
             const { slug, signIn } = yield* people(origin);
             yield* signIn("owner");
             expect(JSON.parse((yield* status(origin, slug)).body)).toEqual({
-              update: { current: "2.0.0-beta.141", available: "2.0.0-beta.142" },
+              update: {
+                current: "2.0.0-beta.141",
+                available: "2.0.0-beta.142",
+                repository: "ashutoshpw/executor",
+              },
             });
             expect(stub.asked).toHaveLength(1);
-            expect(through.seen.filter((url) => url.includes("dist-tags"))).toEqual([]);
+            expect(through.seen.filter((url) => url.includes("/releases"))).toEqual([]);
           }),
         );
       }),
@@ -586,14 +705,13 @@ layer(TestLive, { excludeTestServices: true })("Self-host update check", (it) =>
       Effect.gen(function* () {
         const browser = yield* Browser;
         const target = yield* Target;
-        const upstream = yield* upstreamRegistry;
-
         yield* Effect.scoped(
           Effect.gen(function* () {
-            const stub = yield* registry({ tags: beta, upstream });
+            const stub = yield* releaseApi({ releases: beta });
             const origin = yield* startFreshSelfHost(target, {
               ...release,
               ...loopback,
+              EXECUTOR_RELEASE_API_URL: stub.origin,
               EXECUTOR_NPM_REGISTRY: stub.origin,
               EXECUTOR_NO_UPDATE_CHECK: "1",
             });
@@ -622,6 +740,7 @@ layer(TestLive, { excludeTestServices: true })("Self-host update check", (it) =>
             const origin = yield* startFreshSelfHost(target, {
               ...release,
               ...loopback,
+              EXECUTOR_RELEASE_API_URL: `http://127.0.0.1:${port}`,
               EXECUTOR_NPM_REGISTRY: `http://127.0.0.1:${port}`,
             });
             const { slug, signIn } = yield* people(origin);
@@ -646,14 +765,13 @@ layer(TestLive, { excludeTestServices: true })("Self-host update check", (it) =>
       Effect.gen(function* () {
         const browser = yield* Browser;
         const target = yield* Target;
-        const upstream = yield* upstreamRegistry;
-
         yield* Effect.scoped(
           Effect.gen(function* () {
-            const stub = yield* registry({ tags: beta, answer: "hold", upstream });
+            const stub = yield* releaseApi({ releases: beta, answer: "hold" });
             const origin = yield* startFreshSelfHost(target, {
               ...release,
               ...loopback,
+              EXECUTOR_RELEASE_API_URL: stub.origin,
               EXECUTOR_NPM_REGISTRY: stub.origin,
             });
             yield* askedOnce(stub.asked);

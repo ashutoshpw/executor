@@ -52,9 +52,15 @@ services:
       # Domain after an organization's slug in published package names. The default is
       # executor.community.
       EXECUTOR_PUBLISHING_DOMAIN:
-      # Set to 1 to turn off the daily check for a newer release, which asks the npm registry
-      # (EXECUTOR_NPM_REGISTRY) for the executor package's dist-tags and sends nothing about this
-      # instance.
+      # The release repository defaults to ashutoshpw/executor. Set an API-compatible mirror only
+      # when your network cannot reach api.github.com.
+      EXECUTOR_RELEASE_REPOSITORY:
+      EXECUTOR_RELEASE_API_URL:
+      # Optional published image reference. When unset, update instructions do not show a pull command.
+      EXECUTOR_CONTAINER_IMAGE:
+      # npm registry for app package installs, not for Executor release checks.
+      EXECUTOR_NPM_REGISTRY:
+      # Set to 1 to turn off daily checks of the configured GitHub release repository.
       EXECUTOR_NO_UPDATE_CHECK:
       # Upstream app registry that Add app lists beside this server's own apps (read-only).
       # The default is https://api.executor.sh.

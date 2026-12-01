@@ -10,8 +10,6 @@ import {
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "../components/dialog.tsx";
 import { useMediaQuery } from "../hooks/media-query.ts";
 
-export const issuesUrl = "https://github.com/UsefulSoftwareCo/executor/issues";
-
 export const repositoryUrl = "https://github.com/ashutoshpw/executor";
 
 const resources = (docsUrl: string) =>

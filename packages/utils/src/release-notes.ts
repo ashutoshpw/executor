@@ -47,10 +47,15 @@ export const noteProductNames: Readonly<Record<NoteProduct, string>> = {
   "self-host": "Self-host",
 };
 
-export const releasesUrl = "https://github.com/ashutoshpw/executor/releases";
+export const releaseRepository = "ashutoshpw/executor";
 
-export const releasePageUrl = (version: string) =>
-  `${releasesUrl}/tag/${encodeURIComponent(`executor@${version}`)}`;
+export const releasesUrlFor = (repository: string = releaseRepository) =>
+  `https://github.com/${repository}/releases`;
+
+export const releasesUrl = releasesUrlFor();
+
+export const releasePageUrl = (version: string, repository: string = releaseRepository) =>
+  `${releasesUrlFor(repository)}/tag/${encodeURIComponent(`executor@${version}`)}`;
 
 export const cloudNoteDays = 30;
 

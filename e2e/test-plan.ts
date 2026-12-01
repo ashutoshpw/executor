@@ -12535,7 +12535,13 @@ export const scenarios = plan({
   selfHostUpdateCheck: {
     file: "self-host-update-check.spec.ts",
     title:
-      "Self-host asks its npm registry once for a newer release, with only a plain client's headers, and shows owners and admins how to update, never members",
+      "Self-host asks the fork's GitHub Releases API once and shows owners and admins the release without an unconfigured image, never members",
+    targets: updateCheckTargets,
+  },
+  selfHostUpdateCheckConfiguredRelease: {
+    file: "self-host-update-check.spec.ts",
+    title:
+      "Self-host uses the configured release repository and shows a container pull command only for an explicitly configured image",
     targets: updateCheckTargets,
   },
   selfHostUpdateCheckChannels: {
@@ -12547,7 +12553,7 @@ export const scenarios = plan({
   selfHostUpdateCheckDaily: {
     file: "self-host-update-check.spec.ts",
     title:
-      "Self-host asks its npm registry for a newer release at most once a day whatever the answer or restarts, and keeps showing the release it last heard of through an outage",
+      "Self-host asks the GitHub Releases API at most once a day whatever the answer or restarts, and keeps showing the release it last heard of through an outage",
     targets: updateCheckTargets,
   },
   selfHostUpdateCheckRecord: {
@@ -12559,7 +12565,7 @@ export const scenarios = plan({
   selfHostUpdateCheckMirror: {
     file: "self-host-update-check.spec.ts",
     title:
-      "Self-host reads a private plain-HTTP mirror for a newer release as app installs do, directly whatever the proxy variables say",
+      "Self-host reads a configured plain-HTTP GitHub Releases API mirror directly, whatever the proxy variables say",
     targets: updateCheckTargets,
   },
   selfHostUpdateCheckOff: {
@@ -12569,13 +12575,13 @@ export const scenarios = plan({
   },
   selfHostUpdateCheckAirGapped: {
     file: "self-host-update-check.spec.ts",
-    title: "Self-host shows no update and no error when its npm registry cannot be reached",
+    title: "Self-host shows no update and no error when the GitHub Releases API cannot be reached",
     targets: updateCheckTargets,
   },
   selfHostUpdateCheckUnanswered: {
     file: "self-host-update-check.spec.ts",
     title:
-      "Self-host starts, sets up and serves without an update while its npm registry never answers",
+      "Self-host starts, sets up and serves without an update while the GitHub Releases API never answers",
     targets: updateCheckTargets,
   },
   selfHostCatalogFeed: {
@@ -16042,6 +16048,17 @@ export const scenarios = plan({
       cloud: na("cloudAppsOpenapiTools is the Cloud twin."),
     },
   },
+  localAppsOpenapiComposedClient: {
+    file: "local-apps-openapi.spec.ts",
+    newFormat: true,
+    title:
+      "an OpenAPI client composed from a member's account stays unavailable until that member links it, then sends the account token with the author's added header",
+    targets: {
+      local: scheduled,
+      "self-host": na("Local covers the composed account client and member link flow."),
+      cloud: na("Local covers the composed account client and member link flow."),
+    },
+  },
   cloudAppsSkillCatalogMembersApart: {
     fixtures: "actors",
     file: "cloud-apps-skills.spec.ts",
@@ -16197,6 +16214,19 @@ export const scenarios = plan({
       cloud: na(
         "Local covers one member's connect answer; two members are a self-host and Cloud scenario.",
       ),
+    },
+  },
+  localAppsHostCustomConnectCollision: {
+    file: "local-apps-host-3.spec.ts",
+    newFormat: true,
+    title:
+      "with two unlinked user accounts and an app tool named connect, only the generated link tool appears and lets the member choose an account, stays for the remaining account, then the app's own connect tool returns",
+    targets: {
+      local: scheduled,
+      "self-host": na(
+        "Local covers multiple app account links and a custom connect tool collision.",
+      ),
+      cloud: na("Local covers multiple app account links and a custom connect tool collision."),
     },
   },
   localAppsHostMemberListWithinCaps: {

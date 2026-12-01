@@ -1,3 +1,5 @@
+import { releaseRepository } from "@executor-js/utils/release-notes";
+
 export type DesktopDownloadOs = "mac-arm64" | "mac-x64" | "win-x64" | "linux-x64" | "linux-arm64";
 
 export interface DesktopDownloadTarget {
@@ -148,7 +150,7 @@ export const detectDesktopOs = async (): Promise<DesktopDownloadOs | null> => {
   return null;
 };
 
-export const desktopReleaseRepository = "ashutoshpw/executor";
+export const desktopReleaseRepository = releaseRepository;
 
 export const desktopReleaseSource = (
   major: string,

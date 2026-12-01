@@ -77,7 +77,7 @@ import { markdownRefusals } from "@executor-js/sdk/markdown";
 import { Digest, SecureRandom } from "effect/crypto";
 import { selfHostUsageStore } from "./usage-store.ts";
 import { HostedAppRuntime } from "@executor-js/hosted-server/app-ui/contracts";
-import { workerdHostHandler, type RegistryRead } from "@executor-js/sdk/workerd";
+import { workerdHostHandler } from "@executor-js/sdk/workerd";
 import type { AppRuntime, BlobStorage, WorkflowRuntime } from "@executor-js/sdk/core";
 import { Cause, Config, Effect, Layer, Option, Deferred, Schedule, Context, Scope } from "effect";
 import { GroupDatabase } from "@executor-js/hosted-server/groups";
@@ -95,17 +95,12 @@ export interface SelfHostPlatform {
   readonly runtime: AppRuntime;
   readonly workflows: WorkflowRuntime;
   readonly declarations: DurableDeclarations;
-  readonly readRegistry: RegistryRead;
 }
 
 export class SelfHostWorkflowRequests extends Context.Service<
   SelfHostWorkflowRequests,
   Effect.Success<ReturnType<typeof workerdHostHandler>>
 >()("self-host/WorkflowRequests") {}
-
-export class SelfHostRegistry extends Context.Service<SelfHostRegistry, RegistryRead>()(
-  "self-host/Registry",
-) {}
 
 type ExecutorHooks = NonNullable<Parameters<typeof createExecutor>[0]["hooks"]>;
 
@@ -158,7 +153,6 @@ export const selfHostExecutorServices = <E, R, E1 = never, R1 = never, E2 = neve
         userContentRequiresSize,
         hasher,
         repositories,
-        readRegistry,
       } = yield* acquire(Deferred.await(ready)).pipe(
         automationObservation === undefined
           ? (effect) => effect
@@ -361,7 +355,6 @@ export const selfHostExecutorServices = <E, R, E1 = never, R1 = never, E2 = neve
               Layer.succeed(AutomationToolObservation, automationObservation),
             ),
         Layer.succeed(SelfHostWorkflowRequests, workflowRequests),
-        Layer.succeed(SelfHostRegistry, readRegistry),
         Layer.succeed(SelfHostAuth, auth),
         Layer.succeed(ScheduledAuthority, scheduleAuthority),
         Layer.succeed(GroupDatabase, Effect.succeed(groupDatabase)),

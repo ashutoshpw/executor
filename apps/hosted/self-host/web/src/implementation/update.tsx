@@ -6,6 +6,7 @@ import { AsyncResult, Atom } from "effect/reactivity";
 import { BrowserAtoms } from "@executor-js/hosted-web/contracts/telemetry";
 import { useOrganizationRoute } from "@executor-js/hosted-web/organization";
 import { browserOnly, dashboardHttpClient } from "@executor-js/ui/contracts/http";
+import { releasePageUrl } from "@executor-js/utils/release-notes";
 import {
   Dialog,
   DialogContent,
@@ -15,10 +16,16 @@ import {
 } from "@executor-js/ui/components/dialog";
 import { SidebarNews } from "@executor-js/ui/dashboard/sidebar-news";
 
-const image = "ghcr.io/usefulsoftwareco/executor-selfhost";
 const version = Schema.String.check(Schema.isPattern(/^2\.\d+\.\d+(?:-beta\.\d+)?$/u));
 const UpdateStatus = Schema.Struct({
-  update: Schema.NullOr(Schema.Struct({ current: version, available: version })),
+  update: Schema.NullOr(
+    Schema.Struct({
+      current: version,
+      available: version,
+      repository: Schema.String,
+      image: Schema.optionalKey(Schema.String),
+    }),
+  ),
 });
 type Update = NonNullable<typeof UpdateStatus.Type.update>;
 
@@ -51,7 +58,8 @@ export function useSelfHostUpdate() {
 export function SelfHostUpdateBlock({ update }: { readonly update: Update }) {
   const [open, setOpen] = useState(false);
   const opener = useRef<HTMLButtonElement>(null);
-  const pull = `docker pull ${image}:${update.available}`;
+  const pull =
+    update.image === undefined ? undefined : `docker pull ${update.image}:${update.available}`;
   return (
     <>
       <SidebarNews
@@ -80,12 +88,19 @@ export function SelfHostUpdateBlock({ update }: { readonly update: Update }) {
           <ol className="grid list-decimal gap-3 pl-5 text-[13px] leading-snug">
             <li>Stop the container and back up its data volume.</li>
             <li>
-              <div className="grid gap-1.5">
-                <span>Pull the new image:</span>
-                <pre className="rounded-md bg-muted p-2 font-mono text-[11px] leading-relaxed whitespace-pre-wrap break-all">
-                  {pull}
-                </pre>
-              </div>
+              {pull === undefined ? (
+                <span>
+                  No container image is configured. Build v{update.available} from the source
+                  repository, or set EXECUTOR_CONTAINER_IMAGE to an image you publish.
+                </span>
+              ) : (
+                <div className="grid gap-1.5">
+                  <span>Pull the new image:</span>
+                  <pre className="rounded-md bg-muted p-2 font-mono text-[11px] leading-relaxed whitespace-pre-wrap break-all">
+                    {pull}
+                  </pre>
+                </div>
+              )}
             </li>
             <li>
               Remove only the stopped container, then run it again with the same volume and
@@ -94,7 +109,7 @@ export function SelfHostUpdateBlock({ update }: { readonly update: Update }) {
           </ol>
           <div className="grid gap-1.5 text-[12px] text-muted-foreground">
             <a
-              href={`https://github.com/UsefulSoftwareCo/executor/releases/tag/${encodeURIComponent(`executor@${update.available}`)}`}
+              href={releasePageUrl(update.available, update.repository)}
               target="_blank"
               rel="noopener noreferrer"
               className="justify-self-start underline-offset-2 hover:text-foreground hover:underline"

@@ -7,8 +7,10 @@ import { NameAccountDialog } from "@executor-js/hosted-web/pages/name-account-di
 import { useAtomValue } from "@effect/atom-react";
 import { Option } from "effect";
 import { AsyncResult } from "effect/reactivity";
+import type { ReactNode } from "react";
 import { instanceOwnerAtom } from "../../contracts/auth.ts";
 import { Navigation } from "../navigation.tsx";
+import { SelfHostUpdateBlock, useSelfHostUpdate } from "../update.tsx";
 
 export const Route = createFileRoute("/org/$organizationSlug")({
   component: OrganizationLayout,
@@ -24,13 +26,32 @@ function OrganizationLayout() {
   );
   return (
     <OrganizationBoundary slug={organizationSlug}>
-      <DashboardShell allowCreateOrganization={instanceOwner} navigation={<Navigation />}>
+      <SelfHostOrganizationDashboard allowCreateOrganization={instanceOwner}>
         <OrganizationContent pending={<PagePending />}>
           <Outlet />
           <NameAccountDialog />
         </OrganizationContent>
-      </DashboardShell>
+      </SelfHostOrganizationDashboard>
     </OrganizationBoundary>
+  );
+}
+
+function SelfHostOrganizationDashboard({
+  allowCreateOrganization,
+  children,
+}: {
+  readonly allowCreateOrganization: boolean;
+  readonly children: ReactNode;
+}) {
+  const update = Option.getOrUndefined(useSelfHostUpdate());
+  return (
+    <DashboardShell
+      allowCreateOrganization={allowCreateOrganization}
+      navigation={<Navigation />}
+      news={update === undefined ? undefined : <SelfHostUpdateBlock update={update} />}
+    >
+      {children}
+    </DashboardShell>
   );
 }
 

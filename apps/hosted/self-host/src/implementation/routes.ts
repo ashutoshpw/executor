@@ -74,7 +74,7 @@ import { SelfHostAuth } from "../auth.ts";
 import { selfHostAnalytics } from "./product-analytics.ts";
 
 import type { SourceTextFile as SourceFile } from "@executor-js/sdk/core";
-import { SelfHostRegistry, type selfHostExecutorServices } from "./executor-services.ts";
+import { type selfHostExecutorServices } from "./executor-services.ts";
 import type { selfHostAppAddress } from "./apps-host.ts";
 import {
   selfHostUpdateCheck,
@@ -94,10 +94,7 @@ export const selfHostRouteMap = <DashboardE, DashboardR>(options: {
 }) =>
   Effect.gen(function* () {
     const { skills, egress, executorServices, dashboard } = options;
-    const update = yield* selfHostUpdateCheck(
-      yield* SelfHostRegistry.pipe(Effect.provide(executorServices)),
-      options.updateCheckStore,
-    );
+    const update = yield* selfHostUpdateCheck(egress.client, options.updateCheckStore);
     const auth = yield* SelfHostAuth.pipe(Effect.provide(executorServices));
     const serverId = yield* serverIdentity(
       "self-host",
