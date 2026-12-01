@@ -136,7 +136,10 @@ export const notes = (
         yield* fs.makeTempDirectoryScoped({ prefix: "executor-notes-json-" }),
         "notes.json",
       );
-    const feedNotes = !args.includes("--cloud") && !args.includes("--check");
+    const feedNotes =
+      !args.includes("--cloud") &&
+      !args.includes("--check") &&
+      !args.includes("--check-fast-forward");
     const written = feedNotes
       ? [
           ...args,

@@ -1722,6 +1722,25 @@ layer(NodeServices.layer)("CI E2E selection", (it) => {
     heavyCaseTimeout,
   );
 
+  it.effect("a fork without workflows reports deployed-only scenarios as unverified", () =>
+    Effect.gen(function* () {
+      const noWorkflows = yield* select({
+        body: block("none"),
+        changed: ["e2e/tests/deployment-links.spec.ts"],
+        env: {
+          E2E_LOCAL_CHECK: "1",
+          E2E_NO_CI_WORKFLOWS: "1",
+          GITHUB_ACTIONS: "",
+        },
+      });
+      expect(noWorkflows.exitCode, noWorkflows.log).toBe(0);
+      expect(noWorkflows.log).toContain("no tracked GitHub workflows");
+      expect(noWorkflows.log).toContain("remain unverified");
+      expect(noWorkflows.log).not.toContain("Cloud tests on main");
+      expect(noWorkflows.log).not.toContain("Verified on a deployed stage:");
+    }),
+  );
+
   it.effect(
     "a stack's top layer answers for the deployed scenarios its lower layers add, whatever it changes itself",
     () =>

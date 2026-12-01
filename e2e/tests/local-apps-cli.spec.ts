@@ -298,6 +298,11 @@ layer(TestLive, { excludeTestServices: true })("Local apps CLI", (it) => {
           api = yield* Api;
         const { run, origin, fs } = yield* cli;
         const session = yield* api.session();
+        const frameworkHelp = yield* run(["framework", "--help"], true);
+        expect(frameworkHelp.code, frameworkHelp.stderr).toBe(0);
+        expect(frameworkHelp.stdout).toContain("today's format (defineApp)");
+        expect(frameworkHelp.stdout).toContain("A new-format app (apps 2) declares");
+        expect(frameworkHelp.stdout).toContain("2.0.0-next.4");
         const framework = yield* run(["framework", "--host", origin], true);
         expect(framework.code, framework.stderr).toBe(0);
         const { version } = yield* Schema.decodeUnknownEffect(Release)(framework.stdout);
@@ -308,7 +313,7 @@ layer(TestLive, { excludeTestServices: true })("Local apps CLI", (it) => {
         expect(withoutFiles.code).toBe(1);
         expect(withoutFiles.stderr).toContain("Missing required flag: --files");
         expect(withoutFiles.stdout).toContain(
-          "a package.json whose dependencies.apps is the version executor apps framework prints",
+          "a package.json whose dependencies.apps is the version the Executor apps framework prints",
         );
         expect(withoutFiles.stdout).toContain(
           "for an app in the new format (apps 2 and later), the apps 2 version the app-authoring skill names",

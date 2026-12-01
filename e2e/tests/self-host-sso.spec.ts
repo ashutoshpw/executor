@@ -3,7 +3,7 @@ import { Effect, FileSystem, Schema } from "effect";
 import type { Page } from "playwright";
 import { Browser } from "../support/browser.ts";
 import { TestLive, withCase } from "../support/case.ts";
-import { startControlledSelfHost, startFreshSelfHost } from "../support/managed-server.ts";
+import { startControlledSelfHost } from "../support/managed-server.ts";
 import { Target } from "../support/platform.ts";
 import { serverControl } from "../support/server-control.ts";
 import { selfHostSsoIdp, type IdentityMode } from "../support/sso.ts";
@@ -334,8 +334,14 @@ layer(TestLive, { excludeTestServices: true })("Self-host SSO", (it) => {
       context,
       Effect.gen(function* () {
         const target = yield* Target;
-        const idp = yield* selfHostSsoProvider;
-        const origin = yield* startFreshSelfHost(target, idp.environment);
+        const instance = yield* startControlledSelfHost(target);
+        const origin = instance.metadata.origin;
+        const idp = yield* selfHostSsoProvider(origin);
+        yield* Effect.gen(function* () {
+          yield* serverControl("stop");
+          yield* serverControl("environment", 200, idp.environment);
+          yield* serverControl("start");
+        }).pipe(Effect.provideService(Target, instance));
         const { request, decode } = instanceClient(origin);
         const owner = {
           name: "Synthetic Owner",

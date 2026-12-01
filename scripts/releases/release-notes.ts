@@ -402,6 +402,90 @@ const checkBranch = (
       .map(({ text }) => text);
   });
 
+const checkFastForward = (
+  base: string,
+  reachOf: (files: ReadonlyArray<string>) => Readonly<Record<NoteProduct, ReadonlyArray<string>>>,
+) =>
+  Effect.gen(function* () {
+    const ancestor = yield* git(["merge-base", "--is-ancestor", base, "HEAD"]);
+    if (ancestor.exitCode !== 0)
+      return yield* new ReleaseNotesFailed({
+        message: `Cannot verify a direct fast-forward sync: ${base} is not an ancestor of HEAD.`,
+      });
+
+    const commits = yield* commitsBetween(base, "HEAD");
+    if (commits.length === 0) {
+      yield* Console.log(`No commits since ${base}.`);
+      return [];
+    }
+
+    const problems: Array<string> = [];
+    const cloudNotes: Array<string> = [];
+    let foundNotes = false;
+    for (const commit of commits) {
+      const { notes, ignored, refused, hiddenBy } = notesOf(commit.message);
+      const at = `${commit.sha.slice(0, 9)} (${commit.title})`;
+      if (hiddenBy !== undefined)
+        problems.push(
+          `commit ${at}'s message holds ${JSON.stringify(hiddenBy)}, which can hide text when GitHub renders it, so none of its Release-note: lines would be counted`,
+        );
+      problems.push(
+        ...ignored.map(
+          ({ line, reason }) => `commit ${at}, line ${line}, has Release-note: ${reason}`,
+        ),
+        ...refused.map(
+          ({ line, reason }) =>
+            `commit ${at}, line ${line}, has a Release-note: line that ${reason}`,
+        ),
+      );
+      const reaching = reachOf(commit.files);
+      const reached = noteProducts.filter((product) => reaching[product].length > 0);
+      const ported = port(commit.message).number !== undefined;
+      for (const note of notes) {
+        foundNotes = true;
+        const audience = noteAudience(note.text) ?? reached;
+        const unreached = audience.filter((product) => !reached.includes(product));
+        const portLine =
+          ported &&
+          noteAudience(note.text) === undefined &&
+          !reached.includes("local") &&
+          !reached.includes("self-host")
+            ? ["  As a port of a public pull request, it is listed under Other with its credit."]
+            : [];
+        yield* Console.log(
+          [
+            `Release-note accepted: ${note.text}`,
+            `  Commit: ${at}`,
+            `  Shown to: ${audience.length === 0 ? "no product" : audienceText(audience)}`,
+            `  Hash: ${noteHash(note.text)}`,
+            ...(unreached.length === 0
+              ? []
+              : [
+                  `  The entry also names products this commit does not reach: ${audienceText(unreached)}.`,
+                ]),
+            ...portLine,
+          ].join("\n"),
+        );
+        if (audience.includes("cloud")) cloudNotes.push(note.text);
+      }
+    }
+
+    if (foundNotes)
+      yield* Console.log(
+        'Who a note is for is the writer\'s call: see "Release notes" in RELEASING.md.',
+      );
+    if (problems.length > 0)
+      return yield* new ReleaseNotesFailed({
+        message: [
+          'These Release-note: lines in the preserved first-parent commits would be left out of the release notes (RELEASING.md, "Release notes"):',
+          ...problems.map((problem) => `- ${problem}`),
+        ].join("\n"),
+      });
+    if (!foundNotes)
+      yield* Console.log("No Release-note: line in the preserved first-parent commits.");
+    return cloudNotes;
+  });
+
 const parseArguments = (argv: ReadonlyArray<string>) =>
   Effect.gen(function* () {
     const options: Record<string, string> = {};
@@ -417,12 +501,13 @@ const parseArguments = (argv: ReadonlyArray<string>) =>
           "--history",
           "--cloud",
           "--check",
+          "--check-fast-forward",
           "--title",
         ].includes(name) ||
         value === undefined
       )
         return yield* new ReleaseNotesFailed({
-          message: `Usage: release-notes.ts [--version <version>] [--to <commit>] [--output <file>] [--json <file> [--history <releases>]], or release-notes.ts --cloud <file or -> [--to <commit>], or release-notes.ts --check <base> [--title <pull request title>]; got ${argv.join(" ")}`,
+          message: `Usage: release-notes.ts [--version <version>] [--to <commit>] [--output <file>] [--json <file> [--history <releases>]], or release-notes.ts --cloud <file or -> [--to <commit>], or release-notes.ts --check <base> [--title <pull request title>], or release-notes.ts --check-fast-forward <base>; got ${argv.join(" ")}`,
         });
       options[name.slice(2)] = value;
     }
@@ -658,14 +743,23 @@ NodeRuntime.runMain(
         return changes.toReversed().flat();
       });
 
-    if (options.check !== undefined) {
-      const branch = yield* checkBranch(
-        options.check,
-        options.title ?? "Pull request title",
-        reachOf,
-      );
+    if (options.check !== undefined || options["check-fast-forward"] !== undefined) {
+      if (options.check !== undefined && options["check-fast-forward"] !== undefined)
+        return yield* new ReleaseNotesFailed({
+          message: "Use either --check or --check-fast-forward, not both.",
+        });
+      if (options["check-fast-forward"] !== undefined && options.title !== undefined)
+        return yield* new ReleaseNotesFailed({
+          message:
+            "--check-fast-forward checks preserved commit messages and does not take --title.",
+        });
+      const base = options["check-fast-forward"] ?? options.check!;
+      const branch =
+        options["check-fast-forward"] === undefined
+          ? yield* checkBranch(base, options.title ?? "Pull request title", reachOf)
+          : yield* checkFastForward(base, reachOf);
       if (pin === undefined) return;
-      const window = yield* cloudWindow(options.check, () => Effect.void).pipe(
+      const window = yield* cloudWindow(base, () => Effect.void).pipe(
         Effect.map((notes) => notes.map(({ text }) => text)),
         Effect.catchTag("ReleaseNotesFailed", (error) => Effect.succeed(error.message)),
       );
@@ -677,7 +771,7 @@ NodeRuntime.runMain(
       return yield* Console.log(
         found
           ? `Cloud's What's new leads with the note pinned in scripts/releases/cloud-lead.ts (hash ${pin}).`
-          : `Warning: the note pinned in scripts/releases/cloud-lead.ts (hash ${pin}) is not among Cloud's notes of the ${cloudWindowDays} days before ${options.check} or this branch's notes for Cloud, so What's new leads with its newest feature or improvement. Remove the pin.`,
+          : `Warning: the note pinned in scripts/releases/cloud-lead.ts (hash ${pin}) is not among Cloud's notes of the ${cloudWindowDays} days before ${base} or this branch's notes for Cloud, so What's new leads with its newest feature or improvement. Remove the pin.`,
       );
     }
 

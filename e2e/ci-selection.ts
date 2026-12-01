@@ -1235,7 +1235,7 @@ runMain(
       });
     if (noCIWorkflows)
       yield* Console.log(
-        "This checkout has no tracked GitHub workflows; the local description check validates E2E block names against known specs and configs, but cannot validate hosted suite assignments or scheduling.",
+        "This checkout has no tracked GitHub workflows; the local description check validates E2E block names against known specs and configs, but cannot validate hosted suite assignments, scheduling or deployed-stage verification.",
       );
     const compareBase = yield* Config.String("E2E_COMPARE_BASE").pipe(Config.withDefault(""));
     const compareHead = yield* Config.String("E2E_COMPARE_HEAD").pipe(Config.withDefault(""));
@@ -1321,7 +1321,9 @@ runMain(
     const changedDeployedOnly = deployedOnly.filter((title) =>
       stackSpecs.includes(fileOf.get(title)!),
     );
-    const deployedOnlyRun = new Set(changedDeployedOnly.filter((title) => managedCloud.has(title)));
+    const deployedOnlyRun = new Set(
+      noCIWorkflows ? [] : changedDeployedOnly.filter((title) => managedCloud.has(title)),
+    );
     const deployedOnlyUnrun = changedDeployedOnly.filter((title) => !deployedOnlyRun.has(title));
     const planChanged =
       compared === undefined ||
@@ -1330,7 +1332,12 @@ runMain(
     const changedDeployed = [...deployedRuns].filter(
       (title) => planChanged || stackSpecs.includes(fileOf.get(title)!),
     );
-    if (read !== undefined && defaultBranch !== "" && changedDeployed.length > 0) {
+    if (
+      !noCIWorkflows &&
+      read !== undefined &&
+      defaultBranch !== "" &&
+      changedDeployed.length > 0
+    ) {
       const mainPlan = yield* gh([
         "api",
         `repos/${repository}/contents/e2e/test-plan.ts?ref=${defaultBranch}`,
@@ -1618,7 +1625,9 @@ runMain(
     const deployedOnlyCommand = `bun run e2e:deployed --test-name '^(?:${deployedOnlyUnrun.map(escape).join("|")})$'`;
     for (const title of deployedOnlyUnrun)
       yield* Console.log(
-        `::warning title=Runs only on deployed Cloud after merge::${fileOf.get(title)}: "${title}" changed, but only a deployed stage can run it. Run it before merging: ${deployedOnlyCommand}`,
+        noCIWorkflows
+          ? `::warning title=Unverified deployed Cloud scenario::${fileOf.get(title)}: "${title}" requires a deployed stage, which this local check does not have.`
+          : `::warning title=Runs only on deployed Cloud after merge::${fileOf.get(title)}: "${title}" changed, but only a deployed stage can run it. Run it before merging: ${deployedOnlyCommand}`,
       );
 
     const sandboxedTitles = new Set(
@@ -1691,9 +1700,11 @@ runMain(
         ? []
         : [
             "",
-            "Changed Cloud scenarios that only a deployed stage can run, so CI first runs them in Cloud tests on main, after merge. Run them before merging:",
+            noCIWorkflows
+              ? "Changed Cloud scenarios that require a deployed stage remain unverified; this checkout has no deployed-stage check or hosted workflow:"
+              : "Changed Cloud scenarios that only a deployed stage can run, so CI first runs them in Cloud tests on main, after merge. Run them before merging:",
             "",
-            `    ${deployedOnlyCommand}`,
+            ...(noCIWorkflows ? [] : [`    ${deployedOnlyCommand}`]),
             "",
             ...deployedOnlyUnrun.sort().map((title) => `- ${fileOf.get(title)}: ${title}`),
           ]),

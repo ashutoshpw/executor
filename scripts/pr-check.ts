@@ -8,7 +8,7 @@ class PrCheckFailed extends Schema.TaggedError<PrCheckFailed>()("PrCheckFailed",
 }) {}
 
 const usage =
-  "Usage: bun run pr:check [--description <file>] [--only static|description|apps-version|release-notes]";
+  "Usage: bun run pr:check [--description <file>] [--direct-sync] [--only static|description|apps-version|release-notes]";
 
 export const notChecked = [
   "the upstream CI skip check for a layer whose block says skip (that the layer above's run was computed on this layer, scripts/ci/worker-baseline.ts above)",
@@ -120,17 +120,22 @@ const program = Effect.gen(function* () {
   };
   const descriptionFile = option("--description");
   const only = option("--only");
+  const directSync = args.includes("--direct-sync");
+  const directSyncCount = args.filter((arg) => arg === "--direct-sync").length;
   const known = ["static", "description", "apps-version", "release-notes"];
   if (
-    args.length !== [descriptionFile, only].filter((given) => given !== undefined).length * 2 ||
+    args.length !==
+      [descriptionFile, only].filter((given) => given !== undefined).length * 2 + directSyncCount ||
+    directSyncCount > 1 ||
     descriptionFile === "" ||
+    (directSync && descriptionFile === undefined) ||
     (only !== undefined && !known.includes(only))
   )
     return yield* new PrCheckFailed({ message: usage });
 
   const branch = yield* read("git", ["rev-parse", "--abbrev-ref", "HEAD"]);
   const viewed =
-    branch === "HEAD" || descriptionFile !== undefined
+    directSync || branch === "HEAD" || descriptionFile !== undefined
       ? undefined
       : yield* run("gh", ["pr", "view", "--json", "number,title,body,baseRefName"]);
   if (
@@ -158,6 +163,11 @@ const program = Effect.gen(function* () {
       message: "Origin does not advertise its default branch; set it before checking.",
     });
   const noTrackedWorkflows = (yield* read("git", ["ls-files", "--", ".github/workflows"])) === "";
+  if (directSync && !noTrackedWorkflows)
+    return yield* new PrCheckFailed({
+      message:
+        "--direct-sync is for this fork's local sync path, which has no tracked GitHub workflows. Use the normal PR check where hosted PR and deployed-stage checks apply.",
+    });
   const baseBranch = pullRequest?.baseRefName ?? defaultBranch;
   yield* read("git", [
     "fetch",
@@ -172,6 +182,13 @@ const program = Effect.gen(function* () {
     ),
   );
   const defaultCommit = yield* read("git", ["rev-parse", "refs/pr-check/default"]);
+  if (directSync) {
+    const ancestor = yield* run("git", ["merge-base", "--is-ancestor", defaultCommit, "HEAD"]);
+    if (ancestor.exitCode !== 0)
+      return yield* new PrCheckFailed({
+        message: `origin/${defaultBranch} at ${defaultCommit.slice(0, 9)} is not an ancestor of HEAD. This candidate cannot be pushed as a direct fast-forward sync.`,
+      });
+  }
   const meets = yield* read("git", ["merge-base", "HEAD", defaultCommit]);
   const layerBase = yield* read("git", ["merge-base", "HEAD", "refs/pr-check/base"]);
 
@@ -181,7 +198,7 @@ const program = Effect.gen(function* () {
   const body = pullRequest?.body ?? (yield* fs.readFileString(descriptionFile!));
   yield* fs.writeFileString(description, body);
   yield* Console.log(
-    `Checking ${branch} at ${(yield* read("git", ["rev-parse", "--short", "HEAD"])).trim()} against origin/${defaultBranch} at ${defaultCommit.slice(0, 9)}${pullRequest === undefined ? `, with the description in ${descriptionFile}` : `, with #${pullRequest.number}'s description`}.`,
+    `Checking ${branch} at ${(yield* read("git", ["rev-parse", "--short", "HEAD"])).trim()} against origin/${defaultBranch} at ${defaultCommit.slice(0, 9)}${pullRequest === undefined ? `, with the description in ${descriptionFile}` : `, with #${pullRequest.number}'s description`}${directSync ? ", as a direct fast-forward sync that preserves commit messages" : ""}.`,
   );
 
   const otherLayers = Effect.gen(function* () {
@@ -245,15 +262,14 @@ const program = Effect.gen(function* () {
   const releaseNotes = Effect.gen(function* () {
     const checked = yield* run("node", [
       "scripts/releases/release-notes.ts",
-      "--check",
-      layerBase,
-      "--title",
-      pullRequest?.title ?? "Pull request title",
+      ...(directSync
+        ? ["--check-fast-forward", defaultCommit]
+        : ["--check", layerBase, "--title", pullRequest?.title ?? "Pull request title"]),
     ]);
     const inDescription = /^Release-note:[ \t]*(?!none\s*$)\S/imu.test(body);
     const inCommits = /^Release-note accepted:/mu.test(checked.output);
     const lost =
-      inDescription && !inCommits
+      !directSync && inDescription && !inCommits
         ? "\nThe description has a Release-note: line that no commit message on the branch has. The squashed commit's body is the commits' messages, not the description, so the release would not list it: put the line in a commit message too (AGENTS.md, Release notes)."
         : "";
     return { passed: checked.exitCode === 0 && lost === "", output: `${checked.output}${lost}` };
@@ -293,7 +309,7 @@ const program = Effect.gen(function* () {
                 description,
                 "--base",
                 baseBranch,
-                ...(noTrackedWorkflows ? ["--no-ci-schedule"] : []),
+                ...(noTrackedWorkflows ? ["--no-ci-workflows"] : []),
                 ...(pullRequest === undefined ? [] : ["--pull", String(pullRequest.number)]),
               ]);
               const others = yield* otherLayers;

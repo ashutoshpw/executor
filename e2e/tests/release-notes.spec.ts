@@ -519,6 +519,104 @@ layer(NodeServices.layer, { excludeTestServices: true })("Release notes", (it) =
       }),
   );
 
+  it.effect(
+    "--check-fast-forward checks preserved first-parent commits and merges without combining their messages",
+    () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const repos = yield* repositories([]);
+        const base = yield* git(repos.main, "rev-parse", "HEAD");
+        yield* git(
+          repos.main,
+          "commit",
+          "--quiet",
+          "--allow-empty",
+          "-m",
+          "Document a tag <tag> in a commit with no release note",
+        );
+        const file = "packages/sdk/src/settings.ts";
+        yield* fs.makeDirectory(path.dirname(path.join(repos.main, file)), { recursive: true });
+        yield* fs.writeFileString(path.join(repos.main, file), "export const settings = true;\n");
+        yield* git(repos.main, "add", file);
+        yield* git(
+          repos.main,
+          "commit",
+          "--quiet",
+          "-m",
+          "Add the setting",
+          "-m",
+          "Release-note: The settings page has a dark theme.",
+        );
+        const noteCommit = yield* git(repos.main, "rev-parse", "HEAD");
+
+        yield* git(repos.main, "switch", "--quiet", "-c", "upstream-topic");
+        const mergeFile = "apps/hosted/self-host/src/settings.ts";
+        yield* fs.makeDirectory(path.dirname(path.join(repos.main, mergeFile)), {
+          recursive: true,
+        });
+        yield* fs.writeFileString(path.join(repos.main, mergeFile), "export const sso = true;\n");
+        yield* git(repos.main, "add", mergeFile);
+        yield* git(
+          repos.main,
+          "commit",
+          "--quiet",
+          "-m",
+          "Add the self-host setting",
+          "-m",
+          "Release-note: This side-branch note is not in the first-parent history.",
+        );
+        yield* git(repos.main, "switch", "--quiet", "main");
+        yield* git(
+          repos.main,
+          "merge",
+          "--quiet",
+          "--no-ff",
+          "upstream-topic",
+          "-m",
+          "Merge the self-host setting",
+          "-m",
+          "Release-note: Self-host now supports the new setting.",
+        );
+        const mergeCommit = yield* git(repos.main, "rev-parse", "HEAD");
+
+        const direct = yield* notes(repos, ["--check-fast-forward", base]);
+        expect(direct.exitCode, direct.stdout).toBe(0);
+        expect(direct.stdout).toContain(
+          "Release-note accepted: The settings page has a dark theme.",
+        );
+        expect(direct.stdout).toContain(`Commit: ${noteCommit.slice(0, 9)} (Add the setting)`);
+        expect(direct.stdout).toContain(
+          "Release-note accepted: Self-host now supports the new setting.",
+        );
+        expect(direct.stdout).toContain(
+          `Commit: ${mergeCommit.slice(0, 9)} (Merge the self-host setting)`,
+        );
+        expect(direct.stdout).toContain("Shown to: Self-host");
+        expect(direct.stdout).not.toContain(
+          "This side-branch note is not in the first-parent history.",
+        );
+        expect(direct.stdout).not.toContain("squashed message");
+
+        const unrelated = yield* git(
+          repos.main,
+          "commit-tree",
+          `${base}^{tree}`,
+          "-m",
+          "Unrelated history",
+        );
+        const refused = yield* notes(repos, ["--check-fast-forward", unrelated]);
+        expect(refused.exitCode).not.toBe(0);
+        expect(refused.stdout).toContain(
+          `Cannot verify a direct fast-forward sync: ${unrelated} is not an ancestor of HEAD.`,
+        );
+
+        const pullRequest = yield* notes(repos, ["--check", base]);
+        expect(pullRequest.exitCode).not.toBe(0);
+        expect(pullRequest.stdout).toContain('the squashed message holds "<"');
+      }),
+  );
+
   it.effect("a release with only automated commits says nothing changed", () =>
     Effect.gen(function* () {
       const repos = yield* repositories(merges);
