@@ -50,3 +50,9 @@ and the named validation will be included in this subtask's commit.
   harness's synthetic actors and isolated local servers; no shared stage or
   production account was used.
 - No hosted CI, release, or production validation was performed.
+
+## Dashboard icon and release links
+
+The dashboard now uses a deployed app's retained icon when it has no declared or catalog icon. The previously failing self-host desktop-install scenario passed with its original assertions, including the browser download journey. One invocation supplied the Bun executable instead of its directory in the runtime PATH and failed during setup. The corrected run passed one scenario in `.local/e2e/2026-12-01T18-14-37.415Z-self-host-384755`.
+
+The account guide describes the fork's actual support menu. Changelog generation now uses the repository recorded in the release snapshot. The checked-in historical snapshot identifies its upstream publisher, and future captures record their configured release repository. All 40 generated reference pages passed the generator check. The current self-host guide documents fork update and image settings separately from the historical environment reference.
