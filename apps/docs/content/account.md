@@ -1,9 +1,9 @@
 ---
 title: Account settings
-description: "Update your Executor profile, sign out from the sidebar, use Feedback and Cloud Get support channels, change your Cloud email, manage passkeys or sessions, or delete your Cloud account."
+description: "Update your Executor profile, sign out from the sidebar, find the source repository and Cloud support details, change your Cloud email, manage passkeys or sessions, or delete your Cloud account."
 ---
 
-On **Cloud** or **Self-host**, open your account menu in the sidebar footer (showing your name and email) to select **Account settings → Profile** (`/account/profile`) or **Sign out**. Edit **Name** and select **Save** — the updated name appears in the sidebar and **Saved** appears next to the button. Use **Security** for sign-in methods and active sessions, and **Tokens** for personal access tokens. The sidebar footer also links to **Feedback** on all targets and opens **Get support** on **Cloud**. Local Executor has no hosted user accounts.
+On **Cloud** or **Self-host**, open your account menu in the sidebar footer (showing your name and email) to select **Account settings → Profile** (`/account/profile`) or **Sign out**. Edit **Name** and select **Save** — the updated name appears in the sidebar and **Saved** appears next to the button. Use **Security** for sign-in methods and active sessions, and **Tokens** for personal access tokens. The sidebar footer also links to the fork’s **Source repository** on all targets and opens **Get support** on **Cloud**. Local Executor has no hosted user accounts.
 
 Changing your email, managing passkeys, deleting your account, unsubscribing from optional emails, and the **Get support** dialog are **Cloud** only. Changing a password and linking an OIDC identity provider from Security are **Self-host** only.
 
@@ -15,8 +15,8 @@ To revoke other browser sessions, open **Account settings → Security** (`/acco
 
 ## Feedback and support
 
-- **Sidebar footer (Local, Self-host, and Cloud):** The sidebar footer provides links to **Docs**, **Feedback** (GitHub Issues at [github.com/UsefulSoftwareCo/executor/issues](https://github.com/UsefulSoftwareCo/executor/issues)), and **Star on GitHub** ([github.com/UsefulSoftwareCo/executor](https://github.com/UsefulSoftwareCo/executor)). Agents can also submit feedback through the built-in Executor app's `feedback.submit` tool (see [The built-in Executor app](/docs/apps/executor-app#sending-feedback-with-feedbacksubmit)).
-- On **Cloud**, select **Get support** in the sidebar footer for **Discord** ([discord.gg/eF29HBHwM6](https://discord.gg/eF29HBHwM6)), [**GitHub Issues**](https://github.com/UsefulSoftwareCo/executor/issues), **Email**, and **Slack Connect**. The **Get support** dialog in Cloud lists the email address and Slack Connect details.
+- **Sidebar footer (Local, Self-host, and Cloud):** The footer links to **Docs**, the fork's **Source repository** ([github.com/ashutoshpw/executor](https://github.com/ashutoshpw/executor)), and **Star on GitHub**. Agents can also submit feedback through the built-in Executor app's `feedback.submit` tool (see [The built-in Executor app](/docs/apps/executor-app#sending-feedback-with-feedbacksubmit)).
+- On **Cloud**, select **Get support** in the sidebar footer. The dialog says this fork has no configured support inbox or issue tracker and links to the source repository.
 - On Cloud, return to your [organization dashboard](/docs/where-to-run#cloud) to find **What's new**.
 
 ## Profile

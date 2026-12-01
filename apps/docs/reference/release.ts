@@ -28,6 +28,7 @@ export const McpProfiles = Schema.NonEmptyArray(
   }),
 );
 const ReferenceSnapshot = Schema.Struct({
+  repository: Schema.String,
   version: ReleaseVersion,
   source: Sha,
   exportCommit: Sha,

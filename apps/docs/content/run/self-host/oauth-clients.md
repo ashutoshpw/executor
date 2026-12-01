@@ -70,15 +70,15 @@ Turn this on **only** when the metadata URL is publicly reachable over HTTPS on 
 Replace the placeholder origin, client IDs, and client secrets below with your own values. Route your HTTPS origin to the loopback container through a TLS reverse proxy and keep access restricted to you until setup finishes. Complete setup before making the metadata URL public:
 
 ```bash
-docker run -d --name executor-v2 --init --restart unless-stopped \
-  -p 127.0.0.1:4400:4400 -v executor-v2-data:/app/data \
-  -e BETTER_AUTH_URL=https://executor.example.com \
-  -e EXECUTOR_OAUTH_GOOGLE_CLIENT_ID=1234567890-example.apps.googleusercontent.com \
-  -e EXECUTOR_OAUTH_GOOGLE_CLIENT_SECRET=GOCSPX-example-secret \
-  -e EXECUTOR_OAUTH_GITHUB_CLIENT_ID=Iv23liExampleClientId \
-  -e EXECUTOR_OAUTH_GITHUB_CLIENT_SECRET=example-github-secret \
-  -e EXECUTOR_OAUTH_CLIENT_METADATA_URL=https://executor.example.com/oauth/client-metadata.json \
-  ghcr.io/usefulsoftwareco/executor-selfhost:2.0.0-beta.79
+# Run in a checkout of this fork's v2 source.
+BETTER_AUTH_URL=https://executor.example.com \
+EXECUTOR_OAUTH_GOOGLE_CLIENT_ID=your-google-client-id \
+EXECUTOR_OAUTH_GOOGLE_CLIENT_SECRET=your-google-client-secret \
+EXECUTOR_OAUTH_GITHUB_CLIENT_ID=your-github-client-id \
+EXECUTOR_OAUTH_GITHUB_CLIENT_SECRET=your-github-client-secret \
+EXECUTOR_OAUTH_CLIENT_METADATA_URL=https://executor.example.com/oauth/client-metadata.json \
+EXECUTOR_BUILD_VERSION="$(git rev-parse HEAD)" \
+  docker compose -f apps/hosted/self-host/compose.yaml up --build --detach
 ```
 
 Confirm the container started cleanly and serves the metadata document:

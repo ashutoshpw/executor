@@ -40,6 +40,10 @@ services:
       EXECUTOR_MCP_CLIENTS:
       EXECUTOR_MCP_CLIENTS_PER_USER:
       EXECUTOR_OAUTH_CALLBACK_URL:
+      EXECUTOR_OAUTH_GOOGLE_CLIENT_ID:
+      EXECUTOR_OAUTH_GOOGLE_CLIENT_SECRET:
+      EXECUTOR_OAUTH_GITHUB_CLIENT_ID:
+      EXECUTOR_OAUTH_GITHUB_CLIENT_SECRET:
       # Off by default. <BETTER_AUTH_URL>/oauth/client-metadata.json serves a client metadata
       # document there, which authorization servers must be able to fetch over public HTTPS.
       EXECUTOR_OAUTH_CLIENT_METADATA_URL:

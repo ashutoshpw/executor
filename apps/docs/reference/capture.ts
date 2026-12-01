@@ -219,6 +219,7 @@ try {
   copyFileSync(new URL("inspect-mcp.ts", import.meta.url), join(directory, mcp));
   const skills = join(directory, "packages/app-templates/executor/skills");
   const snapshot = decodeReferenceRelease({
+    repository: release.repository,
     version,
     source,
     exportCommit: exported.sha,
@@ -237,7 +238,10 @@ try {
           readFileSync(join(skills, file), "utf8").replace(/<!--[^]*?-->/gu, ""),
         ]),
     ),
-    notes: publishedNotes(history, referenceRelease.notes),
+    notes: publishedNotes(
+      history,
+      referenceRelease.repository === release.repository ? referenceRelease.notes : [],
+    ),
   });
   const snapshotFile = join(scratch, "release.json");
   writeFileSync(snapshotFile, `${JSON.stringify(snapshot, null, 2)}\n`);

@@ -46,7 +46,7 @@ export const releaseCommands = {
     description:
       "No fork container channel is published. Build the self-host image from source, or set an explicit image reference that you control:",
     command: [
-      'image="${EXECUTOR_SELFHOST_IMAGE:?Set an image reference you control}"',
+      'image="${EXECUTOR_CONTAINER_IMAGE:?Set an image reference you control}"',
       'docker pull "$image"',
       "docker run --detach --name executor-v2 --init --restart unless-stopped \\",
       "  --publish 127.0.0.1:4400:4400 --volume executor-v2-data:/app/data \\",

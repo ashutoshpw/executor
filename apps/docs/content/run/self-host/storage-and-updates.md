@@ -47,10 +47,12 @@ Self-host checks daily whether a newer Executor release exists and shows organiz
 
 How the check works:
 
-- Sends a `GET` request to the configured npm registry's dist-tags URL without authentication or installation identifiers.
+- Sends an unauthenticated `GET` to `/repos/<owner>/<repo>/releases?per_page=100` on the GitHub Releases API. The defaults are `ashutoshpw/executor` and `https://api.github.com`; set `EXECUTOR_RELEASE_REPOSITORY` for a fork-owned repository or `EXECUTOR_RELEASE_API_URL` for an API-compatible mirror.
+- It considers only published `executor@<version>` releases. It does not use the npm package registry; `EXECUTOR_NPM_REGISTRY` is only for installing app packages.
 - Follows no redirects, ignores proxy environment variables, and uses a five-second timeout.
 - The stored attempt normally prevents another check for 24 hours.
-- Beta images compare against newer betas and newer stable releases; stable images compare against stable releases only.
+- Beta builds compare against newer betas and newer stable releases; stable builds compare against stable releases only.
+- The update dialog links to the selected release repository. It includes a Docker pull command only when `EXECUTOR_CONTAINER_IMAGE` names a published image you control. The fork does not configure a container image by default.
 - Disable the check completely with `EXECUTOR_NO_UPDATE_CHECK=1`.
 
 ### Upgrade the Docker container
@@ -61,7 +63,7 @@ In the block below, replace `2.0.0-beta.79` on the `TARGET_VERSION=` line with t
 (
   set -euo pipefail
   TARGET_VERSION="2.0.0-beta.79"
-  TARGET_IMAGE="ghcr.io/usefulsoftwareco/executor-selfhost:${TARGET_VERSION}"
+  TARGET_IMAGE="${EXECUTOR_CONTAINER_IMAGE:?Set this to an image you control}:${TARGET_VERSION}"
 
   docker volume inspect executor-v2-data > /dev/null
   docker stop executor-v2
@@ -85,7 +87,16 @@ In the block below, replace `2.0.0-beta.79` on the `TARGET_VERSION=` line with t
 )
 ```
 
-If the backup or pull fails, fix the failure before recreating the container. The stopped container and its volume are available to restart with `docker start executor-v2`. Save the printed archive path and encrypt the archive before copying it to long-term storage.
+This command requires an explicitly configured image. If you have not published one, build the selected fork release from a source checkout instead:
+
+```bash
+TARGET_VERSION="2.0.0-beta.79" # replace with the version shown in the update dialog
+git fetch origin --tags
+git checkout --detach "executor@${TARGET_VERSION}"
+EXECUTOR_BUILD_VERSION="$TARGET_VERSION" docker compose -f apps/hosted/self-host/compose.yaml up --build --detach
+```
+
+Before either path, stop the server and back up the entire `/app/data` volume. If the backup or pull fails, fix the failure before recreating the container; keep the stopped container and its volume available to restart. Save the printed archive path and encrypt the archive before copying it to long-term storage.
 
 You'll know it worked when `docker logs -f executor-v2` prints `Executor is ready at ...` and `curl -sf http://127.0.0.1:4400/health` returns `{"status":"ok"}`.
 

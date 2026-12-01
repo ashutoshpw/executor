@@ -75,14 +75,14 @@ You'll know it worked when container logs show no `SSO is unavailable:` discover
 Replace `https://executor.example.com` with your browser-facing HTTPS origin. Route it to the loopback container through a TLS reverse proxy, and restrict access to yourself until setup finishes. Register that origin's `/api/auth/callback/sso` URL with your IdP. Replace the discovery URL, client ID, client secret, and allowed domains before starting the container:
 
 ```bash
-docker run -d --name executor-v2 --init --restart unless-stopped \
-  -p 127.0.0.1:4400:4400 -v executor-v2-data:/app/data \
-  -e BETTER_AUTH_URL=https://executor.example.com \
-  -e SSO_DISCOVERY_URL=https://idp.example.com/.well-known/openid-configuration \
-  -e SSO_CLIENT_ID=your-oidc-client-id \
-  -e SSO_CLIENT_SECRET=your-oidc-client-secret \
-  -e SSO_ALLOWED_DOMAINS=example.com,subsidiary.example.com \
-  ghcr.io/usefulsoftwareco/executor-selfhost:2.0.0-beta.79
+# Run in a checkout of this fork's v2 source.
+BETTER_AUTH_URL=https://executor.example.com \
+SSO_DISCOVERY_URL=https://idp.example.com/.well-known/openid-configuration \
+SSO_CLIENT_ID=your-oidc-client-id \
+SSO_CLIENT_SECRET=your-oidc-client-secret \
+SSO_ALLOWED_DOMAINS=example.com,subsidiary.example.com \
+EXECUTOR_BUILD_VERSION="$(git rev-parse HEAD)" \
+  docker compose -f apps/hosted/self-host/compose.yaml up --build --detach
 ```
 
 Check startup health, inspect container logs for any discovery errors, and confirm the SSO variables are loaded:

@@ -1,3 +1,4 @@
+import { releasePageUrl } from "@executor-js/utils/release-notes";
 import { code, groups, pageLink, table, wordCount, type Page } from "./markdown.ts";
 
 export interface ReleaseNotes {
@@ -6,11 +7,15 @@ export interface ReleaseNotes {
   readonly notes: readonly { area: string; text: string }[];
 }
 
-export function changelogPages(version: string, releases: readonly ReleaseNotes[]): Page[] {
+export function changelogPages(
+  version: string,
+  releases: readonly ReleaseNotes[],
+  repository: string,
+): Page[] {
   const entries = releases.map(({ version, notes, announcement }) => ({
     version,
     body: [
-      `## [${version}](https://github.com/UsefulSoftwareCo/executor/releases/tag/executor@${version})`,
+      `## [${version}](${releasePageUrl(version, repository)})`,
       announcement !== undefined
         ? `Original release announcement. Commands and defaults reflect this release.\n\n${announcement}`
         : notes.length === 0

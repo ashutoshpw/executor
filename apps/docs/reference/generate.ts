@@ -14,6 +14,7 @@ const content = fileURLToPath(new URL("../content", import.meta.url));
 const manifest = new URL("pages.json", import.meta.url);
 
 function renderReference({
+  repository,
   version,
   framework,
   cli,
@@ -32,7 +33,7 @@ function renderReference({
     selfHostPage(version, selfHost),
     ...mcpPages(version, mcp),
     ...skillPages(version, framework, skills),
-    ...changelogPages(version, notes),
+    ...changelogPages(version, notes, repository),
   ];
   const pages = new Map<string, string>();
   for (const { route, title, description, body } of rendered) {

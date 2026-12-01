@@ -29,11 +29,12 @@ You'll know it worked when Railway marks the `/health` check green and your publ
 On a connected Tailscale node with HTTPS enabled on your tailnet (and configured clients on the same tailnet), Tailscale Serve gives Executor a private HTTPS address with no public DNS, port forwarding, or certificate management. Keep Docker bound to `127.0.0.1:4400`. Before starting Serve, restrict access to your own devices until you complete setup. The example uses port `4443` when `443` is already taken:
 
 ```bash
+git clone --depth 1 --branch v2 https://github.com/ashutoshpw/executor.git executor-v2
+cd executor-v2
 TAILNET_HOST="my-host.tail1234.ts.net" # replace with your Tailscale machine and tailnet
-docker run -d --name executor-v2 --init --restart unless-stopped \
-  -p 127.0.0.1:4400:4400 -v executor-v2-data:/app/data \
-  -e "BETTER_AUTH_URL=https://${TAILNET_HOST}:4443" \
-  ghcr.io/usefulsoftwareco/executor-selfhost:2.0.0-beta.79
+BETTER_AUTH_URL="https://${TAILNET_HOST}:4443" \
+EXECUTOR_BUILD_VERSION="$(git rev-parse HEAD)" \
+  docker compose -f apps/hosted/self-host/compose.yaml up --build --detach
 tailscale serve --bg --https=4443 http://127.0.0.1:4400
 ```
 
@@ -101,7 +102,10 @@ New-format apps (apps whose `package.json` depends on `apps` 2 or later) are off
 | `EXECUTOR_ENVIRONMENT` | `self-host` | Environment label for this instance. |
 | `EXECUTOR_CATALOG_URL` | `https://catalog.executor.sh/index.json` | Official app catalog feed; set to `off` for air-gapped instances to list only the built-in Executor app (independent of other outbound calls). |
 | `EXECUTOR_REGISTRY_URL` | `https://api.executor.sh` | Public app registry origin. |
-| `EXECUTOR_NPM_REGISTRY` | `https://registry.npmjs.org` | npm registry used for app package installs and daily update checks. |
+| `EXECUTOR_NPM_REGISTRY` | `https://registry.npmjs.org` | npm registry used to install app packages. |
+| `EXECUTOR_RELEASE_REPOSITORY` | `ashutoshpw/executor` | Fork-owned GitHub repository checked for releases. UsefulSoftwareCo upstream repositories are refused. |
+| `EXECUTOR_RELEASE_API_URL` | `https://api.github.com` | GitHub Releases API origin; set an API-compatible mirror if needed. |
+| `EXECUTOR_CONTAINER_IMAGE` | unset | Optional image you control. The update dialog includes a pull command only when this is set. |
 | `EXECUTOR_TOOL_LISTING_FRESH_SECONDS` | `30` | Reuse an app's evaluated tool list for this long before background refresh. |
 | `EXECUTOR_TOOL_LISTING_RENEW_SECONDS` | `86400` | Renew cached tool lists in the background once this old. |
 | `EXECUTOR_TOOL_LISTING_MAX_AGE_SECONDS` | `604800` | Maximum age of a cached tool list (`0` re-evaluates every time). |

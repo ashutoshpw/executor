@@ -5,14 +5,14 @@ description: "Run Executor in one Docker container with an embedded database, no
 
 Self-host runs the full Executor server — API, MCP endpoint, authentication, app runtime, dashboard, and an embedded PGlite database — in one Docker container on your own infrastructure (**Self-host** only).
 
-Pull and start `ghcr.io/usefulsoftwareco/executor-selfhost:2.0.0-beta.79` with a persistent `/app/data` volume on `127.0.0.1:4400`, then open `http://localhost:4400` to complete setup privately. No environment variables or separate Postgres, worker, or queue services are needed.
+This fork has not configured a published container image. Build and start it from the public `v2` source with Docker Compose, then open `http://localhost:4400` to complete setup privately. No separate Postgres, worker, or queue services are needed.
 
 **Prerequisites:** Docker on Linux AMD64 or ARM64 (or Docker Desktop running Linux containers on macOS/Windows). For remote access beyond localhost, place a TLS reverse proxy in front of `127.0.0.1:4400` and set `BETTER_AUTH_URL` (for a trusted private network without TLS, see [Plain HTTP on a LAN](/docs/run/self-host/deploy#plain-http-on-a-lan)).
 
-**You'll know it worked when** `docker logs executor-v2` prints `Executor is ready at http://localhost:4400`, `curl -sf http://127.0.0.1:4400/health` returns `{"status":"ok"}`, and `http://localhost:4400` shows **Set up Executor**.
-No environment variables are needed for local Docker or a Railway service with a
-public domain. On first boot, Executor generates separate session and encryption
-keys and saves them in the data volume. Later boots reuse those files.
+**You'll know it worked when** `docker compose -f apps/hosted/self-host/compose.yaml logs` prints `Executor is ready at http://localhost:4400`, `curl -sf http://127.0.0.1:4400/health` returns `{"status":"ok"}`, and `http://localhost:4400` shows **Set up Executor**.
+The build command sets the required `EXECUTOR_BUILD_VERSION` from the checked-out
+commit. On first boot, Executor generates separate session and encryption keys
+and saves them in the data volume. Later boots reuse those files.
 
 These settings override the defaults:
 
