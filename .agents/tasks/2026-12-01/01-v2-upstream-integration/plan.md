@@ -67,7 +67,7 @@ The implementation resumed at `de0a719b9` after that existing release-note commi
 - [x] Preserve author samples and generated template output as inert source resources; keep `apps/testing` public and typecheck the author project.
 - [x] Extend local product E2E for multiple-account connect collision and composed account-backed OpenAPI clients.
 - [x] Run named E2E scenarios, format and static checks; update the dated coverage ledger with exact results and limits.
-- [ ] Commit only this follow-up's owned changes; leave root/worker edits unstaged and untouched.
+- [x] Commit only this follow-up's owned changes; leave root/worker edits unstaged and untouched.
 
 ## Acceptance criteria
 
