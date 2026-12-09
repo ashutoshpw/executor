@@ -15,6 +15,11 @@ export const feature: Feature = {
     reach("cli", ["Run an executor apps command with that sign-in"], [cli("executor apps list")]),
     reach(
       "cli",
+      ["Run executor apps login", "Open the printed link and enter the code"],
+      [cli("executor apps login")],
+    ),
+    reach(
+      "cli",
       ["Run executor whoami or executor logout"],
       [cli("executor whoami"), cli("executor logout")],
     ),
@@ -64,6 +69,23 @@ export const feature: Feature = {
         "After executor login is approved, executor apps commands use that sign-in; there is no separate sign-in for app commands.",
       proof: "executor apps list returns the organization's apps without signing in again.",
       surfaces: ["cli", "cloud-web", "self-host-web"],
+    },
+    {
+      id: "apps-login-alias",
+      outcome: "works",
+      observed:
+        "executor apps login is another name for executor login: it prints the same link and code, and signs the CLI in the same way.",
+      proof:
+        "executor whoami and executor apps list work after it exactly as after executor login.",
+      surfaces: ["cli"],
+    },
+    {
+      id: "apps-login-invalid-host",
+      outcome: "refuses",
+      observed:
+        "executor apps login with a host that is not an Executor origin is refused before any link or code is printed.",
+      proof: "The CLI is not signed in to that host.",
+      surfaces: ["cli"],
     },
     {
       id: "apps-without-sign-in",

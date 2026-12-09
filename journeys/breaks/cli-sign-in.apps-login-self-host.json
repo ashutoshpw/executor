@@ -1,0 +1,4 @@
+{
+  "fails": "transcript",
+  "why": "executor apps login prints Connected without signing the CLI in, so no link or code is printed."
+}

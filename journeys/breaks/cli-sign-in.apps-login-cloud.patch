@@ -1,0 +1,12 @@
+diff --git a/packages/app-management/src/cli.ts b/packages/app-management/src/cli.ts
+--- a/packages/app-management/src/cli.ts
++++ b/packages/app-management/src/cli.ts
+@@ -749,7 +749,7 @@
+             description: "Sign in to hosted Executor, exactly as executor login does",
+           },
+         ]),
+-        Command.withHandler(({ host }) => toolsSignIn(host, platform)),
++        Command.withHandler(({ host }) => Console.log(`Connected to ${host}.`)),
+       ),
+       Command.make("list", connection).pipe(
+         Command.withDescription("List apps"),

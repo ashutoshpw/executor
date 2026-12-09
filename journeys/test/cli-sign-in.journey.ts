@@ -2,6 +2,9 @@ import { expect } from "@effect/vitest";
 import { Effect, FileSystem, Path, Schema } from "effect";
 import { journey, type HostedPerson, type JourneyContext } from "../src/implementation/harness.ts";
 import {
+  appsLoginCloud,
+  appsLoginInvalidHost,
+  appsLoginSelfHost,
   appsNoSignInHost,
   approvedCloud,
   approvedSelfHost,
@@ -26,6 +29,7 @@ import { openRequest, printedLink } from "./support/device.ts";
 import { openAppTab, openSignedIn } from "./support/hosted.ts";
 import { createNotebook, createSource, greeter } from "./support/hosted-apps.ts";
 import { answer, Linked } from "./support/approvals.ts";
+import { approveDevice } from "./support/people.ts";
 
 journey(appsNoSignInHost, ({ cli, local }) =>
   Effect.gen(function* () {
@@ -459,3 +463,59 @@ journey(approveInBrowserCloud, ({ cli, web, hosted }) =>
     expect(resumed.execution.value.value).toEqual({ saved: "Water the plants" });
   }),
 );
+
+journey(appsLoginInvalidHost, ({ cli }) =>
+  Effect.gen(function* () {
+    const login = yield* cli.run(["apps", "login", "--host", "not-an-origin"], { host: "none" });
+    expect(login.exitCode).toBe(1);
+    expect(login.stderr).toContain("Could not read this host's sign-in settings");
+    expect(login.stderr).not.toContain("To sign in, open");
+    const who = yield* cli.run(["whoami"], { host: "none" });
+    expect(who.exitCode).toBe(1);
+  }),
+);
+
+for (const declaration of [appsLoginSelfHost, appsLoginCloud])
+  journey(declaration, ({ cli, hosted }) =>
+    Effect.gen(function* () {
+      const signIn = (command: ReadonlyArray<string>) =>
+        Effect.gen(function* () {
+          const running = yield* cli.start(command);
+          const link = linkOf(yield* running.stderrUntil(printedLink));
+          expect(yield* approveDevice(hosted, link)).toBe('{"status":"approved"}');
+          const done = yield* running.result;
+          expect(done.exitCode).toBe(0);
+          return done;
+        });
+      const appsWork = Effect.gen(function* () {
+        const who = Schema.decodeUnknownSync(Schema.fromJsonString(Signed))(
+          (yield* cli.run(["whoami"])).rawStdout,
+        );
+        expect(who.organization.slug).toBe(hosted.organization?.slug);
+        expect(who.access.kind).toBe("all");
+        if (hosted.product === "cloud") {
+          expect((yield* cli.run(["apps", "framework"])).exitCode).toBe(0);
+          return;
+        }
+        const listing = yield* cli.run(["apps", "list"], {
+          unorderedBy: "slug",
+          unsettled: "repository",
+        });
+        expect(listing.exitCode).toBe(0);
+        expect(Array.isArray(yield* cli.json(listing))).toBe(true);
+      });
+
+      const before = yield* cli.run(["apps", "list"]);
+      expect(before.exitCode).toBe(1);
+      const viaApps = yield* signIn(["apps", "login"]);
+      yield* appsWork;
+      expect((yield* cli.run(["logout"])).exitCode).toBe(0);
+      expect((yield* cli.run(["apps", "list"])).exitCode).toBe(1);
+      const viaLogin = yield* signIn(["login"]);
+      yield* appsWork;
+      expect(viaApps.stdout).toBe(viaLogin.stdout);
+      const missing = yield* cli.run(["files", "get", "missing"]);
+      expect(missing.exitCode).toBe(1);
+      expect(yield* cli.json(missing)).not.toMatchObject({ error: { code: "NotSignedIn" } });
+    }),
+  );

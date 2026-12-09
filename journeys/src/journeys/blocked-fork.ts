@@ -100,8 +100,4 @@ export const forkBlocked: ReadonlyArray<Blocked> = [
     noUpstreamRegistry,
   ),
   ...on(["local-api"], ["publishing.fork-own-catalog/layered-catalog"]),
-  ...on(
-    ["cli"],
-    ["sign-in.fork-apps-login/code-approved-in-browser", "sign-in.fork-apps-login/invalid-host"],
-  ),
 ];

@@ -49,19 +49,10 @@ const Token = Schema.Struct({
   refresh_token: Schema.NonEmptyString,
   expires_in: Schema.Number,
 });
-const Session = Schema.Struct({
-  clientId: Schema.String,
-  accessToken: Schema.String,
-  refreshToken: Schema.String,
-  expiresAt: Schema.Number,
-  organization: Schema.String,
-  namespace: Schema.String,
-  gitOrigins: Schema.optional(Schema.Array(RegistryOrigin)),
-});
 const TokenError = Schema.Struct({ error: Schema.String });
 const AppManagement = Schema.Struct({
   organization: Schema.String,
-  gitOrigins: Schema.Array(RegistryOrigin),
+  gitOrigins: Schema.Array(Schema.String),
 });
 const ToolsSession = Schema.Struct({
   clientId: Schema.String,
@@ -73,7 +64,6 @@ const ToolsSession = Schema.Struct({
   savedAt: Schema.optional(Schema.Number),
 });
 export type ToolsSession = typeof ToolsSession.Type;
-export type SignIn = "api" | "mcp";
 const authError = () => new AppClientError({ reason: "authentication" });
 const authDirectory = Effect.gen(function* () {
   const path = yield* Path.Path;
@@ -87,7 +77,7 @@ const digest = (input: string) =>
       ),
     catch: authError,
   });
-const sessionService = "Executor Registry";
+const retiredAppSignInService = "Executor Registry";
 const toolsService = "Executor Tools";
 const gitService = "Executor Registry Git";
 // external: without a pinned store, @napi-rs/keyring falls back on Linux to the kernel keyring,
@@ -224,28 +214,25 @@ const isMcpResource = (resource: string) => {
   );
 };
 /**
- * Find the host's API or MCP resource and its authorization server, as RFC 9728 and RFC 8414
- * clients do. The resource names its issuer, and the issuer's own origin serves the endpoints,
- * which may be on another host than the API (hosted Executor's are). The issuer must match exactly.
+ * Find the host's MCP resource and its authorization server, as RFC 9728 and RFC 8414 clients
+ * do: the resource names its issuer, and the issuer's own origin serves the endpoints, which may
+ * be on another host than the API (hosted Executor's are). The issuer must match exactly. The
+ * resource is the `/mcp` endpoint the host names.
  */
-const discover = (host: string, signIn: SignIn) =>
+const discover = (host: string) =>
   Effect.gen(function* () {
     const protectedResource = yield* fetchJson(
-      HttpClientRequest.get(`${host}/.well-known/oauth-protected-resource/${signIn}`),
+      HttpClientRequest.get(`${host}/.well-known/oauth-protected-resource/mcp`),
       Schema.Struct({
         resource: Schema.String,
         authorization_servers: Schema.NonEmptyArray(Endpoint),
       }),
     );
-    if (
-      signIn === "api"
-        ? protectedResource.resource !== `${host}/api`
-        : !isMcpResource(protectedResource.resource)
-    )
+    if (!isMcpResource(protectedResource.resource))
       return yield* new HostRequestFailed({
         reason: "response",
         method: "GET",
-        path: `/.well-known/oauth-protected-resource/${signIn}`,
+        path: "/.well-known/oauth-protected-resource/mcp",
       });
     const issuer = protectedResource.authorization_servers[0];
     const issuerUrl = new URL(issuer);
@@ -277,11 +264,9 @@ const discover = (host: string, signIn: SignIn) =>
 export const mcpResource = (host: string) =>
   Schema.decodeUnknownEffect(RegistryOrigin)(host).pipe(
     Effect.mapError(authError),
-    Effect.andThen(discover(host, "mcp")),
+    Effect.andThen(discover(host)),
     Effect.map(({ resource }) => resource),
   );
-const save = (host: string, session: typeof Session.Type) =>
-  writeCredential(sessionService, host, JSON.stringify(session));
 const withSessionLock = <A, E, R>(host: string, work: Effect.Effect<A, E, R>) =>
   Effect.scoped(
     Effect.gen(function* () {
@@ -333,14 +318,10 @@ export const forgetSession = (host: string) =>
 
 const refusedRefresh = new Set(["invalid_grant", "invalid_client", "unauthorized_client"]);
 
-const refreshDue = <S extends { clientId: string; refreshToken: string; expiresAt: number }>(
-  host: string,
-  signIn: SignIn,
-  saved: S,
-) =>
+const refreshDue = (host: string, saved: ToolsSession) =>
   Effect.gen(function* () {
-    if (saved.expiresAt > Date.now() + sessionRefreshMarginMs) return Option.none<S>();
-    const endpoints = yield* discover(host, signIn);
+    if (saved.expiresAt > Date.now() + sessionRefreshMarginMs) return Option.none<ToolsSession>();
+    const endpoints = yield* discover(host);
     const refresh = HttpClientRequest.post(endpoints.token).pipe(
       HttpClientRequest.bodyUrlParams(
         new URLSearchParams({
@@ -418,33 +399,13 @@ export const toolsSession = (host: string) =>
       Effect.gen(function* () {
         const saved = yield* readToolsSession(host);
         if (Option.isNone(saved)) return yield* authError();
-        const fresh = yield* refreshDue(host, "mcp", saved.value);
+        const fresh = yield* refreshDue(host, saved.value);
         const current = Option.getOrElse(fresh, () => saved.value);
         if (Option.isSome(fresh)) yield* writeToolsSession(host, current);
         return Redacted.make(rememberSession(host, current));
       }),
     );
   }).pipe(Effect.tapError(() => Effect.sync(() => sessions.delete(host))));
-
-export const registrySession = (host: string) =>
-  withSessionLock(
-    host,
-    Effect.gen(function* () {
-      yield* Schema.decodeUnknownEffect(RegistryOrigin)(host).pipe(Effect.mapError(authError));
-      const raw = yield* readCredential(sessionService, host);
-      if (raw === undefined) return yield* authError();
-      const saved = yield* Schema.decodeUnknownEffect(Schema.fromJsonString(Session))(raw).pipe(
-        Effect.mapError(authError),
-      );
-      const fresh = yield* refreshDue(host, "api", saved);
-      if (Option.isNone(fresh)) return Redacted.make(saved);
-      yield* save(host, fresh.value);
-      return Redacted.make(fresh.value);
-    }),
-  );
-
-export const hasRegistrySession = (host: string) =>
-  readCredential(sessionService, host).pipe(Effect.map((raw) => raw !== undefined));
 
 const contextRequest = { method: "GET", path: "/api/context" };
 const ContextAnswer = Schema.Struct({
@@ -505,7 +466,7 @@ export const appManagementSession = (host: string) =>
       Effect.gen(function* () {
         const saved = cached ?? Option.getOrUndefined(yield* readToolsSession(host));
         if (saved === undefined) return yield* authError();
-        const refreshed = yield* refreshDue(host, "mcp", saved);
+        const refreshed = yield* refreshDue(host, saved);
         const current = Option.getOrElse(refreshed, () => saved);
         if (Option.isSome(refreshed)) yield* writeToolsSession(host, current);
         const appManagement =
@@ -524,42 +485,22 @@ export const appManagementSession = (host: string) =>
 export const gitSession = (origin: string) =>
   Effect.gen(function* () {
     const named = yield* readCredential(gitService, origin);
-    const apiAtOrigin = yield* readCredential(sessionService, origin);
-    const toolsAtOrigin = yield* readCredential(toolsService, origin);
+    const signedInAtOrigin = (yield* readCredential(toolsService, origin)) !== undefined;
     const lastSignedIn = yield* rememberedHost.pipe(
       Effect.orElseSucceed(() => Option.none<string>()),
     );
     const host =
-      named ??
-      (apiAtOrigin !== undefined || toolsAtOrigin !== undefined
-        ? origin
-        : Option.getOrElse(lastSignedIn, () => origin));
-    const api = yield* readCredential(sessionService, host);
-    const tools = yield* readCredential(toolsService, host);
-    if (api === undefined && tools === undefined) return Option.none();
-    const value =
-      api === undefined
-        ? Redacted.value(yield* appManagementSession(host))
-        : Redacted.value(yield* registrySession(host));
-    if (host !== origin && !(value.gitOrigins ?? []).includes(origin)) return Option.none();
-    return Option.some(
-      Redacted.make({
-        accessToken: value.accessToken,
-        expiresAt: value.expiresAt,
-        organization: value.organization,
-        gitOrigins: value.gitOrigins,
-      }),
-    );
+      named ?? (signedInAtOrigin ? origin : Option.getOrElse(lastSignedIn, () => origin));
+    const session = yield* appManagementSession(host);
+    return host === origin || Redacted.value(session).gitOrigins.includes(origin)
+      ? Option.some(session)
+      : Option.none();
   });
 
-const scopes: Record<SignIn, string> = {
-  api: "executor offline_access",
-  mcp: "mcp offline_access",
-};
+const scope = "mcp offline_access";
 const deviceGrant = "urn:ietf:params:oauth:grant-type:device_code";
 type Endpoints = Effect.Success<ReturnType<typeof discover>>;
-const failure = (signIn: SignIn) => (reason: LoginFailed["reason"]) => () =>
-  new LoginFailed({ reason, signIn });
+const fail = (reason: LoginFailed["reason"]) => () => new LoginFailed({ reason });
 const retryAfter = (headers: Readonly<Record<string, string | undefined>>) => {
   const seconds = Number(headers["retry-after"] ?? headers["x-retry-after"]);
   return Number.isFinite(seconds) && seconds > 0 ? seconds : 0;
@@ -599,10 +540,8 @@ const openBrowser = (platform: string, url: string) =>
  * open that page when a browser can, then poll the token endpoint at the host's interval, slowing
  * down when asked, until approval, denial or expiry.
  */
-const deviceLogin = (endpoints: Endpoints, signIn: SignIn, platform: string) =>
+const deviceLogin = (endpoints: Endpoints, platform: string) =>
   Effect.gen(function* () {
-    const fail = failure(signIn);
-    const scope = scopes[signIn];
     if (endpoints.device === undefined) return yield* fail("unsupported")();
     const client = yield* request(
       endpoints.registration,
@@ -722,10 +661,9 @@ const reportFileFallback = (saved: Option.Option<string>) =>
 export const toolsLogin = (host: string, platform: string) =>
   Effect.scoped(
     Effect.gen(function* () {
-      const fail = failure("mcp");
       yield* Schema.decodeUnknownEffect(RegistryOrigin)(host).pipe(Effect.mapError(fail("host")));
-      const endpoints = yield* discover(host, "mcp").pipe(Effect.mapError(fail("host")));
-      const { clientId, token } = yield* deviceLogin(endpoints, "mcp", platform);
+      const endpoints = yield* discover(host).pipe(Effect.mapError(fail("host")));
+      const { clientId, token } = yield* deviceLogin(endpoints, platform);
       const appManagement = yield* readAppManagement(host, token.access_token).pipe(Effect.option);
       const session: ToolsSession = {
         clientId,
@@ -739,6 +677,7 @@ export const toolsLogin = (host: string, platform: string) =>
         host,
         Effect.gen(function* () {
           const file = yield* saveWithAppManagement(host, session);
+          yield* deleteCredential(retiredAppSignInService, host);
           yield* remember(host);
           return file;
         }),
@@ -749,80 +688,27 @@ export const toolsLogin = (host: string, platform: string) =>
     }),
   );
 
-export const registryLogin = (host: string, platform: string) =>
-  Effect.scoped(
-    Effect.gen(function* () {
-      const fail = failure("api");
-      yield* Schema.decodeUnknownEffect(RegistryOrigin)(host).pipe(Effect.mapError(fail("host")));
-      const endpoints = yield* discover(host, "api").pipe(Effect.mapError(fail("host")));
-      const { clientId, token } = yield* deviceLogin(endpoints, "api", platform);
-      const context = yield* fetchJson(
-        HttpClientRequest.get(`${host}/api/context`).pipe(
-          HttpClientRequest.bearerToken(token.access_token),
-        ),
-        Schema.Struct({
-          organization: Schema.String,
-          slug: Schema.String,
-          gitOrigins: Schema.optional(Schema.Array(RegistryOrigin)),
-        }),
-      ).pipe(Effect.mapError(fail("context")));
-      const gitOrigins = (context.gitOrigins ?? []).filter((origin) => origin !== host);
-      const saved = yield* withSessionLock(
-        host,
-        Effect.gen(function* () {
-          const file = yield* save(host, {
-            clientId,
-            accessToken: token.access_token,
-            refreshToken: token.refresh_token,
-            expiresAt: Date.now() + token.expires_in * 1000,
-            organization: context.organization,
-            namespace: context.slug,
-            gitOrigins,
-          });
-          for (const origin of gitOrigins) yield* writeCredential(gitService, origin, host);
-          yield* remember(host);
-          return file;
-        }),
-      ).pipe(Effect.mapError(fail("storage")));
-      yield* reportFileFallback(saved);
-      yield* Console.log(`Connected to ${host} as @${context.slug}.`);
-    }),
-  );
-
 export const logout = (host: string) =>
   withSessionLock(
     host,
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
-      const apiRaw = yield* readCredential(sessionService, host);
-      const api =
-        apiRaw === undefined
-          ? undefined
-          : Schema.decodeUnknownOption(Schema.fromJsonString(Session))(apiRaw).pipe(
-              Option.getOrUndefined,
-            );
+      const retired = yield* readCredential(retiredAppSignInService, host);
       const tools = yield* readCredential(toolsService, host);
-      const toolsSession =
+      const signIn =
         tools === undefined
           ? undefined
           : Schema.decodeUnknownOption(Schema.fromJsonString(ToolsSession))(tools).pipe(
               Option.getOrUndefined,
             );
-      for (const origin of [
-        ...(api?.gitOrigins ?? []),
-        ...(toolsSession?.appManagement?.gitOrigins ?? []),
-      ])
+      for (const origin of signIn?.appManagement?.gitOrigins ?? [])
         if ((yield* readCredential(gitService, origin)) === host)
           yield* deleteCredential(gitService, origin);
-      yield* deleteCredential(sessionService, host);
+      yield* deleteCredential(retiredAppSignInService, host);
       yield* deleteCredential(toolsService, host);
-      const held =
-        (yield* osStoreHolds(toolsService, host).pipe(
-          Effect.mapError(() => new SignOutUnconfirmed({ host })),
-        )) ||
-        (yield* osStoreHolds(sessionService, host).pipe(
-          Effect.mapError(() => new SignOutUnconfirmed({ host })),
-        ));
+      const held = yield* osStoreHolds(toolsService, host).pipe(
+        Effect.mapError(() => new SignOutUnconfirmed({ host })),
+      );
       if (held) return yield* new SignOutUnconfirmed({ host });
       sessions.delete(host);
       const remembered = yield* rememberedHost.pipe(
@@ -830,6 +716,6 @@ export const logout = (host: string) =>
       );
       if (Option.isSome(remembered) && remembered.value === host)
         yield* fs.remove(yield* rememberedFile, { force: true });
-      return apiRaw !== undefined || tools !== undefined;
+      return retired !== undefined || tools !== undefined;
     }),
   );

@@ -29,14 +29,14 @@ executor  flag --wizard  negation --no-wizard
 executor  flag --wizard: boolean, optional, default false
 executor apps  command
 executor apps  description: Create, edit, deploy, share, and install apps. Output is JSON on stdout. A failure exits 1 and prints the error's message, code, HTTP status and recovery on stderr; when stdout is not a terminal it also prints them as {"error": {"code", "status", "message", "recovery", "details", "update"}} on stdout; "update" says when a newer CLI release exists. Commands use --host, then EXECUTOR_HOST, then the host you signed in to last, then the local background Executor; --organization defaults to the one you signed in to
-executor apps  example 1: executor apps login — Sign in to hosted Executor once
+executor apps  example 1: executor login — Sign in to hosted Executor once, for app commands and tool commands alike
 executor apps  example 2: executor apps list — List apps on the host you signed in to
 executor apps  example 3: executor apps skills --app executor --name app-authoring --file deploy.md — Read how to write and deploy an app
 executor apps catalog  command
 executor apps catalog  description: List published apps available to install
 executor apps catalog  flag --host  description: Executor origin, such as https://api.executor.sh. Defaults to EXECUTOR_HOST, then the host you signed in to last, then the local background Executor, which starts if needed
 executor apps catalog  flag --host: string, optional, Config
-executor apps catalog  flag --organization  description: Hosted organization. Required with EXECUTOR_ACCESS_TOKEN; after executor apps login it defaults to the signed-in organization
+executor apps catalog  flag --organization  description: Hosted organization. Required with EXECUTOR_ACCESS_TOKEN; after executor login it defaults to the organization that sign-in was approved for
 executor apps catalog  flag --organization: string, optional
 executor apps commit  command
 executor apps commit  description: Save a complete new source snapshot as a commit without deploying it. Files missing from it are deleted. Prints the new revision, the count of removed files and at most 100 of their paths; deploy its commit with executor apps deploy
@@ -51,7 +51,7 @@ executor apps commit  flag --host  description: Executor origin, such as https:/
 executor apps commit  flag --host: string, optional, Config
 executor apps commit  flag --message  description: Commit message
 executor apps commit  flag --message: string, required
-executor apps commit  flag --organization  description: Hosted organization. Required with EXECUTOR_ACCESS_TOKEN; after executor apps login it defaults to the signed-in organization
+executor apps commit  flag --organization  description: Hosted organization. Required with EXECUTOR_ACCESS_TOKEN; after executor login it defaults to the organization that sign-in was approved for
 executor apps commit  flag --organization: string, optional
 executor apps copy  command
 executor apps copy  description: Copy an app into a new app with fresh Git history. Accounts and app data are not copied
@@ -61,7 +61,7 @@ executor apps copy  flag --host  description: Executor origin, such as https://a
 executor apps copy  flag --host: string, optional, Config
 executor apps copy  flag --name  description: Name for the new app
 executor apps copy  flag --name: string, required
-executor apps copy  flag --organization  description: Hosted organization. Required with EXECUTOR_ACCESS_TOKEN; after executor apps login it defaults to the signed-in organization
+executor apps copy  flag --organization  description: Hosted organization. Required with EXECUTOR_ACCESS_TOKEN; after executor login it defaults to the organization that sign-in was approved for
 executor apps copy  flag --organization: string, optional
 executor apps create  command
 executor apps create  description: Create an app from source files: a root index.ts and a package.json whose dependencies.apps is the version the Executor apps framework prints, or, for an app in the new format (apps 2 and later), the apps 2 version the app-authoring skill names: 2.0.0-next.4, installed with npm install --save-exact apps@2.0.0-next.4 (the next tag, never latest or beta). Saving source does not run the app. Prints the app, including its id
@@ -73,7 +73,7 @@ executor apps create  flag --host  description: Executor origin, such as https:/
 executor apps create  flag --host: string, optional, Config
 executor apps create  flag --name  description: Name for the new app
 executor apps create  flag --name: string, required
-executor apps create  flag --organization  description: Hosted organization. Required with EXECUTOR_ACCESS_TOKEN; after executor apps login it defaults to the signed-in organization
+executor apps create  flag --organization  description: Hosted organization. Required with EXECUTOR_ACCESS_TOKEN; after executor login it defaults to the organization that sign-in was approved for
 executor apps create  flag --organization: string, optional
 executor apps credential  argument 1 <action>  description: Operation Git passes to the helper. get supplies the signed-in session for the remote's Git paths, including remotes on another origin than the host you signed in to; store and erase are ignored
 executor apps credential  argument 1 <action>: "get" | "store" | "erase", required
@@ -93,13 +93,13 @@ executor apps deploy  flag --host  description: Executor origin, such as https:/
 executor apps deploy  flag --host: string, optional, Config
 executor apps deploy  flag --message  description: Commit message when deploying --files
 executor apps deploy  flag --message: string, optional, default "Deploy"
-executor apps deploy  flag --organization  description: Hosted organization. Required with EXECUTOR_ACCESS_TOKEN; after executor apps login it defaults to the signed-in organization
+executor apps deploy  flag --organization  description: Hosted organization. Required with EXECUTOR_ACCESS_TOKEN; after executor login it defaults to the organization that sign-in was approved for
 executor apps deploy  flag --organization: string, optional
 executor apps framework  command
 executor apps framework  description: Print the exact apps framework version this host runs for today's format (defineApp). Declare it as dependencies.apps in each app's package.json. A new-format app (apps 2) declares 2.0.0-next.4 instead, installed with npm install --save-exact apps@2.0.0-next.4
 executor apps framework  flag --host  description: Executor origin, such as https://api.executor.sh. Defaults to EXECUTOR_HOST, then the host you signed in to last, then the local background Executor, which starts if needed
 executor apps framework  flag --host: string, optional, Config
-executor apps framework  flag --organization  description: Hosted organization. Required with EXECUTOR_ACCESS_TOKEN; after executor apps login it defaults to the signed-in organization
+executor apps framework  flag --organization  description: Hosted organization. Required with EXECUTOR_ACCESS_TOKEN; after executor login it defaults to the organization that sign-in was approved for
 executor apps framework  flag --organization: string, optional
 executor apps git  command
 executor apps git  description: Print the app's Git remote URL. Configure executor apps credential as the Git credential helper
@@ -108,7 +108,7 @@ executor apps git  flag --app  description: App ID, such as app_…; executor ap
 executor apps git  flag --app: string, required
 executor apps git  flag --host  description: Executor origin, such as https://api.executor.sh. Defaults to EXECUTOR_HOST, then the host you signed in to last, then the local background Executor, which starts if needed
 executor apps git  flag --host: string, optional, Config
-executor apps git  flag --organization  description: Hosted organization. Required with EXECUTOR_ACCESS_TOKEN; after executor apps login it defaults to the signed-in organization
+executor apps git  flag --organization  description: Hosted organization. Required with EXECUTOR_ACCESS_TOKEN; after executor login it defaults to the organization that sign-in was approved for
 executor apps git  flag --organization: string, optional
 executor apps history  command
 executor apps history  description: List recent commits in an app's private Git history
@@ -116,7 +116,7 @@ executor apps history  flag --app  description: App ID, such as app_…; executo
 executor apps history  flag --app: string, required
 executor apps history  flag --host  description: Executor origin, such as https://api.executor.sh. Defaults to EXECUTOR_HOST, then the host you signed in to last, then the local background Executor, which starts if needed
 executor apps history  flag --host: string, optional, Config
-executor apps history  flag --organization  description: Hosted organization. Required with EXECUTOR_ACCESS_TOKEN; after executor apps login it defaults to the signed-in organization
+executor apps history  flag --organization  description: Hosted organization. Required with EXECUTOR_ACCESS_TOKEN; after executor login it defaults to the organization that sign-in was approved for
 executor apps history  flag --organization: string, optional
 executor apps install  command
 executor apps install  description: Install a published app as a new, independently owned app
@@ -126,7 +126,7 @@ executor apps install  flag --host  description: Executor origin, such as https:
 executor apps install  flag --host: string, optional, Config
 executor apps install  flag --name  description: Name for the new app
 executor apps install  flag --name: string, required
-executor apps install  flag --organization  description: Hosted organization. Required with EXECUTOR_ACCESS_TOKEN; after executor apps login it defaults to the signed-in organization
+executor apps install  flag --organization  description: Hosted organization. Required with EXECUTOR_ACCESS_TOKEN; after executor login it defaults to the organization that sign-in was approved for
 executor apps install  flag --organization: string, optional
 executor apps install  flag --package  description: Published package name, for example @owner.executor.community/app on Executor Cloud
 executor apps install  flag --package: string, required
@@ -134,11 +134,11 @@ executor apps list  command
 executor apps list  description: List apps
 executor apps list  flag --host  description: Executor origin, such as https://api.executor.sh. Defaults to EXECUTOR_HOST, then the host you signed in to last, then the local background Executor, which starts if needed
 executor apps list  flag --host: string, optional, Config
-executor apps list  flag --organization  description: Hosted organization. Required with EXECUTOR_ACCESS_TOKEN; after executor apps login it defaults to the signed-in organization
+executor apps list  flag --organization  description: Hosted organization. Required with EXECUTOR_ACCESS_TOKEN; after executor login it defaults to the organization that sign-in was approved for
 executor apps list  flag --organization: string, optional
 executor apps login  command
-executor apps login  description: Sign in to a hosted Executor for app commands with a code approved in any browser. Later commands use this host by default
-executor apps login  example 1: executor apps login — Print a link and a code, and wait until it is approved in a browser
+executor apps login  description: Same as executor login
+executor apps login  example 1: executor apps login — Sign in to hosted Executor, exactly as executor login does
 executor apps login  flag --host  description: Executor origin to sign in to. Defaults to EXECUTOR_HOST, then hosted Executor, https://api.executor.sh
 executor apps login  flag --host: string, optional, Config, default "https://api.executor.sh"
 executor apps publish  command
@@ -149,13 +149,13 @@ executor apps publish  flag --commit  description: Full 40-character Git commit 
 executor apps publish  flag --commit: string, required
 executor apps publish  flag --host  description: Executor origin, such as https://api.executor.sh. Defaults to EXECUTOR_HOST, then the host you signed in to last, then the local background Executor, which starts if needed
 executor apps publish  flag --host: string, optional, Config
-executor apps publish  flag --organization  description: Hosted organization. Required with EXECUTOR_ACCESS_TOKEN; after executor apps login it defaults to the signed-in organization
+executor apps publish  flag --organization  description: Hosted organization. Required with EXECUTOR_ACCESS_TOKEN; after executor login it defaults to the organization that sign-in was approved for
 executor apps publish  flag --organization: string, optional
 executor apps published  command
 executor apps published  description: List apps this account has published
 executor apps published  flag --host  description: Executor origin, such as https://api.executor.sh. Defaults to EXECUTOR_HOST, then the host you signed in to last, then the local background Executor, which starts if needed
 executor apps published  flag --host: string, optional, Config
-executor apps published  flag --organization  description: Hosted organization. Required with EXECUTOR_ACCESS_TOKEN; after executor apps login it defaults to the signed-in organization
+executor apps published  flag --organization  description: Hosted organization. Required with EXECUTOR_ACCESS_TOKEN; after executor login it defaults to the organization that sign-in was approved for
 executor apps published  flag --organization: string, optional
 executor apps skills  command
 executor apps skills  description: List or read app skills served by the host. Start with --app executor --name executor, then read its app-authoring skill before writing an app
@@ -167,7 +167,7 @@ executor apps skills  flag --host  description: Executor origin, such as https:/
 executor apps skills  flag --host: string, optional, Config
 executor apps skills  flag --name  description: Skill name to read, for example executor. Requires --app
 executor apps skills  flag --name: string, optional
-executor apps skills  flag --organization  description: Hosted organization. Required with EXECUTOR_ACCESS_TOKEN; after executor apps login it defaults to the signed-in organization
+executor apps skills  flag --organization  description: Hosted organization. Required with EXECUTOR_ACCESS_TOKEN; after executor login it defaults to the organization that sign-in was approved for
 executor apps skills  flag --organization: string, optional
 executor apps source  command
 executor apps source  description: Print an app's working source files and current commit. A ui/public/ file that is not text, or does not fit, is listed as {path, object, size}; pass --out to write every file
@@ -175,7 +175,7 @@ executor apps source  flag --app  description: App ID, such as app_…; executor
 executor apps source  flag --app: string, required
 executor apps source  flag --host  description: Executor origin, such as https://api.executor.sh. Defaults to EXECUTOR_HOST, then the host you signed in to last, then the local background Executor, which starts if needed
 executor apps source  flag --host: string, optional, Config
-executor apps source  flag --organization  description: Hosted organization. Required with EXECUTOR_ACCESS_TOKEN; after executor apps login it defaults to the signed-in organization
+executor apps source  flag --organization  description: Hosted organization. Required with EXECUTOR_ACCESS_TOKEN; after executor login it defaults to the organization that sign-in was approved for
 executor apps source  flag --organization: string, optional
 executor apps source  flag --out  description: Write the working source into this directory instead of printing it, binary ui/public/ files included. The directory must be empty or absent
 executor apps source  flag --out: path as directory, optional
@@ -183,7 +183,7 @@ executor apps unpublish  command
 executor apps unpublish  description: Remove a published listing. Installed copies keep working
 executor apps unpublish  flag --host  description: Executor origin, such as https://api.executor.sh. Defaults to EXECUTOR_HOST, then the host you signed in to last, then the local background Executor, which starts if needed
 executor apps unpublish  flag --host: string, optional, Config
-executor apps unpublish  flag --organization  description: Hosted organization. Required with EXECUTOR_ACCESS_TOKEN; after executor apps login it defaults to the signed-in organization
+executor apps unpublish  flag --organization  description: Hosted organization. Required with EXECUTOR_ACCESS_TOKEN; after executor login it defaults to the organization that sign-in was approved for
 executor apps unpublish  flag --organization: string, optional
 executor apps unpublish  flag --package  description: Published package name, for example @owner.executor.community/app on Executor Cloud
 executor apps unpublish  flag --package: string, required
@@ -230,7 +230,7 @@ executor files get  example 1: executor files get <handle> --output report.pdf �
 executor files get  example 2: executor files get <handle> --output big.bin --resume — Finish an interrupted download
 executor files get  flag --host  description: Executor origin, such as https://api.executor.sh. Defaults to EXECUTOR_HOST, then the host you signed in to last, then the local background Executor, which starts if needed
 executor files get  flag --host: string, optional, Config
-executor files get  flag --organization  description: Hosted organization. Required with EXECUTOR_ACCESS_TOKEN; after executor apps login it defaults to the signed-in organization
+executor files get  flag --organization  description: Hosted organization. Required with EXECUTOR_ACCESS_TOKEN; after executor login it defaults to the organization that sign-in was approved for
 executor files get  flag --organization: string, optional
 executor files get  flag --output  description: Save the file here. Without it the bytes go to stdout, which must not be a terminal
 executor files get  flag --output: string, optional
@@ -246,7 +246,7 @@ executor files put  flag --content-type  description: The file's content type; d
 executor files put  flag --content-type: string, optional, default "application/octet-stream"
 executor files put  flag --host  description: Executor origin, such as https://api.executor.sh. Defaults to EXECUTOR_HOST, then the host you signed in to last, then the local background Executor, which starts if needed
 executor files put  flag --host: string, optional, Config
-executor files put  flag --organization  description: Hosted organization. Required with EXECUTOR_ACCESS_TOKEN; after executor apps login it defaults to the signed-in organization
+executor files put  flag --organization  description: Hosted organization. Required with EXECUTOR_ACCESS_TOKEN; after executor login it defaults to the organization that sign-in was approved for
 executor files put  flag --organization: string, optional
 executor login  command
 executor login  description: Sign in to a host, with a code approved in any browser. The tool commands, executor mcp and executor apps all use this sign-in. Choose which apps it reaches and how approvals are answered on the approval page; creating, changing and deploying apps needs All apps. Later commands use this host by default

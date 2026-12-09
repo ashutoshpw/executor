@@ -133,3 +133,28 @@ const wrongCode = <I extends "self-host" | "cloud">(instance: I) =>
 
 export const wrongCodeSelfHost = wrongCode("self-host");
 export const wrongCodeCloud = wrongCode("cloud");
+
+export const appsLoginInvalidHost = {
+  id: "cli-sign-in.apps-login-bad-host",
+  feature: "sign-in.cli-sign-in",
+  surface: "cli",
+  title:
+    "executor apps login with a host that is not an Executor origin is refused before any link",
+  instance: "local",
+  proves: ["sign-in.cli-sign-in/apps-login-invalid-host"],
+  checkpoints: [],
+} as const satisfies Journey;
+
+const appsLogin = <I extends "self-host" | "cloud">(instance: I) =>
+  ({
+    id: `cli-sign-in.apps-login-${instance}`,
+    feature: "sign-in.cli-sign-in",
+    surface: "cli",
+    title: `executor apps login against ${products[instance]} signs in exactly as executor login does, and app commands work after either`,
+    instance,
+    proves: ["sign-in.cli-sign-in/apps-login-alias"],
+    checkpoints: [],
+  }) as const satisfies Journey;
+
+export const appsLoginSelfHost = appsLogin("self-host");
+export const appsLoginCloud = appsLogin("cloud");

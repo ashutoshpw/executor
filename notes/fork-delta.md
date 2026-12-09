@@ -44,6 +44,26 @@ Last reviewed: 2026-12-09, sync of upstream export `f660117e6` (betas 80–83).
 - **Dashboard**: command bar, theme choice, organization settings tabs (`?tab=`), retained app icons, public registry apps in Add app.
 - **API**: failed tool calls answer 422 so Cloudflare keeps the tool's message.
 
+## CLI sign-in
+
+Converged on upstream's single sign-in (decided 2026-12-09); `executor apps login` is kept as
+an alias. What is left of the fork here:
+
+- `executor apps login` runs the same `toolsSignIn` as `executor login` (same flags, same host
+  handling, same output). `loginHost` and `toolsSignIn` are exported from
+  `packages/app-management/src/tools-cli.ts` for it; the alias is in
+  `packages/app-management/src/cli.ts`. Drop both once habits and docs no longer name it.
+- `packages/app-management/src/implementation/node-auth.ts`, `hosts.ts` and the `LoginFailed`
+  error are identical to upstream's; `cli.ts` differs from upstream only in the fork's other
+  features (skills, files, `ExecutorApi`, the alias).
+- A sign-in approved with fewer tools than "All apps" blocks creating, publishing and
+  deploying apps and file transfer (the server already requires it; no server change).
+- Journeys `cli-sign-in.apps-login-{self-host,cloud,bad-host}` approve the device code through
+  `/api/auth/device/decide` (no browser) and prove the alias; behaviors `apps-login-alias` and
+  `apps-login-invalid-host` sit in upstream's `sign-in.cli-sign-in` feature (a journey's
+  behaviors must belong to its feature, and Cloud sign-ins must live in `cli-sign-in.journey.ts`).
+  The harness also treats `apps login` as a sign-in when it claims the Cloud keyring.
+
 ## Migration reconciliation
 
 Fork and upstream shipped different steps under the same IDs. Planners pick the plan
@@ -72,12 +92,12 @@ The retired `e2e/` scenarios covered these fork behaviours; port them as journey
 
 ## Open decisions (recommendations, 2026-12-09)
 
-- **`executor apps login` → converge on upstream's single `executor login`.** Upstream retired the
-  separate app sign-in (`retiredAppSignInService`) before our merge base and migrates old
-  credentials; the fork's second OAuth resource (`/.well-known/oauth-protected-resource/api`,
-  `registrySession`) is the main conflict source in `node-auth.ts`/`cli.ts` each sync, and
-  upstream's `cli-sign-in.approved-*` journeys expect one sign-in. Keep `executor apps login` only
-  as an alias that runs `executor login`. Not yet done: needs the user's go-ahead.
+- **Decided and done (2026-12-09): `executor apps login` → converge on upstream's single
+  `executor login`.** The fork's second OAuth resource for the CLI
+  (`/.well-known/oauth-protected-resource/api`, `registrySession`, `registryLogin`) is gone;
+  app commands reuse the `executor login` token through `appManagementSession`, as upstream
+  does, and old "Executor Registry" credentials are deleted on login and logout. See "CLI
+  sign-in" below.
 - **Task and usage insights → retire in favour of upstream's tool-call log.** After the sync no
   product keeps the fork's records: Local and Cloud have no usage store, and self-host's DuckDB
   store cannot load under workerd (it logs "Usage records are unavailable"). Upstream's tool-call

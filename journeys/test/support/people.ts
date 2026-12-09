@@ -77,6 +77,23 @@ export const sessionUser = (person: HostedVisitor) =>
     return yield* response.text;
   }).pipe(Effect.orDie);
 
+export const approveDevice = (person: HostedVisitor, link: string) =>
+  Effect.gen(function* () {
+    const userCode = new URL(link).searchParams.get("user_code") ?? "";
+    const client = yield* HttpClient.HttpClient;
+    const response = yield* client.execute(
+      HttpClientRequest.post(`${person.url}/api/auth/device/decide`).pipe(
+        HttpClientRequest.setHeaders({
+          cookie: cookieHeader(person),
+          origin: person.url,
+          "x-executor-organization": person.organization?.id ?? "",
+        }),
+        HttpClientRequest.bodyJsonUnsafe({ user_code: userCode, accept: true }),
+      ),
+    );
+    return response.status === 200 ? yield* response.text : `HTTP ${response.status}`;
+  }).pipe(Effect.orDie);
+
 export const tokenStatus = (person: HostedVisitor, token: string) =>
   Effect.gen(function* () {
     const client = yield* HttpClient.HttpClient;

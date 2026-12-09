@@ -677,7 +677,7 @@ const run = <J extends Journey>(
       const file = `journeys/test/${declaration.id.split(".")[0]}.journey.ts`;
       const claim = path.join(config.evidence, config.side, "hosted", "cli-sign-in-cloud.txt");
       const signs = (args: ReadonlyArray<string>) =>
-        args[0] !== "login"
+        args[0] !== "login" && !(args[0] === "apps" && args[1] === "login")
           ? Effect.void
           : Effect.gen(function* () {
               loggedIn = true;

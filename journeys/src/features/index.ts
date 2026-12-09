@@ -77,13 +77,12 @@ import { feature as forkFiles } from "./apps/fork-files.ts";
 import { feature as forkTaskInsights } from "./activity/fork-task-insights.ts";
 import { feature as forkUsageInsights } from "./activity/fork-usage-insights.ts";
 import { feature as forkOwnCatalog } from "./publishing/fork-own-catalog.ts";
-import { feature as forkAppsLogin } from "./sign-in/fork-apps-login.ts";
 import { feature as forkAppsSkills } from "./skills/fork-apps-skills.ts";
 
 export const featureMap: FeatureMap = {
   local: [localBackgroundServer, localOpenDashboard, localOwnerMigration, localRotateApiKey],
   install: [installAgentReadableSite, installInstallCli, installSelfHostUpdate, installUpgrade],
-  "sign-in": [signInCliSignIn, signInFirstRunSetup, signInWebSignIn, forkAppsLogin],
+  "sign-in": [signInCliSignIn, signInFirstRunSetup, signInWebSignIn],
   organizations: [
     organizationsCreateOrganization,
     organizationsDeleteOrganization,

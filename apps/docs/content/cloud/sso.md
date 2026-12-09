@@ -65,5 +65,3 @@ Sign-in redirect URI:   https://app.executor.sh/api/auth/sso/callback/sso-012345
 - [Organizations and access](/docs/concepts/organizations-and-access)
 - [Quickstart](/docs/quickstart)
 - [Self-host Executor](/docs/run/self-host)
-
-Using Executor CLI 2.0.0-beta.79? For app management and Git, run `executor apps login --host <your origin>`. For tool commands and MCP, run `executor login --host <your origin>`.

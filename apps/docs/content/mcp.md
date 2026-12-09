@@ -150,7 +150,7 @@ The `executor` CLI calls the same MCP tools from a terminal and prints JSON: `ex
 
 - The CLI picks an explicit `--host` (or `EXECUTOR_HOST`), then the remembered host from a prior sign-in, then the Local service.
 - On **Local**, with no host selected or remembered, run tool commands directly—the CLI starts the local server if needed.
-- On **Cloud**, sign in with `executor login`. On **Self-host**, run `EXECUTOR_ORIGIN="https://executor.example.com"` and `executor login --host "$EXECUTOR_ORIGIN"` to authorize tool commands and `executor mcp` in your browser. In `2.0.0-beta.79`, `executor apps` commands use a separate sign-in via `executor apps login`.
+- On **Cloud**, sign in with `executor login`. On **Self-host**, run `EXECUTOR_ORIGIN="https://executor.example.com"` and `executor login --host "$EXECUTOR_ORIGIN"` to authorize tool commands and `executor mcp` in your browser.
 
 `executor mcp` runs a local stdio MCP server that forwards messages to the selected host and refreshes its session automatically. Its instructions also tell the agent that the `executor` CLI is available in the shell so large results can be written to disk with `executor execute --file list-app-tools.js > result.json`.
 

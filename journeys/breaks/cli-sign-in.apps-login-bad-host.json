@@ -1,0 +1,4 @@
+{
+  "fails": "transcript",
+  "why": "executor apps login reports Connected without checking that the host is an Executor origin."
+}

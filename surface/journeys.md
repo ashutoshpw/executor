@@ -11,7 +11,7 @@ Generated from `journeys/src/journeys` and the feature map by `bun run features`
 | `cloud-api`     | 36        | 26             | 10      | 0       |
 | `self-host-api` | 39        | 26             | 13      | 0       |
 | `desktop`       | 36        | 0              | 1       | 35      |
-| `cli`           | 80        | 64             | 13      | 3       |
+| `cli`           | 80        | 66             | 11      | 3       |
 | `mcp`           | 27        | 24             | 3       | 0       |
 | `docs`          | 4         | 0              | 0       | 4       |
 | `marketing`     | 7         | 0              | 0       | 7       |
@@ -828,6 +828,8 @@ Generated from `journeys/src/journeys` and the feature map by `bun run features`
 - `publishing.publish/publish-commit` (works): journey `cli-sign-in.publish-cloud`
 - `publishing.publish/unpublish` (works): journey `cli-sign-in.publish-cloud`
 - `sign-in.cli-sign-in/apps-command-no-sign-in-host` (refuses): journey `cli-sign-in.apps-no-sign-in-host`
+- `sign-in.cli-sign-in/apps-login-alias` (works): journey `cli-sign-in.apps-login-cloud`, `cli-sign-in.apps-login-self-host`
+- `sign-in.cli-sign-in/apps-login-invalid-host` (refuses): journey `cli-sign-in.apps-login-bad-host`
 - `sign-in.cli-sign-in/apps-use-login` (works): journey `cli-sign-in.approved-cloud`, `cli-sign-in.approved-self-host`
 - `sign-in.cli-sign-in/apps-without-sign-in` (refuses): journey `cli-sign-in.no-sign-in-cloud`, `cli-sign-in.no-sign-in-self-host`
 - `sign-in.cli-sign-in/choose-apps-and-approvals` (works): journey `cli-sign-in.approved-cloud`, `cli-sign-in.approved-self-host`
@@ -838,8 +840,6 @@ Generated from `journeys/src/journeys` and the feature map by `bun run features`
 - `sign-in.cli-sign-in/renewal-refused` (refuses): none
 - `sign-in.cli-sign-in/stays-signed-in` (works): none
 - `sign-in.cli-sign-in/whoami` (works): journey `cli-sign-in.approved-cloud`, `cli-sign-in.approved-self-host`, `cli-sign-in.whoami`
-- `sign-in.fork-apps-login/code-approved-in-browser` (works): blocked: not yet proven: a fork-only feature whose e2e/ scenario was retired on 2026-12-09 when the fork adopted upstream's journeys; no journey or surface test covers it yet, and porting one is pending (see notes/fork-delta.md, Coverage to port)
-- `sign-in.fork-apps-login/invalid-host` (refuses): blocked: not yet proven: a fork-only feature whose e2e/ scenario was retired on 2026-12-09 when the fork adopted upstream's journeys; no journey or surface test covers it yet, and porting one is pending (see notes/fork-delta.md, Coverage to port)
 - `skills.fork-apps-skills/list-skills` (works): journey `fork-catalog-skills.apps-skills`
 - `skills.fork-apps-skills/read-skill` (works): journey `fork-catalog-skills.apps-skills`
 - `skills.fork-apps-skills/unknown-skill` (refuses): journey `fork-catalog-skills.apps-skills`

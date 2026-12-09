@@ -3,7 +3,7 @@ title: Quickstart
 description: "Start Executor on Cloud, Self-host, or Local, connect an MCP client to the MCP endpoint, connect an account, and run your first tool."
 ---
 
-Executor stores credentials for the accounts you connect. Your assistant uses those accounts through app tools at one MCP endpoint. This guide covers the first-run path for **Cloud** (`https://app.executor.sh` dashboard, `https://mcp.executor.sh/mcp` MCP endpoint), **Local** (`npm i -g executor@beta`, `http://127.0.0.1:4312/mcp` MCP endpoint), and **Self-host** (`<your Executor origin>/mcp`). For deployment, see [Self-host Executor](/docs/run/self-host). On CLI 2.0.0-beta.79, run `executor apps login --host <your origin>` for app management and Git, or `executor login --host <your origin>` for tool commands and MCP.
+Executor stores credentials for the accounts you connect. Your assistant uses those accounts through app tools at one MCP endpoint. This guide covers the first-run path for **Cloud** (`https://app.executor.sh` dashboard, `https://mcp.executor.sh/mcp` MCP endpoint), **Local** (`npm i -g executor@beta`, `http://127.0.0.1:4312/mcp` MCP endpoint), and **Self-host** (`<your Executor origin>/mcp`). For deployment, see [Self-host Executor](/docs/run/self-host). On the CLI, run `executor login --host <your origin>` once for tool commands, app management, Git and MCP.
 
 **The step that matters most:** point your MCP client at the real MCP endpoint—`https://mcp.executor.sh/mcp` on Cloud (not `https://app.executor.sh/mcp`, which returns 404), `<your Executor origin>/mcp` on Self-host, or `http://127.0.0.1:4312/mcp` locally.
 
@@ -51,8 +51,6 @@ If you see **Skip for now**, select it to continue setup without connecting an a
 
 After deploying your server (see [Self-host Executor](/docs/run/self-host)), open your organization in the dashboard, go to **Connections** -> **Full access** -> **Connect**, add `<your Executor origin>/mcp` to your MCP client, and approve access in the browser. Connect an account for the service you want to use, then ask your assistant to find and run a read-only tool from that service.
 
-Using Executor CLI 2.0.0-beta.79? For app management and Git, run `executor apps login --host <your origin>`. For tool commands and MCP, run `executor login --host <your origin>`.
-
 ## Example
 
 Once an MCP client is connected, an agent discovers and runs tools with `skills`, `search`, `describe`, `call`, and `execute`. Automatic, Through your agent, and In your browser also expose `resume` for paused calls. Native handles forms in the open request. These MCP `tools/call` examples read the entry skill when the Executor app and its required account are available, then search for tools.
@@ -93,5 +91,3 @@ Once an MCP client is connected, an agent discovers and runs tools with `skills`
 - [The MCP endpoint](/docs/mcp)
 - [Command line](/docs/run/cli)
 - [Self-host Executor](/docs/run/self-host)
-
-Using Executor CLI 2.0.0-beta.79? For app management and Git, run `executor apps login`. For tool commands and MCP, run `executor login`. For Self-host, add `--host <your origin>` to the sign-in command.

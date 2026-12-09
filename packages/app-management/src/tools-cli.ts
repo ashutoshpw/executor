@@ -66,6 +66,37 @@ const filesFlag = fileFlag(
   "Write images, audio and files the result holds into this directory instead of a new temporary one",
 );
 
+export const loginHost = Flag.String("host").pipe(
+  Flag.withDescription(
+    `Executor origin to sign in to. Defaults to EXECUTOR_HOST, then hosted Executor, ${hostedExecutorOrigin}`,
+  ),
+  Flag.withFallbackConfig(Config.String("EXECUTOR_HOST")),
+  Flag.withDefault(hostedExecutorOrigin),
+);
+
+export const toolsSignIn = (host: string, platform: string) =>
+  Effect.gen(function* () {
+    const session = yield* toolsLogin(host, platform);
+    const { describeAccess, whoami } = yield* toolsClient;
+    const target = {
+      host,
+      url: session.resource,
+      token: Effect.succeed(Redacted.make(session.accessToken)),
+      local: false,
+    };
+    const known = yield* whoami(target).pipe(
+      Effect.map(Option.some),
+      Effect.catchTag("WhoamiUnavailable", () => Effect.succeedNone),
+    );
+    yield* Option.match(known, {
+      onNone: () => Console.log(`Connected to ${host}.`),
+      onSome: ({ organization, access, mode }) =>
+        Console.log(
+          `Connected to ${host}${organization === null ? "" : ` as @${organization.slug}`}: ${describeAccess(access)}, approvals in ${mode} mode.`,
+        ),
+    });
+  });
+
 export const toolCommands = <E, R>(
   platform: string,
   localServer?: Effect.Effect<LocalServer, E, R>,
@@ -87,13 +118,6 @@ export const toolCommands = <E, R>(
       yield* recordPause(target.host, result.value, result.session, resumed);
       yield* printJson(yield* saveContentFiles(result.value, result.content, files));
     });
-  const loginHost = Flag.String("host").pipe(
-    Flag.withDescription(
-      `Executor origin to sign in to. Defaults to EXECUTOR_HOST, then hosted Executor, ${hostedExecutorOrigin}`,
-    ),
-    Flag.withFallbackConfig(Config.String("EXECUTOR_HOST")),
-    Flag.withDefault(hostedExecutorOrigin),
-  );
   return [
     Command.make("login", { host: loginHost }).pipe(
       Command.withDescription(
@@ -106,29 +130,7 @@ export const toolCommands = <E, R>(
           description: "Sign in to a self-hosted Executor",
         },
       ]),
-      Command.withHandler(({ host }) =>
-        Effect.gen(function* () {
-          const session = yield* toolsLogin(host, platform);
-          const { describeAccess, whoami } = yield* toolsClient;
-          const target = {
-            host,
-            url: session.resource,
-            token: Effect.succeed(Redacted.make(session.accessToken)),
-            local: false,
-          };
-          const known = yield* whoami(target).pipe(
-            Effect.map(Option.some),
-            Effect.catchTag("WhoamiUnavailable", () => Effect.succeedNone),
-          );
-          yield* Option.match(known, {
-            onNone: () => Console.log(`Connected to ${host}.`),
-            onSome: ({ organization, access, mode }) =>
-              Console.log(
-                `Connected to ${host}${organization === null ? "" : ` as @${organization.slug}`}: ${describeAccess(access)}, approvals in ${mode} mode.`,
-              ),
-          });
-        }),
-      ),
+      Command.withHandler(({ host }) => toolsSignIn(host, platform)),
     ),
     Command.make("logout", { host: hostFlag }).pipe(
       Command.withDescription("Remove this CLI's sign-in for a host and stop using it by default"),

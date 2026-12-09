@@ -62,7 +62,7 @@ The CLI resolves its target host in this order:
 
 1. `--host <origin>` on the command.
 2. The `EXECUTOR_HOST` environment variable.
-3. The last host you signed in to with `executor login` or `executor apps login`.
+3. The last host you signed in to with `executor login`.
 4. Local, using the background server by default at `http://127.0.0.1:4312`.
 
 The CLI uses the service’s registered credential by default. A supplied `EXECUTOR_API_KEY` takes precedence. Explicitly targeting a Local origin requires authentication. If the background service is disabled, the CLI starts a temporary Local server instead.
@@ -90,18 +90,15 @@ Sign in to a hosted server (replace `EXECUTOR_ORIGIN` with `https://api.executor
 ```bash
 EXECUTOR_ORIGIN="https://executor.example.com"
 
-# Sign in for tool commands and MCP, then confirm host and organization
+# Sign in for tool commands, app commands and MCP, then confirm host and organization
 executor login --host "$EXECUTOR_ORIGIN"
 executor whoami --host "$EXECUTOR_ORIGIN"
-
-# Sign in separately for `executor apps` commands in beta.79
-executor apps login --host "$EXECUTOR_ORIGIN"
 ```
 
 ## Limits
 
 - **Single user on local:** The local server (used by the CLI and desktop **Run locally** mode) has no organizations, groups, **App access** sharing, or **Connected agents** list.
-- **Separate CLI sign-ins in beta.79:** On Cloud and Self-host, `executor login` authorizes tool commands (`search`, `describe`, `call`, `execute`, `resume`, `skills`) and `executor mcp`, while `executor apps login` authorizes `executor apps` commands. `executor logout` clears both for a host.
+- **One CLI sign-in:** On Cloud and Self-host, `executor login` authorizes tool commands (`search`, `describe`, `call`, `execute`, `resume`, `skills`), `executor mcp` and `executor apps` commands (`executor apps login` is another name for it). `executor logout` clears it for a host. The organization comes from the approval page, and limiting tools there blocks creating and publishing apps and file transfer.
 - **Publishing is Cloud-only:** Only Cloud organization owners and admins with app edit access can publish apps.
 - **Version activation UI on local:** The local dashboard's **Versions** tab displays previous versions read-only; redeploy an earlier commit using `executor apps deploy --app "$APP_ID" --commit "$COMMIT_SHA"`.
 - **Linux desktop differences:** Linux AppImages omit individual OS launchers, browser handoff, and system audio capture.

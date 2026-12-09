@@ -1,0 +1,29 @@
+$ executor apps login --host not-an-origin
+stdout:
+  {
+    "error": {
+      "code": "LoginFailed",
+      "message": "Could not read this host's sign-in settings. Check --host, for example --host https://api.executor.sh, and your network connection.",
+      "details": {
+        "reason": "host"
+      }
+    }
+  }
+stderr:
+  Error: Could not read this host's sign-in settings. Check --host, for example --host https://api.executor.sh, and your network connection.
+  Code: LoginFailed
+exit 1
+
+$ executor whoami
+stdout:
+  {
+    "error": {
+      "code": "NotSignedIn",
+      "message": "No Executor host is named or signed in to. Run executor login to sign in to hosted Executor, or pass --host."
+    }
+  }
+stderr:
+  Error: No Executor host is named or signed in to. Run executor login to sign in to hosted Executor, or pass --host.
+  Code: NotSignedIn
+exit 1
+

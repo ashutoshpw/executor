@@ -23,7 +23,7 @@ cli executor apps git  apps.source
 cli executor apps history  apps.source
 cli executor apps install  publishing.install-published
 cli executor apps list  apps.browse-apps, sign-in.cli-sign-in
-cli executor apps login  sign-in.fork-apps-login
+cli executor apps login  sign-in.cli-sign-in
 cli executor apps publish  publishing.publish
 cli executor apps published  publishing.publish
 cli executor apps skills  skills.fork-apps-skills

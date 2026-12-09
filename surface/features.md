@@ -18,7 +18,7 @@ Generated from the feature map in `journeys/src/features` by `bun run features`.
 
 ## Counts
 
-- features: 80
+- features: 79
 - behaviors: 407
 - features on `local-web`: 36
 - features on `cloud-web`: 57
@@ -27,7 +27,7 @@ Generated from the feature map in `journeys/src/features` by `bun run features`.
 - features on `cloud-api`: 27
 - features on `self-host-api`: 28
 - features on `desktop`: 10
-- features on `cli`: 20
+- features on `cli`: 19
 - features on `mcp`: 8
 - features on `docs`: 1
 - features on `marketing`: 2
@@ -2558,9 +2558,11 @@ Generated from the feature map in `journeys/src/features` by `bun run features`.
 - reach `cli` 1 cli: `executor login`
 - reach `cli` 2: Run an executor apps command with that sign-in
 - reach `cli` 2 cli: `executor apps list`
-- reach `cli` 3: Run executor whoami or executor logout
-- reach `cli` 3 cli: `executor logout`
-- reach `cli` 3 cli: `executor whoami`
+- reach `cli` 3: Run executor apps login › Open the printed link and enter the code
+- reach `cli` 3 cli: `executor apps login`
+- reach `cli` 4: Run executor whoami or executor logout
+- reach `cli` 4 cli: `executor logout`
+- reach `cli` 4 cli: `executor whoami`
 - behavior `code-approved-in-browser` works: executor login prints a link and a code, and waits until the code is approved in a browser.
 - behavior `code-approved-in-browser` proof: The browser says your device is connected and the command finishes signed in.
 - behavior `code-approved-in-browser` only on: `cli`, `cloud-web`, `self-host-web`
@@ -2576,6 +2578,12 @@ Generated from the feature map in `journeys/src/features` by `bun run features`.
 - behavior `apps-use-login` works: After executor login is approved, executor apps commands use that sign-in; there is no separate sign-in for app commands.
 - behavior `apps-use-login` proof: executor apps list returns the organization's apps without signing in again.
 - behavior `apps-use-login` only on: `cli`, `cloud-web`, `self-host-web`
+- behavior `apps-login-alias` works: executor apps login is another name for executor login: it prints the same link and code, and signs the CLI in the same way.
+- behavior `apps-login-alias` proof: executor whoami and executor apps list work after it exactly as after executor login.
+- behavior `apps-login-alias` only on: `cli`
+- behavior `apps-login-invalid-host` refuses: executor apps login with a host that is not an Executor origin is refused before any link or code is printed.
+- behavior `apps-login-invalid-host` proof: The CLI is not signed in to that host.
+- behavior `apps-login-invalid-host` only on: `cli`
 - behavior `apps-without-sign-in` refuses: An executor apps command with no sign-in fails at once and says to run executor login.
 - behavior `apps-without-sign-in` proof: The command exits 1 without printing a link or a code.
 - behavior `apps-without-sign-in` only on: `cli`
@@ -2613,18 +2621,6 @@ Generated from the feature map in `journeys/src/features` by `bun run features`.
 - behavior `create-administrator` proof: The new organization's dashboard loads, and the administrator can sign in again with that password.
 - behavior `setup-only-once` refuses: Once an administrator exists, the page offers Sign in to Executor instead of setup.
 - behavior `setup-only-once` proof: No second administrator can be created from the sign-in page.
-
-## sign-in.fork-apps-login
-
-- title: Sign in for app commands
-- summary: Sign the CLI in to a hosted Executor for app commands with executor apps login.
-- surfaces: `cli`
-- reach `cli` 1: Run executor apps login › Open the printed link and enter the code
-- reach `cli` 1 cli: `executor apps login`
-- behavior `code-approved-in-browser` works: executor apps login prints a link and a code, waits until the code is approved in a browser, and says which host and organization it connected to.
-- behavior `code-approved-in-browser` proof: Later executor apps commands use that host and organization without --host or --organization.
-- behavior `invalid-host` refuses: A host that is not an Executor origin is refused before any link or code is printed.
-- behavior `invalid-host` proof: The CLI is not signed in to that host.
 
 ## sign-in.web-sign-in
 
