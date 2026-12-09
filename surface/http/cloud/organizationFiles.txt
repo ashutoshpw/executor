@@ -1,0 +1,74 @@
+# The 3 typed endpoints of the organizationFiles API group declared by Executor Cloud.
+# Each line is `METHOD PATH  fact`: parameters, body, responses and declared errors, read from the
+# endpoint's OpenAPI description. Schemas without a name are expanded inline; named ones are in schemas.txt.
+DELETE /api/organizations/:organization/files/:handle  204 <No Content>
+DELETE /api/organizations/:organization/files/:handle  api middleware executor/RequestRejection
+DELETE /api/organizations/:organization/files/:handle  api middleware hosted/RequireOrganization
+DELETE /api/organizations/:organization/files/:handle  endpoint organizationFiles.delete
+DELETE /api/organizations/:organization/files/:handle  error 400: RequestInvalid
+DELETE /api/organizations/:organization/files/:handle  error 401: Unauthorized
+DELETE /api/organizations/:organization/files/:handle  error 403: Forbidden | OrganizationForbidden
+DELETE /api/organizations/:organization/files/:handle  error 404: FileNotFound
+DELETE /api/organizations/:organization/files/:handle  error 500: StorageError
+DELETE /api/organizations/:organization/files/:handle  error 503: AuthenticationUnavailable | FilesUnavailable
+DELETE /api/organizations/:organization/files/:handle  path handle: string (minLength 1)
+DELETE /api/organizations/:organization/files/:handle  path organization: string (minLength 1) | string (pattern "^[a-z0-9]+(?:-[a-z0-9]+)*$", maxLength 45)
+GET /api/organizations/:organization/files  200 Success
+GET /api/organizations/:organization/files  200 application/json.apps: Array<closed object>
+GET /api/organizations/:organization/files  200 application/json.apps[].id description: App ID, such as app_…, from the app's `id`. An app's slug or name is not accepted.
+GET /api/organizations/:organization/files  200 application/json.apps[].id: string (pattern "^app_[\\s\\S]+$")
+GET /api/organizations/:organization/files  200 application/json.apps[].name: string
+GET /api/organizations/:organization/files  200 application/json.apps[]: closed object
+GET /api/organizations/:organization/files  200 application/json.canDelete: boolean
+GET /api/organizations/:organization/files  200 application/json.files: Array<closed object>
+GET /api/organizations/:organization/files  200 application/json.files[].app: closed object | null
+GET /api/organizations/:organization/files  200 application/json.files[].app|1.id description: App ID, such as app_…, from the app's `id`. An app's slug or name is not accepted.
+GET /api/organizations/:organization/files  200 application/json.files[].app|1.id: string (pattern "^app_[\\s\\S]+$")
+GET /api/organizations/:organization/files  200 application/json.files[].app|1.name: string | null
+GET /api/organizations/:organization/files  200 application/json.files[].app|1: closed object
+GET /api/organizations/:organization/files  200 application/json.files[].contentType: string
+GET /api/organizations/:organization/files  200 application/json.files[].createdAt: string
+GET /api/organizations/:organization/files  200 application/json.files[].expiresAt: string
+GET /api/organizations/:organization/files  200 application/json.files[].id: string
+GET /api/organizations/:organization/files  200 application/json.files[].sha256: string
+GET /api/organizations/:organization/files  200 application/json.files[].size: integer (minimum -9007199254740991, maximum 9007199254740991)
+GET /api/organizations/:organization/files  200 application/json.files[]: closed object
+GET /api/organizations/:organization/files  200 application/json.next: string | null
+GET /api/organizations/:organization/files  200 application/json: closed object
+GET /api/organizations/:organization/files  api middleware executor/RequestRejection
+GET /api/organizations/:organization/files  api middleware hosted/RequireOrganization
+GET /api/organizations/:organization/files  endpoint organizationFiles.list
+GET /api/organizations/:organization/files  error 400: FilesCursorInvalid | RequestInvalid
+GET /api/organizations/:organization/files  error 401: Unauthorized
+GET /api/organizations/:organization/files  error 403: Forbidden | OrganizationForbidden
+GET /api/organizations/:organization/files  error 500: StorageError
+GET /api/organizations/:organization/files  error 503: AuthenticationUnavailable | FilesUnavailable
+GET /api/organizations/:organization/files  path organization: string (minLength 1) | string (pattern "^[a-z0-9]+(?:-[a-z0-9]+)*$", maxLength 45)
+GET /api/organizations/:organization/files  query after?: string (minLength 1)
+GET /api/organizations/:organization/files  query app? description: App ID, such as app_…, from the app's `id`. An app's slug or name is not accepted.
+GET /api/organizations/:organization/files  query app?: string (pattern "^app_[\\s\\S]+$")
+GET /api/organizations/:organization/files  query limit?: string
+GET /api/organizations/:organization/files/:handle/details  200 Success
+GET /api/organizations/:organization/files/:handle/details  200 application/json.app: closed object | null
+GET /api/organizations/:organization/files/:handle/details  200 application/json.app|1.id description: App ID, such as app_…, from the app's `id`. An app's slug or name is not accepted.
+GET /api/organizations/:organization/files/:handle/details  200 application/json.app|1.id: string (pattern "^app_[\\s\\S]+$")
+GET /api/organizations/:organization/files/:handle/details  200 application/json.app|1.name: string | null
+GET /api/organizations/:organization/files/:handle/details  200 application/json.app|1: closed object
+GET /api/organizations/:organization/files/:handle/details  200 application/json.contentType: string
+GET /api/organizations/:organization/files/:handle/details  200 application/json.createdAt: string
+GET /api/organizations/:organization/files/:handle/details  200 application/json.expiresAt: string
+GET /api/organizations/:organization/files/:handle/details  200 application/json.id: string
+GET /api/organizations/:organization/files/:handle/details  200 application/json.sha256: string
+GET /api/organizations/:organization/files/:handle/details  200 application/json.size: integer (minimum -9007199254740991, maximum 9007199254740991)
+GET /api/organizations/:organization/files/:handle/details  200 application/json: closed object
+GET /api/organizations/:organization/files/:handle/details  api middleware executor/RequestRejection
+GET /api/organizations/:organization/files/:handle/details  api middleware hosted/RequireOrganization
+GET /api/organizations/:organization/files/:handle/details  endpoint organizationFiles.get
+GET /api/organizations/:organization/files/:handle/details  error 400: RequestInvalid
+GET /api/organizations/:organization/files/:handle/details  error 401: Unauthorized
+GET /api/organizations/:organization/files/:handle/details  error 403: Forbidden | OrganizationForbidden
+GET /api/organizations/:organization/files/:handle/details  error 404: FileNotFound
+GET /api/organizations/:organization/files/:handle/details  error 500: StorageError
+GET /api/organizations/:organization/files/:handle/details  error 503: AuthenticationUnavailable | FilesUnavailable
+GET /api/organizations/:organization/files/:handle/details  path handle: string (minLength 1)
+GET /api/organizations/:organization/files/:handle/details  path organization: string (minLength 1) | string (pattern "^[a-z0-9]+(?:-[a-z0-9]+)*$", maxLength 45)

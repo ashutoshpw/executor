@@ -73,11 +73,17 @@ import { feature as desktopInstalledApps } from "./desktop/installed-apps.ts";
 import { feature as desktopResetData } from "./desktop/reset-data.ts";
 import { feature as desktopRunLocally } from "./desktop/run-locally.ts";
 import { feature as desktopUpdates } from "./desktop/updates.ts";
+import { feature as forkFiles } from "./apps/fork-files.ts";
+import { feature as forkTaskInsights } from "./activity/fork-task-insights.ts";
+import { feature as forkUsageInsights } from "./activity/fork-usage-insights.ts";
+import { feature as forkOwnCatalog } from "./publishing/fork-own-catalog.ts";
+import { feature as forkAppsLogin } from "./sign-in/fork-apps-login.ts";
+import { feature as forkAppsSkills } from "./skills/fork-apps-skills.ts";
 
 export const featureMap: FeatureMap = {
   local: [localBackgroundServer, localOpenDashboard, localOwnerMigration, localRotateApiKey],
   install: [installAgentReadableSite, installInstallCli, installSelfHostUpdate, installUpgrade],
-  "sign-in": [signInCliSignIn, signInFirstRunSetup, signInWebSignIn],
+  "sign-in": [signInCliSignIn, signInFirstRunSetup, signInWebSignIn, forkAppsLogin],
   organizations: [
     organizationsCreateOrganization,
     organizationsDeleteOrganization,
@@ -110,8 +116,14 @@ export const featureMap: FeatureMap = {
     appsDeploy,
     appsRenameApp,
     appsSource,
+    forkFiles,
   ],
-  publishing: [publishingAppDirectory, publishingInstallPublished, publishingPublish],
+  publishing: [
+    publishingAppDirectory,
+    publishingInstallPublished,
+    publishingPublish,
+    forkOwnCatalog,
+  ],
   accounts: [
     accountsAppAccounts,
     accountsBrowseAccounts,
@@ -122,7 +134,7 @@ export const featureMap: FeatureMap = {
     accountsOauthClients,
   ],
   tools: [toolsBrowseTools, toolsExecute, toolsExecutorApp, toolsFindAndCall, toolsRunTool],
-  skills: [skillsEditSkills, skillsReadSkills],
+  skills: [skillsEditSkills, skillsReadSkills, forkAppsSkills],
   automation: [
     automationSchedules,
     automationWebhookSetup,
@@ -137,7 +149,7 @@ export const featureMap: FeatureMap = {
     connectionsManageConnections,
     connectionsStdio,
   ],
-  activity: [activityToolCalls],
+  activity: [activityToolCalls, forkTaskInsights, forkUsageInsights],
   desktop: [
     desktopAccounts,
     desktopAppPermissions,

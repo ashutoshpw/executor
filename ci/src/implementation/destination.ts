@@ -31,7 +31,7 @@ export const currentDestination = (): Destination => {
     throw new Error(
       `${destinationVariable} must be public or rehearsal, not ${JSON.stringify(value)}`,
     );
-  return forkOwnedDestination(destinations[name.value]);
+  return destinations[name.value];
 };
 
 export const feedUrl = () => currentDestination().feedUrl;

@@ -1,5 +1,5 @@
-# Every HTTP route the self-hosted server serves to requests for its product host: 155 routes,
-# 129 of them typed endpoints described in the API group file of the same name.
+# Every HTTP route the self-hosted server serves to requests for its product host: 176 routes,
+# 147 of them typed endpoints described in the API group file of the same name.
 # Recorded from the router table of a real in-process boot on a fresh data directory, by `bun run surface`.
 # Who gets in: each route got one request with no credentials, cookies or Origin header (`anonymous`),
 # and each GET, HEAD or any-method route also got one request as each of these callers: signed-in member, organization API key.
@@ -14,6 +14,11 @@
 * /api/auth/*  raw router handler
 * /api/auth/*  router middleware layers 0
 * /api/auth/*  signed-in member: admitted 404
+* /api/file-links/*  anonymous: rejected 403 FileLinkInvalid
+* /api/file-links/*  organization API key: rejected 403 FileLinkInvalid
+* /api/file-links/*  raw router handler
+* /api/file-links/*  router middleware layers 1
+* /api/file-links/*  signed-in member: rejected 403 FileLinkInvalid
 * /api/webhooks/:appId/:subscriptionId  anonymous: admitted 404
 * /api/webhooks/:appId/:subscriptionId  organization API key: admitted 404
 * /api/webhooks/:appId/:subscriptionId  raw router handler
@@ -47,6 +52,9 @@ DELETE /api/organizations/:organization/apps/:app/schedules/:name/copies/:copy  
 DELETE /api/organizations/:organization/apps/:app/webhooks/:subscription  anonymous: rejected 403 Forbidden
 DELETE /api/organizations/:organization/apps/:app/webhooks/:subscription  endpoint webhooks.remove
 DELETE /api/organizations/:organization/apps/:app/webhooks/:subscription  router middleware layers 6
+DELETE /api/organizations/:organization/files/:handle  anonymous: rejected 403 Forbidden
+DELETE /api/organizations/:organization/files/:handle  endpoint organizationFiles.delete
+DELETE /api/organizations/:organization/files/:handle  router middleware layers 6
 DELETE /api/organizations/:organization/groups/:group  anonymous: rejected 403 Forbidden
 DELETE /api/organizations/:organization/groups/:group  endpoint groups.remove
 DELETE /api/organizations/:organization/groups/:group  router middleware layers 6
@@ -101,6 +109,11 @@ GET /.well-known/oauth-protected-resource/mcp  organization API key: admitted 20
 GET /.well-known/oauth-protected-resource/mcp  raw router handler
 GET /.well-known/oauth-protected-resource/mcp  router middleware layers 2
 GET /.well-known/oauth-protected-resource/mcp  signed-in member: admitted 200
+GET /.well-known/oauth-protected-resource/org/:organization/mcp  anonymous: admitted 200
+GET /.well-known/oauth-protected-resource/org/:organization/mcp  organization API key: admitted 200
+GET /.well-known/oauth-protected-resource/org/:organization/mcp  raw router handler
+GET /.well-known/oauth-protected-resource/org/:organization/mcp  router middleware layers 2
+GET /.well-known/oauth-protected-resource/org/:organization/mcp  signed-in member: admitted 200
 GET /api  anonymous: rejected 401
 GET /api  organization API key: rejected 401
 GET /api  raw router handler
@@ -336,6 +349,11 @@ GET /api/organizations/:organization/apps/:app/workspace/display  endpoint appMa
 GET /api/organizations/:organization/apps/:app/workspace/display  organization API key: admitted 404 AppNotFound
 GET /api/organizations/:organization/apps/:app/workspace/display  router middleware layers 6
 GET /api/organizations/:organization/apps/:app/workspace/display  signed-in member: admitted 404 AppNotFound
+GET /api/organizations/:organization/blob-settings  anonymous: rejected 401 Unauthorized
+GET /api/organizations/:organization/blob-settings  endpoint blobSettings.get
+GET /api/organizations/:organization/blob-settings  organization API key: admitted 200
+GET /api/organizations/:organization/blob-settings  router middleware layers 6
+GET /api/organizations/:organization/blob-settings  signed-in member: admitted 200
 GET /api/organizations/:organization/catalog  anonymous: rejected 401 Unauthorized
 GET /api/organizations/:organization/catalog  endpoint organization.catalog
 GET /api/organizations/:organization/catalog  organization API key: admitted 200
@@ -346,6 +364,21 @@ GET /api/organizations/:organization/connections/:connection  endpoint accounts.
 GET /api/organizations/:organization/connections/:connection  organization API key: admitted 404 AccountConnectionNotFound
 GET /api/organizations/:organization/connections/:connection  router middleware layers 6
 GET /api/organizations/:organization/connections/:connection  signed-in member: admitted 404 AccountConnectionNotFound
+GET /api/organizations/:organization/files  anonymous: rejected 401 Unauthorized
+GET /api/organizations/:organization/files  endpoint organizationFiles.list
+GET /api/organizations/:organization/files  organization API key: admitted 200
+GET /api/organizations/:organization/files  router middleware layers 6
+GET /api/organizations/:organization/files  signed-in member: admitted 200
+GET /api/organizations/:organization/files/:handle  anonymous: rejected 401 Unauthorized
+GET /api/organizations/:organization/files/:handle  endpoint files.download
+GET /api/organizations/:organization/files/:handle  organization API key: admitted 404 BlobNotFound
+GET /api/organizations/:organization/files/:handle  router middleware layers 6
+GET /api/organizations/:organization/files/:handle  signed-in member: admitted 404 BlobNotFound
+GET /api/organizations/:organization/files/:handle/details  anonymous: rejected 401 Unauthorized
+GET /api/organizations/:organization/files/:handle/details  endpoint organizationFiles.get
+GET /api/organizations/:organization/files/:handle/details  organization API key: admitted 404 FileNotFound
+GET /api/organizations/:organization/files/:handle/details  router middleware layers 6
+GET /api/organizations/:organization/files/:handle/details  signed-in member: admitted 404 FileNotFound
 GET /api/organizations/:organization/framework/describe  anonymous: rejected 401 Unauthorized
 GET /api/organizations/:organization/framework/describe  endpoint framework.describe
 GET /api/organizations/:organization/framework/describe  organization API key: admitted 400 RequestInvalid
@@ -416,6 +449,21 @@ GET /api/organizations/:organization/scheduled-runs/:run/approval  endpoint sche
 GET /api/organizations/:organization/scheduled-runs/:run/approval  organization API key: rejected 403 Forbidden
 GET /api/organizations/:organization/scheduled-runs/:run/approval  router middleware layers 6
 GET /api/organizations/:organization/scheduled-runs/:run/approval  signed-in member: admitted 200
+GET /api/organizations/:organization/task-insights-settings  anonymous: rejected 401 Unauthorized
+GET /api/organizations/:organization/task-insights-settings  endpoint taskInsightsSettings.get
+GET /api/organizations/:organization/task-insights-settings  organization API key: admitted 200
+GET /api/organizations/:organization/task-insights-settings  router middleware layers 6
+GET /api/organizations/:organization/task-insights-settings  signed-in member: admitted 200
+GET /api/organizations/:organization/tasks  anonymous: rejected 401 Unauthorized
+GET /api/organizations/:organization/tasks  endpoint tasks.list
+GET /api/organizations/:organization/tasks  organization API key: admitted 200
+GET /api/organizations/:organization/tasks  router middleware layers 6
+GET /api/organizations/:organization/tasks  signed-in member: admitted 200
+GET /api/organizations/:organization/tasks/detail  anonymous: rejected 401 Unauthorized
+GET /api/organizations/:organization/tasks/detail  endpoint tasks.get
+GET /api/organizations/:organization/tasks/detail  organization API key: admitted 400 RequestInvalid
+GET /api/organizations/:organization/tasks/detail  router middleware layers 6
+GET /api/organizations/:organization/tasks/detail  signed-in member: admitted 400 RequestInvalid
 GET /api/organizations/:organization/tool-calls  anonymous: rejected 401 Unauthorized
 GET /api/organizations/:organization/tool-calls  endpoint toolCalls.list
 GET /api/organizations/:organization/tool-calls  organization API key: admitted 200
@@ -426,11 +474,36 @@ GET /api/organizations/:organization/tool-calls/filters  endpoint toolCalls.filt
 GET /api/organizations/:organization/tool-calls/filters  organization API key: admitted 200
 GET /api/organizations/:organization/tool-calls/filters  router middleware layers 6
 GET /api/organizations/:organization/tool-calls/filters  signed-in member: admitted 200
+GET /api/organizations/:organization/usage  anonymous: rejected 401 Unauthorized
+GET /api/organizations/:organization/usage  endpoint usage.get
+GET /api/organizations/:organization/usage  organization API key: admitted 200
+GET /api/organizations/:organization/usage  router middleware layers 6
+GET /api/organizations/:organization/usage  signed-in member: admitted 200
 GET /api/organizations/:organization/webhook-setup/:app/:subscription  anonymous: rejected 401 Unauthorized
 GET /api/organizations/:organization/webhook-setup/:app/:subscription  endpoint webhookSetup.read
 GET /api/organizations/:organization/webhook-setup/:app/:subscription  organization API key: rejected 401 Unauthorized
 GET /api/organizations/:organization/webhook-setup/:app/:subscription  router middleware layers 6
 GET /api/organizations/:organization/webhook-setup/:app/:subscription  signed-in member: admitted 404 AppNotFound
+GET /api/registry/apps  anonymous: admitted 200
+GET /api/registry/apps  endpoint registry.list
+GET /api/registry/apps  organization API key: admitted 200
+GET /api/registry/apps  router middleware layers 2
+GET /api/registry/apps  signed-in member: admitted 200
+GET /api/registry/file  anonymous: admitted 400
+GET /api/registry/file  endpoint registry.file
+GET /api/registry/file  organization API key: admitted 400
+GET /api/registry/file  router middleware layers 2
+GET /api/registry/file  signed-in member: admitted 400
+GET /api/registry/icon  anonymous: admitted 400
+GET /api/registry/icon  endpoint registry.icon
+GET /api/registry/icon  organization API key: admitted 400
+GET /api/registry/icon  router middleware layers 2
+GET /api/registry/icon  signed-in member: admitted 400
+GET /api/registry/source  anonymous: admitted 400
+GET /api/registry/source  endpoint registry.snapshot
+GET /api/registry/source  organization API key: admitted 400
+GET /api/registry/source  router middleware layers 2
+GET /api/registry/source  signed-in member: admitted 400
 GET /api/self-host/update  anonymous: rejected 401
 GET /api/self-host/update  organization API key: rejected 401
 GET /api/self-host/update  raw router handler
@@ -471,6 +544,9 @@ GET /openapi.json  organization API key: admitted 200
 GET /openapi.json  raw router handler
 GET /openapi.json  router middleware layers 6
 GET /openapi.json  signed-in member: admitted 200
+OPTIONS /api/registry/*  anonymous: admitted 204
+OPTIONS /api/registry/*  raw router handler
+OPTIONS /api/registry/*  router middleware layers 2
 PATCH /api/organizations/:organization/accounts/:account  anonymous: rejected 403 Forbidden
 PATCH /api/organizations/:organization/accounts/:account  endpoint accounts.update
 PATCH /api/organizations/:organization/accounts/:account  router middleware layers 6
@@ -597,6 +673,12 @@ POST /api/organizations/:organization/connections/:connection/submit  router mid
 POST /api/organizations/:organization/feedback  anonymous: rejected 403 Forbidden
 POST /api/organizations/:organization/feedback  endpoint feedback.submit
 POST /api/organizations/:organization/feedback  router middleware layers 6
+POST /api/organizations/:organization/files/:handle/download-url  anonymous: rejected 403 Forbidden
+POST /api/organizations/:organization/files/:handle/download-url  endpoint files.downloadUrl
+POST /api/organizations/:organization/files/:handle/download-url  router middleware layers 6
+POST /api/organizations/:organization/files/upload-url  anonymous: rejected 403 Forbidden
+POST /api/organizations/:organization/files/upload-url  endpoint files.uploadUrl
+POST /api/organizations/:organization/files/upload-url  router middleware layers 6
 POST /api/organizations/:organization/groups  anonymous: rejected 403 Forbidden
 POST /api/organizations/:organization/groups  endpoint groups.create
 POST /api/organizations/:organization/groups  router middleware layers 6
@@ -645,6 +727,15 @@ PUT /api/organizations/:organization/apps/:app/accounts/user/:requirement/:accou
 PUT /api/organizations/:organization/apps/:app/webhook-sources/:account/config  anonymous: rejected 403 Forbidden
 PUT /api/organizations/:organization/apps/:app/webhook-sources/:account/config  endpoint webhooks.configureSource
 PUT /api/organizations/:organization/apps/:app/webhook-sources/:account/config  router middleware layers 6
+PUT /api/organizations/:organization/blob-settings  anonymous: rejected 403 Forbidden
+PUT /api/organizations/:organization/blob-settings  endpoint blobSettings.update
+PUT /api/organizations/:organization/blob-settings  router middleware layers 6
+PUT /api/organizations/:organization/files  anonymous: rejected 403 Forbidden
+PUT /api/organizations/:organization/files  endpoint files.upload
+PUT /api/organizations/:organization/files  router middleware layers 6
 PUT /api/organizations/:organization/mcp-connections/:connection  anonymous: rejected 403 Forbidden
 PUT /api/organizations/:organization/mcp-connections/:connection  endpoint mcpConnections.update
 PUT /api/organizations/:organization/mcp-connections/:connection  router middleware layers 6
+PUT /api/organizations/:organization/task-insights-settings  anonymous: rejected 403 Forbidden
+PUT /api/organizations/:organization/task-insights-settings  endpoint taskInsightsSettings.update
+PUT /api/organizations/:organization/task-insights-settings  router middleware layers 6

@@ -1,34 +1,6 @@
 ---
 import RailLayout from "../layouts/RailLayout.astro";
 
-const GH = "https://github.com/UsefulSoftwareCo/executor";
-
-const cards = [
-  {
-    tier: pricingTiers[0]!,
-    amount: "$0",
-    unit: "/ month",
-    href: appHref("/login?mode=signup"),
-    label: "Start free",
-    recommended: false,
-  },
-  {
-    tier: pricingTiers[1]!,
-    amount: "$15",
-    unit: "/ member / month",
-    href: appHref("/login?mode=signup"),
-    label: "Start free trial",
-    recommended: true,
-  },
-  {
-    tier: pricingTiers[2]!,
-    amount: "Custom",
-    unit: "",
-    href: "mailto:rhys@executor.sh?subject=Executor%20Enterprise%20inquiry",
-    label: "Contact us",
-    recommended: false,
-  },
-];
 const source = "https://github.com/ashutoshpw/executor";
 ---
 

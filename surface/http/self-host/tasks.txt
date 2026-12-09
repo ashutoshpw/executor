@@ -1,0 +1,78 @@
+# The 2 typed endpoints of the tasks API group served by the self-hosted server on its product host.
+# Each line is `METHOD PATH  fact`: parameters, body, responses and declared errors, read from the
+# endpoint's OpenAPI description. Schemas without a name are expanded inline; named ones are in schemas.txt.
+GET /api/organizations/:organization/tasks  200 Success
+GET /api/organizations/:organization/tasks  200 application/json.available: boolean
+GET /api/organizations/:organization/tasks  200 application/json.next: string | null
+GET /api/organizations/:organization/tasks  200 application/json.range: "24h" | "7d" | "30d"
+GET /api/organizations/:organization/tasks  200 application/json.tasks: Array<closed object>
+GET /api/organizations/:organization/tasks  200 application/json.tasks[].apps: Array<closed object>
+GET /api/organizations/:organization/tasks  200 application/json.tasks[].apps[].appId description: App ID, such as app_…, from the app's `id`. An app's slug or name is not accepted.
+GET /api/organizations/:organization/tasks  200 application/json.tasks[].apps[].appId: string (pattern "^app_[\\s\\S]+$")
+GET /api/organizations/:organization/tasks  200 application/json.tasks[].apps[].appName?: string | null
+GET /api/organizations/:organization/tasks  200 application/json.tasks[].apps[]: closed object
+GET /api/organizations/:organization/tasks  200 application/json.tasks[].calls: number | "Infinity" | "-Infinity" | "NaN"
+GET /api/organizations/:organization/tasks  200 application/json.tasks[].failures: number | "Infinity" | "-Infinity" | "NaN"
+GET /api/organizations/:organization/tasks  200 application/json.tasks[].firstAt: string
+GET /api/organizations/:organization/tasks  200 application/json.tasks[].key: string
+GET /api/organizations/:organization/tasks  200 application/json.tasks[].kind: "task" | "session" | "run"
+GET /api/organizations/:organization/tasks  200 application/json.tasks[].label: string
+GET /api/organizations/:organization/tasks  200 application/json.tasks[].lastAt: string
+GET /api/organizations/:organization/tasks  200 application/json.tasks[].totalDurationMs: number | "Infinity" | "-Infinity" | "NaN"
+GET /api/organizations/:organization/tasks  200 application/json.tasks[]: closed object
+GET /api/organizations/:organization/tasks  200 application/json: closed object
+GET /api/organizations/:organization/tasks  api middleware executor/RequestRejection
+GET /api/organizations/:organization/tasks  api middleware hosted/RequireOrganization
+GET /api/organizations/:organization/tasks  description: Tool calls grouped by task, newest first, over the last 24 hours, 7 days (the default), or 30 days. Owners and admins only. Returns available false when this instance keeps no usage records.
+GET /api/organizations/:organization/tasks  endpoint tasks.list
+GET /api/organizations/:organization/tasks  error 400: RequestInvalid | TasksCursorInvalid
+GET /api/organizations/:organization/tasks  error 401: Unauthorized
+GET /api/organizations/:organization/tasks  error 403: Forbidden | OrganizationForbidden
+GET /api/organizations/:organization/tasks  error 503: AuthenticationUnavailable
+GET /api/organizations/:organization/tasks  path organization: string (minLength 1) | string (pattern "^[a-z0-9]+(?:-[a-z0-9]+)*$", maxLength 45)
+GET /api/organizations/:organization/tasks  query after?: string (minLength 1)
+GET /api/organizations/:organization/tasks  query limit?: string
+GET /api/organizations/:organization/tasks  query range?: "24h" | "7d" | "30d"
+GET /api/organizations/:organization/tasks  summary: List tasks
+GET /api/organizations/:organization/tasks/detail  200 Success
+GET /api/organizations/:organization/tasks/detail  200 application/json.available: boolean
+GET /api/organizations/:organization/tasks/detail  200 application/json.calls: Array<closed object>
+GET /api/organizations/:organization/tasks/detail  200 application/json.calls[].appId description: App ID, such as app_…, from the app's `id`. An app's slug or name is not accepted.
+GET /api/organizations/:organization/tasks/detail  200 application/json.calls[].appId: string (pattern "^app_[\\s\\S]+$")
+GET /api/organizations/:organization/tasks/detail  200 application/json.calls[].appName?: string | null
+GET /api/organizations/:organization/tasks/detail  200 application/json.calls[].arguments: string | null
+GET /api/organizations/:organization/tasks/detail  200 application/json.calls[].at: string
+GET /api/organizations/:organization/tasks/detail  200 application/json.calls[].durationMs: number | "Infinity" | "-Infinity" | "NaN"
+GET /api/organizations/:organization/tasks/detail  200 application/json.calls[].errorType: string | null
+GET /api/organizations/:organization/tasks/detail  200 application/json.calls[].files: Array<closed object>
+GET /api/organizations/:organization/tasks/detail  200 application/json.calls[].files[].available: boolean
+GET /api/organizations/:organization/tasks/detail  200 application/json.calls[].files[].contentType: string | null
+GET /api/organizations/:organization/tasks/detail  200 application/json.calls[].files[].id: string
+GET /api/organizations/:organization/tasks/detail  200 application/json.calls[].files[].size: number | "Infinity" | "-Infinity" | "NaN" | null
+GET /api/organizations/:organization/tasks/detail  200 application/json.calls[].files[].uri: string
+GET /api/organizations/:organization/tasks/detail  200 application/json.calls[].files[]: closed object
+GET /api/organizations/:organization/tasks/detail  200 application/json.calls[].outcome: "success" | "failure" | "cancelled"
+GET /api/organizations/:organization/tasks/detail  200 application/json.calls[].response: string | null
+GET /api/organizations/:organization/tasks/detail  200 application/json.calls[].runId: string | null
+GET /api/organizations/:organization/tasks/detail  200 application/json.calls[].sessionId: string | null
+GET /api/organizations/:organization/tasks/detail  200 application/json.calls[].toolName: string
+GET /api/organizations/:organization/tasks/detail  200 application/json.calls[]: closed object
+GET /api/organizations/:organization/tasks/detail  200 application/json.key: string
+GET /api/organizations/:organization/tasks/detail  200 application/json.kind: "task" | "session" | "run"
+GET /api/organizations/:organization/tasks/detail  200 application/json.label: string
+GET /api/organizations/:organization/tasks/detail  200 application/json.range: "24h" | "7d" | "30d"
+GET /api/organizations/:organization/tasks/detail  200 application/json.truncated: boolean
+GET /api/organizations/:organization/tasks/detail  200 application/json: closed object
+GET /api/organizations/:organization/tasks/detail  api middleware executor/RequestRejection
+GET /api/organizations/:organization/tasks/detail  api middleware hosted/RequireOrganization
+GET /api/organizations/:organization/tasks/detail  description: The calls of one task in the order they were made, with masked arguments and responses when the organization records them, and the files they name. Owners and admins only.
+GET /api/organizations/:organization/tasks/detail  endpoint tasks.get
+GET /api/organizations/:organization/tasks/detail  error 400: RequestInvalid
+GET /api/organizations/:organization/tasks/detail  error 401: Unauthorized
+GET /api/organizations/:organization/tasks/detail  error 403: Forbidden | OrganizationForbidden
+GET /api/organizations/:organization/tasks/detail  error 404: TaskNotFound
+GET /api/organizations/:organization/tasks/detail  error 503: AuthenticationUnavailable
+GET /api/organizations/:organization/tasks/detail  path organization: string (minLength 1) | string (pattern "^[a-z0-9]+(?:-[a-z0-9]+)*$", maxLength 45)
+GET /api/organizations/:organization/tasks/detail  query key: string (minLength 1)
+GET /api/organizations/:organization/tasks/detail  query range?: "24h" | "7d" | "30d"
+GET /api/organizations/:organization/tasks/detail  summary: Get a task

@@ -66,6 +66,7 @@ GET /api/organizations/:organization/apps/:app/accounts/app  200 application/jso
 GET /api/organizations/:organization/apps/:app/accounts/app  200 application/json[].health?.apps[].check|1.message?: string
 GET /api/organizations/:organization/apps/:app/accounts/app  200 application/json[].health?.apps[].check|1.status: "healthy" | "credentials_rejected" | "forbidden" | "upstream_unavailable" | "check_failed"
 GET /api/organizations/:organization/apps/:app/accounts/app  200 application/json[].health?.apps[].check|1: closed object
+GET /api/organizations/:organization/apps/:app/accounts/app  200 application/json[].health?.apps[].pendingHosts?: Array<string>
 GET /api/organizations/:organization/apps/:app/accounts/app  200 application/json[].health?.apps[]: closed object
 GET /api/organizations/:organization/apps/:app/accounts/app  200 application/json[].health?.info: closed object | null
 GET /api/organizations/:organization/apps/:app/accounts/app  200 application/json[].health?.infoCheckedAt: string | null
@@ -156,6 +157,7 @@ GET /api/organizations/:organization/apps/:app/accounts/user  200 application/js
 GET /api/organizations/:organization/apps/:app/accounts/user  200 application/json[].health?.apps[].check|1.message?: string
 GET /api/organizations/:organization/apps/:app/accounts/user  200 application/json[].health?.apps[].check|1.status: "healthy" | "credentials_rejected" | "forbidden" | "upstream_unavailable" | "check_failed"
 GET /api/organizations/:organization/apps/:app/accounts/user  200 application/json[].health?.apps[].check|1: closed object
+GET /api/organizations/:organization/apps/:app/accounts/user  200 application/json[].health?.apps[].pendingHosts?: Array<string>
 GET /api/organizations/:organization/apps/:app/accounts/user  200 application/json[].health?.apps[]: closed object
 GET /api/organizations/:organization/apps/:app/accounts/user  200 application/json[].health?.info: closed object | null
 GET /api/organizations/:organization/apps/:app/accounts/user  200 application/json[].health?.infoCheckedAt: string | null
@@ -226,7 +228,7 @@ POST /api/organizations/:organization/apps/:app/accounts/app/:requirement/connec
 POST /api/organizations/:organization/apps/:app/accounts/app/:requirement/connections  200 application/json.expiresAt: string
 POST /api/organizations/:organization/apps/:app/accounts/app/:requirement/connections  200 application/json.id: string (pattern "^con_[\\s\\S]+$")
 POST /api/organizations/:organization/apps/:app/accounts/app/:requirement/connections  200 application/json.owner: string (minLength 1)
-POST /api/organizations/:organization/apps/:app/accounts/app/:requirement/connections  200 application/json.provider.definition.auth.*: closed object | closed object | closed object | closed object | closed object
+POST /api/organizations/:organization/apps/:app/accounts/app/:requirement/connections  200 application/json.provider.definition.auth.*: closed object | closed object | closed object | closed object | closed object | closed object
 POST /api/organizations/:organization/apps/:app/accounts/app/:requirement/connections  200 application/json.provider.definition.auth.*|1.fields: object
 POST /api/organizations/:organization/apps/:app/accounts/app/:requirement/connections  200 application/json.provider.definition.auth.*|1.guide?: string
 POST /api/organizations/:organization/apps/:app/accounts/app/:requirement/connections  200 application/json.provider.definition.auth.*|1.label: string
@@ -440,7 +442,51 @@ POST /api/organizations/:organization/apps/:app/accounts/app/:requirement/connec
 POST /api/organizations/:organization/apps/:app/accounts/app/:requirement/connections  200 application/json.provider.definition.auth.*|5.tokenUrl: string
 POST /api/organizations/:organization/apps/:app/accounts/app/:requirement/connections  200 application/json.provider.definition.auth.*|5.type: "oauth2"
 POST /api/organizations/:organization/apps/:app/accounts/app/:requirement/connections  200 application/json.provider.definition.auth.*|5: closed object
-POST /api/organizations/:organization/apps/:app/accounts/app/:requirement/connections  200 application/json.provider.definition.auth: Record<string (minLength 1), closed object | closed object | closed object | closed object | closed object>
+POST /api/organizations/:organization/apps/:app/accounts/app/:requirement/connections  200 application/json.provider.definition.auth.*|6.authorizationServerMetadataUrl?: schema
+POST /api/organizations/:organization/apps/:app/accounts/app/:requirement/connections  200 application/json.provider.definition.auth.*|6.authorizationUrl?: schema
+POST /api/organizations/:organization/apps/:app/accounts/app/:requirement/connections  200 application/json.provider.definition.auth.*|6.clientGuide?: string
+POST /api/organizations/:organization/apps/:app/accounts/app/:requirement/connections  200 application/json.provider.definition.auth.*|6.discover?: schema
+POST /api/organizations/:organization/apps/:app/accounts/app/:requirement/connections  200 application/json.provider.definition.auth.*|6.grant: "jwt_bearer"
+POST /api/organizations/:organization/apps/:app/accounts/app/:requirement/connections  200 application/json.provider.definition.auth.*|6.plain?: Array<string (minLength 1)>
+POST /api/organizations/:organization/apps/:app/accounts/app/:requirement/connections  200 application/json.provider.definition.auth.*|6.raw?: Array<string (minLength 1)>
+POST /api/organizations/:organization/apps/:app/accounts/app/:requirement/connections  200 application/json.provider.definition.auth.*|6.request?: Array<closed object | closed object>
+POST /api/organizations/:organization/apps/:app/accounts/app/:requirement/connections  200 application/json.provider.definition.auth.*|6.request?[]: closed object | closed object
+POST /api/organizations/:organization/apps/:app/accounts/app/:requirement/connections  200 application/json.provider.definition.auth.*|6.request?[]|1.in: "header"
+POST /api/organizations/:organization/apps/:app/accounts/app/:requirement/connections  200 application/json.provider.definition.auth.*|6.request?[]|1.name: string (pattern "^[!#$%&'*+.^_`|~0-9a-z-]+$")
+POST /api/organizations/:organization/apps/:app/accounts/app/:requirement/connections  200 application/json.provider.definition.auth.*|6.request?[]|1.value: Array<string | closed object | closed object> (minItems 1)
+POST /api/organizations/:organization/apps/:app/accounts/app/:requirement/connections  200 application/json.provider.definition.auth.*|6.request?[]|1.value[]: string | closed object | closed object
+POST /api/organizations/:organization/apps/:app/accounts/app/:requirement/connections  200 application/json.provider.definition.auth.*|6.request?[]|1.value[]|2.field: string (minLength 1)
+POST /api/organizations/:organization/apps/:app/accounts/app/:requirement/connections  200 application/json.provider.definition.auth.*|6.request?[]|1.value[]|2: closed object
+POST /api/organizations/:organization/apps/:app/accounts/app/:requirement/connections  200 application/json.provider.definition.auth.*|6.request?[]|1.value[]|3.base64: Array<string | closed object> (minItems 1)
+POST /api/organizations/:organization/apps/:app/accounts/app/:requirement/connections  200 application/json.provider.definition.auth.*|6.request?[]|1.value[]|3.base64[]: string | closed object
+POST /api/organizations/:organization/apps/:app/accounts/app/:requirement/connections  200 application/json.provider.definition.auth.*|6.request?[]|1.value[]|3.base64[]|2.field: string (minLength 1)
+POST /api/organizations/:organization/apps/:app/accounts/app/:requirement/connections  200 application/json.provider.definition.auth.*|6.request?[]|1.value[]|3.base64[]|2: closed object
+POST /api/organizations/:organization/apps/:app/accounts/app/:requirement/connections  200 application/json.provider.definition.auth.*|6.request?[]|1.value[]|3: closed object
+POST /api/organizations/:organization/apps/:app/accounts/app/:requirement/connections  200 application/json.provider.definition.auth.*|6.request?[]|1: closed object
+POST /api/organizations/:organization/apps/:app/accounts/app/:requirement/connections  200 application/json.provider.definition.auth.*|6.request?[]|2.in: "query"
+POST /api/organizations/:organization/apps/:app/accounts/app/:requirement/connections  200 application/json.provider.definition.auth.*|6.request?[]|2.name: string (minLength 1)
+POST /api/organizations/:organization/apps/:app/accounts/app/:requirement/connections  200 application/json.provider.definition.auth.*|6.request?[]|2.value: Array<string | closed object | closed object> (minItems 1)
+POST /api/organizations/:organization/apps/:app/accounts/app/:requirement/connections  200 application/json.provider.definition.auth.*|6.request?[]|2.value[]: string | closed object | closed object
+POST /api/organizations/:organization/apps/:app/accounts/app/:requirement/connections  200 application/json.provider.definition.auth.*|6.request?[]|2.value[]|2.field: string (minLength 1)
+POST /api/organizations/:organization/apps/:app/accounts/app/:requirement/connections  200 application/json.provider.definition.auth.*|6.request?[]|2.value[]|2: closed object
+POST /api/organizations/:organization/apps/:app/accounts/app/:requirement/connections  200 application/json.provider.definition.auth.*|6.request?[]|2.value[]|3.base64: Array<string | closed object> (minItems 1)
+POST /api/organizations/:organization/apps/:app/accounts/app/:requirement/connections  200 application/json.provider.definition.auth.*|6.request?[]|2.value[]|3.base64[]: string | closed object
+POST /api/organizations/:organization/apps/:app/accounts/app/:requirement/connections  200 application/json.provider.definition.auth.*|6.request?[]|2.value[]|3.base64[]|2.field: string (minLength 1)
+POST /api/organizations/:organization/apps/:app/accounts/app/:requirement/connections  200 application/json.provider.definition.auth.*|6.request?[]|2.value[]|3.base64[]|2: closed object
+POST /api/organizations/:organization/apps/:app/accounts/app/:requirement/connections  200 application/json.provider.definition.auth.*|6.request?[]|2.value[]|3: closed object
+POST /api/organizations/:organization/apps/:app/accounts/app/:requirement/connections  200 application/json.provider.definition.auth.*|6.request?[]|2: closed object
+POST /api/organizations/:organization/apps/:app/accounts/app/:requirement/connections  200 application/json.provider.definition.auth.*|6.resource?: schema
+POST /api/organizations/:organization/apps/:app/accounts/app/:requirement/connections  200 application/json.provider.definition.auth.*|6.response: object
+POST /api/organizations/:organization/apps/:app/accounts/app/:requirement/connections  200 application/json.provider.definition.auth.*|6.revocationUrl?: schema
+POST /api/organizations/:organization/apps/:app/accounts/app/:requirement/connections  200 application/json.provider.definition.auth.*|6.scopeSeparator?: string (minLength 1)
+POST /api/organizations/:organization/apps/:app/accounts/app/:requirement/connections  200 application/json.provider.definition.auth.*|6.scopes: Array<string>
+POST /api/organizations/:organization/apps/:app/accounts/app/:requirement/connections  200 application/json.provider.definition.auth.*|6.subject?: "optional" | "required"
+POST /api/organizations/:organization/apps/:app/accounts/app/:requirement/connections  200 application/json.provider.definition.auth.*|6.tokenEndpointAuthMethod?: schema
+POST /api/organizations/:organization/apps/:app/accounts/app/:requirement/connections  200 application/json.provider.definition.auth.*|6.tokenRequestFormat?: schema
+POST /api/organizations/:organization/apps/:app/accounts/app/:requirement/connections  200 application/json.provider.definition.auth.*|6.tokenUrl: string
+POST /api/organizations/:organization/apps/:app/accounts/app/:requirement/connections  200 application/json.provider.definition.auth.*|6.type: "oauth2"
+POST /api/organizations/:organization/apps/:app/accounts/app/:requirement/connections  200 application/json.provider.definition.auth.*|6: closed object
+POST /api/organizations/:organization/apps/:app/accounts/app/:requirement/connections  200 application/json.provider.definition.auth: Record<string (minLength 1), closed object | closed object | closed object | closed object | closed object | closed object>
 POST /api/organizations/:organization/apps/:app/accounts/app/:requirement/connections  200 application/json.provider.definition.hosts?: Array<string | string>
 POST /api/organizations/:organization/apps/:app/accounts/app/:requirement/connections  200 application/json.provider.definition.name: string (minLength 1)
 POST /api/organizations/:organization/apps/:app/accounts/app/:requirement/connections  200 application/json.provider.definition: closed object
@@ -509,7 +555,7 @@ POST /api/organizations/:organization/apps/:app/accounts/user/:requirement/conne
 POST /api/organizations/:organization/apps/:app/accounts/user/:requirement/connections  200 application/json.expiresAt: string
 POST /api/organizations/:organization/apps/:app/accounts/user/:requirement/connections  200 application/json.id: string (pattern "^con_[\\s\\S]+$")
 POST /api/organizations/:organization/apps/:app/accounts/user/:requirement/connections  200 application/json.owner: string (minLength 1)
-POST /api/organizations/:organization/apps/:app/accounts/user/:requirement/connections  200 application/json.provider.definition.auth.*: closed object | closed object | closed object | closed object | closed object
+POST /api/organizations/:organization/apps/:app/accounts/user/:requirement/connections  200 application/json.provider.definition.auth.*: closed object | closed object | closed object | closed object | closed object | closed object
 POST /api/organizations/:organization/apps/:app/accounts/user/:requirement/connections  200 application/json.provider.definition.auth.*|1.fields: object
 POST /api/organizations/:organization/apps/:app/accounts/user/:requirement/connections  200 application/json.provider.definition.auth.*|1.guide?: string
 POST /api/organizations/:organization/apps/:app/accounts/user/:requirement/connections  200 application/json.provider.definition.auth.*|1.label: string
@@ -723,7 +769,51 @@ POST /api/organizations/:organization/apps/:app/accounts/user/:requirement/conne
 POST /api/organizations/:organization/apps/:app/accounts/user/:requirement/connections  200 application/json.provider.definition.auth.*|5.tokenUrl: string
 POST /api/organizations/:organization/apps/:app/accounts/user/:requirement/connections  200 application/json.provider.definition.auth.*|5.type: "oauth2"
 POST /api/organizations/:organization/apps/:app/accounts/user/:requirement/connections  200 application/json.provider.definition.auth.*|5: closed object
-POST /api/organizations/:organization/apps/:app/accounts/user/:requirement/connections  200 application/json.provider.definition.auth: Record<string (minLength 1), closed object | closed object | closed object | closed object | closed object>
+POST /api/organizations/:organization/apps/:app/accounts/user/:requirement/connections  200 application/json.provider.definition.auth.*|6.authorizationServerMetadataUrl?: schema
+POST /api/organizations/:organization/apps/:app/accounts/user/:requirement/connections  200 application/json.provider.definition.auth.*|6.authorizationUrl?: schema
+POST /api/organizations/:organization/apps/:app/accounts/user/:requirement/connections  200 application/json.provider.definition.auth.*|6.clientGuide?: string
+POST /api/organizations/:organization/apps/:app/accounts/user/:requirement/connections  200 application/json.provider.definition.auth.*|6.discover?: schema
+POST /api/organizations/:organization/apps/:app/accounts/user/:requirement/connections  200 application/json.provider.definition.auth.*|6.grant: "jwt_bearer"
+POST /api/organizations/:organization/apps/:app/accounts/user/:requirement/connections  200 application/json.provider.definition.auth.*|6.plain?: Array<string (minLength 1)>
+POST /api/organizations/:organization/apps/:app/accounts/user/:requirement/connections  200 application/json.provider.definition.auth.*|6.raw?: Array<string (minLength 1)>
+POST /api/organizations/:organization/apps/:app/accounts/user/:requirement/connections  200 application/json.provider.definition.auth.*|6.request?: Array<closed object | closed object>
+POST /api/organizations/:organization/apps/:app/accounts/user/:requirement/connections  200 application/json.provider.definition.auth.*|6.request?[]: closed object | closed object
+POST /api/organizations/:organization/apps/:app/accounts/user/:requirement/connections  200 application/json.provider.definition.auth.*|6.request?[]|1.in: "header"
+POST /api/organizations/:organization/apps/:app/accounts/user/:requirement/connections  200 application/json.provider.definition.auth.*|6.request?[]|1.name: string (pattern "^[!#$%&'*+.^_`|~0-9a-z-]+$")
+POST /api/organizations/:organization/apps/:app/accounts/user/:requirement/connections  200 application/json.provider.definition.auth.*|6.request?[]|1.value: Array<string | closed object | closed object> (minItems 1)
+POST /api/organizations/:organization/apps/:app/accounts/user/:requirement/connections  200 application/json.provider.definition.auth.*|6.request?[]|1.value[]: string | closed object | closed object
+POST /api/organizations/:organization/apps/:app/accounts/user/:requirement/connections  200 application/json.provider.definition.auth.*|6.request?[]|1.value[]|2.field: string (minLength 1)
+POST /api/organizations/:organization/apps/:app/accounts/user/:requirement/connections  200 application/json.provider.definition.auth.*|6.request?[]|1.value[]|2: closed object
+POST /api/organizations/:organization/apps/:app/accounts/user/:requirement/connections  200 application/json.provider.definition.auth.*|6.request?[]|1.value[]|3.base64: Array<string | closed object> (minItems 1)
+POST /api/organizations/:organization/apps/:app/accounts/user/:requirement/connections  200 application/json.provider.definition.auth.*|6.request?[]|1.value[]|3.base64[]: string | closed object
+POST /api/organizations/:organization/apps/:app/accounts/user/:requirement/connections  200 application/json.provider.definition.auth.*|6.request?[]|1.value[]|3.base64[]|2.field: string (minLength 1)
+POST /api/organizations/:organization/apps/:app/accounts/user/:requirement/connections  200 application/json.provider.definition.auth.*|6.request?[]|1.value[]|3.base64[]|2: closed object
+POST /api/organizations/:organization/apps/:app/accounts/user/:requirement/connections  200 application/json.provider.definition.auth.*|6.request?[]|1.value[]|3: closed object
+POST /api/organizations/:organization/apps/:app/accounts/user/:requirement/connections  200 application/json.provider.definition.auth.*|6.request?[]|1: closed object
+POST /api/organizations/:organization/apps/:app/accounts/user/:requirement/connections  200 application/json.provider.definition.auth.*|6.request?[]|2.in: "query"
+POST /api/organizations/:organization/apps/:app/accounts/user/:requirement/connections  200 application/json.provider.definition.auth.*|6.request?[]|2.name: string (minLength 1)
+POST /api/organizations/:organization/apps/:app/accounts/user/:requirement/connections  200 application/json.provider.definition.auth.*|6.request?[]|2.value: Array<string | closed object | closed object> (minItems 1)
+POST /api/organizations/:organization/apps/:app/accounts/user/:requirement/connections  200 application/json.provider.definition.auth.*|6.request?[]|2.value[]: string | closed object | closed object
+POST /api/organizations/:organization/apps/:app/accounts/user/:requirement/connections  200 application/json.provider.definition.auth.*|6.request?[]|2.value[]|2.field: string (minLength 1)
+POST /api/organizations/:organization/apps/:app/accounts/user/:requirement/connections  200 application/json.provider.definition.auth.*|6.request?[]|2.value[]|2: closed object
+POST /api/organizations/:organization/apps/:app/accounts/user/:requirement/connections  200 application/json.provider.definition.auth.*|6.request?[]|2.value[]|3.base64: Array<string | closed object> (minItems 1)
+POST /api/organizations/:organization/apps/:app/accounts/user/:requirement/connections  200 application/json.provider.definition.auth.*|6.request?[]|2.value[]|3.base64[]: string | closed object
+POST /api/organizations/:organization/apps/:app/accounts/user/:requirement/connections  200 application/json.provider.definition.auth.*|6.request?[]|2.value[]|3.base64[]|2.field: string (minLength 1)
+POST /api/organizations/:organization/apps/:app/accounts/user/:requirement/connections  200 application/json.provider.definition.auth.*|6.request?[]|2.value[]|3.base64[]|2: closed object
+POST /api/organizations/:organization/apps/:app/accounts/user/:requirement/connections  200 application/json.provider.definition.auth.*|6.request?[]|2.value[]|3: closed object
+POST /api/organizations/:organization/apps/:app/accounts/user/:requirement/connections  200 application/json.provider.definition.auth.*|6.request?[]|2: closed object
+POST /api/organizations/:organization/apps/:app/accounts/user/:requirement/connections  200 application/json.provider.definition.auth.*|6.resource?: schema
+POST /api/organizations/:organization/apps/:app/accounts/user/:requirement/connections  200 application/json.provider.definition.auth.*|6.response: object
+POST /api/organizations/:organization/apps/:app/accounts/user/:requirement/connections  200 application/json.provider.definition.auth.*|6.revocationUrl?: schema
+POST /api/organizations/:organization/apps/:app/accounts/user/:requirement/connections  200 application/json.provider.definition.auth.*|6.scopeSeparator?: string (minLength 1)
+POST /api/organizations/:organization/apps/:app/accounts/user/:requirement/connections  200 application/json.provider.definition.auth.*|6.scopes: Array<string>
+POST /api/organizations/:organization/apps/:app/accounts/user/:requirement/connections  200 application/json.provider.definition.auth.*|6.subject?: "optional" | "required"
+POST /api/organizations/:organization/apps/:app/accounts/user/:requirement/connections  200 application/json.provider.definition.auth.*|6.tokenEndpointAuthMethod?: schema
+POST /api/organizations/:organization/apps/:app/accounts/user/:requirement/connections  200 application/json.provider.definition.auth.*|6.tokenRequestFormat?: schema
+POST /api/organizations/:organization/apps/:app/accounts/user/:requirement/connections  200 application/json.provider.definition.auth.*|6.tokenUrl: string
+POST /api/organizations/:organization/apps/:app/accounts/user/:requirement/connections  200 application/json.provider.definition.auth.*|6.type: "oauth2"
+POST /api/organizations/:organization/apps/:app/accounts/user/:requirement/connections  200 application/json.provider.definition.auth.*|6: closed object
+POST /api/organizations/:organization/apps/:app/accounts/user/:requirement/connections  200 application/json.provider.definition.auth: Record<string (minLength 1), closed object | closed object | closed object | closed object | closed object | closed object>
 POST /api/organizations/:organization/apps/:app/accounts/user/:requirement/connections  200 application/json.provider.definition.hosts?: Array<string | string>
 POST /api/organizations/:organization/apps/:app/accounts/user/:requirement/connections  200 application/json.provider.definition.name: string (minLength 1)
 POST /api/organizations/:organization/apps/:app/accounts/user/:requirement/connections  200 application/json.provider.definition: closed object
@@ -811,6 +901,7 @@ PUT /api/organizations/:organization/apps/:app/accounts/app/:requirement/:accoun
 PUT /api/organizations/:organization/apps/:app/accounts/app/:requirement/:account  200 application/json.health?.apps[].check|1.message?: string
 PUT /api/organizations/:organization/apps/:app/accounts/app/:requirement/:account  200 application/json.health?.apps[].check|1.status: "healthy" | "credentials_rejected" | "forbidden" | "upstream_unavailable" | "check_failed"
 PUT /api/organizations/:organization/apps/:app/accounts/app/:requirement/:account  200 application/json.health?.apps[].check|1: closed object
+PUT /api/organizations/:organization/apps/:app/accounts/app/:requirement/:account  200 application/json.health?.apps[].pendingHosts?: Array<string>
 PUT /api/organizations/:organization/apps/:app/accounts/app/:requirement/:account  200 application/json.health?.apps[]: closed object
 PUT /api/organizations/:organization/apps/:app/accounts/app/:requirement/:account  200 application/json.health?.info: closed object | null
 PUT /api/organizations/:organization/apps/:app/accounts/app/:requirement/:account  200 application/json.health?.infoCheckedAt: string | null
@@ -870,6 +961,7 @@ PUT /api/organizations/:organization/apps/:app/accounts/user/:requirement/:accou
 PUT /api/organizations/:organization/apps/:app/accounts/user/:requirement/:account  200 application/json.health?.apps[].check|1.message?: string
 PUT /api/organizations/:organization/apps/:app/accounts/user/:requirement/:account  200 application/json.health?.apps[].check|1.status: "healthy" | "credentials_rejected" | "forbidden" | "upstream_unavailable" | "check_failed"
 PUT /api/organizations/:organization/apps/:app/accounts/user/:requirement/:account  200 application/json.health?.apps[].check|1: closed object
+PUT /api/organizations/:organization/apps/:app/accounts/user/:requirement/:account  200 application/json.health?.apps[].pendingHosts?: Array<string>
 PUT /api/organizations/:organization/apps/:app/accounts/user/:requirement/:account  200 application/json.health?.apps[]: closed object
 PUT /api/organizations/:organization/apps/:app/accounts/user/:requirement/:account  200 application/json.health?.info: closed object | null
 PUT /api/organizations/:organization/apps/:app/accounts/user/:requirement/:account  200 application/json.health?.infoCheckedAt: string | null

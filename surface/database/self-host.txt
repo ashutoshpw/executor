@@ -1,10 +1,15 @@
 # Database schema of the self-host after every migration ran on a fresh database (hosted).
 # Read from the Postgres catalog of the PGlite databases the migrations created.
+hosted  function public.executor_hosted_personal_account_compatibility() returns trigger
 hosted  function public.hosted_queue_member() returns trigger
 hosted  function public.hosted_queue_team() returns trigger
 hosted  function public.hosted_queue_user() returns trigger
 hosted  function public.hosted_require_api_key_membership() returns trigger
 hosted  function public.hosted_revoke_member_api_keys() returns trigger
+hosted  trigger CREATE TRIGGER executor_hosted_personal_account_compatibility AFTER INSERT OR UPDATE OF kind ON public.hosted_account_access FOR EACH ROW EXECUTE FUNCTION executor_hosted_personal_account_compatibility()
+hosted  trigger CREATE TRIGGER executor_hosted_personal_connection_compatibility BEFORE INSERT OR UPDATE OF destination ON public.hosted_connection_access FOR EACH ROW EXECUTE FUNCTION executor_hosted_personal_account_compatibility()
+hosted  trigger CREATE TRIGGER executor_hosted_personal_group_compatibility BEFORE INSERT ON public.hosted_account_groups FOR EACH ROW EXECUTE FUNCTION executor_hosted_personal_account_compatibility()
+hosted  trigger CREATE TRIGGER executor_hosted_personal_link_compatibility BEFORE INSERT OR UPDATE OF app, requirement, subject, account ON public.hosted_app_account_links FOR EACH ROW EXECUTE FUNCTION executor_hosted_personal_account_compatibility()
 hosted  trigger CREATE TRIGGER hosted_api_key_membership BEFORE INSERT OR UPDATE OF metadata, "referenceId" ON public.apikey FOR EACH ROW EXECUTE FUNCTION hosted_require_api_key_membership()
 hosted  trigger CREATE TRIGGER hosted_member_api_key_revocation AFTER DELETE ON public.member FOR EACH ROW EXECUTE FUNCTION hosted_revoke_member_api_keys()
 hosted  trigger CREATE TRIGGER hosted_provision_member AFTER INSERT OR DELETE OR UPDATE OF role ON public.member FOR EACH ROW EXECUTE FUNCTION hosted_queue_member()
@@ -380,6 +385,23 @@ hosted public.executor_providers  constraint executor_providers_id_not_null: NOT
 hosted public.executor_providers  constraint executor_providers_pkey: PRIMARY KEY (id)
 hosted public.executor_providers  index executor_providers_pkey: CREATE UNIQUE INDEX executor_providers_pkey ON public.executor_providers USING btree (id)
 hosted public.executor_providers  table
+hosted public.executor_public_listings  column app: character varying(255) not null
+hosted public.executor_public_listings  column id: character varying(255) not null
+hosted public.executor_public_listings  column label: character varying(63) not null
+hosted public.executor_public_listings  column owner: character varying(255) not null
+hosted public.executor_public_listings  column release: json not null
+hosted public.executor_public_listings  column source: json not null
+hosted public.executor_public_listings  constraint executor_public_listings_app_not_null: NOT NULL app
+hosted public.executor_public_listings  constraint executor_public_listings_id_not_null: NOT NULL id
+hosted public.executor_public_listings  constraint executor_public_listings_label_not_null: NOT NULL label
+hosted public.executor_public_listings  constraint executor_public_listings_owner_label: UNIQUE (owner, label)
+hosted public.executor_public_listings  constraint executor_public_listings_owner_not_null: NOT NULL owner
+hosted public.executor_public_listings  constraint executor_public_listings_pkey: PRIMARY KEY (id)
+hosted public.executor_public_listings  constraint executor_public_listings_release_not_null: NOT NULL release
+hosted public.executor_public_listings  constraint executor_public_listings_source_not_null: NOT NULL source
+hosted public.executor_public_listings  index executor_public_listings_owner_label: CREATE UNIQUE INDEX executor_public_listings_owner_label ON public.executor_public_listings USING btree (owner, label)
+hosted public.executor_public_listings  index executor_public_listings_pkey: CREATE UNIQUE INDEX executor_public_listings_pkey ON public.executor_public_listings USING btree (id)
+hosted public.executor_public_listings  table
 hosted public.executor_scheduled_runs  column answer: character varying(32)
 hosted public.executor_scheduled_runs  column app: character varying(255) not null
 hosted public.executor_scheduled_runs  column expires_at: timestamp without time zone
@@ -768,6 +790,31 @@ hosted public.hosted_connection_access  constraint hosted_connection_access_pkey
 hosted public.hosted_connection_access  constraint hosted_connection_access_target_not_null: NOT NULL target
 hosted public.hosted_connection_access  index hosted_connection_access_pkey: CREATE UNIQUE INDEX hosted_connection_access_pkey ON public.hosted_connection_access USING btree (connection_id)
 hosted public.hosted_connection_access  table
+hosted public.hosted_file_handles  column content_type: text not null
+hosted public.hosted_file_handles  column created_at: timestamp with time zone not null default now()
+hosted public.hosted_file_handles  column creator_app_id: text
+hosted public.hosted_file_handles  column expires_at: timestamp with time zone not null
+hosted public.hosted_file_handles  column id: text not null
+hosted public.hosted_file_handles  column owner: text not null
+hosted public.hosted_file_handles  column sha256: text
+hosted public.hosted_file_handles  column size: bigint
+hosted public.hosted_file_handles  column state: text not null
+hosted public.hosted_file_handles  constraint hosted_file_handles_check: CHECK (((state = 'pending'::text) OR (state = 'deleting'::text) OR ((sha256 IS NOT NULL) AND (size IS NOT NULL))))
+hosted public.hosted_file_handles  constraint hosted_file_handles_content_type_not_null: NOT NULL content_type
+hosted public.hosted_file_handles  constraint hosted_file_handles_created_at_not_null: NOT NULL created_at
+hosted public.hosted_file_handles  constraint hosted_file_handles_expires_at_not_null: NOT NULL expires_at
+hosted public.hosted_file_handles  constraint hosted_file_handles_id_not_null: NOT NULL id
+hosted public.hosted_file_handles  constraint hosted_file_handles_owner_not_null: NOT NULL owner
+hosted public.hosted_file_handles  constraint hosted_file_handles_pkey: PRIMARY KEY (id)
+hosted public.hosted_file_handles  constraint hosted_file_handles_sha256_check: CHECK (((sha256 IS NULL) OR (sha256 ~ '^[0-9a-f]{64}$'::text)))
+hosted public.hosted_file_handles  constraint hosted_file_handles_size_check: CHECK (((size IS NULL) OR (size >= 0)))
+hosted public.hosted_file_handles  constraint hosted_file_handles_state_check: CHECK ((state = ANY (ARRAY['pending'::text, 'complete'::text, 'deleting'::text])))
+hosted public.hosted_file_handles  constraint hosted_file_handles_state_not_null: NOT NULL state
+hosted public.hosted_file_handles  index hosted_file_handles_expiry: CREATE INDEX hosted_file_handles_expiry ON public.hosted_file_handles USING btree (expires_at)
+hosted public.hosted_file_handles  index hosted_file_handles_owner_created: CREATE INDEX hosted_file_handles_owner_created ON public.hosted_file_handles USING btree (owner, created_at DESC, id DESC) WHERE (state = 'complete'::text)
+hosted public.hosted_file_handles  index hosted_file_handles_owner_sha256: CREATE UNIQUE INDEX hosted_file_handles_owner_sha256 ON public.hosted_file_handles USING btree (owner, sha256) WHERE (state = 'complete'::text)
+hosted public.hosted_file_handles  index hosted_file_handles_pkey: CREATE UNIQUE INDEX hosted_file_handles_pkey ON public.hosted_file_handles USING btree (id)
+hosted public.hosted_file_handles  table
 hosted public.hosted_group_members  column group_id: text not null
 hosted public.hosted_group_members  column member_id: text not null
 hosted public.hosted_group_members  constraint hosted_group_members_group_id_fkey: FOREIGN KEY (group_id) REFERENCES hosted_groups(id) ON DELETE CASCADE
@@ -825,6 +872,17 @@ hosted public.hosted_oauth_client_groups  constraint hosted_oauth_client_groups_
 hosted public.hosted_oauth_client_groups  constraint hosted_oauth_client_groups_pkey: PRIMARY KEY (client_id, group_id)
 hosted public.hosted_oauth_client_groups  index hosted_oauth_client_groups_pkey: CREATE UNIQUE INDEX hosted_oauth_client_groups_pkey ON public.hosted_oauth_client_groups USING btree (client_id, group_id)
 hosted public.hosted_oauth_client_groups  table
+hosted public.hosted_organization_blob_settings  column organization_id: text not null
+hosted public.hosted_organization_blob_settings  column ttl_seconds: bigint not null
+hosted public.hosted_organization_blob_settings  column updated_at: timestamp with time zone not null default now()
+hosted public.hosted_organization_blob_settings  constraint hosted_organization_blob_settings_organization_id_fkey: FOREIGN KEY (organization_id) REFERENCES organization(id) ON DELETE CASCADE
+hosted public.hosted_organization_blob_settings  constraint hosted_organization_blob_settings_organization_id_not_null: NOT NULL organization_id
+hosted public.hosted_organization_blob_settings  constraint hosted_organization_blob_settings_pkey: PRIMARY KEY (organization_id)
+hosted public.hosted_organization_blob_settings  constraint hosted_organization_blob_settings_ttl_seconds_check: CHECK (((ttl_seconds >= 3600) AND (ttl_seconds <= 31536000)))
+hosted public.hosted_organization_blob_settings  constraint hosted_organization_blob_settings_ttl_seconds_not_null: NOT NULL ttl_seconds
+hosted public.hosted_organization_blob_settings  constraint hosted_organization_blob_settings_updated_at_not_null: NOT NULL updated_at
+hosted public.hosted_organization_blob_settings  index hosted_organization_blob_settings_pkey: CREATE UNIQUE INDEX hosted_organization_blob_settings_pkey ON public.hosted_organization_blob_settings USING btree (organization_id)
+hosted public.hosted_organization_blob_settings  table
 hosted public.hosted_organization_removal  column finished_at: timestamp with time zone
 hosted public.hosted_organization_removal  column instance_id: text not null
 hosted public.hosted_organization_removal  column logo: text
@@ -840,6 +898,39 @@ hosted public.hosted_organization_removal  constraint hosted_organization_remova
 hosted public.hosted_organization_removal  constraint hosted_organization_removal_status_not_null: NOT NULL status
 hosted public.hosted_organization_removal  index hosted_organization_removal_pkey: CREATE UNIQUE INDEX hosted_organization_removal_pkey ON public.hosted_organization_removal USING btree (organization_id)
 hosted public.hosted_organization_removal  table
+hosted public.hosted_organization_setting_audit  column actor_user_id: text not null
+hosted public.hosted_organization_setting_audit  column change: text not null
+hosted public.hosted_organization_setting_audit  column created_at: timestamp with time zone not null default now()
+hosted public.hosted_organization_setting_audit  column id: text not null
+hosted public.hosted_organization_setting_audit  column organization_id: text not null
+hosted public.hosted_organization_setting_audit  column setting: text not null
+hosted public.hosted_organization_setting_audit  constraint hosted_organization_setting_audit_actor_user_id_not_null: NOT NULL actor_user_id
+hosted public.hosted_organization_setting_audit  constraint hosted_organization_setting_audit_change_not_null: NOT NULL change
+hosted public.hosted_organization_setting_audit  constraint hosted_organization_setting_audit_created_at_not_null: NOT NULL created_at
+hosted public.hosted_organization_setting_audit  constraint hosted_organization_setting_audit_id_not_null: NOT NULL id
+hosted public.hosted_organization_setting_audit  constraint hosted_organization_setting_audit_organization_id_not_null: NOT NULL organization_id
+hosted public.hosted_organization_setting_audit  constraint hosted_organization_setting_audit_pkey: PRIMARY KEY (id)
+hosted public.hosted_organization_setting_audit  constraint hosted_organization_setting_audit_setting_not_null: NOT NULL setting
+hosted public.hosted_organization_setting_audit  index hosted_organization_setting_audit_organization: CREATE INDEX hosted_organization_setting_audit_organization ON public.hosted_organization_setting_audit USING btree (organization_id, created_at DESC)
+hosted public.hosted_organization_setting_audit  index hosted_organization_setting_audit_pkey: CREATE UNIQUE INDEX hosted_organization_setting_audit_pkey ON public.hosted_organization_setting_audit USING btree (id)
+hosted public.hosted_organization_setting_audit  table
+hosted public.hosted_organization_task_settings  column extra_masked_keys: text not null default '[]'::text
+hosted public.hosted_organization_task_settings  column organization_id: text not null
+hosted public.hosted_organization_task_settings  column record_arguments: boolean not null default true
+hosted public.hosted_organization_task_settings  column record_responses: boolean not null default true
+hosted public.hosted_organization_task_settings  column retention_days: integer not null default 30
+hosted public.hosted_organization_task_settings  column updated_at: timestamp with time zone not null default now()
+hosted public.hosted_organization_task_settings  constraint hosted_organization_task_settings_extra_masked_keys_not_null: NOT NULL extra_masked_keys
+hosted public.hosted_organization_task_settings  constraint hosted_organization_task_settings_organization_id_fkey: FOREIGN KEY (organization_id) REFERENCES organization(id) ON DELETE CASCADE
+hosted public.hosted_organization_task_settings  constraint hosted_organization_task_settings_organization_id_not_null: NOT NULL organization_id
+hosted public.hosted_organization_task_settings  constraint hosted_organization_task_settings_pkey: PRIMARY KEY (organization_id)
+hosted public.hosted_organization_task_settings  constraint hosted_organization_task_settings_record_arguments_not_null: NOT NULL record_arguments
+hosted public.hosted_organization_task_settings  constraint hosted_organization_task_settings_record_responses_not_null: NOT NULL record_responses
+hosted public.hosted_organization_task_settings  constraint hosted_organization_task_settings_retention_days_check: CHECK ((retention_days = ANY (ARRAY[7, 30, 90])))
+hosted public.hosted_organization_task_settings  constraint hosted_organization_task_settings_retention_days_not_null: NOT NULL retention_days
+hosted public.hosted_organization_task_settings  constraint hosted_organization_task_settings_updated_at_not_null: NOT NULL updated_at
+hosted public.hosted_organization_task_settings  index hosted_organization_task_settings_pkey: CREATE UNIQUE INDEX hosted_organization_task_settings_pkey ON public.hosted_organization_task_settings USING btree (organization_id)
+hosted public.hosted_organization_task_settings  table
 hosted public.hosted_personal_accounts_backup  column account_id: text
 hosted public.hosted_personal_accounts_backup  column entry: text not null
 hosted public.hosted_personal_accounts_backup  column id: bigint not null
@@ -1236,6 +1327,13 @@ hosted public.organization  constraint organization_slug_not_null: NOT NULL slug
 hosted public.organization  index organization_pkey: CREATE UNIQUE INDEX organization_pkey ON public.organization USING btree (id)
 hosted public.organization  index organization_slug_key: CREATE UNIQUE INDEX organization_slug_key ON public.organization USING btree (slug)
 hosted public.organization  table
+hosted public.private_executor_public_apps_settings  column key: character varying(255) not null
+hosted public.private_executor_public_apps_settings  column value: text not null
+hosted public.private_executor_public_apps_settings  constraint private_executor_public_apps_settings_key_not_null: NOT NULL key
+hosted public.private_executor_public_apps_settings  constraint private_executor_public_apps_settings_pkey: PRIMARY KEY (key)
+hosted public.private_executor_public_apps_settings  constraint private_executor_public_apps_settings_value_not_null: NOT NULL value
+hosted public.private_executor_public_apps_settings  index private_executor_public_apps_settings_pkey: CREATE UNIQUE INDEX private_executor_public_apps_settings_pkey ON public.private_executor_public_apps_settings USING btree (key)
+hosted public.private_executor_public_apps_settings  table
 hosted public.private_executor_settings  column key: character varying(255) not null
 hosted public.private_executor_settings  column value: text not null
 hosted public.private_executor_settings  constraint private_executor_settings_key_not_null: NOT NULL key
@@ -1285,6 +1383,15 @@ hosted public.private_hosted_migrations  constraint private_hosted_migrations_na
 hosted public.private_hosted_migrations  constraint private_hosted_migrations_pkey: PRIMARY KEY (migration_id)
 hosted public.private_hosted_migrations  index private_hosted_migrations_pkey: CREATE UNIQUE INDEX private_hosted_migrations_pkey ON public.private_hosted_migrations USING btree (migration_id)
 hosted public.private_hosted_migrations  table
+hosted public.private_self_host_migrations  column created_at: timestamp with time zone not null default now()
+hosted public.private_self_host_migrations  column migration_id: integer not null
+hosted public.private_self_host_migrations  column name: text not null
+hosted public.private_self_host_migrations  constraint private_self_host_migrations_created_at_not_null: NOT NULL created_at
+hosted public.private_self_host_migrations  constraint private_self_host_migrations_migration_id_not_null: NOT NULL migration_id
+hosted public.private_self_host_migrations  constraint private_self_host_migrations_name_not_null: NOT NULL name
+hosted public.private_self_host_migrations  constraint private_self_host_migrations_pkey: PRIMARY KEY (migration_id)
+hosted public.private_self_host_migrations  index private_self_host_migrations_pkey: CREATE UNIQUE INDEX private_self_host_migrations_pkey ON public.private_self_host_migrations USING btree (migration_id)
+hosted public.private_self_host_migrations  table
 hosted public.rateLimit  column count: integer not null
 hosted public.rateLimit  column id: text not null
 hosted public.rateLimit  column key: text not null
@@ -1298,6 +1405,23 @@ hosted public.rateLimit  constraint rateLimit_pkey: PRIMARY KEY (id)
 hosted public.rateLimit  index rateLimit_key_key: CREATE UNIQUE INDEX "rateLimit_key_key" ON public."rateLimit" USING btree (key)
 hosted public.rateLimit  index rateLimit_pkey: CREATE UNIQUE INDEX "rateLimit_pkey" ON public."rateLimit" USING btree (id)
 hosted public.rateLimit  table
+hosted public.selfHostInstance  column createdAt: timestamp with time zone not null
+hosted public.selfHostInstance  column id: text not null
+hosted public.selfHostInstance  column key: text not null
+hosted public.selfHostInstance  column ownerUserId: text not null
+hosted public.selfHostInstance  column primaryOrganizationId: text not null
+hosted public.selfHostInstance  constraint selfHostInstance_createdAt_not_null: NOT NULL "createdAt"
+hosted public.selfHostInstance  constraint selfHostInstance_id_not_null: NOT NULL id
+hosted public.selfHostInstance  constraint selfHostInstance_key_key: UNIQUE (key)
+hosted public.selfHostInstance  constraint selfHostInstance_key_not_null: NOT NULL key
+hosted public.selfHostInstance  constraint selfHostInstance_ownerUserId_fkey: FOREIGN KEY ("ownerUserId") REFERENCES "user"(id) ON DELETE RESTRICT
+hosted public.selfHostInstance  constraint selfHostInstance_ownerUserId_not_null: NOT NULL "ownerUserId"
+hosted public.selfHostInstance  constraint selfHostInstance_pkey: PRIMARY KEY (id)
+hosted public.selfHostInstance  constraint selfHostInstance_primaryOrganizationId_fkey: FOREIGN KEY ("primaryOrganizationId") REFERENCES organization(id) ON DELETE RESTRICT
+hosted public.selfHostInstance  constraint selfHostInstance_primaryOrganizationId_not_null: NOT NULL "primaryOrganizationId"
+hosted public.selfHostInstance  index selfHostInstance_key_key: CREATE UNIQUE INDEX "selfHostInstance_key_key" ON public."selfHostInstance" USING btree (key)
+hosted public.selfHostInstance  index selfHostInstance_pkey: CREATE UNIQUE INDEX "selfHostInstance_pkey" ON public."selfHostInstance" USING btree (id)
+hosted public.selfHostInstance  table
 hosted public.session  column activeOrganizationId: text
 hosted public.session  column createdAt: timestamp with time zone not null default CURRENT_TIMESTAMP
 hosted public.session  column expiresAt: timestamp with time zone not null

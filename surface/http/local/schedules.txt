@@ -33,9 +33,9 @@ DELETE /dashboard/api/apps/:app/schedules/:name/copies/:copy  error 401: Dashboa
 DELETE /dashboard/api/apps/:app/schedules/:name/copies/:copy  error 403: DashboardForbidden
 DELETE /dashboard/api/apps/:app/schedules/:name/copies/:copy  error 404: AccountNotFound | AppNotFound | ScheduleNotFound | VersionNotFound
 DELETE /dashboard/api/apps/:app/schedules/:name/copies/:copy  error 409: AccountRequired | AppNotDeployed | OAuthReconnectRequired | ScheduleConflict
-DELETE /dashboard/api/apps/:app/schedules/:name/copies/:copy  error 422: AccountSelectionInvalid
+DELETE /dashboard/api/apps/:app/schedules/:name/copies/:copy  error 422: AccountSelectionInvalid | AppEvaluationFailed | AppProviderFailed
 DELETE /dashboard/api/apps/:app/schedules/:name/copies/:copy  error 500: CredentialsError | StorageError
-DELETE /dashboard/api/apps/:app/schedules/:name/copies/:copy  error 502: AppEvaluationFailed | AppProviderFailed | OAuthRenewalFailed
+DELETE /dashboard/api/apps/:app/schedules/:name/copies/:copy  error 502: OAuthRenewalFailed
 DELETE /dashboard/api/apps/:app/schedules/:name/copies/:copy  error 503: AuthStorageError
 DELETE /dashboard/api/apps/:app/schedules/:name/copies/:copy  path app description: App ID, such as app_…, from the app's `id`. An app's slug or name is not accepted.
 DELETE /dashboard/api/apps/:app/schedules/:name/copies/:copy  path app: string (pattern "^app_[\\s\\S]+$")
@@ -70,9 +70,9 @@ DELETE /v1/apps/:app/schedules/:name/copies/:copy  endpoint schedules.remove
 DELETE /v1/apps/:app/schedules/:name/copies/:copy  error 400: AccountChoiceUnsupported | RequestInvalid | ScheduleInvalid
 DELETE /v1/apps/:app/schedules/:name/copies/:copy  error 404: AccountNotFound | AppNotFound | ScheduleNotFound | VersionNotFound
 DELETE /v1/apps/:app/schedules/:name/copies/:copy  error 409: AccountRequired | AppNotDeployed | OAuthReconnectRequired | ScheduleConflict
-DELETE /v1/apps/:app/schedules/:name/copies/:copy  error 422: AccountSelectionInvalid
+DELETE /v1/apps/:app/schedules/:name/copies/:copy  error 422: AccountSelectionInvalid | AppEvaluationFailed | AppProviderFailed
 DELETE /v1/apps/:app/schedules/:name/copies/:copy  error 500: CredentialsError | StorageError
-DELETE /v1/apps/:app/schedules/:name/copies/:copy  error 502: AppEvaluationFailed | AppProviderFailed | OAuthRenewalFailed
+DELETE /v1/apps/:app/schedules/:name/copies/:copy  error 502: OAuthRenewalFailed
 DELETE /v1/apps/:app/schedules/:name/copies/:copy  path app description: App ID, such as app_…, from the app's `id`. An app's slug or name is not accepted.
 DELETE /v1/apps/:app/schedules/:name/copies/:copy  path app: string (pattern "^app_[\\s\\S]+$")
 DELETE /v1/apps/:app/schedules/:name/copies/:copy  path copy: string (minLength 1)
@@ -111,9 +111,9 @@ GET /dashboard/api/apps/:app/schedules  error 401: DashboardUnauthorized
 GET /dashboard/api/apps/:app/schedules  error 403: DashboardForbidden
 GET /dashboard/api/apps/:app/schedules  error 404: AccountNotFound | AppNotFound | ScheduleNotFound | VersionNotFound
 GET /dashboard/api/apps/:app/schedules  error 409: AccountRequired | AppNotDeployed | OAuthReconnectRequired | ScheduleConflict
-GET /dashboard/api/apps/:app/schedules  error 422: AccountSelectionInvalid
+GET /dashboard/api/apps/:app/schedules  error 422: AccountSelectionInvalid | AppEvaluationFailed | AppProviderFailed
 GET /dashboard/api/apps/:app/schedules  error 500: CredentialsError | StorageError
-GET /dashboard/api/apps/:app/schedules  error 502: AppEvaluationFailed | AppProviderFailed | OAuthRenewalFailed
+GET /dashboard/api/apps/:app/schedules  error 502: OAuthRenewalFailed
 GET /dashboard/api/apps/:app/schedules  error 503: AuthStorageError
 GET /dashboard/api/apps/:app/schedules  path app description: App ID, such as app_…, from the app's `id`. An app's slug or name is not accepted.
 GET /dashboard/api/apps/:app/schedules  path app: string (pattern "^app_[\\s\\S]+$")
@@ -167,9 +167,9 @@ GET /dashboard/api/apps/:app/schedules/definitions  error 401: DashboardUnauthor
 GET /dashboard/api/apps/:app/schedules/definitions  error 403: DashboardForbidden
 GET /dashboard/api/apps/:app/schedules/definitions  error 404: AccountNotFound | AppNotFound | ScheduleNotFound | VersionNotFound
 GET /dashboard/api/apps/:app/schedules/definitions  error 409: AccountRequired | AppNotDeployed | OAuthReconnectRequired | ScheduleConflict
-GET /dashboard/api/apps/:app/schedules/definitions  error 422: AccountSelectionInvalid
+GET /dashboard/api/apps/:app/schedules/definitions  error 422: AccountSelectionInvalid | AppEvaluationFailed | AppProviderFailed
 GET /dashboard/api/apps/:app/schedules/definitions  error 500: CredentialsError | StorageError
-GET /dashboard/api/apps/:app/schedules/definitions  error 502: AppEvaluationFailed | AppProviderFailed | OAuthRenewalFailed
+GET /dashboard/api/apps/:app/schedules/definitions  error 502: OAuthRenewalFailed
 GET /dashboard/api/apps/:app/schedules/definitions  error 503: AuthStorageError
 GET /dashboard/api/apps/:app/schedules/definitions  path app description: App ID, such as app_…, from the app's `id`. An app's slug or name is not accepted.
 GET /dashboard/api/apps/:app/schedules/definitions  path app: string (pattern "^app_[\\s\\S]+$")
@@ -197,9 +197,9 @@ GET /dashboard/api/scheduled-runs  error 401: DashboardUnauthorized
 GET /dashboard/api/scheduled-runs  error 403: DashboardForbidden
 GET /dashboard/api/scheduled-runs  error 404: AccountNotFound | AppNotFound | ScheduleNotFound | VersionNotFound
 GET /dashboard/api/scheduled-runs  error 409: AccountRequired | AppNotDeployed | OAuthReconnectRequired | ScheduleConflict
-GET /dashboard/api/scheduled-runs  error 422: AccountSelectionInvalid
+GET /dashboard/api/scheduled-runs  error 422: AccountSelectionInvalid | AppEvaluationFailed | AppProviderFailed
 GET /dashboard/api/scheduled-runs  error 500: CredentialsError | StorageError
-GET /dashboard/api/scheduled-runs  error 502: AppEvaluationFailed | AppProviderFailed | OAuthRenewalFailed
+GET /dashboard/api/scheduled-runs  error 502: OAuthRenewalFailed
 GET /dashboard/api/scheduled-runs  error 503: AuthStorageError
 GET /dashboard/api/scheduled-runs  query app? description: App ID, such as app_…, from the app's `id`. An app's slug or name is not accepted.
 GET /dashboard/api/scheduled-runs  query app?: string (pattern "^app_[\\s\\S]+$")
@@ -354,9 +354,9 @@ GET /dashboard/api/scheduled-runs/:run/approval  error 401: DashboardUnauthorize
 GET /dashboard/api/scheduled-runs/:run/approval  error 403: DashboardForbidden
 GET /dashboard/api/scheduled-runs/:run/approval  error 404: AccountNotFound | AppNotFound | ScheduleNotFound | VersionNotFound
 GET /dashboard/api/scheduled-runs/:run/approval  error 409: AccountRequired | AppNotDeployed | OAuthReconnectRequired | ScheduleConflict
-GET /dashboard/api/scheduled-runs/:run/approval  error 422: AccountSelectionInvalid
+GET /dashboard/api/scheduled-runs/:run/approval  error 422: AccountSelectionInvalid | AppEvaluationFailed | AppProviderFailed
 GET /dashboard/api/scheduled-runs/:run/approval  error 500: CredentialsError | StorageError
-GET /dashboard/api/scheduled-runs/:run/approval  error 502: AppEvaluationFailed | AppProviderFailed | OAuthRenewalFailed
+GET /dashboard/api/scheduled-runs/:run/approval  error 502: OAuthRenewalFailed
 GET /dashboard/api/scheduled-runs/:run/approval  error 503: AuthStorageError
 GET /dashboard/api/scheduled-runs/:run/approval  path run: string (minLength 1)
 GET /v1/apps/:app/schedules  200 Success
@@ -389,9 +389,9 @@ GET /v1/apps/:app/schedules  endpoint schedules.list
 GET /v1/apps/:app/schedules  error 400: AccountChoiceUnsupported | RequestInvalid | ScheduleInvalid
 GET /v1/apps/:app/schedules  error 404: AccountNotFound | AppNotFound | ScheduleNotFound | VersionNotFound
 GET /v1/apps/:app/schedules  error 409: AccountRequired | AppNotDeployed | OAuthReconnectRequired | ScheduleConflict
-GET /v1/apps/:app/schedules  error 422: AccountSelectionInvalid
+GET /v1/apps/:app/schedules  error 422: AccountSelectionInvalid | AppEvaluationFailed | AppProviderFailed
 GET /v1/apps/:app/schedules  error 500: CredentialsError | StorageError
-GET /v1/apps/:app/schedules  error 502: AppEvaluationFailed | AppProviderFailed | OAuthRenewalFailed
+GET /v1/apps/:app/schedules  error 502: OAuthRenewalFailed
 GET /v1/apps/:app/schedules  path app description: App ID, such as app_…, from the app's `id`. An app's slug or name is not accepted.
 GET /v1/apps/:app/schedules  path app: string (pattern "^app_[\\s\\S]+$")
 GET /v1/apps/:app/schedules  query owner?: string (minLength 1)
@@ -424,9 +424,9 @@ GET /v1/apps/:app/schedules/:name/copy  endpoint schedules.copy
 GET /v1/apps/:app/schedules/:name/copy  error 400: AccountChoiceUnsupported | RequestInvalid | ScheduleInvalid
 GET /v1/apps/:app/schedules/:name/copy  error 404: AccountNotFound | AppNotFound | ScheduleNotFound | VersionNotFound
 GET /v1/apps/:app/schedules/:name/copy  error 409: AccountRequired | AppNotDeployed | OAuthReconnectRequired | ScheduleConflict
-GET /v1/apps/:app/schedules/:name/copy  error 422: AccountSelectionInvalid
+GET /v1/apps/:app/schedules/:name/copy  error 422: AccountSelectionInvalid | AppEvaluationFailed | AppProviderFailed
 GET /v1/apps/:app/schedules/:name/copy  error 500: CredentialsError | StorageError
-GET /v1/apps/:app/schedules/:name/copy  error 502: AppEvaluationFailed | AppProviderFailed | OAuthRenewalFailed
+GET /v1/apps/:app/schedules/:name/copy  error 502: OAuthRenewalFailed
 GET /v1/apps/:app/schedules/:name/copy  path app description: App ID, such as app_…, from the app's `id`. An app's slug or name is not accepted.
 GET /v1/apps/:app/schedules/:name/copy  path app: string (pattern "^app_[\\s\\S]+$")
 GET /v1/apps/:app/schedules/:name/copy  path name: string (minLength 1)
@@ -479,9 +479,9 @@ GET /v1/apps/:app/schedules/definitions  endpoint schedules.definitions
 GET /v1/apps/:app/schedules/definitions  error 400: AccountChoiceUnsupported | RequestInvalid | ScheduleInvalid
 GET /v1/apps/:app/schedules/definitions  error 404: AccountNotFound | AppNotFound | ScheduleNotFound | VersionNotFound
 GET /v1/apps/:app/schedules/definitions  error 409: AccountRequired | AppNotDeployed | OAuthReconnectRequired | ScheduleConflict
-GET /v1/apps/:app/schedules/definitions  error 422: AccountSelectionInvalid
+GET /v1/apps/:app/schedules/definitions  error 422: AccountSelectionInvalid | AppEvaluationFailed | AppProviderFailed
 GET /v1/apps/:app/schedules/definitions  error 500: CredentialsError | StorageError
-GET /v1/apps/:app/schedules/definitions  error 502: AppEvaluationFailed | AppProviderFailed | OAuthRenewalFailed
+GET /v1/apps/:app/schedules/definitions  error 502: OAuthRenewalFailed
 GET /v1/apps/:app/schedules/definitions  path app description: App ID, such as app_…, from the app's `id`. An app's slug or name is not accepted.
 GET /v1/apps/:app/schedules/definitions  path app: string (pattern "^app_[\\s\\S]+$")
 GET /v1/apps/:app/schedules/definitions  query accounts?: string
@@ -508,9 +508,9 @@ GET /v1/scheduled-runs  endpoint schedules.runs
 GET /v1/scheduled-runs  error 400: AccountChoiceUnsupported | RequestInvalid | ScheduleInvalid
 GET /v1/scheduled-runs  error 404: AccountNotFound | AppNotFound | ScheduleNotFound | VersionNotFound
 GET /v1/scheduled-runs  error 409: AccountRequired | AppNotDeployed | OAuthReconnectRequired | ScheduleConflict
-GET /v1/scheduled-runs  error 422: AccountSelectionInvalid
+GET /v1/scheduled-runs  error 422: AccountSelectionInvalid | AppEvaluationFailed | AppProviderFailed
 GET /v1/scheduled-runs  error 500: CredentialsError | StorageError
-GET /v1/scheduled-runs  error 502: AppEvaluationFailed | AppProviderFailed | OAuthRenewalFailed
+GET /v1/scheduled-runs  error 502: OAuthRenewalFailed
 GET /v1/scheduled-runs  query app? description: App ID, such as app_…, from the app's `id`. An app's slug or name is not accepted.
 GET /v1/scheduled-runs  query app?: string (pattern "^app_[\\s\\S]+$")
 GET /v1/scheduled-runs  query owner?: string (minLength 1)
@@ -573,9 +573,9 @@ GET /v1/scheduled-runs/:run/approval  endpoint schedules.approval
 GET /v1/scheduled-runs/:run/approval  error 400: AccountChoiceUnsupported | RequestInvalid | ScheduleInvalid
 GET /v1/scheduled-runs/:run/approval  error 404: AccountNotFound | AppNotFound | ScheduleNotFound | VersionNotFound
 GET /v1/scheduled-runs/:run/approval  error 409: AccountRequired | AppNotDeployed | OAuthReconnectRequired | ScheduleConflict
-GET /v1/scheduled-runs/:run/approval  error 422: AccountSelectionInvalid
+GET /v1/scheduled-runs/:run/approval  error 422: AccountSelectionInvalid | AppEvaluationFailed | AppProviderFailed
 GET /v1/scheduled-runs/:run/approval  error 500: CredentialsError | StorageError
-GET /v1/scheduled-runs/:run/approval  error 502: AppEvaluationFailed | AppProviderFailed | OAuthRenewalFailed
+GET /v1/scheduled-runs/:run/approval  error 502: OAuthRenewalFailed
 GET /v1/scheduled-runs/:run/approval  path run: string (minLength 1)
 GET /v1/scheduled-runs/:run/approval  query owner?: string (minLength 1)
 PATCH /dashboard/api/apps/:app/schedules/:name  200 Success
@@ -614,9 +614,9 @@ PATCH /dashboard/api/apps/:app/schedules/:name  error 401: DashboardUnauthorized
 PATCH /dashboard/api/apps/:app/schedules/:name  error 403: DashboardForbidden
 PATCH /dashboard/api/apps/:app/schedules/:name  error 404: AccountNotFound | AppNotFound | ScheduleNotFound | VersionNotFound
 PATCH /dashboard/api/apps/:app/schedules/:name  error 409: AccountRequired | AppNotDeployed | OAuthReconnectRequired | ScheduleConflict
-PATCH /dashboard/api/apps/:app/schedules/:name  error 422: AccountSelectionInvalid
+PATCH /dashboard/api/apps/:app/schedules/:name  error 422: AccountSelectionInvalid | AppEvaluationFailed | AppProviderFailed
 PATCH /dashboard/api/apps/:app/schedules/:name  error 500: CredentialsError | StorageError
-PATCH /dashboard/api/apps/:app/schedules/:name  error 502: AppEvaluationFailed | AppProviderFailed | OAuthRenewalFailed
+PATCH /dashboard/api/apps/:app/schedules/:name  error 502: OAuthRenewalFailed
 PATCH /dashboard/api/apps/:app/schedules/:name  error 503: AuthStorageError
 PATCH /dashboard/api/apps/:app/schedules/:name  path app description: App ID, such as app_…, from the app's `id`. An app's slug or name is not accepted.
 PATCH /dashboard/api/apps/:app/schedules/:name  path app: string (pattern "^app_[\\s\\S]+$")
@@ -656,9 +656,9 @@ PATCH /dashboard/api/apps/:app/schedules/:name/copies/:copy  error 401: Dashboar
 PATCH /dashboard/api/apps/:app/schedules/:name/copies/:copy  error 403: DashboardForbidden
 PATCH /dashboard/api/apps/:app/schedules/:name/copies/:copy  error 404: AccountNotFound | AppNotFound | ScheduleNotFound | VersionNotFound
 PATCH /dashboard/api/apps/:app/schedules/:name/copies/:copy  error 409: AccountRequired | AppNotDeployed | OAuthReconnectRequired | ScheduleConflict
-PATCH /dashboard/api/apps/:app/schedules/:name/copies/:copy  error 422: AccountSelectionInvalid
+PATCH /dashboard/api/apps/:app/schedules/:name/copies/:copy  error 422: AccountSelectionInvalid | AppEvaluationFailed | AppProviderFailed
 PATCH /dashboard/api/apps/:app/schedules/:name/copies/:copy  error 500: CredentialsError | StorageError
-PATCH /dashboard/api/apps/:app/schedules/:name/copies/:copy  error 502: AppEvaluationFailed | AppProviderFailed | OAuthRenewalFailed
+PATCH /dashboard/api/apps/:app/schedules/:name/copies/:copy  error 502: OAuthRenewalFailed
 PATCH /dashboard/api/apps/:app/schedules/:name/copies/:copy  error 503: AuthStorageError
 PATCH /dashboard/api/apps/:app/schedules/:name/copies/:copy  path app description: App ID, such as app_…, from the app's `id`. An app's slug or name is not accepted.
 PATCH /dashboard/api/apps/:app/schedules/:name/copies/:copy  path app: string (pattern "^app_[\\s\\S]+$")
@@ -698,9 +698,9 @@ PATCH /v1/apps/:app/schedules/:name  endpoint schedules.configure
 PATCH /v1/apps/:app/schedules/:name  error 400: AccountChoiceUnsupported | RequestInvalid | ScheduleInvalid
 PATCH /v1/apps/:app/schedules/:name  error 404: AccountNotFound | AppNotFound | ScheduleNotFound | VersionNotFound
 PATCH /v1/apps/:app/schedules/:name  error 409: AccountRequired | AppNotDeployed | OAuthReconnectRequired | ScheduleConflict
-PATCH /v1/apps/:app/schedules/:name  error 422: AccountSelectionInvalid
+PATCH /v1/apps/:app/schedules/:name  error 422: AccountSelectionInvalid | AppEvaluationFailed | AppProviderFailed
 PATCH /v1/apps/:app/schedules/:name  error 500: CredentialsError | StorageError
-PATCH /v1/apps/:app/schedules/:name  error 502: AppEvaluationFailed | AppProviderFailed | OAuthRenewalFailed
+PATCH /v1/apps/:app/schedules/:name  error 502: OAuthRenewalFailed
 PATCH /v1/apps/:app/schedules/:name  path app description: App ID, such as app_…, from the app's `id`. An app's slug or name is not accepted.
 PATCH /v1/apps/:app/schedules/:name  path app: string (pattern "^app_[\\s\\S]+$")
 PATCH /v1/apps/:app/schedules/:name  path name: string (minLength 1)
@@ -737,9 +737,9 @@ PATCH /v1/apps/:app/schedules/:name/copies/:copy  endpoint schedules.update
 PATCH /v1/apps/:app/schedules/:name/copies/:copy  error 400: AccountChoiceUnsupported | RequestInvalid | ScheduleInvalid
 PATCH /v1/apps/:app/schedules/:name/copies/:copy  error 404: AccountNotFound | AppNotFound | ScheduleNotFound | VersionNotFound
 PATCH /v1/apps/:app/schedules/:name/copies/:copy  error 409: AccountRequired | AppNotDeployed | OAuthReconnectRequired | ScheduleConflict
-PATCH /v1/apps/:app/schedules/:name/copies/:copy  error 422: AccountSelectionInvalid
+PATCH /v1/apps/:app/schedules/:name/copies/:copy  error 422: AccountSelectionInvalid | AppEvaluationFailed | AppProviderFailed
 PATCH /v1/apps/:app/schedules/:name/copies/:copy  error 500: CredentialsError | StorageError
-PATCH /v1/apps/:app/schedules/:name/copies/:copy  error 502: AppEvaluationFailed | AppProviderFailed | OAuthRenewalFailed
+PATCH /v1/apps/:app/schedules/:name/copies/:copy  error 502: OAuthRenewalFailed
 PATCH /v1/apps/:app/schedules/:name/copies/:copy  path app description: App ID, such as app_…, from the app's `id`. An app's slug or name is not accepted.
 PATCH /v1/apps/:app/schedules/:name/copies/:copy  path app: string (pattern "^app_[\\s\\S]+$")
 PATCH /v1/apps/:app/schedules/:name/copies/:copy  path copy: string (minLength 1)
@@ -776,9 +776,9 @@ POST /dashboard/api/apps/:app/schedules/:name/copies/:copy/run  error 401: Dashb
 POST /dashboard/api/apps/:app/schedules/:name/copies/:copy/run  error 403: DashboardForbidden
 POST /dashboard/api/apps/:app/schedules/:name/copies/:copy/run  error 404: AccountNotFound | AppNotFound | ScheduleNotFound | VersionNotFound
 POST /dashboard/api/apps/:app/schedules/:name/copies/:copy/run  error 409: AccountRequired | AppNotDeployed | OAuthReconnectRequired | ScheduleConflict
-POST /dashboard/api/apps/:app/schedules/:name/copies/:copy/run  error 422: AccountSelectionInvalid
+POST /dashboard/api/apps/:app/schedules/:name/copies/:copy/run  error 422: AccountSelectionInvalid | AppEvaluationFailed | AppProviderFailed
 POST /dashboard/api/apps/:app/schedules/:name/copies/:copy/run  error 500: CredentialsError | StorageError
-POST /dashboard/api/apps/:app/schedules/:name/copies/:copy/run  error 502: AppEvaluationFailed | AppProviderFailed | OAuthRenewalFailed
+POST /dashboard/api/apps/:app/schedules/:name/copies/:copy/run  error 502: OAuthRenewalFailed
 POST /dashboard/api/apps/:app/schedules/:name/copies/:copy/run  error 503: AuthStorageError
 POST /dashboard/api/apps/:app/schedules/:name/copies/:copy/run  path app description: App ID, such as app_…, from the app's `id`. An app's slug or name is not accepted.
 POST /dashboard/api/apps/:app/schedules/:name/copies/:copy/run  path app: string (pattern "^app_[\\s\\S]+$")
@@ -816,9 +816,9 @@ POST /dashboard/api/apps/:app/schedules/:name/run  error 401: DashboardUnauthori
 POST /dashboard/api/apps/:app/schedules/:name/run  error 403: DashboardForbidden
 POST /dashboard/api/apps/:app/schedules/:name/run  error 404: AccountNotFound | AppNotFound | ScheduleNotFound | VersionNotFound
 POST /dashboard/api/apps/:app/schedules/:name/run  error 409: AccountRequired | AppNotDeployed | OAuthReconnectRequired | ScheduleConflict
-POST /dashboard/api/apps/:app/schedules/:name/run  error 422: AccountSelectionInvalid
+POST /dashboard/api/apps/:app/schedules/:name/run  error 422: AccountSelectionInvalid | AppEvaluationFailed | AppProviderFailed
 POST /dashboard/api/apps/:app/schedules/:name/run  error 500: CredentialsError | StorageError
-POST /dashboard/api/apps/:app/schedules/:name/run  error 502: AppEvaluationFailed | AppProviderFailed | OAuthRenewalFailed
+POST /dashboard/api/apps/:app/schedules/:name/run  error 502: OAuthRenewalFailed
 POST /dashboard/api/apps/:app/schedules/:name/run  error 503: AuthStorageError
 POST /dashboard/api/apps/:app/schedules/:name/run  path app description: App ID, such as app_…, from the app's `id`. An app's slug or name is not accepted.
 POST /dashboard/api/apps/:app/schedules/:name/run  path app: string (pattern "^app_[\\s\\S]+$")
@@ -843,9 +843,9 @@ POST /dashboard/api/scheduled-runs/:run/approval  error 401: DashboardUnauthoriz
 POST /dashboard/api/scheduled-runs/:run/approval  error 403: DashboardForbidden
 POST /dashboard/api/scheduled-runs/:run/approval  error 404: AccountNotFound | AppNotFound | ScheduleNotFound | VersionNotFound
 POST /dashboard/api/scheduled-runs/:run/approval  error 409: AccountRequired | AppNotDeployed | OAuthReconnectRequired | ScheduleConflict
-POST /dashboard/api/scheduled-runs/:run/approval  error 422: AccountSelectionInvalid
+POST /dashboard/api/scheduled-runs/:run/approval  error 422: AccountSelectionInvalid | AppEvaluationFailed | AppProviderFailed
 POST /dashboard/api/scheduled-runs/:run/approval  error 500: CredentialsError | StorageError
-POST /dashboard/api/scheduled-runs/:run/approval  error 502: AppEvaluationFailed | AppProviderFailed | OAuthRenewalFailed
+POST /dashboard/api/scheduled-runs/:run/approval  error 502: OAuthRenewalFailed
 POST /dashboard/api/scheduled-runs/:run/approval  error 503: AuthStorageError
 POST /dashboard/api/scheduled-runs/:run/approval  path run: string (minLength 1)
 POST /v1/apps/:app/schedules/:name/copies/:copy/run  200 Success
@@ -879,9 +879,9 @@ POST /v1/apps/:app/schedules/:name/copies/:copy/run  endpoint schedules.runNow
 POST /v1/apps/:app/schedules/:name/copies/:copy/run  error 400: AccountChoiceUnsupported | RequestInvalid | ScheduleInvalid
 POST /v1/apps/:app/schedules/:name/copies/:copy/run  error 404: AccountNotFound | AppNotFound | ScheduleNotFound | VersionNotFound
 POST /v1/apps/:app/schedules/:name/copies/:copy/run  error 409: AccountRequired | AppNotDeployed | OAuthReconnectRequired | ScheduleConflict
-POST /v1/apps/:app/schedules/:name/copies/:copy/run  error 422: AccountSelectionInvalid
+POST /v1/apps/:app/schedules/:name/copies/:copy/run  error 422: AccountSelectionInvalid | AppEvaluationFailed | AppProviderFailed
 POST /v1/apps/:app/schedules/:name/copies/:copy/run  error 500: CredentialsError | StorageError
-POST /v1/apps/:app/schedules/:name/copies/:copy/run  error 502: AppEvaluationFailed | AppProviderFailed | OAuthRenewalFailed
+POST /v1/apps/:app/schedules/:name/copies/:copy/run  error 502: OAuthRenewalFailed
 POST /v1/apps/:app/schedules/:name/copies/:copy/run  path app description: App ID, such as app_…, from the app's `id`. An app's slug or name is not accepted.
 POST /v1/apps/:app/schedules/:name/copies/:copy/run  path app: string (pattern "^app_[\\s\\S]+$")
 POST /v1/apps/:app/schedules/:name/copies/:copy/run  path copy: string (minLength 1)
@@ -909,7 +909,7 @@ POST /v1/scheduled-runs/:run/approval  endpoint schedules.answer
 POST /v1/scheduled-runs/:run/approval  error 400: AccountChoiceUnsupported | RequestInvalid | ScheduleInvalid
 POST /v1/scheduled-runs/:run/approval  error 404: AccountNotFound | AppNotFound | ScheduleNotFound | VersionNotFound
 POST /v1/scheduled-runs/:run/approval  error 409: AccountRequired | AppNotDeployed | OAuthReconnectRequired | ScheduleConflict
-POST /v1/scheduled-runs/:run/approval  error 422: AccountSelectionInvalid
+POST /v1/scheduled-runs/:run/approval  error 422: AccountSelectionInvalid | AppEvaluationFailed | AppProviderFailed
 POST /v1/scheduled-runs/:run/approval  error 500: CredentialsError | StorageError
-POST /v1/scheduled-runs/:run/approval  error 502: AppEvaluationFailed | AppProviderFailed | OAuthRenewalFailed
+POST /v1/scheduled-runs/:run/approval  error 502: OAuthRenewalFailed
 POST /v1/scheduled-runs/:run/approval  path run: string (minLength 1)

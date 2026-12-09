@@ -1,0 +1,62 @@
+# The 4 typed endpoints of the files API group declared by Executor Cloud.
+# Each line is `METHOD PATH  fact`: parameters, body, responses and declared errors, read from the
+# endpoint's OpenAPI description. Schemas without a name are expanded inline; named ones are in schemas.txt.
+GET /api/organizations/:organization/files/:handle  204 <No Content>
+GET /api/organizations/:organization/files/:handle  api middleware executor/RequestRejection
+GET /api/organizations/:organization/files/:handle  api middleware hosted/AppAccess
+GET /api/organizations/:organization/files/:handle  description: Download a file's bytes. Supports single byte ranges, so an interrupted download resumes. The answer's ETag is quoted sha256-<hex>, naming the exact bytes.
+GET /api/organizations/:organization/files/:handle  endpoint files.download
+GET /api/organizations/:organization/files/:handle  error 400: RequestInvalid
+GET /api/organizations/:organization/files/:handle  error 401: Unauthorized
+GET /api/organizations/:organization/files/:handle  error 403: Forbidden | OrganizationForbidden
+GET /api/organizations/:organization/files/:handle  error 503: AuthenticationUnavailable
+GET /api/organizations/:organization/files/:handle  path handle: string (minLength 1)
+GET /api/organizations/:organization/files/:handle  path organization: string (minLength 1)
+POST /api/organizations/:organization/files/:handle/download-url  200 Success
+POST /api/organizations/:organization/files/:handle/download-url  200 application/json.expiresAt: string
+POST /api/organizations/:organization/files/:handle/download-url  200 application/json.url: string
+POST /api/organizations/:organization/files/:handle/download-url  200 application/json: closed object
+POST /api/organizations/:organization/files/:handle/download-url  api middleware executor/RequestRejection
+POST /api/organizations/:organization/files/:handle/download-url  api middleware hosted/AppAccess
+POST /api/organizations/:organization/files/:handle/download-url  body application/json.expiresInSeconds?: integer (minimum -9007199254740991, maximum 9007199254740991) | null
+POST /api/organizations/:organization/files/:handle/download-url  body application/json.filename?: string | null
+POST /api/organizations/:organization/files/:handle/download-url  body application/json: closed object
+POST /api/organizations/:organization/files/:handle/download-url  description: Mint a short-lived URL that downloads this file with an ordinary GET and no other credential. The URL is a bearer secret.
+POST /api/organizations/:organization/files/:handle/download-url  endpoint files.downloadUrl
+POST /api/organizations/:organization/files/:handle/download-url  error 400: RequestInvalid
+POST /api/organizations/:organization/files/:handle/download-url  error 401: Unauthorized
+POST /api/organizations/:organization/files/:handle/download-url  error 403: Forbidden | OrganizationForbidden
+POST /api/organizations/:organization/files/:handle/download-url  error 404: FileNotFound
+POST /api/organizations/:organization/files/:handle/download-url  error 410: FileExpired
+POST /api/organizations/:organization/files/:handle/download-url  error 503: AuthenticationUnavailable | FilesUnavailable
+POST /api/organizations/:organization/files/:handle/download-url  path handle: string (minLength 1)
+POST /api/organizations/:organization/files/:handle/download-url  path organization: string (minLength 1)
+POST /api/organizations/:organization/files/upload-url  200 Success
+POST /api/organizations/:organization/files/upload-url  200 application/json.expiresAt: string
+POST /api/organizations/:organization/files/upload-url  200 application/json.url: string
+POST /api/organizations/:organization/files/upload-url  200 application/json: closed object
+POST /api/organizations/:organization/files/upload-url  api middleware executor/RequestRejection
+POST /api/organizations/:organization/files/upload-url  api middleware hosted/AppAccess
+POST /api/organizations/:organization/files/upload-url  body application/json.contentType?: string | null
+POST /api/organizations/:organization/files/upload-url  body application/json.expiresInSeconds?: integer (minimum -9007199254740991, maximum 9007199254740991) | null
+POST /api/organizations/:organization/files/upload-url  body application/json.maxBytes?: integer (minimum -9007199254740991, maximum 9007199254740991) | null
+POST /api/organizations/:organization/files/upload-url  body application/json: closed object
+POST /api/organizations/:organization/files/upload-url  description: Mint a short-lived URL that accepts one or more uploads with an ordinary PUT and no other credential. The URL is a bearer secret.
+POST /api/organizations/:organization/files/upload-url  endpoint files.uploadUrl
+POST /api/organizations/:organization/files/upload-url  error 400: RequestInvalid
+POST /api/organizations/:organization/files/upload-url  error 401: Unauthorized
+POST /api/organizations/:organization/files/upload-url  error 403: Forbidden | OrganizationForbidden
+POST /api/organizations/:organization/files/upload-url  error 404: FileNotFound
+POST /api/organizations/:organization/files/upload-url  error 410: FileExpired
+POST /api/organizations/:organization/files/upload-url  error 503: AuthenticationUnavailable | FilesUnavailable
+POST /api/organizations/:organization/files/upload-url  path organization: string (minLength 1)
+PUT /api/organizations/:organization/files  204 <No Content>
+PUT /api/organizations/:organization/files  api middleware executor/RequestRejection
+PUT /api/organizations/:organization/files  api middleware hosted/AppAccess
+PUT /api/organizations/:organization/files  description: Store the request body as a new file. Name its type in x-executor-content-type or Content-Type. Answers 201 with the file's handle; identical bytes already stored answer with that file's handle. Answers 413 above the host's limit and 411 when this host needs a Content-Length.
+PUT /api/organizations/:organization/files  endpoint files.upload
+PUT /api/organizations/:organization/files  error 400: RequestInvalid
+PUT /api/organizations/:organization/files  error 401: Unauthorized
+PUT /api/organizations/:organization/files  error 403: Forbidden | OrganizationForbidden
+PUT /api/organizations/:organization/files  error 503: AuthenticationUnavailable
+PUT /api/organizations/:organization/files  path organization: string (minLength 1)

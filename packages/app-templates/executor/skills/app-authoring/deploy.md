@@ -6,7 +6,9 @@ missing, build the CLI from this source checkout; do not install the upstream
 `executor` package or run its installer as a substitute. An older CLI can also
 fail against a newer host with `NotFound` or `UnexpectedResponse`.
 
-Build a local CLI archive with `bun run release:cli` from the repository root.
+Build a local CLI archive from the repository root with
+`bun run ci products build --version <version> --product cli-archive@<platform>-<arch> --output .local/releases`
+(`bun run ci products list` names the products).
 The fork keeps the executable name `executor` for compatibility; the local
 build can be used without publishing or installing an upstream package.
 

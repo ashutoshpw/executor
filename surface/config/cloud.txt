@@ -2,6 +2,7 @@
 # Read from source with the TypeScript checker: every Config constructor call with a known name in the modules
 # apps/hosted/cloud/src/main.ts imports, directly or not. That can include code those modules never run;
 # `(a name its caller passes)` marks a read whose key a caller supplies. Cloudflare bindings are not listed.
+(a name its caller passes)  Config.NonEmptyString in apps/hosted/cloud/src/infrastructure/fork-config.ts
 (a name its caller passes)  Config.Redacted in apps/hosted/cloud/src/implementation/oauth-proxy-settings.ts
 (a name its caller passes)  Config.Redacted in apps/hosted/cloud/src/infrastructure/secrets.ts
 (a name its caller passes)  Config.Redacted in apps/hosted/server/src/implementation/first-party-oauth.ts
@@ -12,6 +13,7 @@ ALCHEMY_STAGE  Config.String in apps/hosted/cloud/src/infrastructure/artifacts-t
 ALCHEMY_STAGE  Config.String in apps/hosted/cloud/src/infrastructure/stage.ts
 AUTH_EMAIL_DOMAIN  Config.String in apps/hosted/cloud/src/infrastructure/email.ts
 AUTH_EMAIL_PROVISION_SUBDOMAIN  Config.Boolean in apps/hosted/cloud/src/infrastructure/email.ts
+AUTH_EMAIL_WELCOME_REPLY_TO  Config.String in apps/hosted/cloud/src/infrastructure/email.ts
 AUTH_TRUSTED_ORIGINS  Config.String in apps/hosted/cloud/src/implementation/auth-options.ts
 AUTUMN_SECRET_KEY  Config.Redacted in apps/hosted/cloud/src/infrastructure/billing-settings.ts
 AUTUMN_SERVER_URL  Config.NonEmptyString in apps/hosted/cloud/src/infrastructure/billing-settings.ts
@@ -51,7 +53,6 @@ EXECUTOR_APPS_PLATFORM_ORGANIZATIONS  Config.String in apps/hosted/cloud/src/inf
 EXECUTOR_APPS_SETTINGS_KEY  Config.Redacted in apps/hosted/cloud/src/infrastructure/apps-platform-setting.ts
 EXECUTOR_APPS_SETTINGS_KEY  Config.Redacted in apps/hosted/cloud/src/infrastructure/apps-settings-key.ts
 EXECUTOR_APPS_VERSION  Config.String in apps/hosted/cloud/src/infrastructure/deploy-bundles.ts
-EXECUTOR_APP_DOMAIN_ZONE  Config.NonEmptyString in apps/hosted/cloud/src/contracts/app-ui.ts
 EXECUTOR_APP_UI_BASE_URL  Config.String in apps/hosted/cloud/src/contracts/app-ui.ts
 EXECUTOR_APP_WORKERS  Config.schema in packages/sdk/src/implementation/app-worker-residency.ts
 EXECUTOR_APP_WORKER_IDLE_SECONDS  Config.schema in packages/sdk/src/implementation/app-worker-residency.ts
@@ -71,13 +72,19 @@ EXECUTOR_ENVIRONMENT  Config.String in packages/app-management/src/implementatio
 EXECUTOR_ENVIRONMENT  Config.String in packages/apps-host/src/node/forward.ts
 EXECUTOR_ENVIRONMENT  Config.String in packages/sdk/src/implementation/workerd-client.ts
 EXECUTOR_ENVIRONMENT  Config.String in packages/telemetry/src/config.ts
+EXECUTOR_FILE_RESOURCE_READ_BYTES  Config.schema in packages/sdk/src/contracts/file-handles.ts
+EXECUTOR_FORK_BILLING_SCOPE  Config.String in apps/hosted/cloud/src/infrastructure/fork-config.ts
+EXECUTOR_FORK_DEPLOYMENT_SCOPE  Config.String in apps/hosted/cloud/src/infrastructure/fork-config.ts
+EXECUTOR_FORK_OAUTH_CALLBACK_ORIGIN  Config.String in apps/hosted/cloud/src/infrastructure/deploy-settings.ts
 EXECUTOR_OAUTH_CALLBACK_URL  Config.String in apps/hosted/cloud/src/implementation/oauth-proxy-settings.ts
 EXECUTOR_OAUTH_CALLBACK_URL  Config.String in apps/hosted/server/src/implementation/auth.ts
 EXECUTOR_OAUTH_CLIENT_METADATA_URL  Config.String in apps/hosted/cloud/src/infrastructure/client-metadata.ts
 EXECUTOR_OAUTH_CLIENT_METADATA_URL  Config.String in apps/hosted/server/src/implementation/oauth-client-metadata.ts
 EXECUTOR_POSTHOG_HOST  Config.String in packages/telemetry/src/product-analytics.ts
 EXECUTOR_POSTHOG_PUBLIC_KEY  Config.String in packages/telemetry/src/product-analytics.ts
+EXECUTOR_RELEASE_REPOSITORY  Config.String in apps/hosted/cloud/src/infrastructure/site.ts
 EXECUTOR_ROLE_HOSTS_DOMAIN  Config.String in apps/hosted/cloud/src/infrastructure/stage.ts
+EXECUTOR_TELEMETRY_DATASET_PREFIX  Config.NonEmptyString in apps/hosted/cloud/src/infrastructure/fork-config.ts
 EXECUTOR_TEST_CATALOG_COPY_REBUILD_PACE  Config.Int in packages/app-management/src/implementation/host-data-steps.ts
 EXECUTOR_TEST_COMPILER_UNAVAILABLE  Config.String in packages/sdk/src/implementation/workerd-client.ts
 EXECUTOR_TEST_WORKFLOW_ENGINE_FAULTS  Config.String in apps/hosted/cloud/src/infrastructure/workflows.ts
@@ -107,7 +114,6 @@ TEST_STAGE_APP_ORGANIZATION  Config.String in apps/hosted/cloud/src/infrastructu
 TEST_STAGE_AUTH_RATE_LIMIT  Config.Boolean in apps/hosted/cloud/src/infrastructure/stage.ts
 TEST_STAGE_DATABASE  Config.NonEmptyString in apps/hosted/cloud/src/infrastructure/preview-database.ts
 TEST_STAGE_DATABASE_FOR  Config.String in apps/hosted/cloud/src/infrastructure/apps-platform-setting.ts
-TEST_STAGE_DOMAIN  Config.String in apps/hosted/cloud/src/infrastructure/stage.ts
 TEST_STAGE_EMULATOR_HOST  Config.String in apps/hosted/cloud/src/infrastructure/emulators.ts
 TEST_STAGE_EXPIRES_AT  Config.Number in apps/hosted/cloud/src/infrastructure/test-stage-expiry.ts
 TEST_STAGE_FIXTURE_CONTROL  Config.Redacted in apps/hosted/cloud/src/infrastructure/database.ts

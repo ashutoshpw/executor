@@ -20,45 +20,45 @@ instructions 001: # Executor
 instructions 002: 
 instructions 003: ## What Executor is
 instructions 004: 
-instructions 005: Executor is a host that runs apps: TypeScript packages that expose tools,
-instructions 006: storage, UI, accounts and background work. Agents reach every app through the
-instructions 007: MCP tools `skills`, `search`, `describe`, `call` and `execute`, with each app's
-instructions 008: slug as its namespace. Credentials go only through Executor's secure connection
-instructions 009: links, never through chat or source code. Some calls pause for user approval.
-instructions 010: This is the Executor app's `executor` skill. Read its other skills with
-instructions 011: `skills({app: "executor", name: "code-mode"})`; `skills({})` lists them all.
-instructions 012: 
-instructions 013: ## Find and call tools
+instructions 005: Executor hosts TypeScript apps with tools, storage, UI, accounts and background work. Use `skills`,
+instructions 006: `search`, `describe`, `call` and `execute` under each app's slug. Credentials go only through secure
+instructions 007: Executor links, never chat or source; some calls pause for approval. `skills({app: "executor",
+instructions 008: name: "code-mode"})` reads a skill; `skills({})` lists all.
+instructions 009: 
+instructions 010: ## Find and call tools
+instructions 011: 
+instructions 012: `search({ query: "..." })` returns each tool's exact `path`, such as `tools.<slug>.<tool>`, and
+instructions 013: input type; `describe({ paths })` returns full signatures. Never guess argument names.
 instructions 014: 
-instructions 015: `search({ query: "..." })` returns each tool's exact `path`, such as
-instructions 016: `tools.<slug>.<tool>`, and input type; `describe({ paths })` returns full
-instructions 017: signatures. Never guess argument names.
-instructions 018: 
-instructions 019: For a few independent calls, use `call({ calls: { path, input } })`; an array
-instructions 020: of calls runs concurrently. Each result has `ok` and its `value` or `error`.
-instructions 021: 
-instructions 022: Write a JavaScript program for `execute` when one call's result feeds another,
-instructions 023: or a large result should be filtered before it reaches you. Inside it, the same
-instructions 024: paths are async functions, and `tools.search` and `tools.search.describe` work
-instructions 025: as above. Return only the data you need. For depth, read the `code-mode` skill;
-instructions 026: it says how to see images, hear audio and read files tools return, not base64.
-instructions 027: When `call` or `execute` pauses for approval or input, show the request to the
-instructions 028: user and resume it; never repeat the call or run the program again.
-instructions 029: 
-instructions 030: ## Build an app
-instructions 031: 
-instructions 032: Build an app when no existing app provides the tools, data, UI or automation
-instructions 033: the user needs. For a known service, search the catalog first:
-instructions 034: `organization.catalog({ query: { search: "gmail", limit: "20" } })`, then
-instructions 035: `apps.install` a match or `apps.importCustom` a remote MCP URL. With a shell,
-instructions 036: use the `executor apps` CLI, else `execute`; read the `app-authoring` skill first.
-instructions 037: 
-instructions 038: ## Send feedback
-instructions 039: 
-instructions 040: Send feedback with the Executor app's `feedback.submit` tool when Executor gets
-instructions 041: in your way, can't do something you need, works especially well, or the user
-instructions 042: has feedback. Before your final reply, check whether anything is worth
-instructions 043: reporting. Be specific; never include credentials or user data (`feedback.md`).
+instructions 015: For a few independent calls, use `call({ calls: { path, input } })`; an array
+instructions 016: of calls runs concurrently. Each result has `ok` and its `value` or `error`.
+instructions 017: 
+instructions 018: Use `execute` when calls depend on earlier results or you need to filter a large result. Paths become
+instructions 019: async functions; `tools.search` and `tools.search.describe` work as above. Return only needed data.
+instructions 020: Read `code-mode` for images, audio and files. When a call pauses for approval or input, show the
+instructions 021: request to the user and resume; never repeat the call or rerun the program.
+instructions 022: 
+instructions 023: Read a `resource_link` with `resources/read`, its signed URL if oversized, or `executor files get <id>`;
+instructions 024: never ask a tool for file bytes. To provide one, upload it with `tools.executor.files.uploadUrl` and an HTTP PUT (or `executor files put`), then pass its handle; approval requests cap at 100,000 bytes.
+instructions 025: 
+instructions 026: ## Build an app
+instructions 027: 
+instructions 028: Build an app when no existing app provides what the user needs. For known services, check Quick Add
+instructions 029: (`/org/<slug>/apps/add`) for published apps and remote MCP servers, or search
+instructions 030: `organization.catalog({ query: { search: "gmail", limit: "20" } })` and install with `apps.install`
+instructions 031: or `apps.importCustom`. With a shell, deploy a source directory using `executor apps`; otherwise
+instructions 032: build through `execute`. Read `app-authoring` first.
+instructions 033: 
+instructions 034: ## Dashboard links
+instructions 035: 
+instructions 036: Every dashboard page is under `/org/<slug>`, such as `/org/<slug>/apps/<appId>`; bare `/apps/<id>`
+instructions 037: does not exist. Prefer tool-returned URLs; see the docs' "Dashboard URLs" table.
+instructions 038: 
+instructions 039: ## Send feedback
+instructions 040: 
+instructions 041: Send `feedback.submit` when Executor gets in the user's way, fails, works especially well or the user
+instructions 042: has feedback. Before replying, check whether to report anything; be specific and never include
+instructions 043: credentials or user data (`feedback.md`).
 negotiated protocol "2025-03-26"  [only model at 2025-03-26; browser at 2025-03-26; automatic at 2025-03-26]
 negotiated protocol "2025-06-18"  [only at 2025-06-18]
 negotiated protocol "2025-11-25"  [only model at 2025-11-25; native at 2025-11-25, 2025-03-26; browser at 2025-11-25; automatic at 2025-11-25]
@@ -86,6 +86,8 @@ tool call  input.calls|2[].input: schema
 tool call  input.calls|2[].path description: An exact path from search, such as tools.github.issues.list.
 tool call  input.calls|2[].path: string
 tool call  input.calls|2[]: object
+tool call  input.taskId? description: Optional task ID (up to 128 printable characters) that groups the tool calls made for one task, such as a ticket number. Reuse the same value on every call for that task. Ignored when the request _meta sets executor/taskId.
+tool call  input.taskId?: string (maxLength 128)
 tool call  input: object
 tool call  meta anthropic/maxResultSizeChars: 500000  [not model at 2025-03-26; browser at 2025-03-26; automatic at 2025-03-26]
 tool call  output: object | object | object | object | object | object  [only at 2026-07-28]
@@ -332,6 +334,8 @@ tool execute  description 001: Run a JavaScript program over Executor apps, for 
 tool execute  description 001: Run a JavaScript program over Executor apps, for work where one result feeds another call or a large result should be filtered before it reaches you; for one or a few independent calls, use call instead. Find tools with the search tool or tools.search inside the program, and full signatures with describe or tools.search.describe({ paths }). The server instructions are the Executor app's entry skill; if your client did not show them, read it with skills({app:'executor',name:'executor'}). Never ask the user for secrets in chat; accounts connect through Executor's secure links. If approval-required or input-required is returned, show it to the user and call resume with their answer; never run the program's source again. External effects are not rolled back on error or cancellation. Send feedback with the Executor app's feedback.submit tool when Executor gets in your way or something works especially well.  [not native, browser]
 tool execute  description 001: Run a JavaScript program over Executor apps, for work where one result feeds another call or a large result should be filtered before it reaches you; for one or a few independent calls, use call instead. Find tools with the search tool or tools.search inside the program, and full signatures with describe or tools.search.describe({ paths }). The server instructions are the Executor app's entry skill; if your client did not show them, read it with skills({app:'executor',name:'executor'}). Never ask the user for secrets in chat; accounts connect through Executor's secure links. If approval-required or input-required is returned, show the user approvalUrl and call resume with requestId only; the user answers in their browser. Never submit the decision yourself or rerun the program to continue it. Earlier effects are not rolled back. Send feedback with the Executor app's feedback.submit tool when Executor gets in your way or something works especially well.  [only browser]
 tool execute  input.code: string (maxLength 65536)
+tool execute  input.taskId? description: Optional task ID (up to 128 printable characters) that groups the tool calls made for one task, such as a ticket number. Reuse the same value on every call for that task. Ignored when the request _meta sets executor/taskId.
+tool execute  input.taskId?: string (maxLength 128)
 tool execute  input: object
 tool execute  meta anthropic/maxResultSizeChars: 500000  [not model at 2025-03-26; browser at 2025-03-26; automatic at 2025-03-26]
 tool execute  output: object | object | object | object | object | object  [only at 2026-07-28]
@@ -561,6 +565,8 @@ tool resume  input.response|1: object  [not native, browser]
 tool resume  input.response|2._meta?: object | null  [not native, browser]
 tool resume  input.response|2.action: "cancel" | "decline"  [not native, browser]
 tool resume  input.response|2: object  [not native, browser]
+tool resume  input.taskId? description: Optional task ID (up to 128 printable characters) that groups the tool calls made for one task, such as a ticket number. Reuse the same value on every call for that task. Ignored when the request _meta sets executor/taskId.  [not native]
+tool resume  input.taskId?: string (maxLength 128)  [not native]
 tool resume  input: object  [not native]
 tool resume  meta anthropic/maxResultSizeChars: 500000  [not model at 2025-03-26; native; browser at 2025-03-26; automatic at 2025-03-26]
 tool resume  output: object | object | object | object | object | object  [only at 2026-07-28]

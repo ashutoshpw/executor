@@ -31,9 +31,9 @@ GET /api/organizations/:organization/apps/:app/skill-bundle  error 401: Unauthor
 GET /api/organizations/:organization/apps/:app/skill-bundle  error 403: Forbidden | OrganizationForbidden
 GET /api/organizations/:organization/apps/:app/skill-bundle  error 404: AccountNotFound | AppNotFound | VersionNotFound
 GET /api/organizations/:organization/apps/:app/skill-bundle  error 409: AccountRequired | AppNotDeployed | OAuthReconnectRequired | SkillRevisionChanged
-GET /api/organizations/:organization/apps/:app/skill-bundle  error 422: AccountSelectionInvalid
+GET /api/organizations/:organization/apps/:app/skill-bundle  error 422: AccountSelectionInvalid | AppEvaluationFailed | AppProviderFailed
 GET /api/organizations/:organization/apps/:app/skill-bundle  error 500: CredentialsError | StorageError
-GET /api/organizations/:organization/apps/:app/skill-bundle  error 502: AppEvaluationFailed | AppProviderFailed | OAuthRenewalFailed
+GET /api/organizations/:organization/apps/:app/skill-bundle  error 502: OAuthRenewalFailed
 GET /api/organizations/:organization/apps/:app/skill-bundle  error 503: AuthenticationUnavailable
 GET /api/organizations/:organization/apps/:app/skill-bundle  path app description: App ID, such as app_…, from the app's `id`. An app's slug or name is not accepted.
 GET /api/organizations/:organization/apps/:app/skill-bundle  path app: string (pattern "^app_[\\s\\S]+$")
@@ -67,9 +67,9 @@ GET /api/organizations/:organization/apps/:app/skills  error 401: Unauthorized
 GET /api/organizations/:organization/apps/:app/skills  error 403: Forbidden | OrganizationForbidden
 GET /api/organizations/:organization/apps/:app/skills  error 404: AccountNotFound | AppNotFound | VersionNotFound
 GET /api/organizations/:organization/apps/:app/skills  error 409: AccountRequired | AppNotDeployed | OAuthReconnectRequired | SkillRevisionChanged
-GET /api/organizations/:organization/apps/:app/skills  error 422: AccountSelectionInvalid
+GET /api/organizations/:organization/apps/:app/skills  error 422: AccountSelectionInvalid | AppEvaluationFailed | AppProviderFailed
 GET /api/organizations/:organization/apps/:app/skills  error 500: CredentialsError | StorageError
-GET /api/organizations/:organization/apps/:app/skills  error 502: AppEvaluationFailed | AppProviderFailed | OAuthRenewalFailed
+GET /api/organizations/:organization/apps/:app/skills  error 502: OAuthRenewalFailed
 GET /api/organizations/:organization/apps/:app/skills  error 503: AuthenticationUnavailable
 GET /api/organizations/:organization/apps/:app/skills  path app description: App ID, such as app_…, from the app's `id`. An app's slug or name is not accepted.
 GET /api/organizations/:organization/apps/:app/skills  path app: string (pattern "^app_[\\s\\S]+$")
@@ -104,9 +104,9 @@ GET /api/organizations/:organization/apps/:app/skills/:name  error 401: Unauthor
 GET /api/organizations/:organization/apps/:app/skills/:name  error 403: Forbidden | OrganizationForbidden
 GET /api/organizations/:organization/apps/:app/skills/:name  error 404: AccountNotFound | AppNotFound | AppSkillNotFound | VersionNotFound
 GET /api/organizations/:organization/apps/:app/skills/:name  error 409: AccountRequired | AppNotDeployed | OAuthReconnectRequired | SkillRevisionChanged
-GET /api/organizations/:organization/apps/:app/skills/:name  error 422: AccountSelectionInvalid
+GET /api/organizations/:organization/apps/:app/skills/:name  error 422: AccountSelectionInvalid | AppEvaluationFailed | AppProviderFailed
 GET /api/organizations/:organization/apps/:app/skills/:name  error 500: CredentialsError | StorageError
-GET /api/organizations/:organization/apps/:app/skills/:name  error 502: AppEvaluationFailed | AppProviderFailed | OAuthRenewalFailed
+GET /api/organizations/:organization/apps/:app/skills/:name  error 502: OAuthRenewalFailed
 GET /api/organizations/:organization/apps/:app/skills/:name  error 503: AuthenticationUnavailable
 GET /api/organizations/:organization/apps/:app/skills/:name  path app description: App ID, such as app_…, from the app's `id`. An app's slug or name is not accepted.
 GET /api/organizations/:organization/apps/:app/skills/:name  path app: string (pattern "^app_[\\s\\S]+$")

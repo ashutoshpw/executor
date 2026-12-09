@@ -8,6 +8,8 @@ BETTER_AUTH_URL  read through Effect Config
 DO_NOT_TRACK  read through Effect Config
 EXECUTOR_ANALYTICS_SECRET  read through Effect Config
 EXECUTOR_APPS_ALLOW_PRIVATE_FETCH  read through Effect Config
+EXECUTOR_APPS_FRAMEWORK_DIR  read through Effect Config
+EXECUTOR_APPS_FRAMEWORK_DISABLED  read through Effect Config
 EXECUTOR_APPS_PLATFORM  read through Effect Config
 EXECUTOR_APP_UI_BASE_URL  read through Effect Config
 EXECUTOR_APP_WORKERS  read through Effect Config
@@ -21,6 +23,9 @@ EXECUTOR_DISABLE_ANALYTICS  read through Effect Config
 EXECUTOR_ENCRYPTION_KEY  read through Effect Config
 EXECUTOR_ENVIRONMENT  read through Effect Config
 EXECUTOR_EVALUATION_MEMORY_MB  read through Effect Config
+EXECUTOR_FILE_HANDLE_PENDING_SECONDS  read through Effect Config
+EXECUTOR_FILE_HANDLE_SWEEP_SECONDS  read through Effect Config
+EXECUTOR_FILE_RESOURCE_READ_BYTES  read through Effect Config
 EXECUTOR_INSTALL_ID  read through Effect Config
 EXECUTOR_MCP_CLIENTS  read through Effect Config
 EXECUTOR_MCP_CLIENTS_PER_USER  read through Effect Config
@@ -36,6 +41,7 @@ EXECUTOR_OAUTH_SLACK_CLIENT_ID  read through Effect Config
 EXECUTOR_OAUTH_SLACK_CLIENT_SECRET  read through Effect Config
 EXECUTOR_POSTHOG_HOST  read through Effect Config
 EXECUTOR_POSTHOG_PUBLIC_KEY  read through Effect Config
+EXECUTOR_PUBLISHING_DOMAIN  read through Effect Config
 EXECUTOR_REGISTRY_URL  read through Effect Config
 EXECUTOR_SCHEDULE_CONCURRENCY  read through Effect Config
 EXECUTOR_TEST_EVENT_RETENTION_MS  read through Effect Config

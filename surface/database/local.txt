@@ -635,6 +635,30 @@ executor public.local_app_account_links  index local_app_account_links_account: 
 executor public.local_app_account_links  index local_app_account_links_app: CREATE UNIQUE INDEX local_app_account_links_app ON public.local_app_account_links USING btree (app, requirement, account) WHERE (subject IS NULL)
 executor public.local_app_account_links  index local_app_account_links_user: CREATE UNIQUE INDEX local_app_account_links_user ON public.local_app_account_links USING btree (app, subject, requirement, account) WHERE (subject IS NOT NULL)
 executor public.local_app_account_links  table
+executor public.local_file_handles  column content_type: text not null
+executor public.local_file_handles  column created_at: timestamp with time zone not null default now()
+executor public.local_file_handles  column creator_app_id: text
+executor public.local_file_handles  column expires_at: timestamp with time zone not null
+executor public.local_file_handles  column id: text not null
+executor public.local_file_handles  column owner: text not null
+executor public.local_file_handles  column sha256: text
+executor public.local_file_handles  column size: bigint
+executor public.local_file_handles  column state: text not null
+executor public.local_file_handles  constraint local_file_handles_check: CHECK (((state = 'pending'::text) OR (state = 'deleting'::text) OR ((sha256 IS NOT NULL) AND (size IS NOT NULL))))
+executor public.local_file_handles  constraint local_file_handles_content_type_not_null: NOT NULL content_type
+executor public.local_file_handles  constraint local_file_handles_created_at_not_null: NOT NULL created_at
+executor public.local_file_handles  constraint local_file_handles_expires_at_not_null: NOT NULL expires_at
+executor public.local_file_handles  constraint local_file_handles_id_not_null: NOT NULL id
+executor public.local_file_handles  constraint local_file_handles_owner_not_null: NOT NULL owner
+executor public.local_file_handles  constraint local_file_handles_pkey: PRIMARY KEY (id)
+executor public.local_file_handles  constraint local_file_handles_sha256_check: CHECK (((sha256 IS NULL) OR (sha256 ~ '^[0-9a-f]{64}$'::text)))
+executor public.local_file_handles  constraint local_file_handles_size_check: CHECK (((size IS NULL) OR (size >= 0)))
+executor public.local_file_handles  constraint local_file_handles_state_check: CHECK ((state = ANY (ARRAY['pending'::text, 'complete'::text, 'deleting'::text])))
+executor public.local_file_handles  constraint local_file_handles_state_not_null: NOT NULL state
+executor public.local_file_handles  index local_file_handles_expiry: CREATE INDEX local_file_handles_expiry ON public.local_file_handles USING btree (expires_at)
+executor public.local_file_handles  index local_file_handles_owner_sha256: CREATE UNIQUE INDEX local_file_handles_owner_sha256 ON public.local_file_handles USING btree (owner, sha256) WHERE (state = 'complete'::text)
+executor public.local_file_handles  index local_file_handles_pkey: CREATE UNIQUE INDEX local_file_handles_pkey ON public.local_file_handles USING btree (id)
+executor public.local_file_handles  table
 executor public.local_tool_call_accounts  column account_id: text not null
 executor public.local_tool_call_accounts  column account_name: text not null
 executor public.local_tool_call_accounts  column call_id: text not null

@@ -25,9 +25,9 @@ DELETE /api/organizations/:organization/webhook-setup/:app/:subscription  error 
 DELETE /api/organizations/:organization/webhook-setup/:app/:subscription  error 403: Forbidden | OrganizationForbidden
 DELETE /api/organizations/:organization/webhook-setup/:app/:subscription  error 404: AccountNotFound | AppNotFound | VersionNotFound | WebhookNotFound
 DELETE /api/organizations/:organization/webhook-setup/:app/:subscription  error 409: AccountRequired | AppNotDeployed | OAuthReconnectRequired | WebhookConflict
-DELETE /api/organizations/:organization/webhook-setup/:app/:subscription  error 422: AccountSelectionInvalid | WebhookFailed
+DELETE /api/organizations/:organization/webhook-setup/:app/:subscription  error 422: AccountSelectionInvalid | AppProviderFailed | WebhookFailed
 DELETE /api/organizations/:organization/webhook-setup/:app/:subscription  error 500: CredentialsError | StorageError
-DELETE /api/organizations/:organization/webhook-setup/:app/:subscription  error 502: AppProviderFailed | OAuthRenewalFailed
+DELETE /api/organizations/:organization/webhook-setup/:app/:subscription  error 502: OAuthRenewalFailed
 DELETE /api/organizations/:organization/webhook-setup/:app/:subscription  error 503: AuthenticationUnavailable
 DELETE /api/organizations/:organization/webhook-setup/:app/:subscription  path app description: App ID, such as app_…, from the app's `id`. An app's slug or name is not accepted.
 DELETE /api/organizations/:organization/webhook-setup/:app/:subscription  path app: string (pattern "^app_[\\s\\S]+$")
@@ -104,9 +104,9 @@ GET /api/organizations/:organization/webhook-setup/:app/:subscription  error 401
 GET /api/organizations/:organization/webhook-setup/:app/:subscription  error 403: Forbidden | OrganizationForbidden
 GET /api/organizations/:organization/webhook-setup/:app/:subscription  error 404: AccountNotFound | AppNotFound | VersionNotFound | WebhookNotFound
 GET /api/organizations/:organization/webhook-setup/:app/:subscription  error 409: AccountRequired | AppNotDeployed | OAuthReconnectRequired | WebhookConflict
-GET /api/organizations/:organization/webhook-setup/:app/:subscription  error 422: AccountSelectionInvalid | WebhookFailed
+GET /api/organizations/:organization/webhook-setup/:app/:subscription  error 422: AccountSelectionInvalid | AppProviderFailed | WebhookFailed
 GET /api/organizations/:organization/webhook-setup/:app/:subscription  error 500: CredentialsError | StorageError
-GET /api/organizations/:organization/webhook-setup/:app/:subscription  error 502: AppProviderFailed | OAuthRenewalFailed
+GET /api/organizations/:organization/webhook-setup/:app/:subscription  error 502: OAuthRenewalFailed
 GET /api/organizations/:organization/webhook-setup/:app/:subscription  error 503: AuthenticationUnavailable
 GET /api/organizations/:organization/webhook-setup/:app/:subscription  path app description: App ID, such as app_…, from the app's `id`. An app's slug or name is not accepted.
 GET /api/organizations/:organization/webhook-setup/:app/:subscription  path app: string (pattern "^app_[\\s\\S]+$")
@@ -140,9 +140,9 @@ POST /api/organizations/:organization/webhook-setup/:app/:subscription  error 40
 POST /api/organizations/:organization/webhook-setup/:app/:subscription  error 403: Forbidden | OrganizationForbidden
 POST /api/organizations/:organization/webhook-setup/:app/:subscription  error 404: AccountNotFound | AppNotFound | VersionNotFound | WebhookNotFound
 POST /api/organizations/:organization/webhook-setup/:app/:subscription  error 409: AccountRequired | AppNotDeployed | OAuthReconnectRequired | WebhookConflict
-POST /api/organizations/:organization/webhook-setup/:app/:subscription  error 422: AccountSelectionInvalid | WebhookFailed
+POST /api/organizations/:organization/webhook-setup/:app/:subscription  error 422: AccountSelectionInvalid | AppProviderFailed | WebhookFailed
 POST /api/organizations/:organization/webhook-setup/:app/:subscription  error 500: CredentialsError | StorageError
-POST /api/organizations/:organization/webhook-setup/:app/:subscription  error 502: AppProviderFailed | OAuthRenewalFailed
+POST /api/organizations/:organization/webhook-setup/:app/:subscription  error 502: OAuthRenewalFailed
 POST /api/organizations/:organization/webhook-setup/:app/:subscription  error 503: AuthenticationUnavailable
 POST /api/organizations/:organization/webhook-setup/:app/:subscription  path app description: App ID, such as app_…, from the app's `id`. An app's slug or name is not accepted.
 POST /api/organizations/:organization/webhook-setup/:app/:subscription  path app: string (pattern "^app_[\\s\\S]+$")
@@ -172,9 +172,9 @@ POST /api/organizations/:organization/webhook-setup/:app/:subscription/confirm-r
 POST /api/organizations/:organization/webhook-setup/:app/:subscription/confirm-removal  error 403: Forbidden | OrganizationForbidden
 POST /api/organizations/:organization/webhook-setup/:app/:subscription/confirm-removal  error 404: AccountNotFound | AppNotFound | VersionNotFound | WebhookNotFound
 POST /api/organizations/:organization/webhook-setup/:app/:subscription/confirm-removal  error 409: AccountRequired | AppNotDeployed | OAuthReconnectRequired | WebhookConflict
-POST /api/organizations/:organization/webhook-setup/:app/:subscription/confirm-removal  error 422: AccountSelectionInvalid | WebhookFailed
+POST /api/organizations/:organization/webhook-setup/:app/:subscription/confirm-removal  error 422: AccountSelectionInvalid | AppProviderFailed | WebhookFailed
 POST /api/organizations/:organization/webhook-setup/:app/:subscription/confirm-removal  error 500: CredentialsError | StorageError
-POST /api/organizations/:organization/webhook-setup/:app/:subscription/confirm-removal  error 502: AppProviderFailed | OAuthRenewalFailed
+POST /api/organizations/:organization/webhook-setup/:app/:subscription/confirm-removal  error 502: OAuthRenewalFailed
 POST /api/organizations/:organization/webhook-setup/:app/:subscription/confirm-removal  error 503: AuthenticationUnavailable
 POST /api/organizations/:organization/webhook-setup/:app/:subscription/confirm-removal  path app description: App ID, such as app_…, from the app's `id`. An app's slug or name is not accepted.
 POST /api/organizations/:organization/webhook-setup/:app/:subscription/confirm-removal  path app: string (pattern "^app_[\\s\\S]+$")

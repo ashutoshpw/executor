@@ -14,7 +14,7 @@ export const ReleaseCommandProduct = Schema.Literals([
 
 const source = `git clone --depth 1 --branch v2 https://github.com/${release.repository}.git executor-v2\ncd executor-v2`;
 const buildSelfHost = `${source}\nEXECUTOR_BUILD_VERSION="$(git rev-parse HEAD)" docker compose -f apps/hosted/self-host/compose.yaml up --build --detach`;
-const buildCli = `${source}\nbun install --frozen-lockfile\nbun run release:cli`;
+const buildCli = `${source}\nbun install --frozen-lockfile\nbun run ci products build --version "$(node -p "require('./apps/cli/package.json').version")" \\\n  --product "cli-archive@$(node -p 'process.platform + "-" + process.arch')" --output .local/releases`;
 
 export const releaseCommands = {
   cli: {
@@ -64,7 +64,10 @@ export const releaseCommands = {
   },
 };
 
+export const releaseCommandLanguage = (_product: typeof ReleaseCommandProduct.Type) => "bash";
+
 export const releaseCommandMarkdown = (product: unknown): string => {
-  const snippet = releaseCommands[Schema.decodeUnknownSync(ReleaseCommandProduct)(product)];
-  return `${snippet.description}\n\n\`\`\`bash\n${snippet.command}\n\`\`\``;
+  const name = Schema.decodeUnknownSync(ReleaseCommandProduct)(product);
+  const snippet = releaseCommands[name];
+  return `${snippet.description}\n\n\`\`\`${releaseCommandLanguage(name)}\n${snippet.command}\n\`\`\``;
 };

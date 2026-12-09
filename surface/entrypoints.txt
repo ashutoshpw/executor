@@ -23,13 +23,18 @@ cli executor apps git  apps.source
 cli executor apps history  apps.source
 cli executor apps install  publishing.install-published
 cli executor apps list  apps.browse-apps, sign-in.cli-sign-in
+cli executor apps login  sign-in.fork-apps-login
 cli executor apps publish  publishing.publish
 cli executor apps published  publishing.publish
+cli executor apps skills  skills.fork-apps-skills
 cli executor apps source  apps.source
 cli executor apps unpublish  publishing.publish
 cli executor call  tools.find-and-call
 cli executor describe  tools.find-and-call
 cli executor execute  tools.execute
+cli executor files  not a feature, internal: A command group that only prints its subcommands; each subcommand is claimed.
+cli executor files get  apps.fork-files
+cli executor files put  apps.fork-files
 cli executor login  sign-in.cli-sign-in
 cli executor logout  sign-in.cli-sign-in
 cli executor mcp  connections.stdio
@@ -65,6 +70,7 @@ http cloud * /api/auth/oauth2/register  connections.authorize-client
 http cloud * /api/auth/oauth2/revoke  connections.authorize-client
 http cloud * /api/auth/oauth2/token  connections.authorize-client
 http cloud * /api/email/unsubscribe  profile.email-preferences
+http cloud * /api/file-links/*  not a feature, protocol: The signed download and upload links a file's link endpoint mints, answered without any other credential; apps.fork-files is the feature.
 http cloud * /api/organizations/:organization/:first/*  not a feature, internal: Hands a request for a path today's API does not serve to the new-format twin when the caller acts for an organisation named in EXECUTOR_APPS_PLATFORM_ORGANIZATIONS; every other request is answered not found, as before.
 http cloud * /api/webhooks/:appId/:subscriptionId  automation.webhooks
 http cloud * /dashboard/api/apps-host/*  not a feature, internal: Hands a request for a path today's API does not serve to the new-format twin when the caller acts for an organisation named in EXECUTOR_APPS_PLATFORM_ORGANIZATIONS; every other request is answered not found, as before.
@@ -78,6 +84,7 @@ http cloud DELETE /api/organizations/:organization/apps/:app/accounts/app/:requi
 http cloud DELETE /api/organizations/:organization/apps/:app/accounts/user/:requirement/:account  accounts.app-accounts
 http cloud DELETE /api/organizations/:organization/apps/:app/schedules/:name/copies/:copy  automation.schedules
 http cloud DELETE /api/organizations/:organization/apps/:app/webhooks/:subscription  automation.webhooks
+http cloud DELETE /api/organizations/:organization/files/:handle  apps.fork-files
 http cloud DELETE /api/organizations/:organization/groups/:group  organizations.groups
 http cloud DELETE /api/organizations/:organization/oauth-clients/:client  accounts.oauth-clients
 http cloud DELETE /api/organizations/:organization/webhook-setup/:app/:subscription  automation.webhook-setup
@@ -94,6 +101,7 @@ http cloud GET /.well-known/oauth-protected-resource/api  not a feature, discove
 http cloud GET /.well-known/oauth-protected-resource/api/desktop  not a feature, discovery: OAuth metadata an MCP or API client reads before signing in; connections.authorize-client is the feature.
 http cloud GET /.well-known/oauth-protected-resource/mcp  connections.authorize-client
 http cloud GET /.well-known/oauth-protected-resource/mcp/toolkits/:toolkit  connections.legacy-urls
+http cloud GET /.well-known/oauth-protected-resource/org/:organization/mcp  not a feature, discovery: OAuth metadata an MCP client reads before signing in to an organization's own MCP URL; connections.authorize-client is the feature.
 http cloud GET /.well-known/openai-apps-challenge  not a feature, discovery: The domain check OpenAI reads to list Executor as a ChatGPT app.
 http cloud GET /.well-known/security.txt  not a feature, asset: Static files of the website, docs and dashboard.
 http cloud GET /_astro/*  not a feature, asset: Static files of the website, docs and dashboard.
@@ -157,8 +165,12 @@ http cloud GET /api/organizations/:organization/apps/:app/workspace  apps.source
 http cloud GET /api/organizations/:organization/apps/:app/workspace/display  apps.source
 http cloud GET /api/organizations/:organization/billing  billing.plans
 http cloud GET /api/organizations/:organization/billing/member-limit  organizations.members
+http cloud GET /api/organizations/:organization/blob-settings  apps.fork-files
 http cloud GET /api/organizations/:organization/catalog  apps.add-from-catalog
 http cloud GET /api/organizations/:organization/connections/:connection  accounts.connect-from-link
+http cloud GET /api/organizations/:organization/files  apps.fork-files
+http cloud GET /api/organizations/:organization/files/:handle  apps.fork-files
+http cloud GET /api/organizations/:organization/files/:handle/details  apps.fork-files
 http cloud GET /api/organizations/:organization/framework/describe  apps.create-app
 http cloud GET /api/organizations/:organization/framework/release  apps.create-app
 http cloud GET /api/organizations/:organization/framework/search  apps.create-app
@@ -176,8 +188,12 @@ http cloud GET /api/organizations/:organization/scheduled-runs  approvals.schedu
 http cloud GET /api/organizations/:organization/scheduled-runs/:run/approval  approvals.scheduled-run-approvals
 http cloud GET /api/organizations/:organization/setup  organizations.setup
 http cloud GET /api/organizations/:organization/setup/gate  organizations.setup
+http cloud GET /api/organizations/:organization/task-insights-settings  activity.fork-task-insights
+http cloud GET /api/organizations/:organization/tasks  activity.fork-task-insights
+http cloud GET /api/organizations/:organization/tasks/detail  activity.fork-task-insights
 http cloud GET /api/organizations/:organization/tool-calls  activity.tool-calls
 http cloud GET /api/organizations/:organization/tool-calls/filters  activity.tool-calls
+http cloud GET /api/organizations/:organization/usage  activity.fork-usage-insights
 http cloud GET /api/organizations/:organization/webhook-setup/:app/:subscription  automation.webhook-setup
 http cloud GET /api/registry/apps  publishing.app-directory
 http cloud GET /api/registry/file  publishing.app-directory
@@ -273,6 +289,8 @@ http cloud POST /api/organizations/:organization/connections/:connection/oauth/c
 http cloud POST /api/organizations/:organization/connections/:connection/oauth/start  accounts.connect-oauth
 http cloud POST /api/organizations/:organization/connections/:connection/submit  accounts.connect-from-link
 http cloud POST /api/organizations/:organization/feedback  not a feature, telemetry: Feedback typed into the sidebar's Feedback dialog goes to product analytics; it changes nothing in Executor.
+http cloud POST /api/organizations/:organization/files/:handle/download-url  apps.fork-files
+http cloud POST /api/organizations/:organization/files/upload-url  apps.fork-files
 http cloud POST /api/organizations/:organization/groups  organizations.groups
 http cloud POST /api/organizations/:organization/icon  organizations.organization-settings
 http cloud POST /api/organizations/:organization/mcp-agents/:agent/revoke  connections.manage-connections
@@ -289,8 +307,12 @@ http cloud POST /git/:owner/:repo/git-upload-pack  apps.source
 http cloud PUT /api/organizations/:organization/apps/:app/accounts/app/:requirement/:account  accounts.app-accounts
 http cloud PUT /api/organizations/:organization/apps/:app/accounts/user/:requirement/:account  accounts.app-accounts
 http cloud PUT /api/organizations/:organization/apps/:app/webhook-sources/:account/config  automation.webhooks
+http cloud PUT /api/organizations/:organization/blob-settings  apps.fork-files
+http cloud PUT /api/organizations/:organization/files  apps.fork-files
 http cloud PUT /api/organizations/:organization/mcp-connections/:connection  connections.manage-connections
+http cloud PUT /api/organizations/:organization/task-insights-settings  activity.fork-task-insights
 http local * /api/auth/*  connections.authorize-client
+http local * /api/file-links/*  not a feature, protocol: The signed download and upload links a file's link endpoint mints, answered without any other credential; apps.fork-files is the feature.
 http local * /api/webhooks/:appId/:subscriptionId  automation.webhooks
 http local * /mcp  connections.authorize-client
 http local DELETE /auth/session  local.open-dashboard
@@ -335,6 +357,7 @@ http local GET /api/apps/:app/history  apps.source
 http local GET /api/apps/:app/workspace  apps.source
 http local GET /api/apps/:app/workspace/display  apps.source
 http local GET /api/desktop/oauth-returns  accounts.connect-oauth
+http local GET /api/files/:handle  apps.fork-files
 http local GET /api/framework/describe  apps.create-app
 http local GET /api/framework/release  apps.create-app
 http local GET /api/framework/search  apps.create-app
@@ -433,6 +456,7 @@ http local GET /v1/oauth-clients  accounts.oauth-clients
 http local GET /v1/oauth-clients/:client  accounts.oauth-clients
 http local GET /v1/providers  accounts.browse-accounts
 http local GET /v1/publications  publishing.publish
+http local GET /v1/publications/catalog  publishing.fork-own-catalog
 http local GET /v1/publications/status  publishing.publish
 http local GET /v1/registry/apps  publishing.install-published
 http local GET /v1/registry/file  publishing.install-published
@@ -478,6 +502,8 @@ http local POST /api/apps/:app/publication  publishing.publish
 http local POST /api/apps/copies  apps.copy-app
 http local POST /api/desktop/oauth-returns  accounts.connect-oauth
 http local POST /api/events/relay/:subscriptionId  automation.webhooks
+http local POST /api/files/:handle/download-url  apps.fork-files
+http local POST /api/files/upload-url  apps.fork-files
 http local POST /auth/exchange  local.open-dashboard
 http local POST /auth/pair  local.open-dashboard
 http local POST /dashboard/api/accounts/:account/health  accounts.manage-account
@@ -540,12 +566,14 @@ http local POST /v1/tools/call  tools.find-and-call
 http local POST /v1/tools/resume  approvals.agent-approvals
 http local POST /webhook-setup/api/:app/:subscription  automation.webhook-setup
 http local POST /webhook-setup/api/:app/:subscription/confirm-removal  automation.webhook-setup
+http local PUT /api/files  apps.fork-files
 http local PUT /dashboard/api/apps/:app/accounts/app/:requirement/:account  accounts.app-accounts
 http local PUT /dashboard/api/apps/:app/accounts/user/:requirement/:account  accounts.app-accounts
 http local PUT /dashboard/api/apps/:app/webhook-sources/:account/config  automation.webhooks
 http local PUT /dashboard/api/mcp/connections/:connection  connections.manage-connections
 http local PUT /v1/apps/:app/webhook-sources/:account  automation.webhooks
 http self-host * /api/auth/*  connections.authorize-client, organizations.join-organization, organizations.members, organizations.organization-settings, profile.profile, profile.sessions, profile.tokens, sign-in.first-run-setup, sign-in.web-sign-in
+http self-host * /api/file-links/*  not a feature, protocol: The signed download and upload links a file's link endpoint mints, answered without any other credential; apps.fork-files is the feature.
 http self-host * /api/webhooks/:appId/:subscriptionId  automation.webhooks
 http self-host * /mcp  connections.authorize-client
 http self-host * /org/:organization/mcp  connections.authorize-client
@@ -555,6 +583,7 @@ http self-host DELETE /api/organizations/:organization/apps/:app/accounts/app/:r
 http self-host DELETE /api/organizations/:organization/apps/:app/accounts/user/:requirement/:account  accounts.app-accounts
 http self-host DELETE /api/organizations/:organization/apps/:app/schedules/:name/copies/:copy  automation.schedules
 http self-host DELETE /api/organizations/:organization/apps/:app/webhooks/:subscription  automation.webhooks
+http self-host DELETE /api/organizations/:organization/files/:handle  apps.fork-files
 http self-host DELETE /api/organizations/:organization/groups/:group  organizations.groups
 http self-host DELETE /api/organizations/:organization/oauth-clients/:client  accounts.oauth-clients
 http self-host DELETE /api/organizations/:organization/webhook-setup/:app/:subscription  automation.webhook-setup
@@ -568,6 +597,7 @@ http self-host GET /.well-known/oauth-protected-resource  not a feature, discove
 http self-host GET /.well-known/oauth-protected-resource/api  not a feature, discovery: OAuth metadata an MCP or API client reads before signing in; connections.authorize-client is the feature.
 http self-host GET /.well-known/oauth-protected-resource/api/desktop  not a feature, discovery: OAuth metadata an MCP or API client reads before signing in; connections.authorize-client is the feature.
 http self-host GET /.well-known/oauth-protected-resource/mcp  connections.authorize-client
+http self-host GET /.well-known/oauth-protected-resource/org/:organization/mcp  not a feature, discovery: OAuth metadata an MCP client reads before signing in to an organization's own MCP URL; connections.authorize-client is the feature.
 http self-host GET /_executor/*  not a feature, internal: An app's own host refuses Executor's paths so an app page cannot reach the product's API.
 http self-host GET /_executor/assets/:version/*  not a feature, asset: Static files of app pages.
 http self-host GET /_executor/auth/callback  apps.app-ui
@@ -622,8 +652,12 @@ http self-host GET /api/organizations/:organization/apps/:app/workflow-runs/:run
 http self-host GET /api/organizations/:organization/apps/:app/workflows  automation.workflows
 http self-host GET /api/organizations/:organization/apps/:app/workspace  apps.source
 http self-host GET /api/organizations/:organization/apps/:app/workspace/display  apps.source
+http self-host GET /api/organizations/:organization/blob-settings  apps.fork-files
 http self-host GET /api/organizations/:organization/catalog  apps.add-from-catalog
 http self-host GET /api/organizations/:organization/connections/:connection  accounts.connect-from-link
+http self-host GET /api/organizations/:organization/files  apps.fork-files
+http self-host GET /api/organizations/:organization/files/:handle  apps.fork-files
+http self-host GET /api/organizations/:organization/files/:handle/details  apps.fork-files
 http self-host GET /api/organizations/:organization/framework/describe  apps.create-app
 http self-host GET /api/organizations/:organization/framework/release  apps.create-app
 http self-host GET /api/organizations/:organization/framework/search  apps.create-app
@@ -638,9 +672,17 @@ http self-host GET /api/organizations/:organization/providers/:provider/oauth/:m
 http self-host GET /api/organizations/:organization/resources  apps.app-access
 http self-host GET /api/organizations/:organization/scheduled-runs  approvals.scheduled-run-approvals
 http self-host GET /api/organizations/:organization/scheduled-runs/:run/approval  approvals.scheduled-run-approvals
+http self-host GET /api/organizations/:organization/task-insights-settings  activity.fork-task-insights
+http self-host GET /api/organizations/:organization/tasks  activity.fork-task-insights
+http self-host GET /api/organizations/:organization/tasks/detail  activity.fork-task-insights
 http self-host GET /api/organizations/:organization/tool-calls  activity.tool-calls
 http self-host GET /api/organizations/:organization/tool-calls/filters  activity.tool-calls
+http self-host GET /api/organizations/:organization/usage  activity.fork-usage-insights
 http self-host GET /api/organizations/:organization/webhook-setup/:app/:subscription  automation.webhook-setup
+http self-host GET /api/registry/apps  publishing.fork-own-catalog
+http self-host GET /api/registry/file  publishing.fork-own-catalog
+http self-host GET /api/registry/icon  not a feature, asset: A listing's icon as an image, read from the server's public registry; publishing.fork-own-catalog is the feature.
+http self-host GET /api/registry/source  publishing.fork-own-catalog
 http self-host GET /api/self-host/update  install.self-host-update
 http self-host GET /api/viewer  organizations.switch-organization, profile.profile
 http self-host GET /app-auth  apps.app-ui
@@ -650,6 +692,7 @@ http self-host GET /mcp/*  not a feature, internal: An app's own host refuses Ex
 http self-host GET /mcp/whoami  not a feature, protocol: An MCP client asks who it is signed in as; connections.manage-connections is the feature.
 http self-host GET /oauth/client-metadata.json  not a feature, discovery: OAuth metadata an MCP or API client reads before signing in; connections.authorize-client is the feature.
 http self-host GET /openapi.json  not a feature, discovery: The OpenAPI document of the HTTP API; the API's endpoints are claimed by the features they serve.
+http self-host OPTIONS /api/registry/*  not a feature, protocol: The browser's CORS preflight before it reads the server's public registry; publishing.fork-own-catalog is the feature.
 http self-host PATCH /api/organizations/:organization/accounts/:account  accounts.manage-account
 http self-host PATCH /api/organizations/:organization/apps/:app/access  apps.app-access
 http self-host PATCH /api/organizations/:organization/apps/:app/name  apps.rename-app
@@ -697,6 +740,8 @@ http self-host POST /api/organizations/:organization/connections/:connection/oau
 http self-host POST /api/organizations/:organization/connections/:connection/oauth/start  accounts.connect-oauth
 http self-host POST /api/organizations/:organization/connections/:connection/submit  accounts.connect-from-link
 http self-host POST /api/organizations/:organization/feedback  not a feature, telemetry: Feedback typed into the sidebar's Feedback dialog goes to product analytics; it changes nothing in Executor.
+http self-host POST /api/organizations/:organization/files/:handle/download-url  apps.fork-files
+http self-host POST /api/organizations/:organization/files/upload-url  apps.fork-files
 http self-host POST /api/organizations/:organization/groups  organizations.groups
 http self-host POST /api/organizations/:organization/icon  organizations.organization-settings
 http self-host POST /api/organizations/:organization/mcp-agents/:agent/revoke  connections.manage-connections
@@ -713,7 +758,10 @@ http self-host POST /git/:owner/:repo/git-upload-pack  apps.source
 http self-host PUT /api/organizations/:organization/apps/:app/accounts/app/:requirement/:account  accounts.app-accounts
 http self-host PUT /api/organizations/:organization/apps/:app/accounts/user/:requirement/:account  accounts.app-accounts
 http self-host PUT /api/organizations/:organization/apps/:app/webhook-sources/:account/config  automation.webhooks
+http self-host PUT /api/organizations/:organization/blob-settings  apps.fork-files
+http self-host PUT /api/organizations/:organization/files  apps.fork-files
 http self-host PUT /api/organizations/:organization/mcp-connections/:connection  connections.manage-connections
+http self-host PUT /api/organizations/:organization/task-insights-settings  activity.fork-task-insights
 ipc executor-app:call  desktop.installed-apps
 ipc executor-app:hello  desktop.installed-apps
 ipc executor-app:notification  desktop.app-permissions
@@ -724,9 +772,9 @@ ipc executor-host:call  desktop.installed-apps
 ipc executor-host:installed  desktop.installed-apps
 ipc executor-host:server  not a feature, internal: The desktop preload asks the main process which server a window shows before the page loads.
 ipc executor-menu:choice  desktop.accounts
-mcp call  approvals.agent-approvals, tools.executor-app, tools.find-and-call
+mcp call  activity.fork-task-insights, approvals.agent-approvals, tools.executor-app, tools.find-and-call
 mcp describe  tools.find-and-call
-mcp execute  approvals.agent-approvals, tools.execute, tools.executor-app
+mcp execute  activity.fork-task-insights, approvals.agent-approvals, tools.execute, tools.executor-app
 mcp resume  approvals.agent-approvals
 mcp search  tools.executor-app, tools.find-and-call
 mcp skills  skills.read-skills
@@ -745,7 +793,7 @@ web cloud /login/sso  sign-in.web-sign-in
 web cloud /mcp/approve/$requestId  approvals.agent-approvals
 web cloud /mcp/authorize  connections.authorize-client, connections.legacy-urls
 web cloud /oauth/callback  accounts.connect-oauth
-web cloud /org/$organizationSlug  apps.browse-apps, organizations.switch-organization
+web cloud /org/$organizationSlug  activity.fork-usage-insights, apps.browse-apps, organizations.switch-organization
 web cloud /org/$organizationSlug/accounts  accounts.browse-accounts, accounts.manage-account, accounts.oauth-clients
 web cloud /org/$organizationSlug/activity  activity.tool-calls
 web cloud /org/$organizationSlug/api-keys  profile.tokens
@@ -759,12 +807,14 @@ web cloud /org/$organizationSlug/billing  billing.plans
 web cloud /org/$organizationSlug/connect  connections.connect-assistant, connections.manage-connections
 web cloud /org/$organizationSlug/connect/$connectionId  connections.manage-connections
 web cloud /org/$organizationSlug/connections/$connectionId  accounts.connect-from-link
+web cloud /org/$organizationSlug/files  apps.fork-files
 web cloud /org/$organizationSlug/groups  organizations.groups
 web cloud /org/$organizationSlug/groups/$groupId  organizations.groups
-web cloud /org/$organizationSlug/organization  billing.plans, organizations.delete-organization, organizations.members, organizations.organization-settings
+web cloud /org/$organizationSlug/organization  activity.fork-task-insights, apps.fork-files, billing.plans, organizations.delete-organization, organizations.members, organizations.organization-settings
 web cloud /org/$organizationSlug/setup  organizations.setup
 web cloud /org/$organizationSlug/setup/accounts  organizations.setup
 web cloud /org/$organizationSlug/setup/assistant  organizations.setup
+web cloud /org/$organizationSlug/tasks  activity.fork-task-insights
 web cloud /org/$organizationSlug/webhooks/$appId/$subscriptionId  automation.webhook-setup
 web docs /docs  not a feature, content: Documentation pages.
 web docs /docs/account  not a feature, content: Documentation pages.
@@ -921,7 +971,7 @@ web self-host /login  organizations.join-organization, sign-in.first-run-setup, 
 web self-host /mcp/approve/$requestId  approvals.agent-approvals
 web self-host /mcp/authorize  connections.authorize-client
 web self-host /oauth/callback  accounts.connect-oauth
-web self-host /org/$organizationSlug  apps.browse-apps, organizations.switch-organization
+web self-host /org/$organizationSlug  activity.fork-usage-insights, apps.browse-apps, organizations.switch-organization
 web self-host /org/$organizationSlug/accounts  accounts.browse-accounts, accounts.manage-account, accounts.oauth-clients
 web self-host /org/$organizationSlug/activity  activity.tool-calls
 web self-host /org/$organizationSlug/api-keys  profile.tokens
@@ -934,10 +984,12 @@ web self-host /org/$organizationSlug/apps/add  apps.add-from-catalog, apps.add-f
 web self-host /org/$organizationSlug/connect  connections.connect-assistant, connections.manage-connections
 web self-host /org/$organizationSlug/connect/$connectionId  connections.manage-connections
 web self-host /org/$organizationSlug/connections/$connectionId  accounts.connect-from-link
+web self-host /org/$organizationSlug/files  apps.fork-files
 web self-host /org/$organizationSlug/groups  organizations.groups
 web self-host /org/$organizationSlug/groups/$groupId  organizations.groups
-web self-host /org/$organizationSlug/organization  organizations.members, organizations.organization-settings
+web self-host /org/$organizationSlug/organization  activity.fork-task-insights, apps.fork-files, organizations.members, organizations.organization-settings
 web self-host /org/$organizationSlug/setup  organizations.setup
 web self-host /org/$organizationSlug/setup/accounts  organizations.setup
 web self-host /org/$organizationSlug/setup/assistant  organizations.setup
+web self-host /org/$organizationSlug/tasks  activity.fork-task-insights
 web self-host /org/$organizationSlug/webhooks/$appId/$subscriptionId  automation.webhook-setup

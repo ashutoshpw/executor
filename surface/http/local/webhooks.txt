@@ -22,9 +22,9 @@ DELETE /v1/apps/:app/webhook-sources/:account  endpoint webhooks.unlink
 DELETE /v1/apps/:app/webhook-sources/:account  error 400: AccountChoiceUnsupported | RequestInvalid
 DELETE /v1/apps/:app/webhook-sources/:account  error 404: AccountNotFound | AppNotFound | VersionNotFound | WebhookNotFound
 DELETE /v1/apps/:app/webhook-sources/:account  error 409: AccountRequired | AppNotDeployed | OAuthReconnectRequired | WebhookConflict
-DELETE /v1/apps/:app/webhook-sources/:account  error 422: AccountSelectionInvalid | WebhookFailed
+DELETE /v1/apps/:app/webhook-sources/:account  error 422: AccountSelectionInvalid | AppProviderFailed | WebhookFailed
 DELETE /v1/apps/:app/webhook-sources/:account  error 500: CredentialsError | StorageError
-DELETE /v1/apps/:app/webhook-sources/:account  error 502: AppProviderFailed | OAuthRenewalFailed
+DELETE /v1/apps/:app/webhook-sources/:account  error 502: OAuthRenewalFailed
 DELETE /v1/apps/:app/webhook-sources/:account  path account: string (pattern "^acc_", minLength 3)
 DELETE /v1/apps/:app/webhook-sources/:account  path app description: App ID, such as app_…, from the app's `id`. An app's slug or name is not accepted.
 DELETE /v1/apps/:app/webhook-sources/:account  path app: string (pattern "^app_[\\s\\S]+$")
@@ -50,9 +50,9 @@ DELETE /v1/apps/:app/webhooks/:subscription  endpoint webhooks.remove
 DELETE /v1/apps/:app/webhooks/:subscription  error 400: AccountChoiceUnsupported | RequestInvalid
 DELETE /v1/apps/:app/webhooks/:subscription  error 404: AccountNotFound | AppNotFound | VersionNotFound | WebhookNotFound
 DELETE /v1/apps/:app/webhooks/:subscription  error 409: AccountRequired | AppNotDeployed | OAuthReconnectRequired | WebhookConflict
-DELETE /v1/apps/:app/webhooks/:subscription  error 422: AccountSelectionInvalid | WebhookFailed
+DELETE /v1/apps/:app/webhooks/:subscription  error 422: AccountSelectionInvalid | AppProviderFailed | WebhookFailed
 DELETE /v1/apps/:app/webhooks/:subscription  error 500: CredentialsError | StorageError
-DELETE /v1/apps/:app/webhooks/:subscription  error 502: AppProviderFailed | OAuthRenewalFailed
+DELETE /v1/apps/:app/webhooks/:subscription  error 502: OAuthRenewalFailed
 DELETE /v1/apps/:app/webhooks/:subscription  path app description: App ID, such as app_…, from the app's `id`. An app's slug or name is not accepted.
 DELETE /v1/apps/:app/webhooks/:subscription  path app: string (pattern "^app_[\\s\\S]+$")
 DELETE /v1/apps/:app/webhooks/:subscription  path subscription: string (pattern "^whk_[\\s\\S]+$")
@@ -81,9 +81,9 @@ GET /dashboard/api/apps/:app/webhook-sources  error 401: DashboardUnauthorized
 GET /dashboard/api/apps/:app/webhook-sources  error 403: DashboardForbidden
 GET /dashboard/api/apps/:app/webhook-sources  error 404: AccountNotFound | AppNotFound | VersionNotFound | WebhookNotFound
 GET /dashboard/api/apps/:app/webhook-sources  error 409: AccountRequired | AppNotDeployed | OAuthReconnectRequired | WebhookConflict
-GET /dashboard/api/apps/:app/webhook-sources  error 422: AccountSelectionInvalid | WebhookFailed
+GET /dashboard/api/apps/:app/webhook-sources  error 422: AccountSelectionInvalid | AppProviderFailed | WebhookFailed
 GET /dashboard/api/apps/:app/webhook-sources  error 500: CredentialsError | StorageError
-GET /dashboard/api/apps/:app/webhook-sources  error 502: AppProviderFailed | OAuthRenewalFailed
+GET /dashboard/api/apps/:app/webhook-sources  error 502: OAuthRenewalFailed
 GET /dashboard/api/apps/:app/webhook-sources  error 503: AuthStorageError
 GET /dashboard/api/apps/:app/webhook-sources  path app description: App ID, such as app_…, from the app's `id`. An app's slug or name is not accepted.
 GET /dashboard/api/apps/:app/webhook-sources  path app: string (pattern "^app_[\\s\\S]+$")
@@ -112,9 +112,9 @@ GET /dashboard/api/apps/:app/webhooks  error 401: DashboardUnauthorized
 GET /dashboard/api/apps/:app/webhooks  error 403: DashboardForbidden
 GET /dashboard/api/apps/:app/webhooks  error 404: AccountNotFound | AppNotFound | VersionNotFound | WebhookNotFound
 GET /dashboard/api/apps/:app/webhooks  error 409: AccountRequired | AppNotDeployed | OAuthReconnectRequired | WebhookConflict
-GET /dashboard/api/apps/:app/webhooks  error 422: AccountSelectionInvalid | WebhookFailed
+GET /dashboard/api/apps/:app/webhooks  error 422: AccountSelectionInvalid | AppProviderFailed | WebhookFailed
 GET /dashboard/api/apps/:app/webhooks  error 500: CredentialsError | StorageError
-GET /dashboard/api/apps/:app/webhooks  error 502: AppProviderFailed | OAuthRenewalFailed
+GET /dashboard/api/apps/:app/webhooks  error 502: OAuthRenewalFailed
 GET /dashboard/api/apps/:app/webhooks  error 503: AuthStorageError
 GET /dashboard/api/apps/:app/webhooks  path app description: App ID, such as app_…, from the app's `id`. An app's slug or name is not accepted.
 GET /dashboard/api/apps/:app/webhooks  path app: string (pattern "^app_[\\s\\S]+$")
@@ -134,9 +134,9 @@ GET /v1/apps/:app/webhook-definitions  endpoint webhooks.definitions
 GET /v1/apps/:app/webhook-definitions  error 400: AccountChoiceUnsupported | RequestInvalid
 GET /v1/apps/:app/webhook-definitions  error 404: AccountNotFound | AppNotFound | VersionNotFound | WebhookNotFound
 GET /v1/apps/:app/webhook-definitions  error 409: AccountRequired | AppNotDeployed | OAuthReconnectRequired | WebhookConflict
-GET /v1/apps/:app/webhook-definitions  error 422: AccountSelectionInvalid | WebhookFailed
+GET /v1/apps/:app/webhook-definitions  error 422: AccountSelectionInvalid | AppProviderFailed | WebhookFailed
 GET /v1/apps/:app/webhook-definitions  error 500: CredentialsError | StorageError
-GET /v1/apps/:app/webhook-definitions  error 502: AppProviderFailed | OAuthRenewalFailed
+GET /v1/apps/:app/webhook-definitions  error 502: OAuthRenewalFailed
 GET /v1/apps/:app/webhook-definitions  path app description: App ID, such as app_…, from the app's `id`. An app's slug or name is not accepted.
 GET /v1/apps/:app/webhook-definitions  path app: string (pattern "^app_[\\s\\S]+$")
 GET /v1/apps/:app/webhook-definitions  query accounts?: string
@@ -163,9 +163,9 @@ GET /v1/apps/:app/webhook-sources  endpoint webhooks.sources
 GET /v1/apps/:app/webhook-sources  error 400: AccountChoiceUnsupported | RequestInvalid
 GET /v1/apps/:app/webhook-sources  error 404: AccountNotFound | AppNotFound | VersionNotFound | WebhookNotFound
 GET /v1/apps/:app/webhook-sources  error 409: AccountRequired | AppNotDeployed | OAuthReconnectRequired | WebhookConflict
-GET /v1/apps/:app/webhook-sources  error 422: AccountSelectionInvalid | WebhookFailed
+GET /v1/apps/:app/webhook-sources  error 422: AccountSelectionInvalid | AppProviderFailed | WebhookFailed
 GET /v1/apps/:app/webhook-sources  error 500: CredentialsError | StorageError
-GET /v1/apps/:app/webhook-sources  error 502: AppProviderFailed | OAuthRenewalFailed
+GET /v1/apps/:app/webhook-sources  error 502: OAuthRenewalFailed
 GET /v1/apps/:app/webhook-sources  path app description: App ID, such as app_…, from the app's `id`. An app's slug or name is not accepted.
 GET /v1/apps/:app/webhook-sources  path app: string (pattern "^app_[\\s\\S]+$")
 GET /v1/apps/:app/webhooks  200 Success
@@ -191,9 +191,9 @@ GET /v1/apps/:app/webhooks  endpoint webhooks.list
 GET /v1/apps/:app/webhooks  error 400: AccountChoiceUnsupported | RequestInvalid
 GET /v1/apps/:app/webhooks  error 404: AccountNotFound | AppNotFound | VersionNotFound | WebhookNotFound
 GET /v1/apps/:app/webhooks  error 409: AccountRequired | AppNotDeployed | OAuthReconnectRequired | WebhookConflict
-GET /v1/apps/:app/webhooks  error 422: AccountSelectionInvalid | WebhookFailed
+GET /v1/apps/:app/webhooks  error 422: AccountSelectionInvalid | AppProviderFailed | WebhookFailed
 GET /v1/apps/:app/webhooks  error 500: CredentialsError | StorageError
-GET /v1/apps/:app/webhooks  error 502: AppProviderFailed | OAuthRenewalFailed
+GET /v1/apps/:app/webhooks  error 502: OAuthRenewalFailed
 GET /v1/apps/:app/webhooks  path app description: App ID, such as app_…, from the app's `id`. An app's slug or name is not accepted.
 GET /v1/apps/:app/webhooks  path app: string (pattern "^app_[\\s\\S]+$")
 GET /v1/apps/:app/webhooks/:subscription  200 Success
@@ -218,9 +218,9 @@ GET /v1/apps/:app/webhooks/:subscription  endpoint webhooks.get
 GET /v1/apps/:app/webhooks/:subscription  error 400: AccountChoiceUnsupported | RequestInvalid
 GET /v1/apps/:app/webhooks/:subscription  error 404: AccountNotFound | AppNotFound | VersionNotFound | WebhookNotFound
 GET /v1/apps/:app/webhooks/:subscription  error 409: AccountRequired | AppNotDeployed | OAuthReconnectRequired | WebhookConflict
-GET /v1/apps/:app/webhooks/:subscription  error 422: AccountSelectionInvalid | WebhookFailed
+GET /v1/apps/:app/webhooks/:subscription  error 422: AccountSelectionInvalid | AppProviderFailed | WebhookFailed
 GET /v1/apps/:app/webhooks/:subscription  error 500: CredentialsError | StorageError
-GET /v1/apps/:app/webhooks/:subscription  error 502: AppProviderFailed | OAuthRenewalFailed
+GET /v1/apps/:app/webhooks/:subscription  error 502: OAuthRenewalFailed
 GET /v1/apps/:app/webhooks/:subscription  path app description: App ID, such as app_…, from the app's `id`. An app's slug or name is not accepted.
 GET /v1/apps/:app/webhooks/:subscription  path app: string (pattern "^app_[\\s\\S]+$")
 GET /v1/apps/:app/webhooks/:subscription  path subscription: string (pattern "^whk_[\\s\\S]+$")
@@ -251,9 +251,9 @@ PATCH /v1/apps/:app/webhook-sources/:account  endpoint webhooks.configureSource
 PATCH /v1/apps/:app/webhook-sources/:account  error 400: AccountChoiceUnsupported | RequestInvalid
 PATCH /v1/apps/:app/webhook-sources/:account  error 404: AccountNotFound | AppNotFound | VersionNotFound | WebhookNotFound
 PATCH /v1/apps/:app/webhook-sources/:account  error 409: AccountRequired | AppNotDeployed | OAuthReconnectRequired | WebhookConflict
-PATCH /v1/apps/:app/webhook-sources/:account  error 422: AccountSelectionInvalid | WebhookFailed
+PATCH /v1/apps/:app/webhook-sources/:account  error 422: AccountSelectionInvalid | AppProviderFailed | WebhookFailed
 PATCH /v1/apps/:app/webhook-sources/:account  error 500: CredentialsError | StorageError
-PATCH /v1/apps/:app/webhook-sources/:account  error 502: AppProviderFailed | OAuthRenewalFailed
+PATCH /v1/apps/:app/webhook-sources/:account  error 502: OAuthRenewalFailed
 PATCH /v1/apps/:app/webhook-sources/:account  path account: string (pattern "^acc_", minLength 3)
 PATCH /v1/apps/:app/webhook-sources/:account  path app description: App ID, such as app_…, from the app's `id`. An app's slug or name is not accepted.
 PATCH /v1/apps/:app/webhook-sources/:account  path app: string (pattern "^app_[\\s\\S]+$")
@@ -281,9 +281,9 @@ POST /dashboard/api/apps/:app/webhooks/:subscription/reconcile  error 401: Dashb
 POST /dashboard/api/apps/:app/webhooks/:subscription/reconcile  error 403: DashboardForbidden
 POST /dashboard/api/apps/:app/webhooks/:subscription/reconcile  error 404: AccountNotFound | AppNotFound | VersionNotFound | WebhookNotFound
 POST /dashboard/api/apps/:app/webhooks/:subscription/reconcile  error 409: AccountRequired | AppNotDeployed | OAuthReconnectRequired | WebhookConflict
-POST /dashboard/api/apps/:app/webhooks/:subscription/reconcile  error 422: AccountSelectionInvalid | WebhookFailed
+POST /dashboard/api/apps/:app/webhooks/:subscription/reconcile  error 422: AccountSelectionInvalid | AppProviderFailed | WebhookFailed
 POST /dashboard/api/apps/:app/webhooks/:subscription/reconcile  error 500: CredentialsError | StorageError
-POST /dashboard/api/apps/:app/webhooks/:subscription/reconcile  error 502: AppProviderFailed | OAuthRenewalFailed
+POST /dashboard/api/apps/:app/webhooks/:subscription/reconcile  error 502: OAuthRenewalFailed
 POST /dashboard/api/apps/:app/webhooks/:subscription/reconcile  error 503: AuthStorageError
 POST /dashboard/api/apps/:app/webhooks/:subscription/reconcile  path app description: App ID, such as app_…, from the app's `id`. An app's slug or name is not accepted.
 POST /dashboard/api/apps/:app/webhooks/:subscription/reconcile  path app: string (pattern "^app_[\\s\\S]+$")
@@ -316,9 +316,9 @@ POST /v1/apps/:app/webhooks  endpoint webhooks.create
 POST /v1/apps/:app/webhooks  error 400: AccountChoiceUnsupported | RequestInvalid
 POST /v1/apps/:app/webhooks  error 404: AccountNotFound | AppNotFound | VersionNotFound | WebhookNotFound
 POST /v1/apps/:app/webhooks  error 409: AccountRequired | AppNotDeployed | OAuthReconnectRequired | WebhookConflict
-POST /v1/apps/:app/webhooks  error 422: AccountSelectionInvalid | WebhookFailed
+POST /v1/apps/:app/webhooks  error 422: AccountSelectionInvalid | AppProviderFailed | WebhookFailed
 POST /v1/apps/:app/webhooks  error 500: CredentialsError | StorageError
-POST /v1/apps/:app/webhooks  error 502: AppProviderFailed | OAuthRenewalFailed
+POST /v1/apps/:app/webhooks  error 502: OAuthRenewalFailed
 POST /v1/apps/:app/webhooks  path app description: App ID, such as app_…, from the app's `id`. An app's slug or name is not accepted.
 POST /v1/apps/:app/webhooks  path app: string (pattern "^app_[\\s\\S]+$")
 POST /v1/apps/:app/webhooks/:subscription/confirm-removal  200 Success
@@ -343,9 +343,9 @@ POST /v1/apps/:app/webhooks/:subscription/confirm-removal  endpoint webhooks.con
 POST /v1/apps/:app/webhooks/:subscription/confirm-removal  error 400: AccountChoiceUnsupported | RequestInvalid
 POST /v1/apps/:app/webhooks/:subscription/confirm-removal  error 404: AccountNotFound | AppNotFound | VersionNotFound | WebhookNotFound
 POST /v1/apps/:app/webhooks/:subscription/confirm-removal  error 409: AccountRequired | AppNotDeployed | OAuthReconnectRequired | WebhookConflict
-POST /v1/apps/:app/webhooks/:subscription/confirm-removal  error 422: AccountSelectionInvalid | WebhookFailed
+POST /v1/apps/:app/webhooks/:subscription/confirm-removal  error 422: AccountSelectionInvalid | AppProviderFailed | WebhookFailed
 POST /v1/apps/:app/webhooks/:subscription/confirm-removal  error 500: CredentialsError | StorageError
-POST /v1/apps/:app/webhooks/:subscription/confirm-removal  error 502: AppProviderFailed | OAuthRenewalFailed
+POST /v1/apps/:app/webhooks/:subscription/confirm-removal  error 502: OAuthRenewalFailed
 POST /v1/apps/:app/webhooks/:subscription/confirm-removal  path app description: App ID, such as app_…, from the app's `id`. An app's slug or name is not accepted.
 POST /v1/apps/:app/webhooks/:subscription/confirm-removal  path app: string (pattern "^app_[\\s\\S]+$")
 POST /v1/apps/:app/webhooks/:subscription/confirm-removal  path subscription: string (pattern "^whk_[\\s\\S]+$")
@@ -365,9 +365,9 @@ POST /v1/apps/:app/webhooks/:subscription/deliver  endpoint webhooks.deliver
 POST /v1/apps/:app/webhooks/:subscription/deliver  error 400: AccountChoiceUnsupported | RequestInvalid
 POST /v1/apps/:app/webhooks/:subscription/deliver  error 404: AccountNotFound | AppNotFound | VersionNotFound | WebhookNotFound
 POST /v1/apps/:app/webhooks/:subscription/deliver  error 409: AccountRequired | AppNotDeployed | OAuthReconnectRequired | WebhookConflict
-POST /v1/apps/:app/webhooks/:subscription/deliver  error 422: AccountSelectionInvalid | WebhookFailed
+POST /v1/apps/:app/webhooks/:subscription/deliver  error 422: AccountSelectionInvalid | AppProviderFailed | WebhookFailed
 POST /v1/apps/:app/webhooks/:subscription/deliver  error 500: CredentialsError | StorageError
-POST /v1/apps/:app/webhooks/:subscription/deliver  error 502: AppProviderFailed | OAuthRenewalFailed
+POST /v1/apps/:app/webhooks/:subscription/deliver  error 502: OAuthRenewalFailed
 POST /v1/apps/:app/webhooks/:subscription/deliver  path app description: App ID, such as app_…, from the app's `id`. An app's slug or name is not accepted.
 POST /v1/apps/:app/webhooks/:subscription/deliver  path app: string (pattern "^app_[\\s\\S]+$")
 POST /v1/apps/:app/webhooks/:subscription/deliver  path subscription: string (pattern "^whk_[\\s\\S]+$")
@@ -393,9 +393,9 @@ POST /v1/apps/:app/webhooks/:subscription/reconcile  endpoint webhooks.reconcile
 POST /v1/apps/:app/webhooks/:subscription/reconcile  error 400: AccountChoiceUnsupported | RequestInvalid
 POST /v1/apps/:app/webhooks/:subscription/reconcile  error 404: AccountNotFound | AppNotFound | VersionNotFound | WebhookNotFound
 POST /v1/apps/:app/webhooks/:subscription/reconcile  error 409: AccountRequired | AppNotDeployed | OAuthReconnectRequired | WebhookConflict
-POST /v1/apps/:app/webhooks/:subscription/reconcile  error 422: AccountSelectionInvalid | WebhookFailed
+POST /v1/apps/:app/webhooks/:subscription/reconcile  error 422: AccountSelectionInvalid | AppProviderFailed | WebhookFailed
 POST /v1/apps/:app/webhooks/:subscription/reconcile  error 500: CredentialsError | StorageError
-POST /v1/apps/:app/webhooks/:subscription/reconcile  error 502: AppProviderFailed | OAuthRenewalFailed
+POST /v1/apps/:app/webhooks/:subscription/reconcile  error 502: OAuthRenewalFailed
 POST /v1/apps/:app/webhooks/:subscription/reconcile  path app description: App ID, such as app_…, from the app's `id`. An app's slug or name is not accepted.
 POST /v1/apps/:app/webhooks/:subscription/reconcile  path app: string (pattern "^app_[\\s\\S]+$")
 POST /v1/apps/:app/webhooks/:subscription/reconcile  path subscription: string (pattern "^whk_[\\s\\S]+$")
@@ -424,9 +424,9 @@ PUT /dashboard/api/apps/:app/webhook-sources/:account/config  error 401: Dashboa
 PUT /dashboard/api/apps/:app/webhook-sources/:account/config  error 403: DashboardForbidden
 PUT /dashboard/api/apps/:app/webhook-sources/:account/config  error 404: AccountNotFound | AppNotFound | VersionNotFound | WebhookNotFound
 PUT /dashboard/api/apps/:app/webhook-sources/:account/config  error 409: AccountRequired | AppNotDeployed | OAuthReconnectRequired | WebhookConflict
-PUT /dashboard/api/apps/:app/webhook-sources/:account/config  error 422: AccountSelectionInvalid | WebhookFailed
+PUT /dashboard/api/apps/:app/webhook-sources/:account/config  error 422: AccountSelectionInvalid | AppProviderFailed | WebhookFailed
 PUT /dashboard/api/apps/:app/webhook-sources/:account/config  error 500: CredentialsError | StorageError
-PUT /dashboard/api/apps/:app/webhook-sources/:account/config  error 502: AppProviderFailed | OAuthRenewalFailed
+PUT /dashboard/api/apps/:app/webhook-sources/:account/config  error 502: OAuthRenewalFailed
 PUT /dashboard/api/apps/:app/webhook-sources/:account/config  error 503: AuthStorageError
 PUT /dashboard/api/apps/:app/webhook-sources/:account/config  path account: string (pattern "^acc_", minLength 3)
 PUT /dashboard/api/apps/:app/webhook-sources/:account/config  path app description: App ID, such as app_…, from the app's `id`. An app's slug or name is not accepted.
@@ -455,9 +455,9 @@ PUT /v1/apps/:app/webhook-sources/:account  endpoint webhooks.link
 PUT /v1/apps/:app/webhook-sources/:account  error 400: AccountChoiceUnsupported | RequestInvalid
 PUT /v1/apps/:app/webhook-sources/:account  error 404: AccountNotFound | AppNotFound | VersionNotFound | WebhookNotFound
 PUT /v1/apps/:app/webhook-sources/:account  error 409: AccountRequired | AppNotDeployed | OAuthReconnectRequired | WebhookConflict
-PUT /v1/apps/:app/webhook-sources/:account  error 422: AccountSelectionInvalid | WebhookFailed
+PUT /v1/apps/:app/webhook-sources/:account  error 422: AccountSelectionInvalid | AppProviderFailed | WebhookFailed
 PUT /v1/apps/:app/webhook-sources/:account  error 500: CredentialsError | StorageError
-PUT /v1/apps/:app/webhook-sources/:account  error 502: AppProviderFailed | OAuthRenewalFailed
+PUT /v1/apps/:app/webhook-sources/:account  error 502: OAuthRenewalFailed
 PUT /v1/apps/:app/webhook-sources/:account  path account: string (pattern "^acc_", minLength 3)
 PUT /v1/apps/:app/webhook-sources/:account  path app description: App ID, such as app_…, from the app's `id`. An app's slug or name is not accepted.
 PUT /v1/apps/:app/webhook-sources/:account  path app: string (pattern "^app_[\\s\\S]+$")

@@ -10,38 +10,38 @@ A behavior counts for a journey when a journey proves it, and for a test when an
 | --------------- | --------- | ---- | ------------ | --------- | ------- |
 | `local`         | 19        | 1    | 12           | 0         | 6       |
 | `install`       | 15        | 0    | 2            | 0         | 13      |
-| `sign-in`       | 23        | 0    | 18           | 3         | 2       |
+| `sign-in`       | 25        | 0    | 18           | 3         | 4       |
 | `organizations` | 30        | 0    | 21           | 0         | 9       |
 | `profile`       | 21        | 0    | 14           | 0         | 7       |
 | `billing`       | 5         | 0    | 2            | 0         | 3       |
-| `apps`          | 56        | 5    | 44           | 0         | 7       |
-| `publishing`    | 15        | 0    | 8            | 0         | 7       |
+| `apps`          | 75        | 5    | 44           | 0         | 26      |
+| `publishing`    | 19        | 0    | 8            | 0         | 11      |
 | `accounts`      | 39        | 0    | 29           | 0         | 10      |
 | `tools`         | 27        | 1    | 25           | 0         | 1       |
-| `skills`        | 11        | 1    | 9            | 0         | 1       |
+| `skills`        | 14        | 1    | 9            | 0         | 4       |
 | `automation`    | 25        | 0    | 22           | 0         | 3       |
 | `approvals`     | 13        | 0    | 11           | 0         | 2       |
 | `connections`   | 21        | 0    | 16           | 0         | 5       |
-| `activity`      | 8         | 0    | 7            | 0         | 1       |
+| `activity`      | 26        | 0    | 7            | 0         | 19      |
 | `desktop`       | 33        | 0    | 0            | 0         | 33      |
-| all             | 361       | 8    | 240          | 3         | 110     |
+| all             | 407       | 8    | 240          | 3         | 156     |
 
 ## Entrypoints
 
 | Scope            | Entrypoints | both | journey only | test only | neither |
 | ---------------- | ----------- | ---- | ------------ | --------- | ------- |
-| `cli`            | 39          | 2    | 36           | 0         | 1       |
-| `http cloud`     | 241         | 123  | 35           | 6         | 77      |
-| `http local`     | 255         | 96   | 117          | 0         | 42      |
-| `http self-host` | 169         | 123  | 19           | 2         | 25      |
+| `cli`            | 44          | 2    | 36           | 0         | 6       |
+| `http cloud`     | 257         | 123  | 35           | 6         | 93      |
+| `http local`     | 261         | 96   | 117          | 0         | 48      |
+| `http self-host` | 190         | 123  | 19           | 2         | 46      |
 | `ipc`            | 10          | 0    | 0            | 0         | 10      |
 | `mcp`            | 6           | 2    | 4            | 0         | 0       |
-| `web cloud`      | 36          | 0    | 33           | 0         | 3       |
+| `web cloud`      | 38          | 0    | 33           | 0         | 5       |
 | `web docs`       | 105         | 0    | 0            | 0         | 105     |
 | `web local`      | 19          | 0    | 18           | 0         | 1       |
 | `web marketing`  | 19          | 0    | 0            | 0         | 19      |
-| `web self-host`  | 32          | 0    | 29           | 0         | 3       |
-| all              | 931         | 346  | 291          | 8         | 286     |
+| `web self-host`  | 34          | 0    | 29           | 0         | 5       |
+| all              | 983         | 346  | 291          | 8         | 338     |
 
 ## Invariants
 
@@ -382,6 +382,8 @@ The green result stands on 8 known defects. A test answers each one's smallest c
 - `sign-in.cli-sign-in/api-context` (works; cloud-api, self-host-api): journey `api-runtime.context-cloud (cloud-api)`, `api-runtime.context-self-host (self-host-api)`
 - `sign-in.first-run-setup/create-administrator` (works; self-host-web): journey `first-run-setup.create (self-host-web)`
 - `sign-in.first-run-setup/setup-only-once` (refuses; self-host-web): journey `first-run-setup.only-once (self-host-web)`
+- `sign-in.fork-apps-login/code-approved-in-browser` (works; cli): neither
+- `sign-in.fork-apps-login/invalid-host` (refuses; cli): neither
 - `sign-in.web-sign-in/social-sign-in` (works; cloud-web): journey `web-sign-in.social-cloud (cloud-web)`
 - `sign-in.web-sign-in/email-code-sign-in` (works; cloud-web): journey `web-sign-in.email-code-cloud (cloud-web)`
 - `sign-in.web-sign-in/passkey-sign-in` (works; cloud-web): journey `web-sign-in.passkey-cloud (cloud-web)`
@@ -503,6 +505,25 @@ The green result stands on 8 known defects. A test answers each one's smallest c
 - `apps.deploy/activate-older-version` (works; cloud-web, self-host-web): journey `hosted-manage-app.activate-cloud (cloud-web)`, `hosted-manage-app.activate-self-host (self-host-web)`
 - `apps.deploy/not-deployed-marker` (works; local-web, cloud-web, self-host-web): journey `deploy.web-latest (local-web)`, `hosted-app.deploy-cloud (cloud-web)`, `hosted-app.deploy-self-host (self-host-web)`
 - `apps.deploy/api-deploy` (works; local-api, cloud-api, self-host-api): journey `api-apps.deploy-cloud (cloud-api)`, `api-apps.deploy-local (local-api)`, `api-apps.deploy-self-host (self-host-api)`
+- `apps.fork-files/list` (works; cloud-web, self-host-web): neither
+- `apps.fork-files/filter-by-app` (works; cloud-web, self-host-web): neither
+- `apps.fork-files/preview` (works; cloud-web, self-host-web): neither
+- `apps.fork-files/download` (works; cloud-web, self-host-web): neither
+- `apps.fork-files/delete` (works; cloud-web, self-host-web): neither
+- `apps.fork-files/delete-needs-manage` (refuses; cloud-web, self-host-web): neither
+- `apps.fork-files/missing-file` (refuses; cloud-web, self-host-web): neither
+- `apps.fork-files/lifetime` (works; cloud-web, self-host-web): neither
+- `apps.fork-files/lifetime-admins-only` (refuses; cloud-web, self-host-web): neither
+- `apps.fork-files/lifetime-out-of-range` (refuses; cloud-web, self-host-web, cloud-api, self-host-api): neither
+- `apps.fork-files/api-upload` (works; local-api, cloud-api, self-host-api): neither
+- `apps.fork-files/api-download` (works; local-api, cloud-api, self-host-api): neither
+- `apps.fork-files/api-links` (works; local-api, cloud-api, self-host-api): neither
+- `apps.fork-files/api-unknown-file` (refuses; local-api, cloud-api, self-host-api): neither
+- `apps.fork-files/api-manage` (works; cloud-api, self-host-api): neither
+- `apps.fork-files/cli-put` (works; cli): neither
+- `apps.fork-files/cli-get` (works; cli): neither
+- `apps.fork-files/cli-get-terminal` (refuses; cli): neither
+- `apps.fork-files/mcp-resource` (works; mcp): neither
 - `apps.rename-app/rename` (works; local-web, cloud-web, self-host-web): journey `rename-app.rename (local-web)`
 - `apps.rename-app/name-taken` (refuses; local-web, cloud-web, self-host-web): journey `hosted-manage-app.name-taken-cloud (cloud-web)`, `hosted-manage-app.name-taken-self-host (self-host-web)`, `rename-app.name-taken (local-web)`
 - `apps.rename-app/api-rename` (works; local-api, cloud-api, self-host-api): journey `api-apps.rename-cloud (cloud-api)`, `api-apps.rename-local (local-api)`, `api-apps.rename-self-host (self-host-api)`; test `local-apps-model.agrees-with-model`
@@ -521,6 +542,10 @@ The green result stands on 8 known defects. A test answers each one's smallest c
 - `publishing.app-directory/read-source` (works; marketing): neither
 - `publishing.app-directory/copy-link` (works; marketing): neither
 - `publishing.app-directory/unpublished-app` (refuses; marketing): neither
+- `publishing.fork-own-catalog/public-registry` (works; self-host-api): neither
+- `publishing.fork-own-catalog/own-listings-only` (works; self-host-api): neither
+- `publishing.fork-own-catalog/unknown-listing` (refuses; self-host-api): neither
+- `publishing.fork-own-catalog/layered-catalog` (works; local-api): neither
 - `publishing.install-published/list-published` (works; cli): neither
 - `publishing.install-published/install` (works; cli): journey `cli-sign-in.install-cloud (cli)`
 - `publishing.install-published/upstream-changes-do-not-follow` (works; cli): journey `cli-sign-in.install-cloud (cli)`
@@ -612,6 +637,9 @@ The green result stands on 8 known defects. A test answers each one's smallest c
 - `skills.edit-skills/deploy-fails-after-save` (fails; local-web, cloud-web, self-host-web): journey `edit-skills.deploy-fails (local-web)`, `hosted-skills.not-live-cloud (cloud-web)`, `hosted-skills.not-live-self-host (self-host-web)`
 - `skills.edit-skills/read-only-skill` (refuses; local-web, cloud-web, self-host-web): journey `edit-skills.read-only (local-web)`, `hosted-skills.read-only-cloud (cloud-web)`, `hosted-skills.read-only-self-host (self-host-web)`
 - `skills.edit-skills/discard` (works; local-web, cloud-web, self-host-web): journey `edit-skills.discard (local-web)`, `hosted-skills.discard-cloud (cloud-web)`, `hosted-skills.discard-self-host (self-host-web)`
+- `skills.fork-apps-skills/list-skills` (works; cli): neither
+- `skills.fork-apps-skills/read-skill` (works; cli): neither
+- `skills.fork-apps-skills/unknown-skill` (refuses; cli): neither
 - `skills.read-skills/list-skills` (works; local-web, cloud-web, self-host-web, cli, mcp): journey `hosted-skills.read-cloud (cloud-web)`, `hosted-skills.read-self-host (self-host-web)`, `read-skills.cli (cli)`, `read-skills.mcp (mcp)`, `read-skills.web (local-web)`; test `local-mcp.lists-tools-then-skills`
 - `skills.read-skills/read-skill` (works; local-web, cloud-web, self-host-web, cli, mcp): journey `hosted-skills.read-cloud (cloud-web)`, `hosted-skills.read-self-host (self-host-web)`, `read-skills.cli (cli)`, `read-skills.mcp (mcp)`, `read-skills.web (local-web)`
 - `skills.read-skills/copy-prompt` (works; local-web, cloud-web, self-host-web): neither
@@ -689,6 +717,24 @@ The green result stands on 8 known defects. A test answers each one's smallest c
 
 ### `activity`
 
+- `activity.fork-task-insights/list` (works; cloud-web, self-host-web): neither
+- `activity.fork-task-insights/without-task-id` (works; cloud-web, self-host-web): neither
+- `activity.fork-task-insights/detail` (works; cloud-web, self-host-web): neither
+- `activity.fork-task-insights/masked` (works; cloud-web, self-host-web, cloud-api, self-host-api): neither
+- `activity.fork-task-insights/linked-files` (works; cloud-web, self-host-web): neither
+- `activity.fork-task-insights/members-refused` (refuses; cloud-web, self-host-web): neither
+- `activity.fork-task-insights/unavailable` (works; cloud-web, self-host-web): neither
+- `activity.fork-task-insights/recording-settings` (works; cloud-web, self-host-web): neither
+- `activity.fork-task-insights/recording-off-deletes` (works; cloud-web, self-host-web): neither
+- `activity.fork-task-insights/invalid-masked-names` (refuses; cloud-web, self-host-web, cloud-api, self-host-api): neither
+- `activity.fork-task-insights/api-list` (works; cloud-api, self-host-api): neither
+- `activity.fork-task-insights/api-settings` (works; cloud-api, self-host-api): neither
+- `activity.fork-task-insights/mcp-task-id` (works; mcp): neither
+- `activity.fork-usage-insights/overview` (works; cloud-web, self-host-web): neither
+- `activity.fork-usage-insights/members-see-own` (works; cloud-web, self-host-web, cloud-api, self-host-api): neither
+- `activity.fork-usage-insights/empty` (works; cloud-web, self-host-web): neither
+- `activity.fork-usage-insights/unavailable` (works; cloud-web, self-host-web): neither
+- `activity.fork-usage-insights/api-usage` (works; cloud-api, self-host-api): neither
 - `activity.tool-calls/list` (works; local-web, cloud-web, self-host-web): journey `hosted-activity.empty-cloud (cloud-web)`, `hosted-activity.empty-self-host (self-host-web)`, `local-activity.empty (local-web)`
 - `activity.tool-calls/filter` (works; cloud-web, self-host-web): journey `hosted-activity.filter-cloud (cloud-web)`, `hosted-activity.filter-self-host (self-host-web)`
 - `activity.tool-calls/filter-local` (works; local-web): journey `local-activity.filter (local-web)`
@@ -751,13 +797,18 @@ The green result stands on 8 known defects. A test answers each one's smallest c
 - `cli executor apps history`: feature journey `api-apps.commit-cloud`, `api-apps.commit-local`, `api-apps.commit-self-host`, `cli-sign-in.clone-cloud`, `cli-sign-in.clone-self-host`, `hosted-app.source-cloud`, `hosted-app.source-self-host`, `source.cli-files`, `source.cli-history`, `source.commit`, `source.out`, `source.stale-commit`, `source.web-files`, `source.web-history`
 - `cli executor apps install`: feature journey `cli-sign-in.install-cloud`
 - `cli executor apps list`: feature journey `api-apps.list-cloud`, `api-apps.list-local`, `api-apps.list-self-host`, `api-runtime.context-cloud`, `api-runtime.context-self-host`, `browse-apps.cli`, `browse-apps.web`, `cli-sign-in.approved-cloud`, `cli-sign-in.approved-self-host`, `cli-sign-in.apps-no-sign-in-host`, `cli-sign-in.denied-cloud`, `cli-sign-in.denied-self-host`, `cli-sign-in.logout-cloud`, `cli-sign-in.logout-self-host`, `cli-sign-in.no-sign-in-cloud`, `cli-sign-in.no-sign-in-self-host`, `cli-sign-in.whoami`, `cli-sign-in.wrong-code-cloud`, `cli-sign-in.wrong-code-self-host`
+- `cli executor apps login`: neither
 - `cli executor apps publish`: feature journey `api-runtime.publish-cloud`, `cli-sign-in.publish-cloud`, `cli-sign-in.publish-refused-cloud`, `hosted-publish.fix-first`, `hosted-publish.member-cloud`, `hosted-publish.other-scope`, `hosted-publish.publish`
 - `cli executor apps published`: feature journey `api-runtime.publish-cloud`, `cli-sign-in.publish-cloud`, `cli-sign-in.publish-refused-cloud`, `hosted-publish.fix-first`, `hosted-publish.member-cloud`, `hosted-publish.other-scope`, `hosted-publish.publish`
+- `cli executor apps skills`: neither
 - `cli executor apps source`: feature journey `api-apps.commit-cloud`, `api-apps.commit-local`, `api-apps.commit-self-host`, `cli-sign-in.clone-cloud`, `cli-sign-in.clone-self-host`, `hosted-app.source-cloud`, `hosted-app.source-self-host`, `source.cli-files`, `source.cli-history`, `source.commit`, `source.out`, `source.stale-commit`, `source.web-files`, `source.web-history`
 - `cli executor apps unpublish`: feature journey `api-runtime.publish-cloud`, `cli-sign-in.publish-cloud`, `cli-sign-in.publish-refused-cloud`, `hosted-publish.fix-first`, `hosted-publish.member-cloud`, `hosted-publish.other-scope`, `hosted-publish.publish`
 - `cli executor call`: feature journey `api-runtime.call-cloud`, `api-runtime.call-self-host`, `find-and-call.approval-cli`, `find-and-call.approval-mcp`, `find-and-call.call-cli`, `find-and-call.call-mcp`, `find-and-call.describe-cli`, `find-and-call.describe-mcp`, `find-and-call.search-cli`, `find-and-call.search-mcp`, `find-and-call.unavailable-mcp`
 - `cli executor describe`: feature journey `api-runtime.call-cloud`, `api-runtime.call-self-host`, `find-and-call.approval-cli`, `find-and-call.approval-mcp`, `find-and-call.call-cli`, `find-and-call.call-mcp`, `find-and-call.describe-cli`, `find-and-call.describe-mcp`, `find-and-call.search-cli`, `find-and-call.search-mcp`, `find-and-call.unavailable-mcp`
 - `cli executor execute`: feature journey `execute.chained-cli`, `execute.chained-mcp`, `execute.error-cli`, `execute.error-mcp`, `execute.limits-cli`, `execute.limits-mcp`, `execute.pause-cli`, `execute.pause-mcp`
+- `cli executor files`: neither
+- `cli executor files get`: neither
+- `cli executor files put`: neither
 - `cli executor login`: feature journey `api-runtime.context-cloud`, `api-runtime.context-self-host`, `cli-sign-in.approved-cloud`, `cli-sign-in.approved-self-host`, `cli-sign-in.apps-no-sign-in-host`, `cli-sign-in.denied-cloud`, `cli-sign-in.denied-self-host`, `cli-sign-in.logout-cloud`, `cli-sign-in.logout-self-host`, `cli-sign-in.no-sign-in-cloud`, `cli-sign-in.no-sign-in-self-host`, `cli-sign-in.whoami`, `cli-sign-in.wrong-code-cloud`, `cli-sign-in.wrong-code-self-host`; test `cli-sign-in-renewal.refused-renewal-asks-for-login`
 - `cli executor logout`: feature journey `api-runtime.context-cloud`, `api-runtime.context-self-host`, `cli-sign-in.approved-cloud`, `cli-sign-in.approved-self-host`, `cli-sign-in.apps-no-sign-in-host`, `cli-sign-in.denied-cloud`, `cli-sign-in.denied-self-host`, `cli-sign-in.logout-cloud`, `cli-sign-in.logout-self-host`, `cli-sign-in.no-sign-in-cloud`, `cli-sign-in.no-sign-in-self-host`, `cli-sign-in.whoami`, `cli-sign-in.wrong-code-cloud`, `cli-sign-in.wrong-code-self-host`
 - `cli executor mcp`: feature journey `stdio.host-unreachable`, `stdio.serve-host`
@@ -796,6 +847,7 @@ The green result stands on 8 known defects. A test answers each one's smallest c
 - `http cloud * /api/auth/oauth2/revoke`: feature journey `authorize-client.all-apps`, `authorize-client.approvals`, `authorize-client.cancel`, `authorize-client.connection`, `authorize-client.failed-request`, `hosted-authorize-client.approvals-cloud`, `hosted-authorize-client.approvals-self-host`, `hosted-authorize-client.cancel-cloud`, `hosted-authorize-client.cancel-self-host`, `hosted-authorize-client.connect-cloud`, `hosted-authorize-client.connection-cloud`, `hosted-authorize-client.connection-self-host`, `hosted-authorize-client.failed-cloud`, `hosted-authorize-client.failed-self-host`
 - `http cloud * /api/auth/oauth2/token`: feature journey `authorize-client.all-apps`, `authorize-client.approvals`, `authorize-client.cancel`, `authorize-client.connection`, `authorize-client.failed-request`, `hosted-authorize-client.approvals-cloud`, `hosted-authorize-client.approvals-self-host`, `hosted-authorize-client.cancel-cloud`, `hosted-authorize-client.cancel-self-host`, `hosted-authorize-client.connect-cloud`, `hosted-authorize-client.connection-cloud`, `hosted-authorize-client.connection-self-host`, `hosted-authorize-client.failed-cloud`, `hosted-authorize-client.failed-self-host`
 - `http cloud * /api/email/unsubscribe`: feature journey `email-preferences.invalid-cloud`
+- `http cloud * /api/file-links/*`: neither
 - `http cloud * /api/organizations/:organization/:first/*`: neither
 - `http cloud * /api/webhooks/:appId/:subscriptionId`: feature journey `hosted-webhook-config.invalid-cloud`, `hosted-webhooks.delivery-cloud`, `webhooks.delivery`, `webhooks.invalid-configuration`, `webhooks.retry`, `webhooks.subscribe`
 - `http cloud * /dashboard/api/apps-host/*`: neither
@@ -809,6 +861,7 @@ The green result stands on 8 known defects. A test answers each one's smallest c
 - `http cloud DELETE /api/organizations/:organization/apps/:app/accounts/user/:requirement/:account`: feature journey `app-accounts.reconnect`, `app-accounts.unlink`, `hosted-app-accounts.editors-cloud`, `hosted-app-accounts.editors-self-host`, `hosted-app-accounts.reconnect-cloud`; test `hosted-api-conformance.declared-responses-only`
 - `http cloud DELETE /api/organizations/:organization/apps/:app/schedules/:name/copies/:copy`: feature journey `hosted-schedules.account-cloud`, `hosted-schedules.account-self-host`, `hosted-schedules.app-only-cloud`, `hosted-schedules.app-only-self-host`, `hosted-schedules.list-cloud`, `hosted-schedules.list-self-host`, `hosted-schedules.no-version-cloud`, `hosted-schedules.no-version-self-host`, `hosted-schedules.pause-cloud`, `hosted-schedules.pause-self-host`, `schedules.enable-pause`, `schedules.list`, `schedules.needs-account`, `schedules.not-deployed`, `schedules.run-now`; test `hosted-api-conformance.declared-responses-only`
 - `http cloud DELETE /api/organizations/:organization/apps/:app/webhooks/:subscription`: feature journey `hosted-webhook-config.invalid-cloud`, `hosted-webhooks.delivery-cloud`, `webhooks.delivery`, `webhooks.invalid-configuration`, `webhooks.retry`, `webhooks.subscribe`; test `hosted-api-conformance.declared-responses-only`
+- `http cloud DELETE /api/organizations/:organization/files/:handle`: neither
 - `http cloud DELETE /api/organizations/:organization/groups/:group`: feature journey `groups.manage-cloud`, `groups.manage-self-host`, `groups.member-cloud`, `groups.member-self-host`; test `hosted-api-conformance.declared-responses-only`
 - `http cloud DELETE /api/organizations/:organization/oauth-clients/:client`: feature journey `api-connect.clients-cloud`, `api-connect.clients-local`, `api-connect.clients-self-host`, `hosted-oauth-clients.edit-cloud`, `hosted-oauth-clients.register-cloud`, `hosted-oauth-clients.register-self-host`, `hosted-oauth-clients.who-can-use-cloud`, `hosted-oauth-clients.who-can-use-self-host`; test `hosted-api-conformance.declared-responses-only`
 - `http cloud DELETE /api/organizations/:organization/webhook-setup/:app/:subscription`: feature journey `hosted-webhook-setup.cancel-cloud`, `hosted-webhook-setup.cancel-self-host`, `hosted-webhook-setup.finish-cloud`, `hosted-webhook-setup.finish-self-host`, `hosted-webhook-setup.invalid-cloud`, `hosted-webhook-setup.invalid-self-host`, `webhook-setup.cancel`, `webhook-setup.finish`, `webhook-setup.invalid`; test `hosted-api-conformance.declared-responses-only`
@@ -825,6 +878,7 @@ The green result stands on 8 known defects. A test answers each one's smallest c
 - `http cloud GET /.well-known/oauth-protected-resource/api/desktop`: neither
 - `http cloud GET /.well-known/oauth-protected-resource/mcp`: feature journey `authorize-client.all-apps`, `authorize-client.approvals`, `authorize-client.cancel`, `authorize-client.connection`, `authorize-client.failed-request`, `hosted-authorize-client.approvals-cloud`, `hosted-authorize-client.approvals-self-host`, `hosted-authorize-client.cancel-cloud`, `hosted-authorize-client.cancel-self-host`, `hosted-authorize-client.connect-cloud`, `hosted-authorize-client.connection-cloud`, `hosted-authorize-client.connection-self-host`, `hosted-authorize-client.failed-cloud`, `hosted-authorize-client.failed-self-host`
 - `http cloud GET /.well-known/oauth-protected-resource/mcp/toolkits/:toolkit`: neither
+- `http cloud GET /.well-known/oauth-protected-resource/org/:organization/mcp`: neither
 - `http cloud GET /.well-known/openai-apps-challenge`: neither
 - `http cloud GET /.well-known/security.txt`: neither
 - `http cloud GET /_astro/*`: neither
@@ -888,8 +942,12 @@ The green result stands on 8 known defects. A test answers each one's smallest c
 - `http cloud GET /api/organizations/:organization/apps/:app/workspace/display`: feature journey `api-apps.commit-cloud`, `api-apps.commit-local`, `api-apps.commit-self-host`, `cli-sign-in.clone-cloud`, `cli-sign-in.clone-self-host`, `hosted-app.source-cloud`, `hosted-app.source-self-host`, `source.cli-files`, `source.cli-history`, `source.commit`, `source.out`, `source.stale-commit`, `source.web-files`, `source.web-history`; test `hosted-api-conformance.declared-responses-only`
 - `http cloud GET /api/organizations/:organization/billing`: feature journey `billing.current-cloud`, `billing.member-cloud`
 - `http cloud GET /api/organizations/:organization/billing/member-limit`: feature journey `members.invite-self-host`, `members.remove-self-host`
+- `http cloud GET /api/organizations/:organization/blob-settings`: neither
 - `http cloud GET /api/organizations/:organization/catalog`: feature journey `add-from-catalog.add`, `add-from-catalog.name-taken`, `add-from-catalog.search`; test `hosted-api-conformance.declared-responses-only`
 - `http cloud GET /api/organizations/:organization/connections/:connection`: feature journey `connect-from-link.cancel`, `connect-from-link.connect`, `connect-from-link.connect-mcp`, `hosted-account-link.connect-cloud`, `hosted-account-link.connect-self-host`; test `hosted-api-conformance.declared-responses-only`
+- `http cloud GET /api/organizations/:organization/files`: neither
+- `http cloud GET /api/organizations/:organization/files/:handle`: neither
+- `http cloud GET /api/organizations/:organization/files/:handle/details`: neither
 - `http cloud GET /api/organizations/:organization/framework/describe`: feature journey `api-apps.create-cloud`, `api-apps.create-local`, `api-apps.create-self-host`, `create-app.cli`, `create-app.web`, `hosted-manage-app.prompt-cloud`, `hosted-manage-app.prompt-self-host`; test `hosted-api-conformance.declared-responses-only`
 - `http cloud GET /api/organizations/:organization/framework/release`: feature journey `api-apps.create-cloud`, `api-apps.create-local`, `api-apps.create-self-host`, `create-app.cli`, `create-app.web`, `hosted-manage-app.prompt-cloud`, `hosted-manage-app.prompt-self-host`; test `hosted-api-conformance.declared-responses-only`
 - `http cloud GET /api/organizations/:organization/framework/search`: feature journey `api-apps.create-cloud`, `api-apps.create-local`, `api-apps.create-self-host`, `create-app.cli`, `create-app.web`, `hosted-manage-app.prompt-cloud`, `hosted-manage-app.prompt-self-host`; test `hosted-api-conformance.declared-responses-only`
@@ -907,8 +965,12 @@ The green result stands on 8 known defects. A test answers each one's smallest c
 - `http cloud GET /api/organizations/:organization/scheduled-runs/:run/approval`: feature journey `hosted-scheduled-approvals.decline-cloud`, `hosted-scheduled-approvals.waiting-list-cloud`, `scheduled-run-approvals.approve`, `scheduled-run-approvals.decline`, `scheduled-run-approvals.waiting-list`; test `hosted-api-conformance.declared-responses-only`
 - `http cloud GET /api/organizations/:organization/setup`: neither
 - `http cloud GET /api/organizations/:organization/setup/gate`: neither
+- `http cloud GET /api/organizations/:organization/task-insights-settings`: neither
+- `http cloud GET /api/organizations/:organization/tasks`: neither
+- `http cloud GET /api/organizations/:organization/tasks/detail`: neither
 - `http cloud GET /api/organizations/:organization/tool-calls`: feature journey `api-runtime.activity-cloud`, `api-runtime.activity-self-host`, `hosted-activity.empty-cloud`, `hosted-activity.empty-self-host`, `hosted-activity.filter-cloud`, `hosted-activity.filter-self-host`, `hosted-activity.load-more-cloud`, `hosted-activity.load-more-self-host`, `hosted-activity.statuses-cloud`, `hosted-activity.statuses-self-host`, `local-activity.empty`, `local-activity.filter`, `local-activity.load-more`, `local-activity.statuses`; test `hosted-api-conformance.declared-responses-only`
 - `http cloud GET /api/organizations/:organization/tool-calls/filters`: feature journey `api-runtime.activity-cloud`, `api-runtime.activity-self-host`, `hosted-activity.empty-cloud`, `hosted-activity.empty-self-host`, `hosted-activity.filter-cloud`, `hosted-activity.filter-self-host`, `hosted-activity.load-more-cloud`, `hosted-activity.load-more-self-host`, `hosted-activity.statuses-cloud`, `hosted-activity.statuses-self-host`, `local-activity.empty`, `local-activity.filter`, `local-activity.load-more`, `local-activity.statuses`; test `hosted-api-conformance.declared-responses-only`
+- `http cloud GET /api/organizations/:organization/usage`: neither
 - `http cloud GET /api/organizations/:organization/webhook-setup/:app/:subscription`: feature journey `hosted-webhook-setup.cancel-cloud`, `hosted-webhook-setup.cancel-self-host`, `hosted-webhook-setup.finish-cloud`, `hosted-webhook-setup.finish-self-host`, `hosted-webhook-setup.invalid-cloud`, `hosted-webhook-setup.invalid-self-host`, `webhook-setup.cancel`, `webhook-setup.finish`, `webhook-setup.invalid`; test `hosted-api-conformance.declared-responses-only`
 - `http cloud GET /api/registry/apps`: test `hosted-registry-cors.public-reads-allow-other-origins`
 - `http cloud GET /api/registry/file`: test `hosted-registry-cors.public-reads-allow-other-origins`
@@ -1004,6 +1066,8 @@ The green result stands on 8 known defects. A test answers each one's smallest c
 - `http cloud POST /api/organizations/:organization/connections/:connection/oauth/start`: feature journey `api-connect.oauth-cloud`, `api-connect.oauth-local`, `api-connect.oauth-self-host`, `connect-oauth.cancelled`, `connect-oauth.ended`, `connect-oauth.sign-in`, `hosted-account-link.other-user-cloud`, `hosted-account-link.other-user-self-host`, `hosted-connect-oauth.cancelled-cloud`, `hosted-connect-oauth.cancelled-self-host`, `hosted-connect-oauth.details-cloud`, `hosted-connect-oauth.details-self-host`, `hosted-connect-oauth.ended-cloud`, `hosted-connect-oauth.ended-self-host`, `hosted-oauth.sign-in-cloud`, `hosted-oauth.sign-in-self-host`; test `hosted-api-conformance.declared-responses-only`
 - `http cloud POST /api/organizations/:organization/connections/:connection/submit`: feature journey `connect-from-link.cancel`, `connect-from-link.connect`, `connect-from-link.connect-mcp`, `hosted-account-link.connect-cloud`, `hosted-account-link.connect-self-host`; test `hosted-api-conformance.declared-responses-only`
 - `http cloud POST /api/organizations/:organization/feedback`: test `hosted-api-conformance.declared-responses-only`
+- `http cloud POST /api/organizations/:organization/files/:handle/download-url`: neither
+- `http cloud POST /api/organizations/:organization/files/upload-url`: neither
 - `http cloud POST /api/organizations/:organization/groups`: feature journey `groups.manage-cloud`, `groups.manage-self-host`, `groups.member-cloud`, `groups.member-self-host`; test `hosted-api-conformance.declared-responses-only`
 - `http cloud POST /api/organizations/:organization/icon`: feature journey `organization-settings.icon-self-host`, `organization-settings.rename-self-host`, `organization-settings.url-self-host`; test `hosted-api-conformance.declared-responses-only`
 - `http cloud POST /api/organizations/:organization/mcp-agents/:agent/revoke`: feature journey `hosted-authorize-client.revoke-self-host`, `hosted-manage-connections.create-self-host`, `hosted-manage-connections.revoke-self-host`, `hosted-manage-connections.undeployed-self-host`, `manage-connections.create`, `manage-connections.not-deployed`, `manage-connections.revoke`; test `hosted-api-conformance.declared-responses-only`
@@ -1020,11 +1084,15 @@ The green result stands on 8 known defects. A test answers each one's smallest c
 - `http cloud PUT /api/organizations/:organization/apps/:app/accounts/app/:requirement/:account`: feature journey `app-accounts.reconnect`, `app-accounts.unlink`, `hosted-app-accounts.editors-cloud`, `hosted-app-accounts.editors-self-host`, `hosted-app-accounts.reconnect-cloud`; test `hosted-api-conformance.declared-responses-only`
 - `http cloud PUT /api/organizations/:organization/apps/:app/accounts/user/:requirement/:account`: feature journey `app-accounts.reconnect`, `app-accounts.unlink`, `hosted-app-accounts.editors-cloud`, `hosted-app-accounts.editors-self-host`, `hosted-app-accounts.reconnect-cloud`; test `hosted-api-conformance.declared-responses-only`
 - `http cloud PUT /api/organizations/:organization/apps/:app/webhook-sources/:account/config`: feature journey `hosted-webhook-config.invalid-cloud`, `hosted-webhooks.delivery-cloud`, `webhooks.delivery`, `webhooks.invalid-configuration`, `webhooks.retry`, `webhooks.subscribe`; test `hosted-api-conformance.declared-responses-only`
+- `http cloud PUT /api/organizations/:organization/blob-settings`: neither
+- `http cloud PUT /api/organizations/:organization/files`: neither
 - `http cloud PUT /api/organizations/:organization/mcp-connections/:connection`: feature journey `hosted-authorize-client.revoke-self-host`, `hosted-manage-connections.create-self-host`, `hosted-manage-connections.revoke-self-host`, `hosted-manage-connections.undeployed-self-host`, `manage-connections.create`, `manage-connections.not-deployed`, `manage-connections.revoke`; test `hosted-api-conformance.declared-responses-only`
+- `http cloud PUT /api/organizations/:organization/task-insights-settings`: neither
 
 ### `http local`
 
 - `http local * /api/auth/*`: feature journey `authorize-client.all-apps`, `authorize-client.approvals`, `authorize-client.cancel`, `authorize-client.connection`, `authorize-client.failed-request`, `hosted-authorize-client.approvals-cloud`, `hosted-authorize-client.approvals-self-host`, `hosted-authorize-client.cancel-cloud`, `hosted-authorize-client.cancel-self-host`, `hosted-authorize-client.connect-cloud`, `hosted-authorize-client.connection-cloud`, `hosted-authorize-client.connection-self-host`, `hosted-authorize-client.failed-cloud`, `hosted-authorize-client.failed-self-host`
+- `http local * /api/file-links/*`: neither
 - `http local * /api/webhooks/:appId/:subscriptionId`: feature journey `hosted-webhook-config.invalid-cloud`, `hosted-webhooks.delivery-cloud`, `webhooks.delivery`, `webhooks.invalid-configuration`, `webhooks.retry`, `webhooks.subscribe`
 - `http local * /mcp`: feature journey `authorize-client.all-apps`, `authorize-client.approvals`, `authorize-client.cancel`, `authorize-client.connection`, `authorize-client.failed-request`, `hosted-authorize-client.approvals-cloud`, `hosted-authorize-client.approvals-self-host`, `hosted-authorize-client.cancel-cloud`, `hosted-authorize-client.cancel-self-host`, `hosted-authorize-client.connect-cloud`, `hosted-authorize-client.connection-cloud`, `hosted-authorize-client.connection-self-host`, `hosted-authorize-client.failed-cloud`, `hosted-authorize-client.failed-self-host`
 - `http local DELETE /auth/session`: feature journey `api-runtime.pair-local`, `open-dashboard.cli-opens`, `open-dashboard.cli-opens-browser`, `open-dashboard.connect`, `open-dashboard.pair-without-server`, `open-dashboard.server-down`, `open-dashboard.service-pair`, `open-dashboard.service-pair-browser`, `open-dashboard.unconnected`; test `local-auth-api-conformance.declared-responses-only`, `local-auth-api.logout-ends-session`, `local-auth-api.logout-foreign-origin-forbidden`
@@ -1069,6 +1137,7 @@ The green result stands on 8 known defects. A test answers each one's smallest c
 - `http local GET /api/apps/:app/workspace`: feature journey `api-apps.commit-cloud`, `api-apps.commit-local`, `api-apps.commit-self-host`, `cli-sign-in.clone-cloud`, `cli-sign-in.clone-self-host`, `hosted-app.source-cloud`, `hosted-app.source-self-host`, `source.cli-files`, `source.cli-history`, `source.commit`, `source.out`, `source.stale-commit`, `source.web-files`, `source.web-history`
 - `http local GET /api/apps/:app/workspace/display`: feature journey `api-apps.commit-cloud`, `api-apps.commit-local`, `api-apps.commit-self-host`, `cli-sign-in.clone-cloud`, `cli-sign-in.clone-self-host`, `hosted-app.source-cloud`, `hosted-app.source-self-host`, `source.cli-files`, `source.cli-history`, `source.commit`, `source.out`, `source.stale-commit`, `source.web-files`, `source.web-history`
 - `http local GET /api/desktop/oauth-returns`: feature journey `api-connect.oauth-cloud`, `api-connect.oauth-local`, `api-connect.oauth-self-host`, `connect-oauth.cancelled`, `connect-oauth.ended`, `connect-oauth.sign-in`, `hosted-account-link.other-user-cloud`, `hosted-account-link.other-user-self-host`, `hosted-connect-oauth.cancelled-cloud`, `hosted-connect-oauth.cancelled-self-host`, `hosted-connect-oauth.details-cloud`, `hosted-connect-oauth.details-self-host`, `hosted-connect-oauth.ended-cloud`, `hosted-connect-oauth.ended-self-host`, `hosted-oauth.sign-in-cloud`, `hosted-oauth.sign-in-self-host`
+- `http local GET /api/files/:handle`: neither
 - `http local GET /api/framework/describe`: feature journey `api-apps.create-cloud`, `api-apps.create-local`, `api-apps.create-self-host`, `create-app.cli`, `create-app.web`, `hosted-manage-app.prompt-cloud`, `hosted-manage-app.prompt-self-host`
 - `http local GET /api/framework/release`: feature journey `api-apps.create-cloud`, `api-apps.create-local`, `api-apps.create-self-host`, `create-app.cli`, `create-app.web`, `hosted-manage-app.prompt-cloud`, `hosted-manage-app.prompt-self-host`; test `local-tool-search.ranks-by-tool-and-app-words`
 - `http local GET /api/framework/search`: feature journey `api-apps.create-cloud`, `api-apps.create-local`, `api-apps.create-self-host`, `create-app.cli`, `create-app.web`, `hosted-manage-app.prompt-cloud`, `hosted-manage-app.prompt-self-host`
@@ -1167,6 +1236,7 @@ The green result stands on 8 known defects. A test answers each one's smallest c
 - `http local GET /v1/oauth-clients/:client`: feature journey `api-connect.clients-cloud`, `api-connect.clients-local`, `api-connect.clients-self-host`, `hosted-oauth-clients.edit-cloud`, `hosted-oauth-clients.register-cloud`, `hosted-oauth-clients.register-self-host`, `hosted-oauth-clients.who-can-use-cloud`, `hosted-oauth-clients.who-can-use-self-host`; test `local-api-generated.declared-responses-only`
 - `http local GET /v1/providers`: feature journey `api-accounts.list-cloud`, `api-accounts.list-local`, `api-accounts.list-self-host`, `browse-accounts.list`, `browse-accounts.search`; test `local-api-generated.declared-responses-only`
 - `http local GET /v1/publications`: feature journey `api-runtime.publish-cloud`, `cli-sign-in.publish-cloud`, `cli-sign-in.publish-refused-cloud`, `hosted-publish.fix-first`, `hosted-publish.member-cloud`, `hosted-publish.other-scope`, `hosted-publish.publish`; test `local-api-generated.declared-responses-only`
+- `http local GET /v1/publications/catalog`: neither
 - `http local GET /v1/publications/status`: feature journey `api-runtime.publish-cloud`, `cli-sign-in.publish-cloud`, `cli-sign-in.publish-refused-cloud`, `hosted-publish.fix-first`, `hosted-publish.member-cloud`, `hosted-publish.other-scope`, `hosted-publish.publish`; test `local-api-generated.declared-responses-only`
 - `http local GET /v1/registry/apps`: feature journey `cli-sign-in.install-cloud`; test `local-api-generated.declared-responses-only`
 - `http local GET /v1/registry/file`: feature journey `cli-sign-in.install-cloud`; test `local-api-generated.declared-responses-only`
@@ -1212,6 +1282,8 @@ The green result stands on 8 known defects. A test answers each one's smallest c
 - `http local POST /api/apps/copies`: feature journey `api-apps.copy-local`, `copy-app.cli`, `copy-app.web`, `copy-app.web-history`, `hosted-manage-app.copy-cloud`, `hosted-manage-app.copy-self-host`
 - `http local POST /api/desktop/oauth-returns`: feature journey `api-connect.oauth-cloud`, `api-connect.oauth-local`, `api-connect.oauth-self-host`, `connect-oauth.cancelled`, `connect-oauth.ended`, `connect-oauth.sign-in`, `hosted-account-link.other-user-cloud`, `hosted-account-link.other-user-self-host`, `hosted-connect-oauth.cancelled-cloud`, `hosted-connect-oauth.cancelled-self-host`, `hosted-connect-oauth.details-cloud`, `hosted-connect-oauth.details-self-host`, `hosted-connect-oauth.ended-cloud`, `hosted-connect-oauth.ended-self-host`, `hosted-oauth.sign-in-cloud`, `hosted-oauth.sign-in-self-host`
 - `http local POST /api/events/relay/:subscriptionId`: feature journey `hosted-webhook-config.invalid-cloud`, `hosted-webhooks.delivery-cloud`, `webhooks.delivery`, `webhooks.invalid-configuration`, `webhooks.retry`, `webhooks.subscribe`
+- `http local POST /api/files/:handle/download-url`: neither
+- `http local POST /api/files/upload-url`: neither
 - `http local POST /auth/exchange`: feature journey `api-runtime.pair-local`, `open-dashboard.cli-opens`, `open-dashboard.cli-opens-browser`, `open-dashboard.connect`, `open-dashboard.pair-without-server`, `open-dashboard.server-down`, `open-dashboard.service-pair`, `open-dashboard.service-pair-browser`, `open-dashboard.unconnected`; test `local-auth-api-conformance.declared-responses-only`, `local-auth-api.exchange-foreign-origin-forbidden`, `local-auth-api.exchange-once`, `local-auth-api.exchange-unknown-token-rejected`, `local-sign-in-link-expiry.accepted-until-last-millisecond`, `local-sign-in-link-expiry.rejected-after-five-minutes`
 - `http local POST /auth/pair`: feature journey `api-runtime.pair-local`, `open-dashboard.cli-opens`, `open-dashboard.cli-opens-browser`, `open-dashboard.connect`, `open-dashboard.pair-without-server`, `open-dashboard.server-down`, `open-dashboard.service-pair`, `open-dashboard.service-pair-browser`, `open-dashboard.unconnected`; test `local-auth-api-conformance.declared-responses-only`, `local-auth-api.pair-foreign-origin-forbidden`, `local-auth-api.pair-issues-link`, `local-auth-api.pair-needs-key`, `local-auth-api.pair-unpaired-browser-forbidden`, `local-sign-in-link-expiry.accepted-until-last-millisecond`
 - `http local POST /dashboard/api/accounts/:account/health`: feature journey `api-accounts.manage-cloud`, `api-accounts.manage-local`, `manage-account.disconnect-unused`, `manage-account.health`, `manage-account.rename`
@@ -1274,6 +1346,7 @@ The green result stands on 8 known defects. A test answers each one's smallest c
 - `http local POST /v1/tools/resume`: feature journey `agent-approvals.answer-cli`, `agent-approvals.answer-mcp`, `agent-approvals.browser-approve`, `agent-approvals.browser-approve-mcp`, `agent-approvals.browser-decline`, `agent-approvals.cannot-open`, `agent-approvals.client-confirms`, `agent-approvals.resume-refused-cli`, `agent-approvals.resume-refused-mcp`, `api-runtime.resume-local`, `cli-sign-in.browser-approve-cloud`, `hosted-agent-approvals.approve-cloud`, `hosted-agent-approvals.approve-self-host`, `hosted-agent-approvals.decline-cloud`, `hosted-agent-approvals.decline-self-host`, `hosted-agent-approvals.unknown-cloud`, `hosted-agent-approvals.unknown-self-host`; test `local-api-generated.declared-responses-only`
 - `http local POST /webhook-setup/api/:app/:subscription`: feature journey `hosted-webhook-setup.cancel-cloud`, `hosted-webhook-setup.cancel-self-host`, `hosted-webhook-setup.finish-cloud`, `hosted-webhook-setup.finish-self-host`, `hosted-webhook-setup.invalid-cloud`, `hosted-webhook-setup.invalid-self-host`, `webhook-setup.cancel`, `webhook-setup.finish`, `webhook-setup.invalid`
 - `http local POST /webhook-setup/api/:app/:subscription/confirm-removal`: feature journey `hosted-webhook-setup.cancel-cloud`, `hosted-webhook-setup.cancel-self-host`, `hosted-webhook-setup.finish-cloud`, `hosted-webhook-setup.finish-self-host`, `hosted-webhook-setup.invalid-cloud`, `hosted-webhook-setup.invalid-self-host`, `webhook-setup.cancel`, `webhook-setup.finish`, `webhook-setup.invalid`
+- `http local PUT /api/files`: neither
 - `http local PUT /dashboard/api/apps/:app/accounts/app/:requirement/:account`: feature journey `app-accounts.reconnect`, `app-accounts.unlink`, `hosted-app-accounts.editors-cloud`, `hosted-app-accounts.editors-self-host`, `hosted-app-accounts.reconnect-cloud`
 - `http local PUT /dashboard/api/apps/:app/accounts/user/:requirement/:account`: feature journey `app-accounts.reconnect`, `app-accounts.unlink`, `hosted-app-accounts.editors-cloud`, `hosted-app-accounts.editors-self-host`, `hosted-app-accounts.reconnect-cloud`
 - `http local PUT /dashboard/api/apps/:app/webhook-sources/:account/config`: feature journey `hosted-webhook-config.invalid-cloud`, `hosted-webhooks.delivery-cloud`, `webhooks.delivery`, `webhooks.invalid-configuration`, `webhooks.retry`, `webhooks.subscribe`
@@ -1283,6 +1356,7 @@ The green result stands on 8 known defects. A test answers each one's smallest c
 ### `http self-host`
 
 - `http self-host * /api/auth/*`: feature journey `authorize-client.all-apps`, `authorize-client.approvals`, `authorize-client.cancel`, `authorize-client.connection`, `authorize-client.failed-request`, `first-run-setup.create`, `first-run-setup.only-once`, `hosted-authorize-client.approvals-cloud`, `hosted-authorize-client.approvals-self-host`, `hosted-authorize-client.cancel-cloud`, `hosted-authorize-client.cancel-self-host`, `hosted-authorize-client.connect-cloud`, `hosted-authorize-client.connection-cloud`, `hosted-authorize-client.connection-self-host`, `hosted-authorize-client.failed-cloud`, `hosted-authorize-client.failed-self-host`, `join-organization.accept-cloud`, `join-organization.already-cloud`, `join-organization.already-self-host`, `join-organization.incomplete-cloud`, `join-organization.incomplete-self-host`, `join-organization.register-self-host`, `members.invite-self-host`, `members.remove-self-host`, `organization-settings.icon-self-host`, `organization-settings.rename-self-host`, `organization-settings.url-self-host`, `profile.organizations-cloud`, `profile.rename-cloud`, `profile.rename-self-host`, `sessions.sign-out-cloud`, `sessions.sign-out-self-host`, `tokens.expiry-self-host`, `tokens.manage-self-host`, `tokens.old-url-self-host`, `web-sign-in.cancelled-cloud`, `web-sign-in.email-code-cloud`, `web-sign-in.passkey-cloud`, `web-sign-in.password-self-host`, `web-sign-in.sign-out-self-host`, `web-sign-in.social-cloud`; test `hosted-sign-in-limits.people-are-limited-apart`
+- `http self-host * /api/file-links/*`: neither
 - `http self-host * /api/webhooks/:appId/:subscriptionId`: feature journey `hosted-webhook-config.invalid-cloud`, `hosted-webhooks.delivery-cloud`, `webhooks.delivery`, `webhooks.invalid-configuration`, `webhooks.retry`, `webhooks.subscribe`
 - `http self-host * /mcp`: feature journey `authorize-client.all-apps`, `authorize-client.approvals`, `authorize-client.cancel`, `authorize-client.connection`, `authorize-client.failed-request`, `hosted-authorize-client.approvals-cloud`, `hosted-authorize-client.approvals-self-host`, `hosted-authorize-client.cancel-cloud`, `hosted-authorize-client.cancel-self-host`, `hosted-authorize-client.connect-cloud`, `hosted-authorize-client.connection-cloud`, `hosted-authorize-client.connection-self-host`, `hosted-authorize-client.failed-cloud`, `hosted-authorize-client.failed-self-host`
 - `http self-host * /org/:organization/mcp`: feature journey `authorize-client.all-apps`, `authorize-client.approvals`, `authorize-client.cancel`, `authorize-client.connection`, `authorize-client.failed-request`, `hosted-authorize-client.approvals-cloud`, `hosted-authorize-client.approvals-self-host`, `hosted-authorize-client.cancel-cloud`, `hosted-authorize-client.cancel-self-host`, `hosted-authorize-client.connect-cloud`, `hosted-authorize-client.connection-cloud`, `hosted-authorize-client.connection-self-host`, `hosted-authorize-client.failed-cloud`, `hosted-authorize-client.failed-self-host`
@@ -1292,6 +1366,7 @@ The green result stands on 8 known defects. A test answers each one's smallest c
 - `http self-host DELETE /api/organizations/:organization/apps/:app/accounts/user/:requirement/:account`: feature journey `app-accounts.reconnect`, `app-accounts.unlink`, `hosted-app-accounts.editors-cloud`, `hosted-app-accounts.editors-self-host`, `hosted-app-accounts.reconnect-cloud`; test `hosted-api-conformance.declared-responses-only`
 - `http self-host DELETE /api/organizations/:organization/apps/:app/schedules/:name/copies/:copy`: feature journey `hosted-schedules.account-cloud`, `hosted-schedules.account-self-host`, `hosted-schedules.app-only-cloud`, `hosted-schedules.app-only-self-host`, `hosted-schedules.list-cloud`, `hosted-schedules.list-self-host`, `hosted-schedules.no-version-cloud`, `hosted-schedules.no-version-self-host`, `hosted-schedules.pause-cloud`, `hosted-schedules.pause-self-host`, `schedules.enable-pause`, `schedules.list`, `schedules.needs-account`, `schedules.not-deployed`, `schedules.run-now`; test `hosted-api-conformance.declared-responses-only`
 - `http self-host DELETE /api/organizations/:organization/apps/:app/webhooks/:subscription`: feature journey `hosted-webhook-config.invalid-cloud`, `hosted-webhooks.delivery-cloud`, `webhooks.delivery`, `webhooks.invalid-configuration`, `webhooks.retry`, `webhooks.subscribe`; test `hosted-api-conformance.declared-responses-only`
+- `http self-host DELETE /api/organizations/:organization/files/:handle`: neither
 - `http self-host DELETE /api/organizations/:organization/groups/:group`: feature journey `groups.manage-cloud`, `groups.manage-self-host`, `groups.member-cloud`, `groups.member-self-host`; test `hosted-api-conformance.declared-responses-only`
 - `http self-host DELETE /api/organizations/:organization/oauth-clients/:client`: feature journey `api-connect.clients-cloud`, `api-connect.clients-local`, `api-connect.clients-self-host`, `hosted-oauth-clients.edit-cloud`, `hosted-oauth-clients.register-cloud`, `hosted-oauth-clients.register-self-host`, `hosted-oauth-clients.who-can-use-cloud`, `hosted-oauth-clients.who-can-use-self-host`; test `hosted-api-conformance.declared-responses-only`
 - `http self-host DELETE /api/organizations/:organization/webhook-setup/:app/:subscription`: feature journey `hosted-webhook-setup.cancel-cloud`, `hosted-webhook-setup.cancel-self-host`, `hosted-webhook-setup.finish-cloud`, `hosted-webhook-setup.finish-self-host`, `hosted-webhook-setup.invalid-cloud`, `hosted-webhook-setup.invalid-self-host`, `webhook-setup.cancel`, `webhook-setup.finish`, `webhook-setup.invalid`; test `hosted-api-conformance.declared-responses-only`
@@ -1305,6 +1380,7 @@ The green result stands on 8 known defects. A test answers each one's smallest c
 - `http self-host GET /.well-known/oauth-protected-resource/api`: neither
 - `http self-host GET /.well-known/oauth-protected-resource/api/desktop`: neither
 - `http self-host GET /.well-known/oauth-protected-resource/mcp`: feature journey `authorize-client.all-apps`, `authorize-client.approvals`, `authorize-client.cancel`, `authorize-client.connection`, `authorize-client.failed-request`, `hosted-authorize-client.approvals-cloud`, `hosted-authorize-client.approvals-self-host`, `hosted-authorize-client.cancel-cloud`, `hosted-authorize-client.cancel-self-host`, `hosted-authorize-client.connect-cloud`, `hosted-authorize-client.connection-cloud`, `hosted-authorize-client.connection-self-host`, `hosted-authorize-client.failed-cloud`, `hosted-authorize-client.failed-self-host`
+- `http self-host GET /.well-known/oauth-protected-resource/org/:organization/mcp`: neither
 - `http self-host GET /_executor/*`: neither
 - `http self-host GET /_executor/assets/:version/*`: neither
 - `http self-host GET /_executor/auth/callback`: feature journey `api-runtime.data-cloud`, `api-runtime.data-local`, `api-runtime.data-self-host`
@@ -1359,8 +1435,12 @@ The green result stands on 8 known defects. A test answers each one's smallest c
 - `http self-host GET /api/organizations/:organization/apps/:app/workflows`: feature journey `api-runtime.workflows-cloud`, `api-runtime.workflows-local`, `api-runtime.workflows-self-host`, `hosted-workflows.bad-input-cloud`, `hosted-workflows.bad-input-self-host`, `hosted-workflows.none-cloud`, `hosted-workflows.none-self-host`, `hosted-workflows.start-cloud`, `hosted-workflows.start-self-host`, `hosted-workflows.terminate-cloud`, `hosted-workflows.terminate-self-host`, `workflows.invalid-input`, `workflows.none`, `workflows.start`, `workflows.terminate`; test `hosted-api-conformance.declared-responses-only`
 - `http self-host GET /api/organizations/:organization/apps/:app/workspace`: feature journey `api-apps.commit-cloud`, `api-apps.commit-local`, `api-apps.commit-self-host`, `cli-sign-in.clone-cloud`, `cli-sign-in.clone-self-host`, `hosted-app.source-cloud`, `hosted-app.source-self-host`, `source.cli-files`, `source.cli-history`, `source.commit`, `source.out`, `source.stale-commit`, `source.web-files`, `source.web-history`; test `hosted-api-conformance.declared-responses-only`
 - `http self-host GET /api/organizations/:organization/apps/:app/workspace/display`: feature journey `api-apps.commit-cloud`, `api-apps.commit-local`, `api-apps.commit-self-host`, `cli-sign-in.clone-cloud`, `cli-sign-in.clone-self-host`, `hosted-app.source-cloud`, `hosted-app.source-self-host`, `source.cli-files`, `source.cli-history`, `source.commit`, `source.out`, `source.stale-commit`, `source.web-files`, `source.web-history`; test `hosted-api-conformance.declared-responses-only`
+- `http self-host GET /api/organizations/:organization/blob-settings`: neither
 - `http self-host GET /api/organizations/:organization/catalog`: feature journey `add-from-catalog.add`, `add-from-catalog.name-taken`, `add-from-catalog.search`; test `hosted-api-conformance.declared-responses-only`
 - `http self-host GET /api/organizations/:organization/connections/:connection`: feature journey `connect-from-link.cancel`, `connect-from-link.connect`, `connect-from-link.connect-mcp`, `hosted-account-link.connect-cloud`, `hosted-account-link.connect-self-host`; test `hosted-api-conformance.declared-responses-only`
+- `http self-host GET /api/organizations/:organization/files`: neither
+- `http self-host GET /api/organizations/:organization/files/:handle`: neither
+- `http self-host GET /api/organizations/:organization/files/:handle/details`: neither
 - `http self-host GET /api/organizations/:organization/framework/describe`: feature journey `api-apps.create-cloud`, `api-apps.create-local`, `api-apps.create-self-host`, `create-app.cli`, `create-app.web`, `hosted-manage-app.prompt-cloud`, `hosted-manage-app.prompt-self-host`; test `hosted-api-conformance.declared-responses-only`
 - `http self-host GET /api/organizations/:organization/framework/release`: feature journey `api-apps.create-cloud`, `api-apps.create-local`, `api-apps.create-self-host`, `create-app.cli`, `create-app.web`, `hosted-manage-app.prompt-cloud`, `hosted-manage-app.prompt-self-host`; test `hosted-api-conformance.declared-responses-only`
 - `http self-host GET /api/organizations/:organization/framework/search`: feature journey `api-apps.create-cloud`, `api-apps.create-local`, `api-apps.create-self-host`, `create-app.cli`, `create-app.web`, `hosted-manage-app.prompt-cloud`, `hosted-manage-app.prompt-self-host`; test `hosted-api-conformance.declared-responses-only`
@@ -1375,9 +1455,17 @@ The green result stands on 8 known defects. A test answers each one's smallest c
 - `http self-host GET /api/organizations/:organization/resources`: feature journey `hosted-app-access.everyone-cloud`, `hosted-app-access.everyone-self-host`, `hosted-app-access.groups-cloud`, `hosted-app-access.groups-self-host`, `hosted-app-access.no-groups-cloud`, `hosted-app-access.no-groups-self-host`; test `hosted-api-conformance.declared-responses-only`
 - `http self-host GET /api/organizations/:organization/scheduled-runs`: feature journey `hosted-scheduled-approvals.decline-cloud`, `hosted-scheduled-approvals.waiting-list-cloud`, `scheduled-run-approvals.approve`, `scheduled-run-approvals.decline`, `scheduled-run-approvals.waiting-list`; test `hosted-api-conformance.declared-responses-only`
 - `http self-host GET /api/organizations/:organization/scheduled-runs/:run/approval`: feature journey `hosted-scheduled-approvals.decline-cloud`, `hosted-scheduled-approvals.waiting-list-cloud`, `scheduled-run-approvals.approve`, `scheduled-run-approvals.decline`, `scheduled-run-approvals.waiting-list`; test `hosted-api-conformance.declared-responses-only`
+- `http self-host GET /api/organizations/:organization/task-insights-settings`: neither
+- `http self-host GET /api/organizations/:organization/tasks`: neither
+- `http self-host GET /api/organizations/:organization/tasks/detail`: neither
 - `http self-host GET /api/organizations/:organization/tool-calls`: feature journey `api-runtime.activity-cloud`, `api-runtime.activity-self-host`, `hosted-activity.empty-cloud`, `hosted-activity.empty-self-host`, `hosted-activity.filter-cloud`, `hosted-activity.filter-self-host`, `hosted-activity.load-more-cloud`, `hosted-activity.load-more-self-host`, `hosted-activity.statuses-cloud`, `hosted-activity.statuses-self-host`, `local-activity.empty`, `local-activity.filter`, `local-activity.load-more`, `local-activity.statuses`; test `hosted-api-conformance.declared-responses-only`
 - `http self-host GET /api/organizations/:organization/tool-calls/filters`: feature journey `api-runtime.activity-cloud`, `api-runtime.activity-self-host`, `hosted-activity.empty-cloud`, `hosted-activity.empty-self-host`, `hosted-activity.filter-cloud`, `hosted-activity.filter-self-host`, `hosted-activity.load-more-cloud`, `hosted-activity.load-more-self-host`, `hosted-activity.statuses-cloud`, `hosted-activity.statuses-self-host`, `local-activity.empty`, `local-activity.filter`, `local-activity.load-more`, `local-activity.statuses`; test `hosted-api-conformance.declared-responses-only`
+- `http self-host GET /api/organizations/:organization/usage`: neither
 - `http self-host GET /api/organizations/:organization/webhook-setup/:app/:subscription`: feature journey `hosted-webhook-setup.cancel-cloud`, `hosted-webhook-setup.cancel-self-host`, `hosted-webhook-setup.finish-cloud`, `hosted-webhook-setup.finish-self-host`, `hosted-webhook-setup.invalid-cloud`, `hosted-webhook-setup.invalid-self-host`, `webhook-setup.cancel`, `webhook-setup.finish`, `webhook-setup.invalid`; test `hosted-api-conformance.declared-responses-only`
+- `http self-host GET /api/registry/apps`: neither
+- `http self-host GET /api/registry/file`: neither
+- `http self-host GET /api/registry/icon`: neither
+- `http self-host GET /api/registry/source`: neither
 - `http self-host GET /api/self-host/update`: neither
 - `http self-host GET /api/viewer`: feature journey `profile.organizations-cloud`, `profile.rename-cloud`, `profile.rename-self-host`, `switch-organization.no-access-cloud`, `switch-organization.no-access-self-host`, `switch-organization.no-org-self-host`, `switch-organization.switch-cloud`; test `hosted-api-conformance.declared-responses-only`
 - `http self-host GET /app-auth`: feature journey `api-runtime.data-cloud`, `api-runtime.data-local`, `api-runtime.data-self-host`
@@ -1387,6 +1475,7 @@ The green result stands on 8 known defects. A test answers each one's smallest c
 - `http self-host GET /mcp/whoami`: neither
 - `http self-host GET /oauth/client-metadata.json`: neither
 - `http self-host GET /openapi.json`: neither
+- `http self-host OPTIONS /api/registry/*`: neither
 - `http self-host PATCH /api/organizations/:organization/accounts/:account`: feature journey `api-accounts.manage-cloud`, `api-accounts.manage-local`, `manage-account.disconnect-unused`, `manage-account.health`, `manage-account.rename`; test `hosted-api-conformance.declared-responses-only`
 - `http self-host PATCH /api/organizations/:organization/apps/:app/access`: feature journey `hosted-app-access.everyone-cloud`, `hosted-app-access.everyone-self-host`, `hosted-app-access.groups-cloud`, `hosted-app-access.groups-self-host`, `hosted-app-access.no-groups-cloud`, `hosted-app-access.no-groups-self-host`; test `hosted-api-conformance.declared-responses-only`
 - `http self-host PATCH /api/organizations/:organization/apps/:app/name`: feature journey `api-apps.rename-cloud`, `api-apps.rename-local`, `api-apps.rename-self-host`, `hosted-manage-app.name-taken-cloud`, `hosted-manage-app.name-taken-self-host`, `rename-app.name-taken`, `rename-app.rename`; test `hosted-api-conformance.declared-responses-only`
@@ -1434,6 +1523,8 @@ The green result stands on 8 known defects. A test answers each one's smallest c
 - `http self-host POST /api/organizations/:organization/connections/:connection/oauth/start`: feature journey `api-connect.oauth-cloud`, `api-connect.oauth-local`, `api-connect.oauth-self-host`, `connect-oauth.cancelled`, `connect-oauth.ended`, `connect-oauth.sign-in`, `hosted-account-link.other-user-cloud`, `hosted-account-link.other-user-self-host`, `hosted-connect-oauth.cancelled-cloud`, `hosted-connect-oauth.cancelled-self-host`, `hosted-connect-oauth.details-cloud`, `hosted-connect-oauth.details-self-host`, `hosted-connect-oauth.ended-cloud`, `hosted-connect-oauth.ended-self-host`, `hosted-oauth.sign-in-cloud`, `hosted-oauth.sign-in-self-host`; test `hosted-api-conformance.declared-responses-only`
 - `http self-host POST /api/organizations/:organization/connections/:connection/submit`: feature journey `connect-from-link.cancel`, `connect-from-link.connect`, `connect-from-link.connect-mcp`, `hosted-account-link.connect-cloud`, `hosted-account-link.connect-self-host`; test `hosted-api-conformance.declared-responses-only`
 - `http self-host POST /api/organizations/:organization/feedback`: test `hosted-api-conformance.declared-responses-only`
+- `http self-host POST /api/organizations/:organization/files/:handle/download-url`: neither
+- `http self-host POST /api/organizations/:organization/files/upload-url`: neither
 - `http self-host POST /api/organizations/:organization/groups`: feature journey `groups.manage-cloud`, `groups.manage-self-host`, `groups.member-cloud`, `groups.member-self-host`; test `hosted-api-conformance.declared-responses-only`
 - `http self-host POST /api/organizations/:organization/icon`: feature journey `organization-settings.icon-self-host`, `organization-settings.rename-self-host`, `organization-settings.url-self-host`; test `hosted-api-conformance.declared-responses-only`
 - `http self-host POST /api/organizations/:organization/mcp-agents/:agent/revoke`: feature journey `hosted-authorize-client.revoke-self-host`, `hosted-manage-connections.create-self-host`, `hosted-manage-connections.revoke-self-host`, `hosted-manage-connections.undeployed-self-host`, `manage-connections.create`, `manage-connections.not-deployed`, `manage-connections.revoke`; test `hosted-api-conformance.declared-responses-only`
@@ -1450,7 +1541,10 @@ The green result stands on 8 known defects. A test answers each one's smallest c
 - `http self-host PUT /api/organizations/:organization/apps/:app/accounts/app/:requirement/:account`: feature journey `app-accounts.reconnect`, `app-accounts.unlink`, `hosted-app-accounts.editors-cloud`, `hosted-app-accounts.editors-self-host`, `hosted-app-accounts.reconnect-cloud`; test `hosted-api-conformance.declared-responses-only`
 - `http self-host PUT /api/organizations/:organization/apps/:app/accounts/user/:requirement/:account`: feature journey `app-accounts.reconnect`, `app-accounts.unlink`, `hosted-app-accounts.editors-cloud`, `hosted-app-accounts.editors-self-host`, `hosted-app-accounts.reconnect-cloud`; test `hosted-api-conformance.declared-responses-only`
 - `http self-host PUT /api/organizations/:organization/apps/:app/webhook-sources/:account/config`: feature journey `hosted-webhook-config.invalid-cloud`, `hosted-webhooks.delivery-cloud`, `webhooks.delivery`, `webhooks.invalid-configuration`, `webhooks.retry`, `webhooks.subscribe`; test `hosted-api-conformance.declared-responses-only`
+- `http self-host PUT /api/organizations/:organization/blob-settings`: neither
+- `http self-host PUT /api/organizations/:organization/files`: neither
 - `http self-host PUT /api/organizations/:organization/mcp-connections/:connection`: feature journey `hosted-authorize-client.revoke-self-host`, `hosted-manage-connections.create-self-host`, `hosted-manage-connections.revoke-self-host`, `hosted-manage-connections.undeployed-self-host`, `manage-connections.create`, `manage-connections.not-deployed`, `manage-connections.revoke`; test `hosted-api-conformance.declared-responses-only`
+- `http self-host PUT /api/organizations/:organization/task-insights-settings`: neither
 
 ### `ipc`
 
@@ -1505,12 +1599,14 @@ The green result stands on 8 known defects. A test answers each one's smallest c
 - `web cloud /org/$organizationSlug/connect`: feature journey `connect-assistant.copy-setup`, `connect-assistant.steps`, `hosted-authorize-client.revoke-self-host`, `hosted-connect-assistant.copy-cloud`, `hosted-connect-assistant.copy-self-host`, `hosted-connect-assistant.steps-cloud`, `hosted-connect-assistant.steps-self-host`, `hosted-manage-connections.create-self-host`, `hosted-manage-connections.revoke-self-host`, `hosted-manage-connections.undeployed-self-host`, `manage-connections.create`, `manage-connections.not-deployed`, `manage-connections.revoke`
 - `web cloud /org/$organizationSlug/connect/$connectionId`: feature journey `hosted-authorize-client.revoke-self-host`, `hosted-manage-connections.create-self-host`, `hosted-manage-connections.revoke-self-host`, `hosted-manage-connections.undeployed-self-host`, `manage-connections.create`, `manage-connections.not-deployed`, `manage-connections.revoke`
 - `web cloud /org/$organizationSlug/connections/$connectionId`: feature journey `connect-from-link.cancel`, `connect-from-link.connect`, `connect-from-link.connect-mcp`, `hosted-account-link.connect-cloud`, `hosted-account-link.connect-self-host`
+- `web cloud /org/$organizationSlug/files`: neither
 - `web cloud /org/$organizationSlug/groups`: feature journey `groups.manage-cloud`, `groups.manage-self-host`, `groups.member-cloud`, `groups.member-self-host`
 - `web cloud /org/$organizationSlug/groups/$groupId`: feature journey `groups.manage-cloud`, `groups.manage-self-host`, `groups.member-cloud`, `groups.member-self-host`
 - `web cloud /org/$organizationSlug/organization`: feature journey `billing.current-cloud`, `billing.member-cloud`, `delete-organization.owner-only-cloud`, `members.invite-self-host`, `members.remove-self-host`, `organization-settings.icon-self-host`, `organization-settings.rename-self-host`, `organization-settings.url-self-host`
 - `web cloud /org/$organizationSlug/setup`: neither
 - `web cloud /org/$organizationSlug/setup/accounts`: neither
 - `web cloud /org/$organizationSlug/setup/assistant`: neither
+- `web cloud /org/$organizationSlug/tasks`: neither
 - `web cloud /org/$organizationSlug/webhooks/$appId/$subscriptionId`: feature journey `hosted-webhook-setup.cancel-cloud`, `hosted-webhook-setup.cancel-self-host`, `hosted-webhook-setup.finish-cloud`, `hosted-webhook-setup.finish-self-host`, `hosted-webhook-setup.invalid-cloud`, `hosted-webhook-setup.invalid-self-host`, `webhook-setup.cancel`, `webhook-setup.finish`, `webhook-setup.invalid`
 
 ### `web docs`
@@ -1692,10 +1788,12 @@ The green result stands on 8 known defects. A test answers each one's smallest c
 - `web self-host /org/$organizationSlug/connect`: feature journey `connect-assistant.copy-setup`, `connect-assistant.steps`, `hosted-authorize-client.revoke-self-host`, `hosted-connect-assistant.copy-cloud`, `hosted-connect-assistant.copy-self-host`, `hosted-connect-assistant.steps-cloud`, `hosted-connect-assistant.steps-self-host`, `hosted-manage-connections.create-self-host`, `hosted-manage-connections.revoke-self-host`, `hosted-manage-connections.undeployed-self-host`, `manage-connections.create`, `manage-connections.not-deployed`, `manage-connections.revoke`
 - `web self-host /org/$organizationSlug/connect/$connectionId`: feature journey `hosted-authorize-client.revoke-self-host`, `hosted-manage-connections.create-self-host`, `hosted-manage-connections.revoke-self-host`, `hosted-manage-connections.undeployed-self-host`, `manage-connections.create`, `manage-connections.not-deployed`, `manage-connections.revoke`
 - `web self-host /org/$organizationSlug/connections/$connectionId`: feature journey `connect-from-link.cancel`, `connect-from-link.connect`, `connect-from-link.connect-mcp`, `hosted-account-link.connect-cloud`, `hosted-account-link.connect-self-host`
+- `web self-host /org/$organizationSlug/files`: neither
 - `web self-host /org/$organizationSlug/groups`: feature journey `groups.manage-cloud`, `groups.manage-self-host`, `groups.member-cloud`, `groups.member-self-host`
 - `web self-host /org/$organizationSlug/groups/$groupId`: feature journey `groups.manage-cloud`, `groups.manage-self-host`, `groups.member-cloud`, `groups.member-self-host`
 - `web self-host /org/$organizationSlug/organization`: feature journey `members.invite-self-host`, `members.remove-self-host`, `organization-settings.icon-self-host`, `organization-settings.rename-self-host`, `organization-settings.url-self-host`
 - `web self-host /org/$organizationSlug/setup`: neither
 - `web self-host /org/$organizationSlug/setup/accounts`: neither
 - `web self-host /org/$organizationSlug/setup/assistant`: neither
+- `web self-host /org/$organizationSlug/tasks`: neither
 - `web self-host /org/$organizationSlug/webhooks/$appId/$subscriptionId`: feature journey `hosted-webhook-setup.cancel-cloud`, `hosted-webhook-setup.cancel-self-host`, `hosted-webhook-setup.finish-cloud`, `hosted-webhook-setup.finish-self-host`, `hosted-webhook-setup.invalid-cloud`, `hosted-webhook-setup.invalid-self-host`, `webhook-setup.cancel`, `webhook-setup.finish`, `webhook-setup.invalid`

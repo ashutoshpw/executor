@@ -1,9 +1,10 @@
-# HTTP routes Executor Cloud's API Worker mounts for the API role host: 157 routes.
+# HTTP routes Executor Cloud's API Worker mounts for the API role host: 172 routes.
 # Read from the source of apps/hosted/cloud/src/main.ts with the TypeScript checker, following each route layer
 # into the modules that define it; lists of pages computed at load time are read by importing their module.
 # Typed endpoints of ExecutorCloudApi are described in the API group files of http/cloud. The Worker cannot be
 # booted without Cloudflare bindings, so who gets in is not probed, router middleware is not counted, and
 # app domains (apps on their own hostnames) and the v1 AuthKit host, which bypass these routers, are not listed.
+* /api/file-links/*  raw router handler
 * /api/organizations/:organization/:first/*  raw router handler
 * /api/webhooks/:appId/:subscriptionId  raw router handler
 * /dashboard/api/apps-host/*  raw router handler
@@ -14,6 +15,7 @@ DELETE /api/organizations/:organization/apps/:app/accounts/app/:requirement/:acc
 DELETE /api/organizations/:organization/apps/:app/accounts/user/:requirement/:account  endpoint appAccounts.userUnlink (ExecutorCloudApi)
 DELETE /api/organizations/:organization/apps/:app/schedules/:name/copies/:copy  endpoint schedules.remove (ExecutorCloudApi)
 DELETE /api/organizations/:organization/apps/:app/webhooks/:subscription  endpoint webhooks.remove (ExecutorCloudApi)
+DELETE /api/organizations/:organization/files/:handle  endpoint organizationFiles.delete (ExecutorCloudApi)
 DELETE /api/organizations/:organization/groups/:group  endpoint groups.remove (ExecutorCloudApi)
 DELETE /api/organizations/:organization/oauth-clients/:client  endpoint oauthClients.remove (ExecutorCloudApi)
 DELETE /api/organizations/:organization/webhook-setup/:app/:subscription  endpoint webhookSetup.remove (ExecutorCloudApi)
@@ -72,8 +74,12 @@ GET /api/organizations/:organization/apps/:app/workspace  endpoint appManagement
 GET /api/organizations/:organization/apps/:app/workspace/display  endpoint appManagement.sourceDisplay (ExecutorCloudApi)
 GET /api/organizations/:organization/billing  endpoint billing.overview (ExecutorCloudApi)
 GET /api/organizations/:organization/billing/member-limit  endpoint billing.memberLimit (ExecutorCloudApi)
+GET /api/organizations/:organization/blob-settings  endpoint blobSettings.get (ExecutorCloudApi)
 GET /api/organizations/:organization/catalog  endpoint organization.catalog (ExecutorCloudApi)
 GET /api/organizations/:organization/connections/:connection  endpoint accounts.connection (ExecutorCloudApi)
+GET /api/organizations/:organization/files  endpoint organizationFiles.list (ExecutorCloudApi)
+GET /api/organizations/:organization/files/:handle  endpoint files.download (ExecutorCloudApi)
+GET /api/organizations/:organization/files/:handle/details  endpoint organizationFiles.get (ExecutorCloudApi)
 GET /api/organizations/:organization/framework/describe  endpoint framework.describe (ExecutorCloudApi)
 GET /api/organizations/:organization/framework/release  endpoint framework.release (ExecutorCloudApi)
 GET /api/organizations/:organization/framework/search  endpoint framework.search (ExecutorCloudApi)
@@ -91,8 +97,12 @@ GET /api/organizations/:organization/scheduled-runs  endpoint schedules.runs (Ex
 GET /api/organizations/:organization/scheduled-runs/:run/approval  endpoint schedules.approval (ExecutorCloudApi)
 GET /api/organizations/:organization/setup  endpoint setup.sequence (ExecutorCloudApi)
 GET /api/organizations/:organization/setup/gate  endpoint setup.gate (ExecutorCloudApi)
+GET /api/organizations/:organization/task-insights-settings  endpoint taskInsightsSettings.get (ExecutorCloudApi)
+GET /api/organizations/:organization/tasks  endpoint tasks.list (ExecutorCloudApi)
+GET /api/organizations/:organization/tasks/detail  endpoint tasks.get (ExecutorCloudApi)
 GET /api/organizations/:organization/tool-calls  endpoint toolCalls.list (ExecutorCloudApi)
 GET /api/organizations/:organization/tool-calls/filters  endpoint toolCalls.filters (ExecutorCloudApi)
+GET /api/organizations/:organization/usage  endpoint usage.get (ExecutorCloudApi)
 GET /api/organizations/:organization/webhook-setup/:app/:subscription  endpoint webhookSetup.read (ExecutorCloudApi)
 GET /api/registry/apps  endpoint registry.list
 GET /api/registry/file  endpoint registry.file
@@ -148,6 +158,8 @@ POST /api/organizations/:organization/connections/:connection/oauth/complete  en
 POST /api/organizations/:organization/connections/:connection/oauth/start  endpoint accounts.startOAuth (ExecutorCloudApi)
 POST /api/organizations/:organization/connections/:connection/submit  endpoint accounts.submit (ExecutorCloudApi)
 POST /api/organizations/:organization/feedback  endpoint feedback.submit (ExecutorCloudApi)
+POST /api/organizations/:organization/files/:handle/download-url  endpoint files.downloadUrl (ExecutorCloudApi)
+POST /api/organizations/:organization/files/upload-url  endpoint files.uploadUrl (ExecutorCloudApi)
 POST /api/organizations/:organization/groups  endpoint groups.create (ExecutorCloudApi)
 POST /api/organizations/:organization/icon  endpoint organization.uploadIcon (ExecutorCloudApi)
 POST /api/organizations/:organization/mcp-agents/:agent/revoke  endpoint mcpConnections.revokeAgent (ExecutorCloudApi)
@@ -160,4 +172,7 @@ POST /api/organizations/:organization/webhook-setup/:app/:subscription/confirm-r
 PUT /api/organizations/:organization/apps/:app/accounts/app/:requirement/:account  endpoint appAccounts.appLink (ExecutorCloudApi)
 PUT /api/organizations/:organization/apps/:app/accounts/user/:requirement/:account  endpoint appAccounts.userLink (ExecutorCloudApi)
 PUT /api/organizations/:organization/apps/:app/webhook-sources/:account/config  endpoint webhooks.configureSource (ExecutorCloudApi)
+PUT /api/organizations/:organization/blob-settings  endpoint blobSettings.update (ExecutorCloudApi)
+PUT /api/organizations/:organization/files  endpoint files.upload (ExecutorCloudApi)
 PUT /api/organizations/:organization/mcp-connections/:connection  endpoint mcpConnections.update (ExecutorCloudApi)
+PUT /api/organizations/:organization/task-insights-settings  endpoint taskInsightsSettings.update (ExecutorCloudApi)

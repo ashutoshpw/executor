@@ -107,9 +107,9 @@ GET /api/organizations/:organization/apps/:app/tools  error 401: Unauthorized
 GET /api/organizations/:organization/apps/:app/tools  error 403: Forbidden | OrganizationForbidden
 GET /api/organizations/:organization/apps/:app/tools  error 404: AccountNotFound | AppNotFound | VersionNotFound
 GET /api/organizations/:organization/apps/:app/tools  error 409: AccountRequired | AppNotDeployed | OAuthReconnectRequired
-GET /api/organizations/:organization/apps/:app/tools  error 422: AccountSelectionInvalid
+GET /api/organizations/:organization/apps/:app/tools  error 422: AccountSelectionInvalid | AppEvaluationFailed | AppProviderFailed
 GET /api/organizations/:organization/apps/:app/tools  error 500: CredentialsError | StorageError
-GET /api/organizations/:organization/apps/:app/tools  error 502: AppEvaluationFailed | AppProviderFailed | OAuthRenewalFailed
+GET /api/organizations/:organization/apps/:app/tools  error 502: OAuthRenewalFailed
 GET /api/organizations/:organization/apps/:app/tools  error 503: AuthenticationUnavailable
 GET /api/organizations/:organization/apps/:app/tools  error 504: ToolListingTimedOut
 GET /api/organizations/:organization/apps/:app/tools  path app description: App ID, such as app_…, from the app's `id`. An app's slug or name is not accepted.
@@ -162,9 +162,9 @@ GET /api/organizations/:organization/apps/:app/tools/:tool  error 401: Unauthori
 GET /api/organizations/:organization/apps/:app/tools/:tool  error 403: Forbidden | OrganizationForbidden
 GET /api/organizations/:organization/apps/:app/tools/:tool  error 404: AccountNotFound | AppNotFound | ToolNotFound | VersionNotFound
 GET /api/organizations/:organization/apps/:app/tools/:tool  error 409: AccountRequired | AppNotDeployed | OAuthReconnectRequired
-GET /api/organizations/:organization/apps/:app/tools/:tool  error 422: AccountSelectionInvalid
+GET /api/organizations/:organization/apps/:app/tools/:tool  error 422: AccountSelectionInvalid | AppEvaluationFailed | AppProviderFailed
 GET /api/organizations/:organization/apps/:app/tools/:tool  error 500: CredentialsError | StorageError
-GET /api/organizations/:organization/apps/:app/tools/:tool  error 502: AppEvaluationFailed | AppProviderFailed | OAuthRenewalFailed
+GET /api/organizations/:organization/apps/:app/tools/:tool  error 502: OAuthRenewalFailed
 GET /api/organizations/:organization/apps/:app/tools/:tool  error 503: AuthenticationUnavailable
 GET /api/organizations/:organization/apps/:app/tools/:tool  error 504: ToolListingTimedOut
 GET /api/organizations/:organization/apps/:app/tools/:tool  path app description: App ID, such as app_…, from the app's `id`. An app's slug or name is not accepted.
@@ -324,9 +324,9 @@ GET /api/organizations/:organization/apps/:app/tools/approvals/:requestId  error
 GET /api/organizations/:organization/apps/:app/tools/approvals/:requestId  error 403: Forbidden | OrganizationForbidden | ToolRunApprovalRefused
 GET /api/organizations/:organization/apps/:app/tools/approvals/:requestId  error 404: AccountNotFound | AppNotFound | ToolNotFound | VersionNotFound
 GET /api/organizations/:organization/apps/:app/tools/approvals/:requestId  error 409: AccountRequired | AppNotDeployed | OAuthReconnectRequired
-GET /api/organizations/:organization/apps/:app/tools/approvals/:requestId  error 422: AccountSelectionInvalid
+GET /api/organizations/:organization/apps/:app/tools/approvals/:requestId  error 422: AccountSelectionInvalid | AppEvaluationFailed | AppProviderFailed
 GET /api/organizations/:organization/apps/:app/tools/approvals/:requestId  error 500: CredentialsError | StorageError
-GET /api/organizations/:organization/apps/:app/tools/approvals/:requestId  error 502: AppEvaluationFailed | AppProviderFailed | OAuthRenewalFailed
+GET /api/organizations/:organization/apps/:app/tools/approvals/:requestId  error 502: OAuthRenewalFailed
 GET /api/organizations/:organization/apps/:app/tools/approvals/:requestId  error 503: AuthenticationUnavailable
 GET /api/organizations/:organization/apps/:app/tools/approvals/:requestId  error 504: ToolListingTimedOut
 GET /api/organizations/:organization/apps/:app/tools/approvals/:requestId  path app description: App ID, such as app_…, from the app's `id`. An app's slug or name is not accepted.
@@ -435,9 +435,9 @@ GET /api/organizations/:organization/apps/:app/tools/index  error 401: Unauthori
 GET /api/organizations/:organization/apps/:app/tools/index  error 403: Forbidden | OrganizationForbidden
 GET /api/organizations/:organization/apps/:app/tools/index  error 404: AccountNotFound | AppNotFound | VersionNotFound
 GET /api/organizations/:organization/apps/:app/tools/index  error 409: AccountRequired | AppNotDeployed | OAuthReconnectRequired
-GET /api/organizations/:organization/apps/:app/tools/index  error 422: AccountSelectionInvalid
+GET /api/organizations/:organization/apps/:app/tools/index  error 422: AccountSelectionInvalid | AppEvaluationFailed | AppProviderFailed
 GET /api/organizations/:organization/apps/:app/tools/index  error 500: CredentialsError | StorageError
-GET /api/organizations/:organization/apps/:app/tools/index  error 502: AppEvaluationFailed | AppProviderFailed | OAuthRenewalFailed
+GET /api/organizations/:organization/apps/:app/tools/index  error 502: OAuthRenewalFailed
 GET /api/organizations/:organization/apps/:app/tools/index  error 503: AuthenticationUnavailable
 GET /api/organizations/:organization/apps/:app/tools/index  error 504: ToolListingTimedOut
 GET /api/organizations/:organization/apps/:app/tools/index  path app description: App ID, such as app_…, from the app's `id`. An app's slug or name is not accepted.
@@ -495,9 +495,9 @@ POST /api/organizations/:organization/apps/:app/tools/approvals/:requestId  erro
 POST /api/organizations/:organization/apps/:app/tools/approvals/:requestId  error 403: Forbidden | OrganizationForbidden | ToolRunApprovalRefused
 POST /api/organizations/:organization/apps/:app/tools/approvals/:requestId  error 404: AccountNotFound | AppNotFound | ToolNotFound | VersionNotFound
 POST /api/organizations/:organization/apps/:app/tools/approvals/:requestId  error 409: AccountRequired | AppNotDeployed | OAuthReconnectRequired
-POST /api/organizations/:organization/apps/:app/tools/approvals/:requestId  error 422: AccountSelectionInvalid
+POST /api/organizations/:organization/apps/:app/tools/approvals/:requestId  error 422: AccountSelectionInvalid | AppEvaluationFailed | AppProviderFailed
 POST /api/organizations/:organization/apps/:app/tools/approvals/:requestId  error 500: CredentialsError | StorageError
-POST /api/organizations/:organization/apps/:app/tools/approvals/:requestId  error 502: AppEvaluationFailed | AppProviderFailed | OAuthRenewalFailed
+POST /api/organizations/:organization/apps/:app/tools/approvals/:requestId  error 502: OAuthRenewalFailed
 POST /api/organizations/:organization/apps/:app/tools/approvals/:requestId  error 503: AuthenticationUnavailable
 POST /api/organizations/:organization/apps/:app/tools/approvals/:requestId  error 504: ToolListingTimedOut
 POST /api/organizations/:organization/apps/:app/tools/approvals/:requestId  path app description: App ID, such as app_…, from the app's `id`. An app's slug or name is not accepted.
@@ -521,9 +521,9 @@ POST /api/organizations/:organization/apps/:app/tools/call  error 401: Unauthori
 POST /api/organizations/:organization/apps/:app/tools/call  error 403: Forbidden | OrganizationForbidden | OrganizationForbiddenWithReference | ToolBlockedWithReference
 POST /api/organizations/:organization/apps/:app/tools/call  error 404: AccountNotFoundWithReference | AppNotFoundWithReference | ToolNotFoundWithReference | VersionNotFoundWithReference
 POST /api/organizations/:organization/apps/:app/tools/call  error 409: AccountRequiredWithReference | AppNotDeployedWithReference | OAuthReconnectRequiredWithReference | ToolApprovalRequiredWithReference | ToolKindMismatchWithReference
-POST /api/organizations/:organization/apps/:app/tools/call  error 422: AccountSelectionInvalidWithReference | InputInvalidWithReference | ToolElicitationFailedWithReference
+POST /api/organizations/:organization/apps/:app/tools/call  error 422: AccountSelectionInvalidWithReference | AppEvaluationFailedWithReference | AppProviderFailedWithReference | InputInvalidWithReference | ToolCallFailedWithReference | ToolElicitationFailedWithReference
 POST /api/organizations/:organization/apps/:app/tools/call  error 500: CredentialsErrorWithReference | StorageErrorWithReference | ToolPolicyFailedWithReference
-POST /api/organizations/:organization/apps/:app/tools/call  error 502: AppEvaluationFailedWithReference | AppProviderFailedWithReference | OAuthRenewalFailedWithReference | ToolCallFailedWithReference
+POST /api/organizations/:organization/apps/:app/tools/call  error 502: OAuthRenewalFailedWithReference
 POST /api/organizations/:organization/apps/:app/tools/call  error 503: AuthenticationUnavailable
 POST /api/organizations/:organization/apps/:app/tools/call  error 504: ToolListingTimedOutWithReference
 POST /api/organizations/:organization/apps/:app/tools/call  path app description: App ID, such as app_…, from the app's `id`. An app's slug or name is not accepted.
@@ -553,9 +553,9 @@ POST /api/organizations/:organization/apps/:app/tools/run  error 401: Unauthoriz
 POST /api/organizations/:organization/apps/:app/tools/run  error 403: Forbidden | ForbiddenWithReference | OrganizationForbidden | OrganizationForbiddenWithReference | ToolBlockedWithReference
 POST /api/organizations/:organization/apps/:app/tools/run  error 404: AccountNotFoundWithReference | AppNotFoundWithReference | ToolNotFoundWithReference | VersionNotFoundWithReference
 POST /api/organizations/:organization/apps/:app/tools/run  error 409: AccountRequiredWithReference | AppNotDeployedWithReference | OAuthReconnectRequiredWithReference | ToolApprovalRequiredWithReference | ToolKindMismatchWithReference
-POST /api/organizations/:organization/apps/:app/tools/run  error 422: AccountSelectionInvalidWithReference | InputInvalidWithReference | ToolElicitationFailedWithReference
+POST /api/organizations/:organization/apps/:app/tools/run  error 422: AccountSelectionInvalidWithReference | AppEvaluationFailedWithReference | AppProviderFailedWithReference | InputInvalidWithReference | ToolCallFailedWithReference | ToolElicitationFailedWithReference
 POST /api/organizations/:organization/apps/:app/tools/run  error 500: CredentialsErrorWithReference | StorageErrorWithReference | ToolPolicyFailedWithReference
-POST /api/organizations/:organization/apps/:app/tools/run  error 502: AppEvaluationFailedWithReference | AppProviderFailedWithReference | OAuthRenewalFailedWithReference | ToolCallFailedWithReference
+POST /api/organizations/:organization/apps/:app/tools/run  error 502: OAuthRenewalFailedWithReference
 POST /api/organizations/:organization/apps/:app/tools/run  error 503: AuthenticationUnavailable
 POST /api/organizations/:organization/apps/:app/tools/run  error 504: ToolListingTimedOutWithReference
 POST /api/organizations/:organization/apps/:app/tools/run  path app description: App ID, such as app_…, from the app's `id`. An app's slug or name is not accepted.

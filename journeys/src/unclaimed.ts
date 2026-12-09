@@ -1,6 +1,7 @@
 import reference from "../../apps/docs/reference/pages.json" with { type: "json" };
 import type { Unclaimed } from "./contracts/feature.ts";
 import { unclaimed } from "./implementation/build.ts";
+import { forkUnclaimedEntrypoints } from "./fork-unclaimed.ts";
 
 const documents =
   "The server renders the dashboard page here; the feature map names the page by its web route.";
@@ -421,4 +422,5 @@ export const unclaimedEntrypoints: ReadonlyArray<Unclaimed> = [
     "/docs/favicon-192.png",
     "/docs/favicon.png",
   ]),
+  ...forkUnclaimedEntrypoints,
 ];

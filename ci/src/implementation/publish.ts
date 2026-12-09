@@ -1,3 +1,4 @@
+import { forkOwnedDestination } from "./destination.ts";
 import { createHash } from "node:crypto";
 import { Clock, Console, Duration, Effect, FileSystem, Option, Path, Schema, Stream } from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
@@ -69,7 +70,8 @@ export const publisher = (request: PublishRequest) =>
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
     const processes = yield* ChildProcessSpawner.ChildProcessSpawner;
-    const { destination, manifest } = request;
+    const { manifest } = request;
+    const destination = forkOwnedDestination(request.destination);
     const version = manifest.version;
     const channel = releaseChannel(version);
     const tag = destination.releaseTag(version);

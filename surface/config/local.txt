@@ -5,6 +5,8 @@
 ALCHEMY_WORKERD_V8_FLAGS  read from process.env by packages/sdk/src/implementation/workerd-apps.ts
 DO_NOT_TRACK  read through Effect Config
 EXECUTOR_API_KEY  read through Effect Config
+EXECUTOR_APPS_FRAMEWORK_DIR  read through Effect Config
+EXECUTOR_APPS_FRAMEWORK_DISABLED  read through Effect Config
 EXECUTOR_APPS_PLATFORM  read through Effect Config
 EXECUTOR_APP_WORKERS  read through Effect Config
 EXECUTOR_APP_WORKER_IDLE_SECONDS  read through Effect Config
@@ -17,6 +19,7 @@ EXECUTOR_DISABLE_ANALYTICS  read through Effect Config
 EXECUTOR_ENCRYPTION_KEY  read through Effect Config
 EXECUTOR_ENVIRONMENT  read through Effect Config
 EXECUTOR_EVALUATION_MEMORY_MB  read through Effect Config
+EXECUTOR_FILE_RESOURCE_READ_BYTES  read through Effect Config
 EXECUTOR_GIT_DIRECTORY  read through Effect Config
 EXECUTOR_KEY_STORAGE  read through Effect Config
 EXECUTOR_MCP_MAX_TOOL_CALLS  read through Effect Config

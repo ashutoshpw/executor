@@ -21,6 +21,7 @@
 @executor-js/sdk  AccountAppHealth  value{1}.check{1}.current: Boolean
 @executor-js/sdk  AccountAppHealth  value{1}.check{1}.message: optionalKey<String>
 @executor-js/sdk  AccountAppHealth  value{1}.check{1}.status: Literals<readonly ["healthy", "credentials_rejected", "forbidden", "upstream_unavailable", "check_failed"]>
+@executor-js/sdk  AccountAppHealth  value{1}.pendingHosts: optionalKey<$Array<String>>
 @executor-js/sdk  AccountCheckRefused  const, type
 @executor-js/sdk  AccountCheckRefused  type: (typeof AccountCheckRefused)["Type"]
 @executor-js/sdk  AccountCheckRefused  value: Class<AccountCheckRefused, ErrorFields@packages/utils/src/user-facing-error.ts<"AccountCheckRefused", {1}>, UserFacingError>
@@ -1019,6 +1020,21 @@
 @executor-js/sdk  AuthorizationServerSignal  value{1}.registration: optionalKey<Literals<readonly ["client_id_metadata_document", "dynamic", "manual"]>>
 @executor-js/sdk  AuthorizationServerSignal  value{1}.result: Literals<readonly ["found", "missing", "invalid", "blocked", "unavailable", "unsupported"]>
 @executor-js/sdk  AuthorizationServerSignal  value{1}.status: optionalKey<Int>
+@executor-js/sdk  AutomationToolCall  interface
+@executor-js/sdk  AutomationToolCall.actor: null | string
+@executor-js/sdk  AutomationToolCall.app: string & Brand<"app">
+@executor-js/sdk  AutomationToolCall.automation.id: string
+@executor-js/sdk  AutomationToolCall.automation.name: string
+@executor-js/sdk  AutomationToolCall.automation: object
+@executor-js/sdk  AutomationToolCall.durationMs: number
+@executor-js/sdk  AutomationToolCall.exit: Exit<unknown, unknown>
+@executor-js/sdk  AutomationToolCall.owner: string & Brand<"OwnerId">
+@executor-js/sdk  AutomationToolCall.runId?: string | undefined
+@executor-js/sdk  AutomationToolCall.source: "schedule" | "workflow"
+@executor-js/sdk  AutomationToolCall.tool: string
+@executor-js/sdk  AutomationToolObservation  const
+@executor-js/sdk  AutomationToolObservation  value: Reference<{1}>
+@executor-js/sdk  AutomationToolObservation  value{1}.completed: (call: AutomationToolCall) => Effect<void, never, never>
 @executor-js/sdk  BackgroundWork  type
 @executor-js/sdk  BackgroundWork  type: (work: Effect<void, never, never>) => Effect<boolean, never, never>
 @executor-js/sdk  BaseRelation  declared in packages/fumadb-effect/src/contracts/schema/relation.ts, not exported
@@ -1032,15 +1048,66 @@
 @executor-js/sdk  BlobBody  interface
 @executor-js/sdk  BlobBody.body: Stream<Uint8Array<ArrayBufferLike>, BlobStoreError, never>
 @executor-js/sdk  BlobBody.size: number
+@executor-js/sdk  BlobExpired  declared in packages/apps/src/contracts/blobs.ts, not exported
+@executor-js/sdk  BlobExpired  extends: {1} & YieldableError
+@executor-js/sdk  BlobExpired  extends{1}._tag: "BlobExpired"
+@executor-js/sdk  BlobExpired  extends{1}.id: string
+@executor-js/sdk  BlobExpired  static new: (...args: [{1}, MakeOptions | undefined?]) => BlobExpired
+@executor-js/sdk  BlobExpired  static{1}._tag?: "BlobExpired" | undefined
+@executor-js/sdk  BlobExpired  static{1}.id: string
+@executor-js/sdk  BlobExpired.id: string
+@executor-js/sdk  BlobFetchInit  declared in packages/apps/src/contracts/blobs.ts, not exported
+@executor-js/sdk  BlobFetchInit.body?: string | undefined
+@executor-js/sdk  BlobFetchInit.contentType?: string | undefined
+@executor-js/sdk  BlobFetchInit.expectedSha256?: string | undefined
+@executor-js/sdk  BlobFetchInit.expectedSize?: number | undefined
+@executor-js/sdk  BlobFetchInit.headers?: typeof contentTypes | undefined
+@executor-js/sdk  BlobFetchInit.method?: string | undefined
+@executor-js/sdk  BlobIntegrityError  declared in packages/apps/src/contracts/blobs.ts, not exported
+@executor-js/sdk  BlobIntegrityError  extends: {1} & YieldableError
+@executor-js/sdk  BlobIntegrityError  extends{1}._tag: "BlobIntegrityError"
+@executor-js/sdk  BlobIntegrityError  extends{1}.reason: "handle" | "sha256" | "size"
+@executor-js/sdk  BlobIntegrityError  static new: (...args: [{1}, MakeOptions | undefined?]) => BlobIntegrityError
+@executor-js/sdk  BlobIntegrityError  static{1}._tag?: "BlobIntegrityError" | undefined
+@executor-js/sdk  BlobIntegrityError  static{1}.reason: "handle" | "sha256" | "size"
+@executor-js/sdk  BlobIntegrityError.reason: "handle" | "sha256" | "size"
 @executor-js/sdk  BlobKey  const, type
 @executor-js/sdk  BlobKey  type: (typeof BlobKey)["Type"]
 @executor-js/sdk  BlobKey  value: brand<String, "BlobKey">
+@executor-js/sdk  BlobLinkOptions  declared in packages/apps/src/contracts/blobs.ts, not exported
+@executor-js/sdk  BlobLinkOptions.expiresInSeconds?: number | undefined
+@executor-js/sdk  BlobLinkOptions.filename?: string | undefined
 @executor-js/sdk  BlobListing  interface
 @executor-js/sdk  BlobListing.names: ReadonlyArray<string>
 @executor-js/sdk  BlobListing.truncated: boolean
+@executor-js/sdk  BlobNotFound  declared in packages/apps/src/contracts/blobs.ts, not exported
+@executor-js/sdk  BlobNotFound  extends: {1} & YieldableError
+@executor-js/sdk  BlobNotFound  extends{1}._tag: "BlobNotFound"
+@executor-js/sdk  BlobNotFound  extends{1}.id: string
+@executor-js/sdk  BlobNotFound  static new: (...args: [{1}, MakeOptions | undefined?]) => BlobNotFound
+@executor-js/sdk  BlobNotFound  static{1}._tag?: "BlobNotFound" | undefined
+@executor-js/sdk  BlobNotFound  static{1}.id: string
+@executor-js/sdk  BlobNotFound.id: string
+@executor-js/sdk  BlobPolicy  declared in packages/sdk/src/contracts/file-handles.ts, not exported
+@executor-js/sdk  BlobPolicy.maxFileBytes: number
+@executor-js/sdk  BlobPolicy.maxInlineBytes: number
+@executor-js/sdk  BlobPolicy.maxReadBytes: number
+@executor-js/sdk  BlobPolicy.maxResourceReadBytes: number
+@executor-js/sdk  BlobPolicy.methods: ReadonlyArray<"create" | "fromUrl" | "read" | "url">
+@executor-js/sdk  BlobPolicy.pendingSeconds?: number | undefined
+@executor-js/sdk  BlobPolicy.requiresSize: boolean
+@executor-js/sdk  BlobPolicy.ttlSeconds: (owner: string) => Effect<number, never, never>
 @executor-js/sdk  BlobRange  interface
 @executor-js/sdk  BlobRange.length: number
 @executor-js/sdk  BlobRange.offset: number
+@executor-js/sdk  BlobRangeInvalid  declared in packages/apps/src/contracts/blobs.ts, not exported
+@executor-js/sdk  BlobRangeInvalid  extends: {1} & YieldableError
+@executor-js/sdk  BlobRangeInvalid  extends{1}._tag: "BlobRangeInvalid"
+@executor-js/sdk  BlobRangeInvalid  extends{1}.maximum: number
+@executor-js/sdk  BlobRangeInvalid  static new: (...args: [{1}, MakeOptions | undefined?]) => BlobRangeInvalid
+@executor-js/sdk  BlobRangeInvalid  static{1}._tag?: "BlobRangeInvalid" | undefined
+@executor-js/sdk  BlobRangeInvalid  static{1}.maximum: number
+@executor-js/sdk  BlobRangeInvalid.maximum: number
 @executor-js/sdk  BlobStorage  interface
 @executor-js/sdk  BlobStorage.exists: (key: string & Brand<"BlobKey">) => Effect<boolean, BlobStoreError, never>
 @executor-js/sdk  BlobStorage.get: (key: string & Brand<"BlobKey">) => Effect<Option<Uint8Array<ArrayBufferLike>>, BlobStoreError, never>
@@ -1048,6 +1115,8 @@
 @executor-js/sdk  BlobStorage.list{1}.limit: number
 @executor-js/sdk  BlobStorage.list{1}.startAfter?: string | undefined
 @executor-js/sdk  BlobStorage.put: (key: string & Brand<"BlobKey">, body: Uint8Array<ArrayBufferLike>) => Effect<void, BlobStoreError, never>
+@executor-js/sdk  BlobStorage.putStream: <E>(key: string & Brand<"BlobKey">, body: Stream<Uint8Array<ArrayBufferLike>, E, never>, options?: undefined | {1}) => Effect<void, BlobStoreError | E, never>
+@executor-js/sdk  BlobStorage.putStream{1}.size?: number | undefined
 @executor-js/sdk  BlobStorage.remove: (key: string & Brand<"BlobKey">) => Effect<void, BlobStoreError, never>
 @executor-js/sdk  BlobStorage.removeAll: (keys: ReadonlyArray<string & Brand<"BlobKey">>) => Effect<void, BlobStoreError, never>
 @executor-js/sdk  BlobStorage.stream: (key: string & Brand<"BlobKey">, range?: BlobRange | undefined) => Effect<Option<BlobBody>, BlobStoreError, never>
@@ -1068,6 +1137,33 @@
 @executor-js/sdk  BlobStoreError.cause?: unknown
 @executor-js/sdk  BlobStoreError.operation: "exists" | "get" | "list" | "put" | "remove"
 @executor-js/sdk  BlobStoreError.status?: number | undefined
+@executor-js/sdk  BlobTooLarge  declared in packages/apps/src/contracts/blobs.ts, not exported
+@executor-js/sdk  BlobTooLarge  extends: {1} & YieldableError
+@executor-js/sdk  BlobTooLarge  extends{1}._tag: "BlobTooLarge"
+@executor-js/sdk  BlobTooLarge  extends{1}.maximum: number
+@executor-js/sdk  BlobTooLarge  extends{1}.requested?: number | undefined
+@executor-js/sdk  BlobTooLarge  static new: (...args: [{1}, MakeOptions | undefined?]) => BlobTooLarge
+@executor-js/sdk  BlobTooLarge  static{1}._tag?: "BlobTooLarge" | undefined
+@executor-js/sdk  BlobTooLarge  static{1}.maximum: number
+@executor-js/sdk  BlobTooLarge  static{1}.requested?: number | undefined
+@executor-js/sdk  BlobTooLarge.maximum: number
+@executor-js/sdk  BlobTooLarge.requested?: number | undefined
+@executor-js/sdk  BlobUnavailable  declared in packages/apps/src/contracts/blobs.ts, not exported
+@executor-js/sdk  BlobUnavailable  extends: {1} & YieldableError
+@executor-js/sdk  BlobUnavailable  extends{1}._tag: "BlobUnavailable"
+@executor-js/sdk  BlobUnavailable  static new: (...args: [undefined | {1}?, MakeOptions | undefined?]) => BlobUnavailable
+@executor-js/sdk  BlobUnavailable  static{1}._tag?: "BlobUnavailable" | undefined
+@executor-js/sdk  BlobUpstreamFailed  declared in packages/apps/src/contracts/blobs.ts, not exported
+@executor-js/sdk  BlobUpstreamFailed  extends: {1} & YieldableError
+@executor-js/sdk  BlobUpstreamFailed  extends{1}._tag: "BlobUpstreamFailed"
+@executor-js/sdk  BlobUpstreamFailed  extends{1}.reason: "length-required" | "request" | "status" | "transport"
+@executor-js/sdk  BlobUpstreamFailed  extends{1}.status?: number | undefined
+@executor-js/sdk  BlobUpstreamFailed  static new: (...args: [{1}, MakeOptions | undefined?]) => BlobUpstreamFailed
+@executor-js/sdk  BlobUpstreamFailed  static{1}._tag?: "BlobUpstreamFailed" | undefined
+@executor-js/sdk  BlobUpstreamFailed  static{1}.reason: "length-required" | "request" | "status" | "transport"
+@executor-js/sdk  BlobUpstreamFailed  static{1}.status?: number | undefined
+@executor-js/sdk  BlobUpstreamFailed.reason: "length-required" | "request" | "status" | "transport"
+@executor-js/sdk  BlobUpstreamFailed.status?: number | undefined
 @executor-js/sdk  Branch  const
 @executor-js/sdk  Branch  value: String
 @executor-js/sdk  BrokeredAccounts  interface
@@ -1213,6 +1309,9 @@
 @executor-js/sdk  CheckOAuthSetup  value{1}.owner: brand<NonEmptyString, "OwnerId">
 @executor-js/sdk  CheckOAuthSetup  value{1}.provider: brand<String, "prv">
 @executor-js/sdk  CheckOAuthSetup  value{1}.redirectUri: optional<String>
+@executor-js/sdk  ClaimedFileHandle  declared in packages/sdk/src/contracts/file-handles.ts, not exported
+@executor-js/sdk  ClaimedFileHandle.id: string
+@executor-js/sdk  ClaimedFileHandle.key: string & Brand<"BlobKey">
 @executor-js/sdk  ClientIssuerItem  interface
 @executor-js/sdk  ClientIssuerItem.id: string
 @executor-js/sdk  ClientIssuerItem.migrate: (apply: boolean) => Effect<ClientIssuerOutcome, never, never>
@@ -1279,6 +1378,14 @@
 @executor-js/sdk  ColumnOperation  type{1}|type="update-column"{1}.value: AnyColumn
 @executor-js/sdk  CommitFile  type
 @executor-js/sdk  CommitFile  type: SourceBinaryFile | SourceStoredFile | SourceTextFile | SourceUpload
+@executor-js/sdk  CommittedFileHandle  declared in packages/sdk/src/contracts/file-handles.ts, not exported
+@executor-js/sdk  CommittedFileHandle.deduped: boolean
+@executor-js/sdk  CommittedFileHandle.handle.contentType: string
+@executor-js/sdk  CommittedFileHandle.handle.expiresAt: string
+@executor-js/sdk  CommittedFileHandle.handle.id: string
+@executor-js/sdk  CommittedFileHandle.handle.sha256: string
+@executor-js/sdk  CommittedFileHandle.handle.size: number
+@executor-js/sdk  CommittedFileHandle.handle: object
 @executor-js/sdk  CommittedSource  const, type
 @executor-js/sdk  CommittedSource  type: (typeof CommittedSource)["Type"]
 @executor-js/sdk  CommittedSource  value: Struct<{1}>
@@ -1988,6 +2095,9 @@
 @executor-js/sdk  Executor.accountConnections.startOAuth{1}.client?{1}|2{1}.save?: undefined | boolean
 @executor-js/sdk  Executor.accountConnections.startOAuth{1}.client?{1}|3: {1}
 @executor-js/sdk  Executor.accountConnections.startOAuth{1}.client?{1}|3{1}.id: string & Brand<"OAuthClientId">
+@executor-js/sdk  Executor.accountConnections.startOAuth{1}.client?{1}|4: {1}
+@executor-js/sdk  Executor.accountConnections.startOAuth{1}.client?{1}|4{1}.serviceAccountKey: string
+@executor-js/sdk  Executor.accountConnections.startOAuth{1}.client?{1}|4{1}.subject?: string | undefined
 @executor-js/sdk  Executor.accountConnections.startOAuth{1}.connection: string & Brand<"con">
 @executor-js/sdk  Executor.accountConnections.startOAuth{1}.label?: string | undefined
 @executor-js/sdk  Executor.accountConnections.startOAuth{1}.method: string
@@ -2308,6 +2418,8 @@
 @executor-js/sdk  Executor.owners.remove: (...args: [{1}]) => Promise<OwnerRemoved>
 @executor-js/sdk  Executor.owners.remove{1}.owner: string & Brand<"OwnerId">
 @executor-js/sdk  Executor.owners: object
+@executor-js/sdk  Executor.publications.catalog: (...args: [undefined | {1}?]) => Promise<ReadonlyArray<Publication>>
+@executor-js/sdk  Executor.publications.catalog{1}.name?: string | undefined
 @executor-js/sdk  Executor.publications.owned: (...args: [{1}]) => Promise<ReadonlyArray<Publication>>
 @executor-js/sdk  Executor.publications.owned{1}.owner: string & Brand<"OwnerId">
 @executor-js/sdk  Executor.publications.preview: (...args: [{1}]) => Promise<PublicationReadiness>
@@ -2587,6 +2699,7 @@
 @executor-js/sdk  Executor.webhooks: object
 @executor-js/sdk  Executor@packages/sdk/src/contracts/executor.ts  declared in packages/sdk/src/contracts/executor.ts, not exported
 @executor-js/sdk  Executor@packages/sdk/src/contracts/executor.ts  type: Omit<FlatExecutor, "appWorkflowRuns" | "appWorkflows" | "apps" | "publications" | "tools"> & {1}
+@executor-js/sdk  Executor@packages/sdk/src/contracts/executor.ts  type{1}.[FileTransferHost]: FileTransfer | undefined
 @executor-js/sdk  Executor@packages/sdk/src/contracts/executor.ts  type{1}.[OwnerMovesHost]: OwnerMoves
 @executor-js/sdk  Executor@packages/sdk/src/contracts/executor.ts  type{1}.[PrefetchHost]: PrefetchHost
 @executor-js/sdk  Executor@packages/sdk/src/contracts/executor.ts  type{1}.[RepositoryHost]: RepositoryHost
@@ -2803,6 +2916,8 @@
 @executor-js/sdk  Executor@packages/sdk/src/contracts/executor.ts  type{1}.events: ExecutorEvents
 @executor-js/sdk  Executor@packages/sdk/src/contracts/executor.ts  type{1}.managedAccounts: ManagedAccounts
 @executor-js/sdk  Executor@packages/sdk/src/contracts/executor.ts  type{1}.publications: {1} & {2}
+@executor-js/sdk  Executor@packages/sdk/src/contracts/executor.ts  type{1}.publications{1}.catalog: (input?: undefined | {1}) => Effect<ReadonlyArray<Publication>, RegistryError, never>
+@executor-js/sdk  Executor@packages/sdk/src/contracts/executor.ts  type{1}.publications{1}.catalog{1}.name?: string | undefined
 @executor-js/sdk  Executor@packages/sdk/src/contracts/executor.ts  type{1}.publications{1}.owned: (input: {1}) => Effect<ReadonlyArray<Publication>, RegistryError, never>
 @executor-js/sdk  Executor@packages/sdk/src/contracts/executor.ts  type{1}.publications{1}.owned{1}.owner: string & Brand<"OwnerId">
 @executor-js/sdk  Executor@packages/sdk/src/contracts/executor.ts  type{1}.publications{1}.preview: (input: Input<HttpApiEndpoint<"preview", "POST", "/v1/apps/:app/publication-preview", toCodecStringTree<Struct<{1}>>, never, toCodecJson<Struct<{2}>>, never, toCodecJson<typeof PublicationReadiness>, toCodecJson<decodeTo<declareConstructor<SourceError, {3}, readonly [ErrorFields@packages/utils/src/api-error.ts<"SourceError", {4}>], {5}>, ErrorFields@packages/utils/src/api-error.ts<"SourceError", {6}>, never, never> | typeof AppNotFound | typeof RegistryError | typeof SourcePathConflict | typeof SourcePathNotUnicode | typeof StorageError>, RequestRejection, never>>) => Effect<PublicationReadiness, AppNotFound | RegistryError | SourceError | SourcePathConflict | SourcePathNotUnicode | StorageError, never>
@@ -3130,6 +3245,8 @@
 @executor-js/sdk  ExecutorApi  type{1}|"owners"{1}|"remove": HttpApiEndpoint<"remove", "DELETE", "/v1/owners/:owner", toCodecStringTree<Struct<{1}>>, never, never, never, toCodecJson<typeof OwnerRemoved>, toCodecJson<typeof AccountWorkflowsActive | typeof AppWorkflowsActive | typeof OwnerWebhooksActive | typeof StorageError>, RequestRejection, never>
 @executor-js/sdk  ExecutorApi  type{1}|"owners"{1}|"remove"{1}.owner: brand<NonEmptyString, "OwnerId">
 @executor-js/sdk  ExecutorApi  type{1}|"publications": HttpApiGroup<"publications", {1}, false>
+@executor-js/sdk  ExecutorApi  type{1}|"publications"{1}|"catalog": HttpApiEndpoint<"catalog", "GET", "/v1/publications/catalog", never, toCodecStringTree<Struct<{1}>>, never, never, toCodecJson<$Array<typeof Publication>>, toCodecJson<typeof RegistryError>, RequestRejection, never>
+@executor-js/sdk  ExecutorApi  type{1}|"publications"{1}|"catalog"{1}.name: optional<String>
 @executor-js/sdk  ExecutorApi  type{1}|"publications"{1}|"owned": HttpApiEndpoint<"owned", "GET", "/v1/publications", never, toCodecStringTree<Struct<{1}>>, never, never, toCodecJson<$Array<typeof Publication>>, toCodecJson<typeof RegistryError>, RequestRejection, never>
 @executor-js/sdk  ExecutorApi  type{1}|"publications"{1}|"owned"{1}.owner: brand<NonEmptyString, "OwnerId">
 @executor-js/sdk  ExecutorApi  type{1}|"publications"{1}|"preview": HttpApiEndpoint<"preview", "POST", "/v1/apps/:app/publication-preview", toCodecStringTree<Struct<{1}>>, never, toCodecJson<Struct<{2}>>, never, toCodecJson<typeof PublicationReadiness>, toCodecJson<decodeTo<declareConstructor<SourceError, {3}, readonly [ErrorFields@packages/utils/src/api-error.ts<"SourceError", {4}>], {5}>, ErrorFields@packages/utils/src/api-error.ts<"SourceError", {6}>, never, never> | typeof AppNotFound | typeof RegistryError | typeof SourcePathConflict | typeof SourcePathNotUnicode | typeof StorageError>, RequestRejection, never>
@@ -3544,6 +3661,8 @@
 @executor-js/sdk  ExecutorApi  value{1}|"owners"{1}|"remove": HttpApiEndpoint<"remove", "DELETE", "/v1/owners/:owner", toCodecStringTree<Struct<{1}>>, never, never, never, toCodecJson<typeof OwnerRemoved>, toCodecJson<typeof AccountWorkflowsActive | typeof AppWorkflowsActive | typeof OwnerWebhooksActive | typeof StorageError>, RequestRejection, never>
 @executor-js/sdk  ExecutorApi  value{1}|"owners"{1}|"remove"{1}.owner: brand<NonEmptyString, "OwnerId">
 @executor-js/sdk  ExecutorApi  value{1}|"publications": HttpApiGroup<"publications", {1}, false>
+@executor-js/sdk  ExecutorApi  value{1}|"publications"{1}|"catalog": HttpApiEndpoint<"catalog", "GET", "/v1/publications/catalog", never, toCodecStringTree<Struct<{1}>>, never, never, toCodecJson<$Array<typeof Publication>>, toCodecJson<typeof RegistryError>, RequestRejection, never>
+@executor-js/sdk  ExecutorApi  value{1}|"publications"{1}|"catalog"{1}.name: optional<String>
 @executor-js/sdk  ExecutorApi  value{1}|"publications"{1}|"owned": HttpApiEndpoint<"owned", "GET", "/v1/publications", never, toCodecStringTree<Struct<{1}>>, never, never, toCodecJson<$Array<typeof Publication>>, toCodecJson<typeof RegistryError>, RequestRejection, never>
 @executor-js/sdk  ExecutorApi  value{1}|"publications"{1}|"owned"{1}.owner: brand<NonEmptyString, "OwnerId">
 @executor-js/sdk  ExecutorApi  value{1}|"publications"{1}|"preview": HttpApiEndpoint<"preview", "POST", "/v1/apps/:app/publication-preview", toCodecStringTree<Struct<{1}>>, never, toCodecJson<Struct<{2}>>, never, toCodecJson<typeof PublicationReadiness>, toCodecJson<decodeTo<declareConstructor<SourceError, {3}, readonly [ErrorFields@packages/utils/src/api-error.ts<"SourceError", {4}>], {5}>, ErrorFields@packages/utils/src/api-error.ts<"SourceError", {6}>, never, never> | typeof AppNotFound | typeof RegistryError | typeof SourcePathConflict | typeof SourcePathNotUnicode | typeof StorageError>, RequestRejection, never>
@@ -3868,7 +3987,9 @@
 @executor-js/sdk  ExecutorInputs.ownerRevocationBudget?{1} | undefined
 @executor-js/sdk  ExecutorInputs.registry?: Registry | undefined | {1}
 @executor-js/sdk  ExecutorInputs.registry?{1}.storage: RegistryStorage
+@executor-js/sdk  ExecutorInputs.registry?{1}.upstream?: Registry | undefined
 @executor-js/sdk  ExecutorInputs.runtime: AppRuntime
+@executor-js/sdk  ExecutorInputs.userContent?: UserContentOptions | undefined
 @executor-js/sdk  ExecutorInputs.webhookOrigin?: string | undefined
 @executor-js/sdk  ExecutorInputs.workflows?: WorkflowRuntime | undefined
 @executor-js/sdk  ExecutorOptions  type
@@ -3903,6 +4024,85 @@
 @executor-js/sdk  Field  value{1}.kind: Literals<readonly ["string", "number", "boolean", "id", "userId"]>
 @executor-js/sdk  Field  value{1}.optional: optional<Boolean>
 @executor-js/sdk  Field  value{1}.references: optional<String>
+@executor-js/sdk  FileHandleStore  declared in packages/sdk/src/contracts/file-handles.ts, not exported
+@executor-js/sdk  FileHandleStore.abort: (input: {1}) => Effect<void, BlobUnavailable, never>
+@executor-js/sdk  FileHandleStore.abort{1}.id: string
+@executor-js/sdk  FileHandleStore.abort{1}.owner: string
+@executor-js/sdk  FileHandleStore.begin: (input: {1}) => Effect<PendingFileHandle, BlobUnavailable, never>
+@executor-js/sdk  FileHandleStore.begin{1}.appId: string | undefined
+@executor-js/sdk  FileHandleStore.begin{1}.contentType: string
+@executor-js/sdk  FileHandleStore.begin{1}.owner: string
+@executor-js/sdk  FileHandleStore.begin{1}.pendingSeconds: number
+@executor-js/sdk  FileHandleStore.claimExpired: (input: {1}) => Effect<ReadonlyArray<ClaimedFileHandle>, BlobUnavailable, never>
+@executor-js/sdk  FileHandleStore.claimExpired{1}.limit: number
+@executor-js/sdk  FileHandleStore.commit: (input: {1}) => Effect<CommittedFileHandle, BlobExpired | BlobIntegrityError | BlobNotFound | BlobRangeInvalid | BlobTooLarge | BlobUnavailable | BlobUpstreamFailed, never>
+@executor-js/sdk  FileHandleStore.commit{1}.id: string
+@executor-js/sdk  FileHandleStore.commit{1}.maxFileBytes: number
+@executor-js/sdk  FileHandleStore.commit{1}.owner: string
+@executor-js/sdk  FileHandleStore.commit{1}.sha256: string
+@executor-js/sdk  FileHandleStore.commit{1}.size: number
+@executor-js/sdk  FileHandleStore.commit{1}.ttlSeconds: number
+@executor-js/sdk  FileHandleStore.finish: (id: string) => Effect<void, BlobUnavailable, never>
+@executor-js/sdk  FileHandleStore.list: (input: {1}) => Effect<ReadonlyArray<ListedFileHandle>, BlobUnavailable, never>
+@executor-js/sdk  FileHandleStore.list{1}.after?: undefined | {1}
+@executor-js/sdk  FileHandleStore.list{1}.after?{1}.createdAtExact: string
+@executor-js/sdk  FileHandleStore.list{1}.after?{1}.id: string
+@executor-js/sdk  FileHandleStore.list{1}.app?: string | undefined
+@executor-js/sdk  FileHandleStore.list{1}.creators: "any" | ReadonlyArray<string>
+@executor-js/sdk  FileHandleStore.list{1}.limit: number
+@executor-js/sdk  FileHandleStore.list{1}.owner: string
+@executor-js/sdk  FileHandleStore.retire: (input: {1}) => Effect<ClaimedFileHandle, BlobNotFound | BlobUnavailable, never>
+@executor-js/sdk  FileHandleStore.retireAny: (input: {1}) => Effect<ClaimedFileHandle, BlobNotFound | BlobUnavailable, never>
+@executor-js/sdk  FileHandleStore.retireAny{1}.id: string
+@executor-js/sdk  FileHandleStore.retireAny{1}.owner: string
+@executor-js/sdk  FileHandleStore.retireOwner: (owner: string) => Effect<void, BlobUnavailable, never>
+@executor-js/sdk  FileHandleStore.retire{1}.appId: string | undefined
+@executor-js/sdk  FileHandleStore.retire{1}.id: string
+@executor-js/sdk  FileHandleStore.retire{1}.owner: string
+@executor-js/sdk  FileHandleStore.stat: (input: {1}) => Effect<StoredFileHandle, BlobExpired | BlobNotFound | BlobUnavailable, never>
+@executor-js/sdk  FileHandleStore.stat{1}.id: string
+@executor-js/sdk  FileHandleStore.stat{1}.owner: string
+@executor-js/sdk  FileHandleStore.stat{1}.visible?: (creator: string | undefined) => boolean | undefined
+@executor-js/sdk  FileHandleStore.touch: (input: {1}) => Effect<void, BlobUnavailable, never>
+@executor-js/sdk  FileHandleStore.touch{1}.id: string
+@executor-js/sdk  FileHandleStore.touch{1}.owner: string
+@executor-js/sdk  FileHandleStore.touch{1}.pendingSeconds: number
+@executor-js/sdk  FileLinkClaims  declared in packages/sdk/src/implementation/file-links.ts, not exported
+@executor-js/sdk  FileLinkClaims.contentType: string | undefined
+@executor-js/sdk  FileLinkClaims.expiresAt: number
+@executor-js/sdk  FileLinkClaims.filename: string | undefined
+@executor-js/sdk  FileLinkClaims.id: string | undefined
+@executor-js/sdk  FileLinkClaims.maxBytes: number | undefined
+@executor-js/sdk  FileLinkClaims.operation: "get" | "put"
+@executor-js/sdk  FileLinkClaims.owner: string
+@executor-js/sdk  FileLinkClaims.sha256: string | undefined
+@executor-js/sdk  FileLinkClaims.subject: string
+@executor-js/sdk  FileLinkInvalid  declared in packages/sdk/src/implementation/file-links.ts, not exported
+@executor-js/sdk  FileLinkInvalid  extends: {1} & YieldableError
+@executor-js/sdk  FileLinkInvalid  extends{1}._tag: "FileLinkInvalid"
+@executor-js/sdk  FileLinkInvalid  extends{1}.reason: "expired" | "malformed" | "operation" | "signature"
+@executor-js/sdk  FileLinkInvalid  static new: (...args: [{1}, MakeOptions | undefined?]) => FileLinkInvalid
+@executor-js/sdk  FileLinkInvalid  static{1}._tag?: "FileLinkInvalid" | undefined
+@executor-js/sdk  FileLinkInvalid  static{1}.reason: "expired" | "malformed" | "operation" | "signature"
+@executor-js/sdk  FileLinkInvalid.reason: "expired" | "malformed" | "operation" | "signature"
+@executor-js/sdk  FileLinks  declared in packages/sdk/src/implementation/file-links.ts, not exported
+@executor-js/sdk  FileLinks.signGet: (input: {1}) => Effect<IssuedFileLink, never, never>
+@executor-js/sdk  FileLinks.signGet{1}.expiresInSeconds?: number | undefined
+@executor-js/sdk  FileLinks.signGet{1}.filename?: string | undefined
+@executor-js/sdk  FileLinks.signGet{1}.id: string
+@executor-js/sdk  FileLinks.signGet{1}.owner: string
+@executor-js/sdk  FileLinks.signGet{1}.sha256: string
+@executor-js/sdk  FileLinks.signGet{1}.subject: string
+@executor-js/sdk  FileLinks.signPut: (input: {1}) => Effect<IssuedFileLink, never, never>
+@executor-js/sdk  FileLinks.signPut{1}.contentType?: string | undefined
+@executor-js/sdk  FileLinks.signPut{1}.expiresInSeconds?: number | undefined
+@executor-js/sdk  FileLinks.signPut{1}.maxBytes?: number | undefined
+@executor-js/sdk  FileLinks.signPut{1}.owner: string
+@executor-js/sdk  FileLinks.signPut{1}.subject: string
+@executor-js/sdk  FileLinks.verify: (token: string, operation: "get" | "put") => Effect<FileLinkClaims, FileLinkInvalid, never>
+@executor-js/sdk  FileTransfer  declared in packages/sdk/src/contracts/file-handles.ts, not exported
+@executor-js/sdk  FileTransfer.links: FileLinks | undefined
+@executor-js/sdk  FileTransfer.userContent: UserContentOptions
 @executor-js/sdk  FindConnectionOAuth  const
 @executor-js/sdk  FindConnectionOAuth  value: Struct<{1}>
 @executor-js/sdk  FindConnectionOAuth  value{1}.callbackUrl: RedactedFromValue<String>
@@ -3974,6 +4174,7 @@
 @executor-js/sdk  FlatExecutor.accountConnections.startOAuth: (input: {1}) => Effect<OAuthStartResult, AccountCheckRefused | AccountConnectionClosed | AccountConnectionNotFound | AccountConnectionRefused | AccountConnectionTargetChanged | AccountNotFound | AuthMethodInvalid | CredentialsError | OAuthClientUnavailable | OAuthSetupFailed | ProviderNotFound | StorageError | {2} & UserFacingError & {3}, never>
 @executor-js/sdk  FlatExecutor.accountConnections.startOAuth{1}.chooseAgain?: true | undefined
 @executor-js/sdk  FlatExecutor.accountConnections.startOAuth{1}.client?: {1}
+@executor-js/sdk  FlatExecutor.accountConnections.startOAuth{1}.client?{1} | OAuthServiceAccountEntry
 @executor-js/sdk  FlatExecutor.accountConnections.startOAuth{1}.client?{1} | undefined
 @executor-js/sdk  FlatExecutor.accountConnections.startOAuth{1}.client?{1}|1: {1}
 @executor-js/sdk  FlatExecutor.accountConnections.startOAuth{1}.client?{1}|1{1}.automatic: true
@@ -4322,6 +4523,44 @@
 @executor-js/sdk  HostApi.documents: ReadonlyArray<string>
 @executor-js/sdk  HostApi.reads: (requirements: AppRequirements) => boolean
 @executor-js/sdk  HostApi.revision: string
+@executor-js/sdk  HostBlobs  declared in packages/apps/src/contracts/blobs.ts, not exported
+@executor-js/sdk  HostBlobs.create: (bytes: Uint8Array<ArrayBufferLike>, options: {1}) => Effect<{2}, BlobExpired | BlobIntegrityError | BlobNotFound | BlobRangeInvalid | BlobTooLarge | BlobUnavailable | BlobUpstreamFailed, never>
+@executor-js/sdk  HostBlobs.create{1}.contentType?: string | undefined
+@executor-js/sdk  HostBlobs.create{2}.contentType: string
+@executor-js/sdk  HostBlobs.create{2}.expiresAt: string
+@executor-js/sdk  HostBlobs.create{2}.id: string
+@executor-js/sdk  HostBlobs.create{2}.sha256: string
+@executor-js/sdk  HostBlobs.create{2}.size: number
+@executor-js/sdk  HostBlobs.delete: (id: string) => Effect<void, BlobExpired | BlobIntegrityError | BlobNotFound | BlobRangeInvalid | BlobTooLarge | BlobUnavailable | BlobUpstreamFailed, never>
+@executor-js/sdk  HostBlobs.fromUrl: (url: string, init: BlobFetchInit) => Effect<{1}, BlobExpired | BlobIntegrityError | BlobNotFound | BlobRangeInvalid | BlobTooLarge | BlobUnavailable | BlobUpstreamFailed, never>
+@executor-js/sdk  HostBlobs.fromUrl{1}.contentType: string
+@executor-js/sdk  HostBlobs.fromUrl{1}.expiresAt: string
+@executor-js/sdk  HostBlobs.fromUrl{1}.id: string
+@executor-js/sdk  HostBlobs.fromUrl{1}.sha256: string
+@executor-js/sdk  HostBlobs.fromUrl{1}.size: number
+@executor-js/sdk  HostBlobs.limits: Effect<{1}, BlobExpired | BlobIntegrityError | BlobNotFound | BlobRangeInvalid | BlobTooLarge | BlobUnavailable | BlobUpstreamFailed, never>
+@executor-js/sdk  HostBlobs.limits{1}.maxFileBytes: number
+@executor-js/sdk  HostBlobs.limits{1}.maxInlineBytes: number
+@executor-js/sdk  HostBlobs.limits{1}.maxReadBytes: number
+@executor-js/sdk  HostBlobs.limits{1}.methods: ReadonlyArray<"create" | "fromUrl" | "read" | "url">
+@executor-js/sdk  HostBlobs.limits{1}.ttlSeconds: number
+@executor-js/sdk  HostBlobs.read: (handle: {1}, range: {2}) => Effect<Uint8Array<ArrayBufferLike>, BlobExpired | BlobIntegrityError | BlobNotFound | BlobRangeInvalid | BlobTooLarge | BlobUnavailable | BlobUpstreamFailed, never>
+@executor-js/sdk  HostBlobs.read{1}.contentType: string
+@executor-js/sdk  HostBlobs.read{1}.expiresAt: string
+@executor-js/sdk  HostBlobs.read{1}.id: string
+@executor-js/sdk  HostBlobs.read{1}.sha256: string
+@executor-js/sdk  HostBlobs.read{1}.size: number
+@executor-js/sdk  HostBlobs.read{2}.length: number
+@executor-js/sdk  HostBlobs.read{2}.offset: number
+@executor-js/sdk  HostBlobs.stat: (id: string) => Effect<{1}, BlobExpired | BlobIntegrityError | BlobNotFound | BlobRangeInvalid | BlobTooLarge | BlobUnavailable | BlobUpstreamFailed, never>
+@executor-js/sdk  HostBlobs.stat{1}.contentType: string
+@executor-js/sdk  HostBlobs.stat{1}.expiresAt: string
+@executor-js/sdk  HostBlobs.stat{1}.id: string
+@executor-js/sdk  HostBlobs.stat{1}.sha256: string
+@executor-js/sdk  HostBlobs.stat{1}.size: number
+@executor-js/sdk  HostBlobs.url: (id: string, options: BlobLinkOptions) => Effect<{1}, BlobExpired | BlobIntegrityError | BlobNotFound | BlobRangeInvalid | BlobTooLarge | BlobUnavailable | BlobUpstreamFailed, never>
+@executor-js/sdk  HostBlobs.url{1}.expiresAt: string
+@executor-js/sdk  HostBlobs.url{1}.url: string
 @executor-js/sdk  HostCache  declared in packages/apps/src/contracts/cache.ts, not exported
 @executor-js/sdk  HostCache.background: (task: Effect<void, unknown, never>) => Effect<void, never, never>
 @executor-js/sdk  HostCache.transport: CacheTransport
@@ -4347,6 +4586,7 @@
 @executor-js/sdk  HostContext.approval?: undefined | {1}
 @executor-js/sdk  HostContext.approval?{1}.input: Json
 @executor-js/sdk  HostContext.approval?{1}.tool: string
+@executor-js/sdk  HostContext.blobs?: HostBlobs | undefined
 @executor-js/sdk  HostContext.cache?: HostCache | undefined
 @executor-js/sdk  HostContext.deadline?: number | undefined
 @executor-js/sdk  HostContext.elicitation?: ElicitationHandler | undefined
@@ -4552,6 +4792,8 @@
 @executor-js/sdk  InvocationAccount  value{1}.method: String
 @executor-js/sdk  InvocationAccount  value{1}.owner: brand<NonEmptyString, "OwnerId">
 @executor-js/sdk  InvocationAccount  value{1}.provider: brand<String, "prv">
+@executor-js/sdk  InvocationBlobs  const
+@executor-js/sdk  InvocationBlobs  value: Reference<(app: string, actor: string | undefined) => (input: unknown) => Effect<unknown, never, never> | undefined>
 @executor-js/sdk  InvocationPrefetch  const
 @executor-js/sdk  InvocationPrefetch  value: Reference<undefined | {1}>
 @executor-js/sdk  InvocationPrefetch  value{1}.accounts: AppAccounts
@@ -4576,6 +4818,9 @@
 @executor-js/sdk  IsolateTiming  value{1}.host: optionalKey<Literal<"supervisor">>
 @executor-js/sdk  IsolateTiming  value{1}.started: optionalKey<$Array<Literals<readonly ["runner", "app", "supervisor", "supervisor-isolate", "facet", "facet-worker"]>>>
 @executor-js/sdk  IsolateTiming  value{1}.waitMs: Finite
+@executor-js/sdk  IssuedFileLink  declared in packages/sdk/src/implementation/file-links.ts, not exported
+@executor-js/sdk  IssuedFileLink.expiresAt: string
+@executor-js/sdk  IssuedFileLink.url: string
 @executor-js/sdk  JoinBuilder  declared in packages/fumadb-effect/src/contracts/query.ts, not exported
 @executor-js/sdk  JoinBuilder type parameters: <T extends AnyTable, Out = {}, Joined extends PropertyKey = never>
 @executor-js/sdk  Json  const, type
@@ -4623,6 +4868,16 @@
 @executor-js/sdk  ListWorkflowRuns  value{1}.key: optional<NonEmptyString>
 @executor-js/sdk  ListWorkflowRuns  value{1}.limit: optional<NumberFromString>
 @executor-js/sdk  ListWorkflowRuns  value{1}.workflow: optional<NonEmptyString>
+@executor-js/sdk  ListedFileHandle  declared in packages/sdk/src/contracts/file-handles.ts, not exported
+@executor-js/sdk  ListedFileHandle.createdAt: string
+@executor-js/sdk  ListedFileHandle.createdAtExact: string
+@executor-js/sdk  ListedFileHandle.creator: string | undefined
+@executor-js/sdk  ListedFileHandle.handle.contentType: string
+@executor-js/sdk  ListedFileHandle.handle.expiresAt: string
+@executor-js/sdk  ListedFileHandle.handle.id: string
+@executor-js/sdk  ListedFileHandle.handle.sha256: string
+@executor-js/sdk  ListedFileHandle.handle.size: number
+@executor-js/sdk  ListedFileHandle.handle: object
 @executor-js/sdk  MainSelectResult  declared in packages/fumadb-effect/src/contracts/query.ts, not exported
 @executor-js/sdk  MainSelectResult  type: MainSelectResult<S, T>
 @executor-js/sdk  MainSelectResult type parameters: <S extends SelectClause<T>, T extends AnyTable>
@@ -4945,7 +5200,7 @@
 @executor-js/sdk  OAuthClientAuth  value: Literals<readonly ["none", "client_secret_post", "client_secret_basic", "client_secret_basic_raw"]>
 @executor-js/sdk  OAuthClientChoice  const, type
 @executor-js/sdk  OAuthClientChoice  type: (typeof OAuthClientChoice)["Type"]
-@executor-js/sdk  OAuthClientChoice  value: Union<readonly [typeof OAuthClientReference, typeof OAuthAutomaticClient, Struct<{1}>]>
+@executor-js/sdk  OAuthClientChoice  value: Union<readonly [typeof OAuthClientReference, typeof OAuthAutomaticClient, Struct<{1}>, typeof OAuthServiceAccountEntry]>
 @executor-js/sdk  OAuthClientChoice  value{1}.clientId: NonEmptyString
 @executor-js/sdk  OAuthClientChoice  value{1}.clientSecret: optional<RedactedFromValue<NonEmptyString>>
 @executor-js/sdk  OAuthClientChoice  value{1}.save: optional<Boolean>
@@ -5025,10 +5280,10 @@
 @executor-js/sdk  OAuthClientRegistration  value: Literals<readonly ["client_id_metadata_document", "dynamic", "manual"]>
 @executor-js/sdk  OAuthClientSelection  const, type
 @executor-js/sdk  OAuthClientSelection  type: (typeof OAuthClientSelection)["Type"]
-@executor-js/sdk  OAuthClientSelection  value: Union<readonly [typeof OAuthClientReference, typeof OAuthAutomaticClient, typeof OAuthClientInput]>
+@executor-js/sdk  OAuthClientSelection  value: Union<readonly [typeof OAuthClientReference, typeof OAuthAutomaticClient, typeof OAuthClientInput, typeof OAuthServiceAccountEntry]>
 @executor-js/sdk  OAuthClientSetup  const, type
 @executor-js/sdk  OAuthClientSetup  type: (typeof OAuthClientSetup)["Type"]
-@executor-js/sdk  OAuthClientSetup  value: Union<readonly [Struct<{1}>, Struct<{2}>]>
+@executor-js/sdk  OAuthClientSetup  value: Union<readonly [Struct<{1}>, Struct<{2}>, Struct<{3}>]>
 @executor-js/sdk  OAuthClientSetup  value{1}.chooseAgain: optionalKey<Literal<true>>
 @executor-js/sdk  OAuthClientSetup  value{1}.firstParty: typeof clientSetup.firstParty
 @executor-js/sdk  OAuthClientSetup  value{1}.grant: Literal<"authorization_code">
@@ -5046,6 +5301,13 @@
 @executor-js/sdk  OAuthClientSetup  value{2}.resource: typeof OAuthResourceIndicator
 @executor-js/sdk  OAuthClientSetup  value{2}.scopes: $Array<String>
 @executor-js/sdk  OAuthClientSetup  value{2}.tokenEndpointAuthMethod: Literals<readonly ["client_secret_post", "client_secret_basic", "client_secret_basic_raw"]>
+@executor-js/sdk  OAuthClientSetup  value{3}.firstParty: typeof clientSetup.firstParty
+@executor-js/sdk  OAuthClientSetup  value{3}.grant: Literal<"jwt_bearer">
+@executor-js/sdk  OAuthClientSetup  value{3}.mode: Literals<readonly ["automatic", "client-required"]>
+@executor-js/sdk  OAuthClientSetup  value{3}.operatorScopeRefusal: typeof clientSetup.operatorScopeRefusal
+@executor-js/sdk  OAuthClientSetup  value{3}.resource: typeof OAuthResourceIndicator
+@executor-js/sdk  OAuthClientSetup  value{3}.scopes: $Array<String>
+@executor-js/sdk  OAuthClientSetup  value{3}.subject: Literals<readonly ["optional", "required"]>
 @executor-js/sdk  OAuthClientSource  const, type
 @executor-js/sdk  OAuthClientSource  type: (typeof OAuthClientSource)["Type"]
 @executor-js/sdk  OAuthClientSource  value: Literals<readonly ["registered", "metadata", "manual"]>
@@ -5101,7 +5363,7 @@
 @executor-js/sdk  OAuthConfidentialRegistration  value{1}.token_endpoint_auth_method: Literals<readonly ["client_secret_post", "client_secret_basic", "client_secret_basic_raw"]>
 @executor-js/sdk  OAuthConnectOptions  const, type
 @executor-js/sdk  OAuthConnectOptions  type: (typeof OAuthConnectOptions)["Type"]
-@executor-js/sdk  OAuthConnectOptions  value: Union<readonly [Struct<{1}>, Struct<{2}>]>
+@executor-js/sdk  OAuthConnectOptions  value: Union<readonly [Struct<{1}>, Struct<{2}>, Struct<{3}>]>
 @executor-js/sdk  OAuthConnectOptions  value{1}.chooseAgain: optionalKey<Literal<true>>
 @executor-js/sdk  OAuthConnectOptions  value{1}.clients: typeof clients.clients
 @executor-js/sdk  OAuthConnectOptions  value{1}.firstParty: typeof clientSetup.firstParty
@@ -5121,6 +5383,14 @@
 @executor-js/sdk  OAuthConnectOptions  value{2}.resource: typeof OAuthResourceIndicator
 @executor-js/sdk  OAuthConnectOptions  value{2}.scopes: $Array<String>
 @executor-js/sdk  OAuthConnectOptions  value{2}.tokenEndpointAuthMethod: Literals<readonly ["client_secret_post", "client_secret_basic", "client_secret_basic_raw"]>
+@executor-js/sdk  OAuthConnectOptions  value{3}.clients: typeof clients.clients
+@executor-js/sdk  OAuthConnectOptions  value{3}.firstParty: typeof clientSetup.firstParty
+@executor-js/sdk  OAuthConnectOptions  value{3}.grant: Literal<"jwt_bearer">
+@executor-js/sdk  OAuthConnectOptions  value{3}.mode: Literals<readonly ["automatic", "client-required"]>
+@executor-js/sdk  OAuthConnectOptions  value{3}.operatorScopeRefusal: typeof clientSetup.operatorScopeRefusal
+@executor-js/sdk  OAuthConnectOptions  value{3}.resource: typeof OAuthResourceIndicator
+@executor-js/sdk  OAuthConnectOptions  value{3}.scopes: $Array<String>
+@executor-js/sdk  OAuthConnectOptions  value{3}.subject: Literals<readonly ["optional", "required"]>
 @executor-js/sdk  OAuthConnectionClient  const, type
 @executor-js/sdk  OAuthConnectionClient  type: (typeof OAuthConnectionClient)["Type"]
 @executor-js/sdk  OAuthConnectionClient  value: Struct<{1}>
@@ -5132,7 +5402,7 @@
 @executor-js/sdk  OAuthFailureCause  value: Struct<{1}>
 @executor-js/sdk  OAuthFailureCause  value{1}.field: optional<Literals<readonly ["client_id", "client_secret", "client_secret_expires_at", "access_token", "token_type", "expires_in", "refresh_token", "id_token", "issuer", "authorization_endpoint", "token_endpoint", "code_challenge_methods_supported", "jwt_alg", "scope"]>>
 @executor-js/sdk  OAuthFailureCause  value{1}.providerError: optional<Literals<readonly ["invalid_grant", "invalid_client", "invalid_request", "invalid_scope", "unauthorized_client", "unsupported_grant_type", "invalid_redirect_uri", "invalid_client_metadata", "access_denied", "unsupported_response_type", "server_error", "temporarily_unavailable"]>>
-@executor-js/sdk  OAuthFailureCause  value{1}.stage: Literals<readonly ["discover", "register", "authorize", "exchange", "clientCredentials", "refresh"]>
+@executor-js/sdk  OAuthFailureCause  value{1}.stage: Literals<readonly ["discover", "register", "authorize", "exchange", "clientCredentials", "jwtBearer", "refresh"]>
 @executor-js/sdk  OAuthFailureCause  value{1}.status: optional<Int>
 @executor-js/sdk  OAuthFirstPartyAttempt  const, type
 @executor-js/sdk  OAuthFirstPartyAttempt  type: (typeof OAuthFirstPartyAttempt)["Type"]
@@ -5162,7 +5432,7 @@
 @executor-js/sdk  OAuthFirstPartyGrant.scopes?: ReadonlyArray<string> | undefined
 @executor-js/sdk  OAuthGrant  const, type
 @executor-js/sdk  OAuthGrant  type: (typeof OAuthGrant)["Type"]
-@executor-js/sdk  OAuthGrant  value: Union<readonly [Struct<{1}>, Struct<{2}>, Struct<{3}>]>
+@executor-js/sdk  OAuthGrant  value: Union<readonly [Struct<{1}>, Struct<{2}>, Struct<{3}>, Struct<{4}>]>
 @executor-js/sdk  OAuthGrant  value{1}.client: typeof OAuthRegistration
 @executor-js/sdk  OAuthGrant  value{1}.connectionClient: optionalKey<typeof OAuthConnectionClient>
 @executor-js/sdk  OAuthGrant  value{1}.expiresAt: optional<Number>
@@ -5193,14 +5463,62 @@
 @executor-js/sdk  OAuthGrant  value{2}.tokenRequestFormat: optional<Literals<readonly ["form", "json"]>>
 @executor-js/sdk  OAuthGrant  value{3}.expiresAt: optional<Number>
 @executor-js/sdk  OAuthGrant  value{3}.fields: $Record<String, Codec<Json, Json, never, never>>
-@executor-js/sdk  OAuthGrant  value{3}.firstParty: brand<String, "FirstPartyOAuthClientId">
-@executor-js/sdk  OAuthGrant  value{3}.generation: Int
-@executor-js/sdk  OAuthGrant  value{3}.grant: Literal<"authorization_code">
-@executor-js/sdk  OAuthGrant  value{3}.redirectUri: optional<String>
-@executor-js/sdk  OAuthGrant  value{3}.refreshToken: optional<NonEmptyString>
+@executor-js/sdk  OAuthGrant  value{3}.generation: optional<Int>
+@executor-js/sdk  OAuthGrant  value{3}.grant: Literal<"jwt_bearer">
+@executor-js/sdk  OAuthGrant  value{3}.key: typeof OAuthJwtBearerKey
 @executor-js/sdk  OAuthGrant  value{3}.rejectionRenewalAt: optional<Number>
+@executor-js/sdk  OAuthGrant  value{3}.resource: optional<String>
 @executor-js/sdk  OAuthGrant  value{3}.response: $Record<String, Codec<Json, Json, never, never>>
-@executor-js/sdk  OAuthGrant  value{3}.scopes: optionalKey<$Array<String>>
+@executor-js/sdk  OAuthGrant  value{3}.scopeSeparator: optional<NonEmptyString>
+@executor-js/sdk  OAuthGrant  value{3}.scopes: $Array<String>
+@executor-js/sdk  OAuthGrant  value{3}.subject: optionalKey<NonEmptyString>
+@executor-js/sdk  OAuthGrant  value{3}.tokenRequestFormat: optional<Literals<readonly ["form", "json"]>>
+@executor-js/sdk  OAuthGrant  value{3}.tokenUrl: String
+@executor-js/sdk  OAuthGrant  value{4}.expiresAt: optional<Number>
+@executor-js/sdk  OAuthGrant  value{4}.fields: $Record<String, Codec<Json, Json, never, never>>
+@executor-js/sdk  OAuthGrant  value{4}.firstParty: brand<String, "FirstPartyOAuthClientId">
+@executor-js/sdk  OAuthGrant  value{4}.generation: Int
+@executor-js/sdk  OAuthGrant  value{4}.grant: Literal<"authorization_code">
+@executor-js/sdk  OAuthGrant  value{4}.redirectUri: optional<String>
+@executor-js/sdk  OAuthGrant  value{4}.refreshToken: optional<NonEmptyString>
+@executor-js/sdk  OAuthGrant  value{4}.rejectionRenewalAt: optional<Number>
+@executor-js/sdk  OAuthGrant  value{4}.response: $Record<String, Codec<Json, Json, never, never>>
+@executor-js/sdk  OAuthGrant  value{4}.scopes: optionalKey<$Array<String>>
+@executor-js/sdk  OAuthJwtBearerKey  const, type
+@executor-js/sdk  OAuthJwtBearerKey  type: (typeof OAuthJwtBearerKey)["Type"]
+@executor-js/sdk  OAuthJwtBearerKey  value: Struct<{1}>
+@executor-js/sdk  OAuthJwtBearerKey  value{1}.clientEmail: NonEmptyString
+@executor-js/sdk  OAuthJwtBearerKey  value{1}.privateKey: NonEmptyString
+@executor-js/sdk  OAuthJwtBearerKey  value{1}.privateKeyId: optionalKey<NonEmptyString>
+@executor-js/sdk  OAuthMachineGrant  type
+@executor-js/sdk  OAuthMachineGrant  type: {1}
+@executor-js/sdk  OAuthMachineGrant  type{1}|grant="client_credentials": {1}
+@executor-js/sdk  OAuthMachineGrant  type{1}|grant="client_credentials"{1}.client: OAuthConfidentialRegistration
+@executor-js/sdk  OAuthMachineGrant  type{1}|grant="client_credentials"{1}.expiresAt?: number | undefined
+@executor-js/sdk  OAuthMachineGrant  type{1}|grant="client_credentials"{1}.fields: JsonObject
+@executor-js/sdk  OAuthMachineGrant  type{1}|grant="client_credentials"{1}.generation?: number | undefined
+@executor-js/sdk  OAuthMachineGrant  type{1}|grant="client_credentials"{1}.grant: "client_credentials"
+@executor-js/sdk  OAuthMachineGrant  type{1}|grant="client_credentials"{1}.rejectionRenewalAt?: number | undefined
+@executor-js/sdk  OAuthMachineGrant  type{1}|grant="client_credentials"{1}.resource?: string | undefined
+@executor-js/sdk  OAuthMachineGrant  type{1}|grant="client_credentials"{1}.response: JsonObject
+@executor-js/sdk  OAuthMachineGrant  type{1}|grant="client_credentials"{1}.scopeSeparator?: string | undefined
+@executor-js/sdk  OAuthMachineGrant  type{1}|grant="client_credentials"{1}.scopes: ReadonlyArray<string>
+@executor-js/sdk  OAuthMachineGrant  type{1}|grant="client_credentials"{1}.server: OAuthTokenServer
+@executor-js/sdk  OAuthMachineGrant  type{1}|grant="client_credentials"{1}.tokenRequestFormat?: "form" | "json" | undefined
+@executor-js/sdk  OAuthMachineGrant  type{1}|grant="jwt_bearer": {1}
+@executor-js/sdk  OAuthMachineGrant  type{1}|grant="jwt_bearer"{1}.expiresAt?: number | undefined
+@executor-js/sdk  OAuthMachineGrant  type{1}|grant="jwt_bearer"{1}.fields: JsonObject
+@executor-js/sdk  OAuthMachineGrant  type{1}|grant="jwt_bearer"{1}.generation?: number | undefined
+@executor-js/sdk  OAuthMachineGrant  type{1}|grant="jwt_bearer"{1}.grant: "jwt_bearer"
+@executor-js/sdk  OAuthMachineGrant  type{1}|grant="jwt_bearer"{1}.key: OAuthJwtBearerKey
+@executor-js/sdk  OAuthMachineGrant  type{1}|grant="jwt_bearer"{1}.rejectionRenewalAt?: number | undefined
+@executor-js/sdk  OAuthMachineGrant  type{1}|grant="jwt_bearer"{1}.resource?: string | undefined
+@executor-js/sdk  OAuthMachineGrant  type{1}|grant="jwt_bearer"{1}.response: JsonObject
+@executor-js/sdk  OAuthMachineGrant  type{1}|grant="jwt_bearer"{1}.scopeSeparator?: string | undefined
+@executor-js/sdk  OAuthMachineGrant  type{1}|grant="jwt_bearer"{1}.scopes: ReadonlyArray<string>
+@executor-js/sdk  OAuthMachineGrant  type{1}|grant="jwt_bearer"{1}.subject?: string | undefined
+@executor-js/sdk  OAuthMachineGrant  type{1}|grant="jwt_bearer"{1}.tokenRequestFormat?: "form" | "json" | undefined
+@executor-js/sdk  OAuthMachineGrant  type{1}|grant="jwt_bearer"{1}.tokenUrl: string
 @executor-js/sdk  OAuthMethodIssuer  const, type
 @executor-js/sdk  OAuthMethodIssuer  type: (typeof OAuthMethodIssuer)["Type"]
 @executor-js/sdk  OAuthMethodIssuer  value: Struct<{1}>
@@ -5277,6 +5595,13 @@
 @executor-js/sdk  OAuthServer  value{1}.scopes_supported: optional<$Array<String>>
 @executor-js/sdk  OAuthServer  value{1}.token_endpoint: String
 @executor-js/sdk  OAuthServer  value{1}.token_endpoint_auth_methods_supported: optional<$Array<String>>
+@executor-js/sdk  OAuthServiceAccountEntry  const, type
+@executor-js/sdk  OAuthServiceAccountEntry  type: (typeof OAuthServiceAccountEntry)["Type"]
+@executor-js/sdk  OAuthServiceAccountEntry  value: Struct<{1}>
+@executor-js/sdk  OAuthServiceAccountEntry  value{1}.serviceAccountKey: RedactedFromValue<NonEmptyString>
+@executor-js/sdk  OAuthServiceAccountEntry  value{1}.subject: optional<String>
+@executor-js/sdk  OAuthServiceAccountSubject  const
+@executor-js/sdk  OAuthServiceAccountSubject  value: String
 @executor-js/sdk  OAuthServiceError  const, type
 @executor-js/sdk  OAuthServiceError  type: (typeof OAuthServiceError)["Type"]
 @executor-js/sdk  OAuthServiceError  value: Union<readonly [typeof OAuthServiceErrorResponse, typeof OAuthServiceErrorBody]>
@@ -5293,7 +5618,7 @@
 @executor-js/sdk  OAuthSetupFailed  value{1}.callbackUrl: optional<String>
 @executor-js/sdk  OAuthSetupFailed  value{1}.cause: optional<typeof OAuthFailureCause>
 @executor-js/sdk  OAuthSetupFailed  value{1}.operatorScopes: optional<typeof OperatorScopeRefusal>
-@executor-js/sdk  OAuthSetupFailed  value{1}.reason: Literals<readonly ["service_unavailable", "rate_limited", "discovery_missing", "discovery_invalid", "discovery_blocked", "resource_mismatch", "client_not_approved", "client_registration_required", "client_metadata_rejected", "registration_rejected", "incompatible_response", "invalid_client", "invalid_redirect", "token_exchange", "unsupported", "operator_scope_refused"]>
+@executor-js/sdk  OAuthSetupFailed  value{1}.reason: Literals<readonly ["service_unavailable", "rate_limited", "discovery_missing", "discovery_invalid", "discovery_blocked", "resource_mismatch", "client_not_approved", "client_registration_required", "client_metadata_rejected", "registration_rejected", "incompatible_response", "invalid_client", "invalid_redirect", "token_exchange", "unsupported", "operator_scope_refused", "invalid_service_account_key", "token_url_mismatch", "subject_required"]>
 @executor-js/sdk  OAuthSetupFailed  value{1}.retryAfter: optional<Date>
 @executor-js/sdk  OAuthSetupFailed  value{1}.serviceError: optional<typeof OAuthServiceError>
 @executor-js/sdk  OAuthSignIn  const, type
@@ -5471,6 +5796,9 @@
 @executor-js/sdk  Part  declared in packages/sdk/src/contracts/executor.ts, not exported
 @executor-js/sdk  Part  type: Part<T>
 @executor-js/sdk  Part type parameters: <T>
+@executor-js/sdk  PendingFileHandle  declared in packages/sdk/src/contracts/file-handles.ts, not exported
+@executor-js/sdk  PendingFileHandle.id: string
+@executor-js/sdk  PendingFileHandle.key: string & Brand<"BlobKey">
 @executor-js/sdk  PendingLoad  interface
 @executor-js/sdk  PendingLoad.done: Handoff<unknown>
 @executor-js/sdk  PendingLoad.overdue: boolean
@@ -5558,7 +5886,7 @@
 @executor-js/sdk  Provider  value{1}.id: brand<String, "prv">
 @executor-js/sdk  ProviderAuthMethod  const, type
 @executor-js/sdk  ProviderAuthMethod  type: (typeof ProviderAuthMethod)["Type"]
-@executor-js/sdk  ProviderAuthMethod  value: Union<readonly [Struct<{1}>, Struct<{2}>, Struct<{3}>, Struct<{4}>, Struct<{5}>]>
+@executor-js/sdk  ProviderAuthMethod  value: Union<readonly [Struct<{1}>, Struct<{2}>, Struct<{3}>, Struct<{4}>, Struct<{5}>, Struct<{6}>]>
 @executor-js/sdk  ProviderAuthMethod  value{1}.fields: $Record<String, Codec<Json, Json, never, never>>
 @executor-js/sdk  ProviderAuthMethod  value{1}.guide: optionalKey<String>
 @executor-js/sdk  ProviderAuthMethod  value{1}.label: String
@@ -5640,6 +5968,24 @@
 @executor-js/sdk  ProviderAuthMethod  value{5}.tokenRequestFormat: optionalKey<Literals<readonly ["form", "json"]>>
 @executor-js/sdk  ProviderAuthMethod  value{5}.tokenUrl: String
 @executor-js/sdk  ProviderAuthMethod  value{5}.type: Literal<"oauth2">
+@executor-js/sdk  ProviderAuthMethod  value{6}.authorizationServerMetadataUrl: optionalKey<Never>
+@executor-js/sdk  ProviderAuthMethod  value{6}.authorizationUrl: optionalKey<Never>
+@executor-js/sdk  ProviderAuthMethod  value{6}.clientGuide: optionalKey<String>
+@executor-js/sdk  ProviderAuthMethod  value{6}.discover: optionalKey<Never>
+@executor-js/sdk  ProviderAuthMethod  value{6}.grant: Literal<"jwt_bearer">
+@executor-js/sdk  ProviderAuthMethod  value{6}.plain: optionalKey<$Array<NonEmptyString>>
+@executor-js/sdk  ProviderAuthMethod  value{6}.raw: optionalKey<$Array<NonEmptyString>>
+@executor-js/sdk  ProviderAuthMethod  value{6}.request: typeof exposure.request
+@executor-js/sdk  ProviderAuthMethod  value{6}.resource: optionalKey<Never>
+@executor-js/sdk  ProviderAuthMethod  value{6}.response: $Record<String, Codec<Json, Json, never, never>>
+@executor-js/sdk  ProviderAuthMethod  value{6}.revocationUrl: optionalKey<Never>
+@executor-js/sdk  ProviderAuthMethod  value{6}.scopeSeparator: optionalKey<String>
+@executor-js/sdk  ProviderAuthMethod  value{6}.scopes: $Array<String>
+@executor-js/sdk  ProviderAuthMethod  value{6}.subject: optionalKey<Literals<readonly ["optional", "required"]>>
+@executor-js/sdk  ProviderAuthMethod  value{6}.tokenEndpointAuthMethod: optionalKey<Never>
+@executor-js/sdk  ProviderAuthMethod  value{6}.tokenRequestFormat: optionalKey<Never>
+@executor-js/sdk  ProviderAuthMethod  value{6}.tokenUrl: String
+@executor-js/sdk  ProviderAuthMethod  value{6}.type: Literal<"oauth2">
 @executor-js/sdk  ProviderDefinition  const, type
 @executor-js/sdk  ProviderDefinition  type: (typeof ProviderDefinition)["Type"]
 @executor-js/sdk  ProviderDefinition  value: Struct<{1}>
@@ -5794,6 +6140,8 @@
 @executor-js/sdk  PublicationTitle  value: String
 @executor-js/sdk  PublicationsGroup  const
 @executor-js/sdk  PublicationsGroup  value: HttpApiGroup<"publications", {1}, false>
+@executor-js/sdk  PublicationsGroup  value{1}|"catalog": HttpApiEndpoint<"catalog", "GET", "/v1/publications/catalog", never, toCodecStringTree<Struct<{1}>>, never, never, toCodecJson<$Array<typeof Publication>>, toCodecJson<typeof RegistryError>, never, never>
+@executor-js/sdk  PublicationsGroup  value{1}|"catalog"{1}.name: optional<String>
 @executor-js/sdk  PublicationsGroup  value{1}|"owned": HttpApiEndpoint<"owned", "GET", "/v1/publications", never, toCodecStringTree<Struct<{1}>>, never, never, toCodecJson<$Array<typeof Publication>>, toCodecJson<typeof RegistryError>, never, never>
 @executor-js/sdk  PublicationsGroup  value{1}|"owned"{1}.owner: brand<NonEmptyString, "OwnerId">
 @executor-js/sdk  PublicationsGroup  value{1}|"preview": HttpApiEndpoint<"preview", "POST", "/v1/apps/:app/publication-preview", toCodecStringTree<Struct<{1}>>, never, toCodecJson<Struct<{2}>>, never, toCodecJson<typeof PublicationReadiness>, toCodecJson<decodeTo<declareConstructor<SourceError, {3}, readonly [ErrorFields@packages/utils/src/api-error.ts<"SourceError", {4}>], {5}>, ErrorFields@packages/utils/src/api-error.ts<"SourceError", {6}>, never, never> | typeof AppNotFound | typeof RegistryError | typeof SourcePathConflict | typeof SourcePathNotUnicode | typeof StorageError>, never, never>
@@ -5885,6 +6233,9 @@
 @executor-js/sdk  Registry.icon: (name: string, commit: string) => Effect<PublicationIcon, RegistryError, never>
 @executor-js/sdk  Registry.list: (name?: string | undefined) => Effect<ReadonlyArray<Publication>, RegistryError, never>
 @executor-js/sdk  Registry.origin: string
+@executor-js/sdk  Registry.resolve?: (name: string, commit: string) => Effect<{1}, RegistryError, never> | undefined
+@executor-js/sdk  Registry.resolve?{1}.origin: string
+@executor-js/sdk  Registry.resolve?{1}.snapshot: PublicationSnapshot
 @executor-js/sdk  Registry.snapshot: (name: string, commit: string) => Effect<PublicationSnapshot, RegistryError, never>
 @executor-js/sdk  RegistryError  const, type
 @executor-js/sdk  RegistryError  type: (typeof RegistryError)["Type"]
@@ -5923,6 +6274,7 @@
 @executor-js/sdk  RegistryOptions  type
 @executor-js/sdk  RegistryOptions  type: Registry | {1}
 @executor-js/sdk  RegistryOptions  type{1}.storage: RegistryStorage
+@executor-js/sdk  RegistryOptions  type{1}.upstream?: Registry | undefined
 @executor-js/sdk  RegistryStorage  interface
 @executor-js/sdk  RegistryStorage.get: (name: string) => Effect<StoredPublication, RegistryError, never>
 @executor-js/sdk  RegistryStorage.list: (name?: string | undefined) => Effect<ReadonlyArray<Publication>, RegistryError, never>
@@ -6105,14 +6457,34 @@
 @executor-js/sdk  ResolvedAppRuntime.call{1}.accounts.app[string]{1}|1{1}.provider.auth[string]{1}|4{1}.tokenUrl: string
 @executor-js/sdk  ResolvedAppRuntime.call{1}.accounts.app[string]{1}|1{1}.provider.auth[string]{1}|4{1}.type: "oauth2"
 @executor-js/sdk  ResolvedAppRuntime.call{1}.accounts.app[string]{1}|1{1}.provider.auth[string]{1}|5: {1}
-@executor-js/sdk  ResolvedAppRuntime.call{1}.accounts.app[string]{1}|1{1}.provider.auth[string]{1}|5{1}.fields: object
-@executor-js/sdk  ResolvedAppRuntime.call{1}.accounts.app[string]{1}|1{1}.provider.auth[string]{1}|5{1}.fields[string]: Json
-@executor-js/sdk  ResolvedAppRuntime.call{1}.accounts.app[string]{1}|1{1}.provider.auth[string]{1}|5{1}.guide?: string | undefined
-@executor-js/sdk  ResolvedAppRuntime.call{1}.accounts.app[string]{1}|1{1}.provider.auth[string]{1}|5{1}.label: string
+@executor-js/sdk  ResolvedAppRuntime.call{1}.accounts.app[string]{1}|1{1}.provider.auth[string]{1}|5{1}.authorizationServerMetadataUrl?: undefined
+@executor-js/sdk  ResolvedAppRuntime.call{1}.accounts.app[string]{1}|1{1}.provider.auth[string]{1}|5{1}.authorizationUrl?: undefined
+@executor-js/sdk  ResolvedAppRuntime.call{1}.accounts.app[string]{1}|1{1}.provider.auth[string]{1}|5{1}.clientGuide?: string | undefined
+@executor-js/sdk  ResolvedAppRuntime.call{1}.accounts.app[string]{1}|1{1}.provider.auth[string]{1}|5{1}.discover?: undefined
+@executor-js/sdk  ResolvedAppRuntime.call{1}.accounts.app[string]{1}|1{1}.provider.auth[string]{1}|5{1}.grant: "jwt_bearer"
 @executor-js/sdk  ResolvedAppRuntime.call{1}.accounts.app[string]{1}|1{1}.provider.auth[string]{1}|5{1}.plain?: ReadonlyArray<string> | undefined
 @executor-js/sdk  ResolvedAppRuntime.call{1}.accounts.app[string]{1}|1{1}.provider.auth[string]{1}|5{1}.raw?: ReadonlyArray<string> | undefined
 @executor-js/sdk  ResolvedAppRuntime.call{1}.accounts.app[string]{1}|1{1}.provider.auth[string]{1}|5{1}.request?: ReadonlyArray<(recursive) | (recursive)> | undefined
-@executor-js/sdk  ResolvedAppRuntime.call{1}.accounts.app[string]{1}|1{1}.provider.auth[string]{1}|5{1}.type: "secrets"
+@executor-js/sdk  ResolvedAppRuntime.call{1}.accounts.app[string]{1}|1{1}.provider.auth[string]{1}|5{1}.resource?: undefined
+@executor-js/sdk  ResolvedAppRuntime.call{1}.accounts.app[string]{1}|1{1}.provider.auth[string]{1}|5{1}.response: object
+@executor-js/sdk  ResolvedAppRuntime.call{1}.accounts.app[string]{1}|1{1}.provider.auth[string]{1}|5{1}.response[string]: Json
+@executor-js/sdk  ResolvedAppRuntime.call{1}.accounts.app[string]{1}|1{1}.provider.auth[string]{1}|5{1}.revocationUrl?: undefined
+@executor-js/sdk  ResolvedAppRuntime.call{1}.accounts.app[string]{1}|1{1}.provider.auth[string]{1}|5{1}.scopeSeparator?: string | undefined
+@executor-js/sdk  ResolvedAppRuntime.call{1}.accounts.app[string]{1}|1{1}.provider.auth[string]{1}|5{1}.scopes: ReadonlyArray<string>
+@executor-js/sdk  ResolvedAppRuntime.call{1}.accounts.app[string]{1}|1{1}.provider.auth[string]{1}|5{1}.subject?: "optional" | "required" | undefined
+@executor-js/sdk  ResolvedAppRuntime.call{1}.accounts.app[string]{1}|1{1}.provider.auth[string]{1}|5{1}.tokenEndpointAuthMethod?: undefined
+@executor-js/sdk  ResolvedAppRuntime.call{1}.accounts.app[string]{1}|1{1}.provider.auth[string]{1}|5{1}.tokenRequestFormat?: undefined
+@executor-js/sdk  ResolvedAppRuntime.call{1}.accounts.app[string]{1}|1{1}.provider.auth[string]{1}|5{1}.tokenUrl: string
+@executor-js/sdk  ResolvedAppRuntime.call{1}.accounts.app[string]{1}|1{1}.provider.auth[string]{1}|5{1}.type: "oauth2"
+@executor-js/sdk  ResolvedAppRuntime.call{1}.accounts.app[string]{1}|1{1}.provider.auth[string]{1}|6: {1}
+@executor-js/sdk  ResolvedAppRuntime.call{1}.accounts.app[string]{1}|1{1}.provider.auth[string]{1}|6{1}.fields: object
+@executor-js/sdk  ResolvedAppRuntime.call{1}.accounts.app[string]{1}|1{1}.provider.auth[string]{1}|6{1}.fields[string]: Json
+@executor-js/sdk  ResolvedAppRuntime.call{1}.accounts.app[string]{1}|1{1}.provider.auth[string]{1}|6{1}.guide?: string | undefined
+@executor-js/sdk  ResolvedAppRuntime.call{1}.accounts.app[string]{1}|1{1}.provider.auth[string]{1}|6{1}.label: string
+@executor-js/sdk  ResolvedAppRuntime.call{1}.accounts.app[string]{1}|1{1}.provider.auth[string]{1}|6{1}.plain?: ReadonlyArray<string> | undefined
+@executor-js/sdk  ResolvedAppRuntime.call{1}.accounts.app[string]{1}|1{1}.provider.auth[string]{1}|6{1}.raw?: ReadonlyArray<string> | undefined
+@executor-js/sdk  ResolvedAppRuntime.call{1}.accounts.app[string]{1}|1{1}.provider.auth[string]{1}|6{1}.request?: ReadonlyArray<(recursive) | (recursive)> | undefined
+@executor-js/sdk  ResolvedAppRuntime.call{1}.accounts.app[string]{1}|1{1}.provider.auth[string]{1}|6{1}.type: "secrets"
 @executor-js/sdk  ResolvedAppRuntime.call{1}.accounts.app[string]{1}|1{1}.provider.hosts?: ReadonlyArray<string> | undefined
 @executor-js/sdk  ResolvedAppRuntime.call{1}.accounts.app[string]{1}|1{1}.provider.name: string
 @executor-js/sdk  ResolvedAppRuntime.call{1}.accounts.app[string]{1}|1{1}.provider: object
@@ -7345,6 +7717,16 @@
 @executor-js/sdk  StoredEventId  const, type
 @executor-js/sdk  StoredEventId  type: (typeof StoredEventId)["Type"]
 @executor-js/sdk  StoredEventId  value: brand<String, "evr">
+@executor-js/sdk  StoredFileHandle  declared in packages/sdk/src/contracts/file-handles.ts, not exported
+@executor-js/sdk  StoredFileHandle.createdAt: string
+@executor-js/sdk  StoredFileHandle.creator: string | undefined
+@executor-js/sdk  StoredFileHandle.handle.contentType: string
+@executor-js/sdk  StoredFileHandle.handle.expiresAt: string
+@executor-js/sdk  StoredFileHandle.handle.id: string
+@executor-js/sdk  StoredFileHandle.handle.sha256: string
+@executor-js/sdk  StoredFileHandle.handle.size: number
+@executor-js/sdk  StoredFileHandle.handle: object
+@executor-js/sdk  StoredFileHandle.key: string & Brand<"BlobKey">
 @executor-js/sdk  StoredPublication  const, type
 @executor-js/sdk  StoredPublication  type: (typeof StoredPublication)["Type"]
 @executor-js/sdk  StoredPublication  value: Struct<{1}>
@@ -7383,6 +7765,9 @@
 @executor-js/sdk  StoredVersion  value{1}.owner: brand<NonEmptyString, "OwnerId">
 @executor-js/sdk  StoredVersion  value{1}.requirements: typeof AppRequirements
 @executor-js/sdk  StoredVersion  value{1}.sourceCommit: NullOr<String>
+@executor-js/sdk  StreamingSha256  declared in packages/sdk/src/contracts/file-handles.ts, not exported
+@executor-js/sdk  StreamingSha256.finish: () => Promise<string>
+@executor-js/sdk  StreamingSha256.write: (chunk: Uint8Array<ArrayBufferLike>) => Promise<void>
 @executor-js/sdk  SubmitAccountConnection  const
 @executor-js/sdk  SubmitAccountConnection  value: Struct<{1}>
 @executor-js/sdk  SubmitAccountConnection  value{1}.connection: brand<String, "con">
@@ -7915,6 +8300,11 @@
 @executor-js/sdk  UpstreamError  value: Struct<{1}>
 @executor-js/sdk  UpstreamError  value{1}.code: Union<readonly [Int, String]>
 @executor-js/sdk  UpstreamError  value{1}.message: optionalKey<String>
+@executor-js/sdk  UserContentOptions  declared in packages/sdk/src/contracts/file-handles.ts, not exported
+@executor-js/sdk  UserContentOptions.handles: FileHandleStore
+@executor-js/sdk  UserContentOptions.hasher: () => StreamingSha256
+@executor-js/sdk  UserContentOptions.policy: BlobPolicy
+@executor-js/sdk  UserContentOptions.store: BlobStorage
 @executor-js/sdk  UserFacingError  declared in packages/utils/src/user-facing-error.ts, not exported
 @executor-js/sdk  UserFacingError  extends: PresentationProperties
 @executor-js/sdk  UserFacingError  extends: YieldableError
@@ -8725,6 +9115,8 @@
 @executor-js/sdk  isFirstPartyAttempt  signature: (attempt: OAuthAttempt | OAuthFirstPartyAttempt) => attempt is OAuthFirstPartyAttempt
 @executor-js/sdk  isFirstPartyGrant  const
 @executor-js/sdk  isFirstPartyGrant  signature: (grant: OAuthGrant) => grant is OAuthFirstPartyGrant
+@executor-js/sdk  isMachineGrant  const
+@executor-js/sdk  isMachineGrant  signature: (grant: OAuthGrant) => grant is OAuthMachineGrant
 @executor-js/sdk  isNamedOrganization  const
 @executor-js/sdk  isNamedOrganization  signature: (named: NamedOrganizations, organization: string) => boolean
 @executor-js/sdk  isNamedOwner  const
@@ -8754,6 +9146,8 @@
 @executor-js/sdk  maxOAuthServiceErrorLength  value: 128
 @executor-js/sdk  maxOAuthServiceTextLength  const
 @executor-js/sdk  maxOAuthServiceTextLength  value: 500
+@executor-js/sdk  maxServiceAccountKeyLength  const
+@executor-js/sdk  maxServiceAccountKeyLength  value: number
 @executor-js/sdk  mayHaveWritten  const
 @executor-js/sdk  mayHaveWritten  signature: <A extends {1}, I>(schema: Codec<A, I, never, never>, failure: A) => A
 @executor-js/sdk  mayHaveWrittenFailure  const
@@ -8808,12 +9202,15 @@
 @executor-js/sdk  oauthClientEntryReasons  value{1} | "incompatible_response"
 @executor-js/sdk  oauthClientEntryReasons  value{1} | "invalid_client"
 @executor-js/sdk  oauthClientEntryReasons  value{1} | "invalid_redirect"
+@executor-js/sdk  oauthClientEntryReasons  value{1} | "invalid_service_account_key"
 @executor-js/sdk  oauthClientEntryReasons  value{1} | "operator_scope_refused"
 @executor-js/sdk  oauthClientEntryReasons  value{1} | "rate_limited"
 @executor-js/sdk  oauthClientEntryReasons  value{1} | "registration_rejected"
 @executor-js/sdk  oauthClientEntryReasons  value{1} | "resource_mismatch"
 @executor-js/sdk  oauthClientEntryReasons  value{1} | "service_unavailable"
+@executor-js/sdk  oauthClientEntryReasons  value{1} | "subject_required"
 @executor-js/sdk  oauthClientEntryReasons  value{1} | "token_exchange"
+@executor-js/sdk  oauthClientEntryReasons  value{1} | "token_url_mismatch"
 @executor-js/sdk  oauthClientEntryReasons  value{1} | "unsupported"
 @executor-js/sdk  oauthCompletionRecovery  const
 @executor-js/sdk  oauthCompletionRecovery  value.account_unavailable: "account"
@@ -8844,6 +9241,8 @@
 @executor-js/sdk  oauthCompletionRecovery  value: object
 @executor-js/sdk  oauthOptions.tokenResponse  declared in packages/apps/src/contracts/provider.ts, not exported
 @executor-js/sdk  oauthOptions.tokenResponse  value: optionalKey<typeof OAuthTokenResponse>
+@executor-js/sdk  observeAutomationTool  const
+@executor-js/sdk  observeAutomationTool  signature: <A, E, R>(call: Omit<AutomationToolCall, "durationMs" | "exit">, work: Effect<A, E, R>) => Effect<A, E, R>
 @executor-js/sdk  operationMcpFailure  const
 @executor-js/sdk  operationMcpFailure  signature: (identity: {1}, error: McpError) => {2}
 @executor-js/sdk  operationMcpFailure{1}.app: string & Brand<"app">

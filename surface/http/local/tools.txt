@@ -105,9 +105,9 @@ GET /v1/tools  endpoint tools.list
 GET /v1/tools  error 400: AccountChoiceUnsupported | RequestInvalid
 GET /v1/tools  error 404: AccountNotFound | AppNotFound | VersionNotFound
 GET /v1/tools  error 409: AccountRequired | AppNotDeployed | OAuthReconnectRequired
-GET /v1/tools  error 422: AccountSelectionInvalid
+GET /v1/tools  error 422: AccountSelectionInvalid | AppEvaluationFailed | AppProviderFailed
 GET /v1/tools  error 500: CredentialsError | StorageError
-GET /v1/tools  error 502: AppEvaluationFailed | AppProviderFailed | OAuthRenewalFailed
+GET /v1/tools  error 502: OAuthRenewalFailed
 GET /v1/tools  error 504: ToolListingTimedOut
 GET /v1/tools  query accounts?: string
 GET /v1/tools  query app description: App ID, such as app_…, from the app's `id`. An app's slug or name is not accepted.
@@ -158,9 +158,9 @@ GET /v1/tools/get  endpoint tools.get
 GET /v1/tools/get  error 400: AccountChoiceUnsupported | RequestInvalid
 GET /v1/tools/get  error 404: AccountNotFound | AppNotFound | ToolNotFound | VersionNotFound
 GET /v1/tools/get  error 409: AccountRequired | AppNotDeployed | OAuthReconnectRequired
-GET /v1/tools/get  error 422: AccountSelectionInvalid
+GET /v1/tools/get  error 422: AccountSelectionInvalid | AppEvaluationFailed | AppProviderFailed
 GET /v1/tools/get  error 500: CredentialsError | StorageError
-GET /v1/tools/get  error 502: AppEvaluationFailed | AppProviderFailed | OAuthRenewalFailed
+GET /v1/tools/get  error 502: OAuthRenewalFailed
 GET /v1/tools/get  error 504: ToolListingTimedOut
 GET /v1/tools/get  query accounts?: string
 GET /v1/tools/get  query app description: App ID, such as app_…, from the app's `id`. An app's slug or name is not accepted.
@@ -268,9 +268,9 @@ GET /v1/tools/index  endpoint tools.index
 GET /v1/tools/index  error 400: AccountChoiceUnsupported | RequestInvalid
 GET /v1/tools/index  error 404: AccountNotFound | AppNotFound | VersionNotFound
 GET /v1/tools/index  error 409: AccountRequired | AppNotDeployed | OAuthReconnectRequired
-GET /v1/tools/index  error 422: AccountSelectionInvalid
+GET /v1/tools/index  error 422: AccountSelectionInvalid | AppEvaluationFailed | AppProviderFailed
 GET /v1/tools/index  error 500: CredentialsError | StorageError
-GET /v1/tools/index  error 502: AppEvaluationFailed | AppProviderFailed | OAuthRenewalFailed
+GET /v1/tools/index  error 502: OAuthRenewalFailed
 GET /v1/tools/index  error 504: ToolListingTimedOut
 GET /v1/tools/index  query accounts?: string
 GET /v1/tools/index  query app description: App ID, such as app_…, from the app's `id`. An app's slug or name is not accepted.
@@ -355,9 +355,9 @@ POST /v1/tools/call  error 400: AccountChoiceUnsupported | RequestInvalid
 POST /v1/tools/call  error 403: ToolBlocked
 POST /v1/tools/call  error 404: AccountNotFound | AppNotFound | ToolNotFound | VersionNotFound
 POST /v1/tools/call  error 409: AccountRequired | AppNotDeployed | OAuthReconnectRequired | ToolApprovalRequired | ToolKindMismatch
-POST /v1/tools/call  error 422: AccountSelectionInvalid | InputInvalid | ToolElicitationFailed
+POST /v1/tools/call  error 422: AccountSelectionInvalid | AppEvaluationFailed | AppProviderFailed | InputInvalid | ToolCallFailed | ToolElicitationFailed
 POST /v1/tools/call  error 500: CredentialsError | StorageError | ToolPolicyFailed
-POST /v1/tools/call  error 502: AppEvaluationFailed | AppProviderFailed | OAuthRenewalFailed | ToolCallFailed
+POST /v1/tools/call  error 502: OAuthRenewalFailed
 POST /v1/tools/resume  200 Success
 POST /v1/tools/resume  200 application/json: closed object | closed object | closed object | closed object | closed object | closed object
 POST /v1/tools/resume  200 application/json|1.status: "completed"

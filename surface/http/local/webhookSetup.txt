@@ -25,9 +25,9 @@ DELETE /webhook-setup/api/:app/:subscription  error 401: DashboardUnauthorized
 DELETE /webhook-setup/api/:app/:subscription  error 403: AuthForbidden
 DELETE /webhook-setup/api/:app/:subscription  error 404: AccountNotFound | AppNotFound | VersionNotFound | WebhookNotFound
 DELETE /webhook-setup/api/:app/:subscription  error 409: AccountRequired | AppNotDeployed | OAuthReconnectRequired | WebhookConflict
-DELETE /webhook-setup/api/:app/:subscription  error 422: AccountSelectionInvalid | WebhookFailed
+DELETE /webhook-setup/api/:app/:subscription  error 422: AccountSelectionInvalid | AppProviderFailed | WebhookFailed
 DELETE /webhook-setup/api/:app/:subscription  error 500: CredentialsError | StorageError
-DELETE /webhook-setup/api/:app/:subscription  error 502: AppProviderFailed | OAuthRenewalFailed
+DELETE /webhook-setup/api/:app/:subscription  error 502: OAuthRenewalFailed
 DELETE /webhook-setup/api/:app/:subscription  error 503: AuthStorageError
 DELETE /webhook-setup/api/:app/:subscription  path app description: App ID, such as app_…, from the app's `id`. An app's slug or name is not accepted.
 DELETE /webhook-setup/api/:app/:subscription  path app: string (pattern "^app_[\\s\\S]+$")
@@ -103,9 +103,9 @@ GET /webhook-setup/api/:app/:subscription  error 401: DashboardUnauthorized
 GET /webhook-setup/api/:app/:subscription  error 403: AuthForbidden
 GET /webhook-setup/api/:app/:subscription  error 404: AccountNotFound | AppNotFound | VersionNotFound | WebhookNotFound
 GET /webhook-setup/api/:app/:subscription  error 409: AccountRequired | AppNotDeployed | OAuthReconnectRequired | WebhookConflict
-GET /webhook-setup/api/:app/:subscription  error 422: AccountSelectionInvalid | WebhookFailed
+GET /webhook-setup/api/:app/:subscription  error 422: AccountSelectionInvalid | AppProviderFailed | WebhookFailed
 GET /webhook-setup/api/:app/:subscription  error 500: CredentialsError | StorageError
-GET /webhook-setup/api/:app/:subscription  error 502: AppProviderFailed | OAuthRenewalFailed
+GET /webhook-setup/api/:app/:subscription  error 502: OAuthRenewalFailed
 GET /webhook-setup/api/:app/:subscription  error 503: AuthStorageError
 GET /webhook-setup/api/:app/:subscription  path app description: App ID, such as app_…, from the app's `id`. An app's slug or name is not accepted.
 GET /webhook-setup/api/:app/:subscription  path app: string (pattern "^app_[\\s\\S]+$")
@@ -138,9 +138,9 @@ POST /webhook-setup/api/:app/:subscription  error 401: DashboardUnauthorized
 POST /webhook-setup/api/:app/:subscription  error 403: AuthForbidden
 POST /webhook-setup/api/:app/:subscription  error 404: AccountNotFound | AppNotFound | VersionNotFound | WebhookNotFound
 POST /webhook-setup/api/:app/:subscription  error 409: AccountRequired | AppNotDeployed | OAuthReconnectRequired | WebhookConflict
-POST /webhook-setup/api/:app/:subscription  error 422: AccountSelectionInvalid | WebhookFailed
+POST /webhook-setup/api/:app/:subscription  error 422: AccountSelectionInvalid | AppProviderFailed | WebhookFailed
 POST /webhook-setup/api/:app/:subscription  error 500: CredentialsError | StorageError
-POST /webhook-setup/api/:app/:subscription  error 502: AppProviderFailed | OAuthRenewalFailed
+POST /webhook-setup/api/:app/:subscription  error 502: OAuthRenewalFailed
 POST /webhook-setup/api/:app/:subscription  error 503: AuthStorageError
 POST /webhook-setup/api/:app/:subscription  path app description: App ID, such as app_…, from the app's `id`. An app's slug or name is not accepted.
 POST /webhook-setup/api/:app/:subscription  path app: string (pattern "^app_[\\s\\S]+$")
@@ -169,9 +169,9 @@ POST /webhook-setup/api/:app/:subscription/confirm-removal  error 401: Dashboard
 POST /webhook-setup/api/:app/:subscription/confirm-removal  error 403: AuthForbidden
 POST /webhook-setup/api/:app/:subscription/confirm-removal  error 404: AccountNotFound | AppNotFound | VersionNotFound | WebhookNotFound
 POST /webhook-setup/api/:app/:subscription/confirm-removal  error 409: AccountRequired | AppNotDeployed | OAuthReconnectRequired | WebhookConflict
-POST /webhook-setup/api/:app/:subscription/confirm-removal  error 422: AccountSelectionInvalid | WebhookFailed
+POST /webhook-setup/api/:app/:subscription/confirm-removal  error 422: AccountSelectionInvalid | AppProviderFailed | WebhookFailed
 POST /webhook-setup/api/:app/:subscription/confirm-removal  error 500: CredentialsError | StorageError
-POST /webhook-setup/api/:app/:subscription/confirm-removal  error 502: AppProviderFailed | OAuthRenewalFailed
+POST /webhook-setup/api/:app/:subscription/confirm-removal  error 502: OAuthRenewalFailed
 POST /webhook-setup/api/:app/:subscription/confirm-removal  error 503: AuthStorageError
 POST /webhook-setup/api/:app/:subscription/confirm-removal  path app description: App ID, such as app_…, from the app's `id`. An app's slug or name is not accepted.
 POST /webhook-setup/api/:app/:subscription/confirm-removal  path app: string (pattern "^app_[\\s\\S]+$")

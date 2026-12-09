@@ -1,0 +1,50 @@
+# The 4 typed endpoints of the files API group served by the local server on its product host.
+# Each line is `METHOD PATH  fact`: parameters, body, responses and declared errors, read from the
+# endpoint's OpenAPI description. Schemas without a name are expanded inline; named ones are in schemas.txt.
+GET /api/files/:handle  204 <No Content>
+GET /api/files/:handle  api middleware local/AppAccess
+GET /api/files/:handle  description: Download a file's bytes. Supports single byte ranges, so an interrupted download resumes. The answer's ETag is quoted sha256-<hex>, naming the exact bytes.
+GET /api/files/:handle  endpoint files.download
+GET /api/files/:handle  error 401: DashboardUnauthorized
+GET /api/files/:handle  error 403: DashboardForbidden
+GET /api/files/:handle  error 503: AuthStorageError
+GET /api/files/:handle  path handle: string (minLength 1)
+POST /api/files/:handle/download-url  200 Success
+POST /api/files/:handle/download-url  200 application/json.expiresAt: string
+POST /api/files/:handle/download-url  200 application/json.url: string
+POST /api/files/:handle/download-url  200 application/json: closed object
+POST /api/files/:handle/download-url  api middleware local/AppAccess
+POST /api/files/:handle/download-url  body application/json.expiresInSeconds?: integer (minimum -9007199254740991, maximum 9007199254740991) | null
+POST /api/files/:handle/download-url  body application/json.filename?: string | null
+POST /api/files/:handle/download-url  body application/json: closed object
+POST /api/files/:handle/download-url  description: Mint a short-lived URL that downloads this file with an ordinary GET and no other credential. The URL is a bearer secret.
+POST /api/files/:handle/download-url  endpoint files.downloadUrl
+POST /api/files/:handle/download-url  error 401: DashboardUnauthorized
+POST /api/files/:handle/download-url  error 403: DashboardForbidden
+POST /api/files/:handle/download-url  error 404: FileNotFound
+POST /api/files/:handle/download-url  error 410: FileExpired
+POST /api/files/:handle/download-url  error 503: AuthStorageError | FilesUnavailable
+POST /api/files/:handle/download-url  path handle: string (minLength 1)
+POST /api/files/upload-url  200 Success
+POST /api/files/upload-url  200 application/json.expiresAt: string
+POST /api/files/upload-url  200 application/json.url: string
+POST /api/files/upload-url  200 application/json: closed object
+POST /api/files/upload-url  api middleware local/AppAccess
+POST /api/files/upload-url  body application/json.contentType?: string | null
+POST /api/files/upload-url  body application/json.expiresInSeconds?: integer (minimum -9007199254740991, maximum 9007199254740991) | null
+POST /api/files/upload-url  body application/json.maxBytes?: integer (minimum -9007199254740991, maximum 9007199254740991) | null
+POST /api/files/upload-url  body application/json: closed object
+POST /api/files/upload-url  description: Mint a short-lived URL that accepts one or more uploads with an ordinary PUT and no other credential. The URL is a bearer secret.
+POST /api/files/upload-url  endpoint files.uploadUrl
+POST /api/files/upload-url  error 401: DashboardUnauthorized
+POST /api/files/upload-url  error 403: DashboardForbidden
+POST /api/files/upload-url  error 404: FileNotFound
+POST /api/files/upload-url  error 410: FileExpired
+POST /api/files/upload-url  error 503: AuthStorageError | FilesUnavailable
+PUT /api/files  204 <No Content>
+PUT /api/files  api middleware local/AppAccess
+PUT /api/files  description: Store the request body as a new file. Name its type in x-executor-content-type or Content-Type. Answers 201 with the file's handle; identical bytes already stored answer with that file's handle. Answers 413 above the host's limit and 411 when this host needs a Content-Length.
+PUT /api/files  endpoint files.upload
+PUT /api/files  error 401: DashboardUnauthorized
+PUT /api/files  error 403: DashboardForbidden
+PUT /api/files  error 503: AuthStorageError

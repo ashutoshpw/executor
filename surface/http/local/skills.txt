@@ -29,9 +29,9 @@ GET /v1/apps/:app/skill-bundle  endpoint skills.bundle
 GET /v1/apps/:app/skill-bundle  error 400: AccountChoiceUnsupported | RequestInvalid | SkillDefinitionInvalid
 GET /v1/apps/:app/skill-bundle  error 404: AccountNotFound | AppNotFound | VersionNotFound
 GET /v1/apps/:app/skill-bundle  error 409: AccountRequired | AppNotDeployed | OAuthReconnectRequired | SkillRevisionChanged
-GET /v1/apps/:app/skill-bundle  error 422: AccountSelectionInvalid
+GET /v1/apps/:app/skill-bundle  error 422: AccountSelectionInvalid | AppEvaluationFailed | AppProviderFailed
 GET /v1/apps/:app/skill-bundle  error 500: CredentialsError | StorageError
-GET /v1/apps/:app/skill-bundle  error 502: AppEvaluationFailed | AppProviderFailed | OAuthRenewalFailed
+GET /v1/apps/:app/skill-bundle  error 502: OAuthRenewalFailed
 GET /v1/apps/:app/skill-bundle  path app description: App ID, such as app_…, from the app's `id`. An app's slug or name is not accepted.
 GET /v1/apps/:app/skill-bundle  path app: string (pattern "^app_[\\s\\S]+$")
 GET /v1/apps/:app/skill-bundle  query accounts?: string
@@ -63,9 +63,9 @@ GET /v1/apps/:app/skills  endpoint skills.list
 GET /v1/apps/:app/skills  error 400: AccountChoiceUnsupported | RequestInvalid | SkillDefinitionInvalid
 GET /v1/apps/:app/skills  error 404: AccountNotFound | AppNotFound | VersionNotFound
 GET /v1/apps/:app/skills  error 409: AccountRequired | AppNotDeployed | OAuthReconnectRequired | SkillRevisionChanged
-GET /v1/apps/:app/skills  error 422: AccountSelectionInvalid
+GET /v1/apps/:app/skills  error 422: AccountSelectionInvalid | AppEvaluationFailed | AppProviderFailed
 GET /v1/apps/:app/skills  error 500: CredentialsError | StorageError
-GET /v1/apps/:app/skills  error 502: AppEvaluationFailed | AppProviderFailed | OAuthRenewalFailed
+GET /v1/apps/:app/skills  error 502: OAuthRenewalFailed
 GET /v1/apps/:app/skills  path app description: App ID, such as app_…, from the app's `id`. An app's slug or name is not accepted.
 GET /v1/apps/:app/skills  path app: string (pattern "^app_[\\s\\S]+$")
 GET /v1/apps/:app/skills  query accounts?: string
@@ -98,9 +98,9 @@ GET /v1/apps/:app/skills/:name  endpoint skills.read
 GET /v1/apps/:app/skills/:name  error 400: AccountChoiceUnsupported | RequestInvalid | SkillDefinitionInvalid
 GET /v1/apps/:app/skills/:name  error 404: AccountNotFound | AppNotFound | AppSkillNotFound | VersionNotFound
 GET /v1/apps/:app/skills/:name  error 409: AccountRequired | AppNotDeployed | OAuthReconnectRequired | SkillRevisionChanged
-GET /v1/apps/:app/skills/:name  error 422: AccountSelectionInvalid
+GET /v1/apps/:app/skills/:name  error 422: AccountSelectionInvalid | AppEvaluationFailed | AppProviderFailed
 GET /v1/apps/:app/skills/:name  error 500: CredentialsError | StorageError
-GET /v1/apps/:app/skills/:name  error 502: AppEvaluationFailed | AppProviderFailed | OAuthRenewalFailed
+GET /v1/apps/:app/skills/:name  error 502: OAuthRenewalFailed
 GET /v1/apps/:app/skills/:name  path app description: App ID, such as app_…, from the app's `id`. An app's slug or name is not accepted.
 GET /v1/apps/:app/skills/:name  path app: string (pattern "^app_[\\s\\S]+$")
 GET /v1/apps/:app/skills/:name  path name: string (minLength 1)

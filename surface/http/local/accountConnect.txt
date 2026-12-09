@@ -46,7 +46,7 @@ POST /account-connect/api/cancel  200 application/json.createdAt: string
 POST /account-connect/api/cancel  200 application/json.expiresAt: string
 POST /account-connect/api/cancel  200 application/json.id: string (pattern "^con_[\\s\\S]+$")
 POST /account-connect/api/cancel  200 application/json.owner: string (minLength 1)
-POST /account-connect/api/cancel  200 application/json.provider.definition.auth.*: closed object | closed object | closed object | closed object | closed object
+POST /account-connect/api/cancel  200 application/json.provider.definition.auth.*: closed object | closed object | closed object | closed object | closed object | closed object
 POST /account-connect/api/cancel  200 application/json.provider.definition.auth.*|1.fields: object
 POST /account-connect/api/cancel  200 application/json.provider.definition.auth.*|1.guide?: string
 POST /account-connect/api/cancel  200 application/json.provider.definition.auth.*|1.label: string
@@ -260,7 +260,51 @@ POST /account-connect/api/cancel  200 application/json.provider.definition.auth.
 POST /account-connect/api/cancel  200 application/json.provider.definition.auth.*|5.tokenUrl: string
 POST /account-connect/api/cancel  200 application/json.provider.definition.auth.*|5.type: "oauth2"
 POST /account-connect/api/cancel  200 application/json.provider.definition.auth.*|5: closed object
-POST /account-connect/api/cancel  200 application/json.provider.definition.auth: Record<string (minLength 1), closed object | closed object | closed object | closed object | closed object>
+POST /account-connect/api/cancel  200 application/json.provider.definition.auth.*|6.authorizationServerMetadataUrl?: schema
+POST /account-connect/api/cancel  200 application/json.provider.definition.auth.*|6.authorizationUrl?: schema
+POST /account-connect/api/cancel  200 application/json.provider.definition.auth.*|6.clientGuide?: string
+POST /account-connect/api/cancel  200 application/json.provider.definition.auth.*|6.discover?: schema
+POST /account-connect/api/cancel  200 application/json.provider.definition.auth.*|6.grant: "jwt_bearer"
+POST /account-connect/api/cancel  200 application/json.provider.definition.auth.*|6.plain?: Array<string (minLength 1)>
+POST /account-connect/api/cancel  200 application/json.provider.definition.auth.*|6.raw?: Array<string (minLength 1)>
+POST /account-connect/api/cancel  200 application/json.provider.definition.auth.*|6.request?: Array<closed object | closed object>
+POST /account-connect/api/cancel  200 application/json.provider.definition.auth.*|6.request?[]: closed object | closed object
+POST /account-connect/api/cancel  200 application/json.provider.definition.auth.*|6.request?[]|1.in: "header"
+POST /account-connect/api/cancel  200 application/json.provider.definition.auth.*|6.request?[]|1.name: string (pattern "^[!#$%&'*+.^_`|~0-9a-z-]+$")
+POST /account-connect/api/cancel  200 application/json.provider.definition.auth.*|6.request?[]|1.value: Array<string | closed object | closed object> (minItems 1)
+POST /account-connect/api/cancel  200 application/json.provider.definition.auth.*|6.request?[]|1.value[]: string | closed object | closed object
+POST /account-connect/api/cancel  200 application/json.provider.definition.auth.*|6.request?[]|1.value[]|2.field: string (minLength 1)
+POST /account-connect/api/cancel  200 application/json.provider.definition.auth.*|6.request?[]|1.value[]|2: closed object
+POST /account-connect/api/cancel  200 application/json.provider.definition.auth.*|6.request?[]|1.value[]|3.base64: Array<string | closed object> (minItems 1)
+POST /account-connect/api/cancel  200 application/json.provider.definition.auth.*|6.request?[]|1.value[]|3.base64[]: string | closed object
+POST /account-connect/api/cancel  200 application/json.provider.definition.auth.*|6.request?[]|1.value[]|3.base64[]|2.field: string (minLength 1)
+POST /account-connect/api/cancel  200 application/json.provider.definition.auth.*|6.request?[]|1.value[]|3.base64[]|2: closed object
+POST /account-connect/api/cancel  200 application/json.provider.definition.auth.*|6.request?[]|1.value[]|3: closed object
+POST /account-connect/api/cancel  200 application/json.provider.definition.auth.*|6.request?[]|1: closed object
+POST /account-connect/api/cancel  200 application/json.provider.definition.auth.*|6.request?[]|2.in: "query"
+POST /account-connect/api/cancel  200 application/json.provider.definition.auth.*|6.request?[]|2.name: string (minLength 1)
+POST /account-connect/api/cancel  200 application/json.provider.definition.auth.*|6.request?[]|2.value: Array<string | closed object | closed object> (minItems 1)
+POST /account-connect/api/cancel  200 application/json.provider.definition.auth.*|6.request?[]|2.value[]: string | closed object | closed object
+POST /account-connect/api/cancel  200 application/json.provider.definition.auth.*|6.request?[]|2.value[]|2.field: string (minLength 1)
+POST /account-connect/api/cancel  200 application/json.provider.definition.auth.*|6.request?[]|2.value[]|2: closed object
+POST /account-connect/api/cancel  200 application/json.provider.definition.auth.*|6.request?[]|2.value[]|3.base64: Array<string | closed object> (minItems 1)
+POST /account-connect/api/cancel  200 application/json.provider.definition.auth.*|6.request?[]|2.value[]|3.base64[]: string | closed object
+POST /account-connect/api/cancel  200 application/json.provider.definition.auth.*|6.request?[]|2.value[]|3.base64[]|2.field: string (minLength 1)
+POST /account-connect/api/cancel  200 application/json.provider.definition.auth.*|6.request?[]|2.value[]|3.base64[]|2: closed object
+POST /account-connect/api/cancel  200 application/json.provider.definition.auth.*|6.request?[]|2.value[]|3: closed object
+POST /account-connect/api/cancel  200 application/json.provider.definition.auth.*|6.request?[]|2: closed object
+POST /account-connect/api/cancel  200 application/json.provider.definition.auth.*|6.resource?: schema
+POST /account-connect/api/cancel  200 application/json.provider.definition.auth.*|6.response: object
+POST /account-connect/api/cancel  200 application/json.provider.definition.auth.*|6.revocationUrl?: schema
+POST /account-connect/api/cancel  200 application/json.provider.definition.auth.*|6.scopeSeparator?: string (minLength 1)
+POST /account-connect/api/cancel  200 application/json.provider.definition.auth.*|6.scopes: Array<string>
+POST /account-connect/api/cancel  200 application/json.provider.definition.auth.*|6.subject?: "optional" | "required"
+POST /account-connect/api/cancel  200 application/json.provider.definition.auth.*|6.tokenEndpointAuthMethod?: schema
+POST /account-connect/api/cancel  200 application/json.provider.definition.auth.*|6.tokenRequestFormat?: schema
+POST /account-connect/api/cancel  200 application/json.provider.definition.auth.*|6.tokenUrl: string
+POST /account-connect/api/cancel  200 application/json.provider.definition.auth.*|6.type: "oauth2"
+POST /account-connect/api/cancel  200 application/json.provider.definition.auth.*|6: closed object
+POST /account-connect/api/cancel  200 application/json.provider.definition.auth: Record<string (minLength 1), closed object | closed object | closed object | closed object | closed object | closed object>
 POST /account-connect/api/cancel  200 application/json.provider.definition.hosts?: Array<string | string>
 POST /account-connect/api/cancel  200 application/json.provider.definition.name: string (minLength 1)
 POST /account-connect/api/cancel  200 application/json.provider.definition: closed object
@@ -338,7 +382,7 @@ POST /account-connect/api/oauth/complete  error 409: AccountConnectionClosed | A
 POST /account-connect/api/oauth/complete  error 422: AccountCheckRefused
 POST /account-connect/api/oauth/complete  error 500: CredentialsError | StorageError
 POST /account-connect/api/oauth/setup  200 Success
-POST /account-connect/api/oauth/setup  200 application/json: closed object | closed object
+POST /account-connect/api/oauth/setup  200 application/json: closed object | closed object | closed object
 POST /account-connect/api/oauth/setup  200 application/json|1.chooseAgain?: true
 POST /account-connect/api/oauth/setup  200 application/json|1.clients: Array<closed object>
 POST /account-connect/api/oauth/setup  200 application/json|1.clients[].clientId: string (minLength 1)
@@ -402,6 +446,36 @@ POST /account-connect/api/oauth/setup  200 application/json|2.resource|2: closed
 POST /account-connect/api/oauth/setup  200 application/json|2.scopes: Array<string>
 POST /account-connect/api/oauth/setup  200 application/json|2.tokenEndpointAuthMethod: "client_secret_post" | "client_secret_basic" | "client_secret_basic_raw"
 POST /account-connect/api/oauth/setup  200 application/json|2: closed object
+POST /account-connect/api/oauth/setup  200 application/json|3.clients: Array<closed object>
+POST /account-connect/api/oauth/setup  200 application/json|3.clients[].clientId: string (minLength 1)
+POST /account-connect/api/oauth/setup  200 application/json|3.clients[].createdAt: string
+POST /account-connect/api/oauth/setup  200 application/json|3.clients[].hasSecret: boolean
+POST /account-connect/api/oauth/setup  200 application/json|3.clients[].id: string (minLength 1)
+POST /account-connect/api/oauth/setup  200 application/json|3.clients[].issuer: string | null
+POST /account-connect/api/oauth/setup  200 application/json|3.clients[].owner: string (minLength 1)
+POST /account-connect/api/oauth/setup  200 application/json|3.clients[].source: "registered" | "metadata" | "manual"
+POST /account-connect/api/oauth/setup  200 application/json|3.clients[]: closed object
+POST /account-connect/api/oauth/setup  200 application/json|3.firstParty?.label: string (minLength 1)
+POST /account-connect/api/oauth/setup  200 application/json|3.firstParty?: closed object
+POST /account-connect/api/oauth/setup  200 application/json|3.grant: "jwt_bearer"
+POST /account-connect/api/oauth/setup  200 application/json|3.mode: "automatic" | "client-required"
+POST /account-connect/api/oauth/setup  200 application/json|3.operatorScopeRefusal?.client: string (minLength 1)
+POST /account-connect/api/oauth/setup  200 application/json|3.operatorScopeRefusal?.instead: Array<closed object>
+POST /account-connect/api/oauth/setup  200 application/json|3.operatorScopeRefusal?.instead[].scope: string
+POST /account-connect/api/oauth/setup  200 application/json|3.operatorScopeRefusal?.instead[].scopes: [string, ...string] (minItems 1)
+POST /account-connect/api/oauth/setup  200 application/json|3.operatorScopeRefusal?.instead[]: closed object
+POST /account-connect/api/oauth/setup  200 application/json|3.operatorScopeRefusal?.scopes: [string, ...string] (minItems 1)
+POST /account-connect/api/oauth/setup  200 application/json|3.operatorScopeRefusal?: closed object
+POST /account-connect/api/oauth/setup  200 application/json|3.resource: closed object | closed object
+POST /account-connect/api/oauth/setup  200 application/json|3.resource|1.source: "declared" | "metadata" | "operator"
+POST /account-connect/api/oauth/setup  200 application/json|3.resource|1.value: string
+POST /account-connect/api/oauth/setup  200 application/json|3.resource|1: closed object
+POST /account-connect/api/oauth/setup  200 application/json|3.resource|2.source: "declared" | "operator" | "inferred_scope_audience" | "none"
+POST /account-connect/api/oauth/setup  200 application/json|3.resource|2.value: null
+POST /account-connect/api/oauth/setup  200 application/json|3.resource|2: closed object
+POST /account-connect/api/oauth/setup  200 application/json|3.scopes: Array<string>
+POST /account-connect/api/oauth/setup  200 application/json|3.subject: "optional" | "required"
+POST /account-connect/api/oauth/setup  200 application/json|3: closed object
 POST /account-connect/api/oauth/setup  api middleware executor/RequestRejection
 POST /account-connect/api/oauth/setup  body application/json.connection: string (pattern "^con_[\\s\\S]+$")
 POST /account-connect/api/oauth/setup  body application/json.method: string (minLength 1)
@@ -436,7 +510,7 @@ POST /account-connect/api/oauth/start  200 application/json|2.status: "completed
 POST /account-connect/api/oauth/start  200 application/json|2: closed object
 POST /account-connect/api/oauth/start  api middleware executor/RequestRejection
 POST /account-connect/api/oauth/start  body application/json.chooseAgain?: true | null
-POST /account-connect/api/oauth/start  body application/json.client?: closed object | closed object | closed object | null
+POST /account-connect/api/oauth/start  body application/json.client?: closed object | closed object | closed object | closed object | null
 POST /account-connect/api/oauth/start  body application/json.client?|1.id: string (minLength 1)
 POST /account-connect/api/oauth/start  body application/json.client?|1: closed object
 POST /account-connect/api/oauth/start  body application/json.client?|2.automatic: true
@@ -444,6 +518,9 @@ POST /account-connect/api/oauth/start  body application/json.client?|2: closed o
 POST /account-connect/api/oauth/start  body application/json.client?|3.clientId: string (minLength 1)
 POST /account-connect/api/oauth/start  body application/json.client?|3.clientSecret?: string (minLength 1) | null
 POST /account-connect/api/oauth/start  body application/json.client?|3: closed object
+POST /account-connect/api/oauth/start  body application/json.client?|4.serviceAccountKey: string (minLength 1, maxLength 16384)
+POST /account-connect/api/oauth/start  body application/json.client?|4.subject?: string (pattern "^[^\\s@]+@[^\\s@]+$", maxLength 320) | null
+POST /account-connect/api/oauth/start  body application/json.client?|4: closed object
 POST /account-connect/api/oauth/start  body application/json.connection: string (pattern "^con_[\\s\\S]+$")
 POST /account-connect/api/oauth/start  body application/json.label?: string (minLength 1) | null
 POST /account-connect/api/oauth/start  body application/json.method: string (minLength 1)
@@ -462,7 +539,7 @@ POST /account-connect/api/read  200 application/json.createdAt: string
 POST /account-connect/api/read  200 application/json.expiresAt: string
 POST /account-connect/api/read  200 application/json.id: string (pattern "^con_[\\s\\S]+$")
 POST /account-connect/api/read  200 application/json.owner: string (minLength 1)
-POST /account-connect/api/read  200 application/json.provider.definition.auth.*: closed object | closed object | closed object | closed object | closed object
+POST /account-connect/api/read  200 application/json.provider.definition.auth.*: closed object | closed object | closed object | closed object | closed object | closed object
 POST /account-connect/api/read  200 application/json.provider.definition.auth.*|1.fields: object
 POST /account-connect/api/read  200 application/json.provider.definition.auth.*|1.guide?: string
 POST /account-connect/api/read  200 application/json.provider.definition.auth.*|1.label: string
@@ -676,7 +753,51 @@ POST /account-connect/api/read  200 application/json.provider.definition.auth.*|
 POST /account-connect/api/read  200 application/json.provider.definition.auth.*|5.tokenUrl: string
 POST /account-connect/api/read  200 application/json.provider.definition.auth.*|5.type: "oauth2"
 POST /account-connect/api/read  200 application/json.provider.definition.auth.*|5: closed object
-POST /account-connect/api/read  200 application/json.provider.definition.auth: Record<string (minLength 1), closed object | closed object | closed object | closed object | closed object>
+POST /account-connect/api/read  200 application/json.provider.definition.auth.*|6.authorizationServerMetadataUrl?: schema
+POST /account-connect/api/read  200 application/json.provider.definition.auth.*|6.authorizationUrl?: schema
+POST /account-connect/api/read  200 application/json.provider.definition.auth.*|6.clientGuide?: string
+POST /account-connect/api/read  200 application/json.provider.definition.auth.*|6.discover?: schema
+POST /account-connect/api/read  200 application/json.provider.definition.auth.*|6.grant: "jwt_bearer"
+POST /account-connect/api/read  200 application/json.provider.definition.auth.*|6.plain?: Array<string (minLength 1)>
+POST /account-connect/api/read  200 application/json.provider.definition.auth.*|6.raw?: Array<string (minLength 1)>
+POST /account-connect/api/read  200 application/json.provider.definition.auth.*|6.request?: Array<closed object | closed object>
+POST /account-connect/api/read  200 application/json.provider.definition.auth.*|6.request?[]: closed object | closed object
+POST /account-connect/api/read  200 application/json.provider.definition.auth.*|6.request?[]|1.in: "header"
+POST /account-connect/api/read  200 application/json.provider.definition.auth.*|6.request?[]|1.name: string (pattern "^[!#$%&'*+.^_`|~0-9a-z-]+$")
+POST /account-connect/api/read  200 application/json.provider.definition.auth.*|6.request?[]|1.value: Array<string | closed object | closed object> (minItems 1)
+POST /account-connect/api/read  200 application/json.provider.definition.auth.*|6.request?[]|1.value[]: string | closed object | closed object
+POST /account-connect/api/read  200 application/json.provider.definition.auth.*|6.request?[]|1.value[]|2.field: string (minLength 1)
+POST /account-connect/api/read  200 application/json.provider.definition.auth.*|6.request?[]|1.value[]|2: closed object
+POST /account-connect/api/read  200 application/json.provider.definition.auth.*|6.request?[]|1.value[]|3.base64: Array<string | closed object> (minItems 1)
+POST /account-connect/api/read  200 application/json.provider.definition.auth.*|6.request?[]|1.value[]|3.base64[]: string | closed object
+POST /account-connect/api/read  200 application/json.provider.definition.auth.*|6.request?[]|1.value[]|3.base64[]|2.field: string (minLength 1)
+POST /account-connect/api/read  200 application/json.provider.definition.auth.*|6.request?[]|1.value[]|3.base64[]|2: closed object
+POST /account-connect/api/read  200 application/json.provider.definition.auth.*|6.request?[]|1.value[]|3: closed object
+POST /account-connect/api/read  200 application/json.provider.definition.auth.*|6.request?[]|1: closed object
+POST /account-connect/api/read  200 application/json.provider.definition.auth.*|6.request?[]|2.in: "query"
+POST /account-connect/api/read  200 application/json.provider.definition.auth.*|6.request?[]|2.name: string (minLength 1)
+POST /account-connect/api/read  200 application/json.provider.definition.auth.*|6.request?[]|2.value: Array<string | closed object | closed object> (minItems 1)
+POST /account-connect/api/read  200 application/json.provider.definition.auth.*|6.request?[]|2.value[]: string | closed object | closed object
+POST /account-connect/api/read  200 application/json.provider.definition.auth.*|6.request?[]|2.value[]|2.field: string (minLength 1)
+POST /account-connect/api/read  200 application/json.provider.definition.auth.*|6.request?[]|2.value[]|2: closed object
+POST /account-connect/api/read  200 application/json.provider.definition.auth.*|6.request?[]|2.value[]|3.base64: Array<string | closed object> (minItems 1)
+POST /account-connect/api/read  200 application/json.provider.definition.auth.*|6.request?[]|2.value[]|3.base64[]: string | closed object
+POST /account-connect/api/read  200 application/json.provider.definition.auth.*|6.request?[]|2.value[]|3.base64[]|2.field: string (minLength 1)
+POST /account-connect/api/read  200 application/json.provider.definition.auth.*|6.request?[]|2.value[]|3.base64[]|2: closed object
+POST /account-connect/api/read  200 application/json.provider.definition.auth.*|6.request?[]|2.value[]|3: closed object
+POST /account-connect/api/read  200 application/json.provider.definition.auth.*|6.request?[]|2: closed object
+POST /account-connect/api/read  200 application/json.provider.definition.auth.*|6.resource?: schema
+POST /account-connect/api/read  200 application/json.provider.definition.auth.*|6.response: object
+POST /account-connect/api/read  200 application/json.provider.definition.auth.*|6.revocationUrl?: schema
+POST /account-connect/api/read  200 application/json.provider.definition.auth.*|6.scopeSeparator?: string (minLength 1)
+POST /account-connect/api/read  200 application/json.provider.definition.auth.*|6.scopes: Array<string>
+POST /account-connect/api/read  200 application/json.provider.definition.auth.*|6.subject?: "optional" | "required"
+POST /account-connect/api/read  200 application/json.provider.definition.auth.*|6.tokenEndpointAuthMethod?: schema
+POST /account-connect/api/read  200 application/json.provider.definition.auth.*|6.tokenRequestFormat?: schema
+POST /account-connect/api/read  200 application/json.provider.definition.auth.*|6.tokenUrl: string
+POST /account-connect/api/read  200 application/json.provider.definition.auth.*|6.type: "oauth2"
+POST /account-connect/api/read  200 application/json.provider.definition.auth.*|6: closed object
+POST /account-connect/api/read  200 application/json.provider.definition.auth: Record<string (minLength 1), closed object | closed object | closed object | closed object | closed object | closed object>
 POST /account-connect/api/read  200 application/json.provider.definition.hosts?: Array<string | string>
 POST /account-connect/api/read  200 application/json.provider.definition.name: string (minLength 1)
 POST /account-connect/api/read  200 application/json.provider.definition: closed object

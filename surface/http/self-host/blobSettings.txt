@@ -1,0 +1,35 @@
+# The 2 typed endpoints of the blobSettings API group served by the self-hosted server on its product host.
+# Each line is `METHOD PATH  fact`: parameters, body, responses and declared errors, read from the
+# endpoint's OpenAPI description. Schemas without a name are expanded inline; named ones are in schemas.txt.
+GET /api/organizations/:organization/blob-settings  200 Success
+GET /api/organizations/:organization/blob-settings  200 application/json.canEdit: boolean
+GET /api/organizations/:organization/blob-settings  200 application/json.defaultTtlSeconds: integer (minimum -9007199254740991, maximum 9007199254740991)
+GET /api/organizations/:organization/blob-settings  200 application/json.maxTtlSeconds: integer (minimum -9007199254740991, maximum 9007199254740991)
+GET /api/organizations/:organization/blob-settings  200 application/json.minTtlSeconds: integer (minimum -9007199254740991, maximum 9007199254740991)
+GET /api/organizations/:organization/blob-settings  200 application/json.ttlSeconds: integer (minimum -9007199254740991, maximum 9007199254740991)
+GET /api/organizations/:organization/blob-settings  200 application/json: closed object
+GET /api/organizations/:organization/blob-settings  api middleware executor/RequestRejection
+GET /api/organizations/:organization/blob-settings  api middleware hosted/RequireOrganization
+GET /api/organizations/:organization/blob-settings  endpoint blobSettings.get
+GET /api/organizations/:organization/blob-settings  error 400: RequestInvalid
+GET /api/organizations/:organization/blob-settings  error 401: Unauthorized
+GET /api/organizations/:organization/blob-settings  error 403: Forbidden | OrganizationForbidden
+GET /api/organizations/:organization/blob-settings  error 503: AuthenticationUnavailable | GroupsUnavailable
+GET /api/organizations/:organization/blob-settings  path organization: string (minLength 1) | string (pattern "^[a-z0-9]+(?:-[a-z0-9]+)*$", maxLength 45)
+PUT /api/organizations/:organization/blob-settings  200 Success
+PUT /api/organizations/:organization/blob-settings  200 application/json.canEdit: boolean
+PUT /api/organizations/:organization/blob-settings  200 application/json.defaultTtlSeconds: integer (minimum -9007199254740991, maximum 9007199254740991)
+PUT /api/organizations/:organization/blob-settings  200 application/json.maxTtlSeconds: integer (minimum -9007199254740991, maximum 9007199254740991)
+PUT /api/organizations/:organization/blob-settings  200 application/json.minTtlSeconds: integer (minimum -9007199254740991, maximum 9007199254740991)
+PUT /api/organizations/:organization/blob-settings  200 application/json.ttlSeconds: integer (minimum -9007199254740991, maximum 9007199254740991)
+PUT /api/organizations/:organization/blob-settings  200 application/json: closed object
+PUT /api/organizations/:organization/blob-settings  api middleware executor/RequestRejection
+PUT /api/organizations/:organization/blob-settings  api middleware hosted/RequireOrganization
+PUT /api/organizations/:organization/blob-settings  body application/json.ttlSeconds: integer (minimum -9007199254740991, maximum 9007199254740991)
+PUT /api/organizations/:organization/blob-settings  body application/json: closed object
+PUT /api/organizations/:organization/blob-settings  endpoint blobSettings.update
+PUT /api/organizations/:organization/blob-settings  error 400: BlobTtlOutOfRange | RequestInvalid
+PUT /api/organizations/:organization/blob-settings  error 401: Unauthorized
+PUT /api/organizations/:organization/blob-settings  error 403: Forbidden | OrganizationForbidden
+PUT /api/organizations/:organization/blob-settings  error 503: AuthenticationUnavailable | GroupsUnavailable
+PUT /api/organizations/:organization/blob-settings  path organization: string (minLength 1) | string (pattern "^[a-z0-9]+(?:-[a-z0-9]+)*$", maxLength 45)

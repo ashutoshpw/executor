@@ -4,6 +4,7 @@
 # auth and SDK schemas) ran on PGlite, without the advisory-lock transaction migrateHostedDatabase adds.
 cloud  function public.cloud_mark_organization_edit() returns trigger
 cloud  function public.cloud_queue_welcome_email() returns trigger
+cloud  function public.executor_hosted_personal_account_compatibility() returns trigger
 cloud  function public.hosted_queue_member() returns trigger
 cloud  function public.hosted_queue_team() returns trigger
 cloud  function public.hosted_queue_user() returns trigger
@@ -12,6 +13,10 @@ cloud  function public.hosted_revoke_member_api_keys() returns trigger
 cloud  trigger CREATE TRIGGER cloud_organization_logo_edit AFTER UPDATE OF logo ON public.organization FOR EACH ROW EXECUTE FUNCTION cloud_mark_organization_edit('logo')
 cloud  trigger CREATE TRIGGER cloud_organization_name_edit AFTER UPDATE OF name ON public.organization FOR EACH ROW EXECUTE FUNCTION cloud_mark_organization_edit('name')
 cloud  trigger CREATE TRIGGER cloud_welcome_email_created AFTER INSERT ON public."user" FOR EACH ROW EXECUTE FUNCTION cloud_queue_welcome_email()
+cloud  trigger CREATE TRIGGER executor_hosted_personal_account_compatibility AFTER INSERT OR UPDATE OF kind ON public.hosted_account_access FOR EACH ROW EXECUTE FUNCTION executor_hosted_personal_account_compatibility()
+cloud  trigger CREATE TRIGGER executor_hosted_personal_connection_compatibility BEFORE INSERT OR UPDATE OF destination ON public.hosted_connection_access FOR EACH ROW EXECUTE FUNCTION executor_hosted_personal_account_compatibility()
+cloud  trigger CREATE TRIGGER executor_hosted_personal_group_compatibility BEFORE INSERT ON public.hosted_account_groups FOR EACH ROW EXECUTE FUNCTION executor_hosted_personal_account_compatibility()
+cloud  trigger CREATE TRIGGER executor_hosted_personal_link_compatibility BEFORE INSERT OR UPDATE OF app, requirement, subject, account ON public.hosted_app_account_links FOR EACH ROW EXECUTE FUNCTION executor_hosted_personal_account_compatibility()
 cloud  trigger CREATE TRIGGER hosted_api_key_membership BEFORE INSERT OR UPDATE OF metadata, "referenceId" ON public.apikey FOR EACH ROW EXECUTE FUNCTION hosted_require_api_key_membership()
 cloud  trigger CREATE TRIGGER hosted_member_api_key_revocation AFTER DELETE ON public.member FOR EACH ROW EXECUTE FUNCTION hosted_revoke_member_api_keys()
 cloud  trigger CREATE TRIGGER hosted_provision_member AFTER INSERT OR DELETE OR UPDATE OF role ON public.member FOR EACH ROW EXECUTE FUNCTION hosted_queue_member()
@@ -909,6 +914,31 @@ cloud public.hosted_connection_access  constraint hosted_connection_access_pkey:
 cloud public.hosted_connection_access  constraint hosted_connection_access_target_not_null: NOT NULL target
 cloud public.hosted_connection_access  index hosted_connection_access_pkey: CREATE UNIQUE INDEX hosted_connection_access_pkey ON public.hosted_connection_access USING btree (connection_id)
 cloud public.hosted_connection_access  table
+cloud public.hosted_file_handles  column content_type: text not null
+cloud public.hosted_file_handles  column created_at: timestamp with time zone not null default now()
+cloud public.hosted_file_handles  column creator_app_id: text
+cloud public.hosted_file_handles  column expires_at: timestamp with time zone not null
+cloud public.hosted_file_handles  column id: text not null
+cloud public.hosted_file_handles  column owner: text not null
+cloud public.hosted_file_handles  column sha256: text
+cloud public.hosted_file_handles  column size: bigint
+cloud public.hosted_file_handles  column state: text not null
+cloud public.hosted_file_handles  constraint hosted_file_handles_check: CHECK (((state = 'pending'::text) OR (state = 'deleting'::text) OR ((sha256 IS NOT NULL) AND (size IS NOT NULL))))
+cloud public.hosted_file_handles  constraint hosted_file_handles_content_type_not_null: NOT NULL content_type
+cloud public.hosted_file_handles  constraint hosted_file_handles_created_at_not_null: NOT NULL created_at
+cloud public.hosted_file_handles  constraint hosted_file_handles_expires_at_not_null: NOT NULL expires_at
+cloud public.hosted_file_handles  constraint hosted_file_handles_id_not_null: NOT NULL id
+cloud public.hosted_file_handles  constraint hosted_file_handles_owner_not_null: NOT NULL owner
+cloud public.hosted_file_handles  constraint hosted_file_handles_pkey: PRIMARY KEY (id)
+cloud public.hosted_file_handles  constraint hosted_file_handles_sha256_check: CHECK (((sha256 IS NULL) OR (sha256 ~ '^[0-9a-f]{64}$'::text)))
+cloud public.hosted_file_handles  constraint hosted_file_handles_size_check: CHECK (((size IS NULL) OR (size >= 0)))
+cloud public.hosted_file_handles  constraint hosted_file_handles_state_check: CHECK ((state = ANY (ARRAY['pending'::text, 'complete'::text, 'deleting'::text])))
+cloud public.hosted_file_handles  constraint hosted_file_handles_state_not_null: NOT NULL state
+cloud public.hosted_file_handles  index hosted_file_handles_expiry: CREATE INDEX hosted_file_handles_expiry ON public.hosted_file_handles USING btree (expires_at)
+cloud public.hosted_file_handles  index hosted_file_handles_owner_created: CREATE INDEX hosted_file_handles_owner_created ON public.hosted_file_handles USING btree (owner, created_at DESC, id DESC) WHERE (state = 'complete'::text)
+cloud public.hosted_file_handles  index hosted_file_handles_owner_sha256: CREATE UNIQUE INDEX hosted_file_handles_owner_sha256 ON public.hosted_file_handles USING btree (owner, sha256) WHERE (state = 'complete'::text)
+cloud public.hosted_file_handles  index hosted_file_handles_pkey: CREATE UNIQUE INDEX hosted_file_handles_pkey ON public.hosted_file_handles USING btree (id)
+cloud public.hosted_file_handles  table
 cloud public.hosted_group_members  column group_id: text not null
 cloud public.hosted_group_members  column member_id: text not null
 cloud public.hosted_group_members  constraint hosted_group_members_group_id_fkey: FOREIGN KEY (group_id) REFERENCES hosted_groups(id) ON DELETE CASCADE
@@ -966,6 +996,17 @@ cloud public.hosted_oauth_client_groups  constraint hosted_oauth_client_groups_o
 cloud public.hosted_oauth_client_groups  constraint hosted_oauth_client_groups_pkey: PRIMARY KEY (client_id, group_id)
 cloud public.hosted_oauth_client_groups  index hosted_oauth_client_groups_pkey: CREATE UNIQUE INDEX hosted_oauth_client_groups_pkey ON public.hosted_oauth_client_groups USING btree (client_id, group_id)
 cloud public.hosted_oauth_client_groups  table
+cloud public.hosted_organization_blob_settings  column organization_id: text not null
+cloud public.hosted_organization_blob_settings  column ttl_seconds: bigint not null
+cloud public.hosted_organization_blob_settings  column updated_at: timestamp with time zone not null default now()
+cloud public.hosted_organization_blob_settings  constraint hosted_organization_blob_settings_organization_id_fkey: FOREIGN KEY (organization_id) REFERENCES organization(id) ON DELETE CASCADE
+cloud public.hosted_organization_blob_settings  constraint hosted_organization_blob_settings_organization_id_not_null: NOT NULL organization_id
+cloud public.hosted_organization_blob_settings  constraint hosted_organization_blob_settings_pkey: PRIMARY KEY (organization_id)
+cloud public.hosted_organization_blob_settings  constraint hosted_organization_blob_settings_ttl_seconds_check: CHECK (((ttl_seconds >= 3600) AND (ttl_seconds <= 31536000)))
+cloud public.hosted_organization_blob_settings  constraint hosted_organization_blob_settings_ttl_seconds_not_null: NOT NULL ttl_seconds
+cloud public.hosted_organization_blob_settings  constraint hosted_organization_blob_settings_updated_at_not_null: NOT NULL updated_at
+cloud public.hosted_organization_blob_settings  index hosted_organization_blob_settings_pkey: CREATE UNIQUE INDEX hosted_organization_blob_settings_pkey ON public.hosted_organization_blob_settings USING btree (organization_id)
+cloud public.hosted_organization_blob_settings  table
 cloud public.hosted_organization_removal  column finished_at: timestamp with time zone
 cloud public.hosted_organization_removal  column instance_id: text not null
 cloud public.hosted_organization_removal  column logo: text
@@ -981,6 +1022,39 @@ cloud public.hosted_organization_removal  constraint hosted_organization_removal
 cloud public.hosted_organization_removal  constraint hosted_organization_removal_status_not_null: NOT NULL status
 cloud public.hosted_organization_removal  index hosted_organization_removal_pkey: CREATE UNIQUE INDEX hosted_organization_removal_pkey ON public.hosted_organization_removal USING btree (organization_id)
 cloud public.hosted_organization_removal  table
+cloud public.hosted_organization_setting_audit  column actor_user_id: text not null
+cloud public.hosted_organization_setting_audit  column change: text not null
+cloud public.hosted_organization_setting_audit  column created_at: timestamp with time zone not null default now()
+cloud public.hosted_organization_setting_audit  column id: text not null
+cloud public.hosted_organization_setting_audit  column organization_id: text not null
+cloud public.hosted_organization_setting_audit  column setting: text not null
+cloud public.hosted_organization_setting_audit  constraint hosted_organization_setting_audit_actor_user_id_not_null: NOT NULL actor_user_id
+cloud public.hosted_organization_setting_audit  constraint hosted_organization_setting_audit_change_not_null: NOT NULL change
+cloud public.hosted_organization_setting_audit  constraint hosted_organization_setting_audit_created_at_not_null: NOT NULL created_at
+cloud public.hosted_organization_setting_audit  constraint hosted_organization_setting_audit_id_not_null: NOT NULL id
+cloud public.hosted_organization_setting_audit  constraint hosted_organization_setting_audit_organization_id_not_null: NOT NULL organization_id
+cloud public.hosted_organization_setting_audit  constraint hosted_organization_setting_audit_pkey: PRIMARY KEY (id)
+cloud public.hosted_organization_setting_audit  constraint hosted_organization_setting_audit_setting_not_null: NOT NULL setting
+cloud public.hosted_organization_setting_audit  index hosted_organization_setting_audit_organization: CREATE INDEX hosted_organization_setting_audit_organization ON public.hosted_organization_setting_audit USING btree (organization_id, created_at DESC)
+cloud public.hosted_organization_setting_audit  index hosted_organization_setting_audit_pkey: CREATE UNIQUE INDEX hosted_organization_setting_audit_pkey ON public.hosted_organization_setting_audit USING btree (id)
+cloud public.hosted_organization_setting_audit  table
+cloud public.hosted_organization_task_settings  column extra_masked_keys: text not null default '[]'::text
+cloud public.hosted_organization_task_settings  column organization_id: text not null
+cloud public.hosted_organization_task_settings  column record_arguments: boolean not null default true
+cloud public.hosted_organization_task_settings  column record_responses: boolean not null default true
+cloud public.hosted_organization_task_settings  column retention_days: integer not null default 30
+cloud public.hosted_organization_task_settings  column updated_at: timestamp with time zone not null default now()
+cloud public.hosted_organization_task_settings  constraint hosted_organization_task_settings_extra_masked_keys_not_null: NOT NULL extra_masked_keys
+cloud public.hosted_organization_task_settings  constraint hosted_organization_task_settings_organization_id_fkey: FOREIGN KEY (organization_id) REFERENCES organization(id) ON DELETE CASCADE
+cloud public.hosted_organization_task_settings  constraint hosted_organization_task_settings_organization_id_not_null: NOT NULL organization_id
+cloud public.hosted_organization_task_settings  constraint hosted_organization_task_settings_pkey: PRIMARY KEY (organization_id)
+cloud public.hosted_organization_task_settings  constraint hosted_organization_task_settings_record_arguments_not_null: NOT NULL record_arguments
+cloud public.hosted_organization_task_settings  constraint hosted_organization_task_settings_record_responses_not_null: NOT NULL record_responses
+cloud public.hosted_organization_task_settings  constraint hosted_organization_task_settings_retention_days_check: CHECK ((retention_days = ANY (ARRAY[7, 30, 90])))
+cloud public.hosted_organization_task_settings  constraint hosted_organization_task_settings_retention_days_not_null: NOT NULL retention_days
+cloud public.hosted_organization_task_settings  constraint hosted_organization_task_settings_updated_at_not_null: NOT NULL updated_at
+cloud public.hosted_organization_task_settings  index hosted_organization_task_settings_pkey: CREATE UNIQUE INDEX hosted_organization_task_settings_pkey ON public.hosted_organization_task_settings USING btree (organization_id)
+cloud public.hosted_organization_task_settings  table
 cloud public.hosted_personal_accounts_backup  column account_id: text
 cloud public.hosted_personal_accounts_backup  column entry: text not null
 cloud public.hosted_personal_accounts_backup  column id: bigint not null

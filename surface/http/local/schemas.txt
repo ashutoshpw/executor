@@ -492,7 +492,7 @@ DashboardUnauthorizedEncoded.recovery.instructions: string
 DashboardUnauthorizedEncoded.recovery: closed object
 DashboardUnauthorizedEncoded: closed object
 DeclaredAccounts.declared: Array<closed object>
-DeclaredAccounts.declared[].definition.auth.*: closed object | closed object | closed object | closed object | closed object
+DeclaredAccounts.declared[].definition.auth.*: closed object | closed object | closed object | closed object | closed object | closed object
 DeclaredAccounts.declared[].definition.auth.*|1.fields: object
 DeclaredAccounts.declared[].definition.auth.*|1.guide?: string
 DeclaredAccounts.declared[].definition.auth.*|1.label: string
@@ -706,7 +706,51 @@ DeclaredAccounts.declared[].definition.auth.*|5.tokenRequestFormat?: "form" | "j
 DeclaredAccounts.declared[].definition.auth.*|5.tokenUrl: string
 DeclaredAccounts.declared[].definition.auth.*|5.type: "oauth2"
 DeclaredAccounts.declared[].definition.auth.*|5: closed object
-DeclaredAccounts.declared[].definition.auth: Record<string (minLength 1), closed object | closed object | closed object | closed object | closed object>
+DeclaredAccounts.declared[].definition.auth.*|6.authorizationServerMetadataUrl?: schema
+DeclaredAccounts.declared[].definition.auth.*|6.authorizationUrl?: schema
+DeclaredAccounts.declared[].definition.auth.*|6.clientGuide?: string
+DeclaredAccounts.declared[].definition.auth.*|6.discover?: schema
+DeclaredAccounts.declared[].definition.auth.*|6.grant: "jwt_bearer"
+DeclaredAccounts.declared[].definition.auth.*|6.plain?: Array<string (minLength 1)>
+DeclaredAccounts.declared[].definition.auth.*|6.raw?: Array<string (minLength 1)>
+DeclaredAccounts.declared[].definition.auth.*|6.request?: Array<closed object | closed object>
+DeclaredAccounts.declared[].definition.auth.*|6.request?[]: closed object | closed object
+DeclaredAccounts.declared[].definition.auth.*|6.request?[]|1.in: "header"
+DeclaredAccounts.declared[].definition.auth.*|6.request?[]|1.name: string (pattern "^[!#$%&'*+.^_`|~0-9a-z-]+$")
+DeclaredAccounts.declared[].definition.auth.*|6.request?[]|1.value: Array<string | closed object | closed object> (minItems 1)
+DeclaredAccounts.declared[].definition.auth.*|6.request?[]|1.value[]: string | closed object | closed object
+DeclaredAccounts.declared[].definition.auth.*|6.request?[]|1.value[]|2.field: string (minLength 1)
+DeclaredAccounts.declared[].definition.auth.*|6.request?[]|1.value[]|2: closed object
+DeclaredAccounts.declared[].definition.auth.*|6.request?[]|1.value[]|3.base64: Array<string | closed object> (minItems 1)
+DeclaredAccounts.declared[].definition.auth.*|6.request?[]|1.value[]|3.base64[]: string | closed object
+DeclaredAccounts.declared[].definition.auth.*|6.request?[]|1.value[]|3.base64[]|2.field: string (minLength 1)
+DeclaredAccounts.declared[].definition.auth.*|6.request?[]|1.value[]|3.base64[]|2: closed object
+DeclaredAccounts.declared[].definition.auth.*|6.request?[]|1.value[]|3: closed object
+DeclaredAccounts.declared[].definition.auth.*|6.request?[]|1: closed object
+DeclaredAccounts.declared[].definition.auth.*|6.request?[]|2.in: "query"
+DeclaredAccounts.declared[].definition.auth.*|6.request?[]|2.name: string (minLength 1)
+DeclaredAccounts.declared[].definition.auth.*|6.request?[]|2.value: Array<string | closed object | closed object> (minItems 1)
+DeclaredAccounts.declared[].definition.auth.*|6.request?[]|2.value[]: string | closed object | closed object
+DeclaredAccounts.declared[].definition.auth.*|6.request?[]|2.value[]|2.field: string (minLength 1)
+DeclaredAccounts.declared[].definition.auth.*|6.request?[]|2.value[]|2: closed object
+DeclaredAccounts.declared[].definition.auth.*|6.request?[]|2.value[]|3.base64: Array<string | closed object> (minItems 1)
+DeclaredAccounts.declared[].definition.auth.*|6.request?[]|2.value[]|3.base64[]: string | closed object
+DeclaredAccounts.declared[].definition.auth.*|6.request?[]|2.value[]|3.base64[]|2.field: string (minLength 1)
+DeclaredAccounts.declared[].definition.auth.*|6.request?[]|2.value[]|3.base64[]|2: closed object
+DeclaredAccounts.declared[].definition.auth.*|6.request?[]|2.value[]|3: closed object
+DeclaredAccounts.declared[].definition.auth.*|6.request?[]|2: closed object
+DeclaredAccounts.declared[].definition.auth.*|6.resource?: schema
+DeclaredAccounts.declared[].definition.auth.*|6.response: object
+DeclaredAccounts.declared[].definition.auth.*|6.revocationUrl?: schema
+DeclaredAccounts.declared[].definition.auth.*|6.scopeSeparator?: string (minLength 1)
+DeclaredAccounts.declared[].definition.auth.*|6.scopes: Array<string>
+DeclaredAccounts.declared[].definition.auth.*|6.subject?: "optional" | "required"
+DeclaredAccounts.declared[].definition.auth.*|6.tokenEndpointAuthMethod?: schema
+DeclaredAccounts.declared[].definition.auth.*|6.tokenRequestFormat?: schema
+DeclaredAccounts.declared[].definition.auth.*|6.tokenUrl: string
+DeclaredAccounts.declared[].definition.auth.*|6.type: "oauth2"
+DeclaredAccounts.declared[].definition.auth.*|6: closed object
+DeclaredAccounts.declared[].definition.auth: Record<string (minLength 1), closed object | closed object | closed object | closed object | closed object | closed object>
 DeclaredAccounts.declared[].definition.hosts?: Array<string | string>
 DeclaredAccounts.declared[].definition.name: string (minLength 1)
 DeclaredAccounts.declared[].definition: closed object
@@ -730,6 +774,18 @@ FeedbackUnavailableEncoded description: Executor could not confirm that the feed
 FeedbackUnavailableEncoded._tag: "FeedbackUnavailable"
 FeedbackUnavailableEncoded.message: string
 FeedbackUnavailableEncoded: closed object
+FileExpiredEncoded description: This file has expired.
+FileExpiredEncoded._tag: "FileExpired"
+FileExpiredEncoded.message: string
+FileExpiredEncoded: closed object
+FileNotFoundEncoded description: This file does not exist, or it has been removed.
+FileNotFoundEncoded._tag: "FileNotFound"
+FileNotFoundEncoded.message: string
+FileNotFoundEncoded: closed object
+FilesUnavailableEncoded description: This host cannot store or link files right now.
+FilesUnavailableEncoded._tag: "FilesUnavailable"
+FilesUnavailableEncoded.message: string
+FilesUnavailableEncoded: closed object
 FrameworkVersionMismatchEncoded._tag: "FrameworkVersionMismatch"
 FrameworkVersionMismatchEncoded.message: string
 FrameworkVersionMismatchEncoded.served.digest: string
@@ -842,7 +898,7 @@ OAuthCompletionFailedEncoded._tag: "OAuthCompletionFailed"
 OAuthCompletionFailedEncoded.cause?: closed object | null
 OAuthCompletionFailedEncoded.cause?|1.field?: "client_id" | "client_secret" | "client_secret_expires_at" | "access_token" | "token_type" | "expires_in" | "refresh_token" | "id_token" | "issuer" | "authorization_endpoint" | "token_endpoint" | "code_challenge_methods_supported" | "jwt_alg" | "scope" | null
 OAuthCompletionFailedEncoded.cause?|1.providerError?: "invalid_grant" | "invalid_client" | "invalid_request" | "invalid_scope" | "unauthorized_client" | "unsupported_grant_type" | "invalid_redirect_uri" | "invalid_client_metadata" | "access_denied" | "unsupported_response_type" | "server_error" | "temporarily_unavailable" | null
-OAuthCompletionFailedEncoded.cause?|1.stage: "discover" | "register" | "authorize" | "exchange" | "clientCredentials" | "refresh"
+OAuthCompletionFailedEncoded.cause?|1.stage: "discover" | "register" | "authorize" | "exchange" | "clientCredentials" | "jwtBearer" | "refresh"
 OAuthCompletionFailedEncoded.cause?|1.status?: integer (minimum -9007199254740991, maximum 9007199254740991) | null
 OAuthCompletionFailedEncoded.cause?|1: closed object
 OAuthCompletionFailedEncoded.message: string
@@ -871,7 +927,7 @@ OAuthReconnectRequiredEncoded.appRequirement?: string | null
 OAuthReconnectRequiredEncoded.cause?: closed object | null
 OAuthReconnectRequiredEncoded.cause?|1.field?: "client_id" | "client_secret" | "client_secret_expires_at" | "access_token" | "token_type" | "expires_in" | "refresh_token" | "id_token" | "issuer" | "authorization_endpoint" | "token_endpoint" | "code_challenge_methods_supported" | "jwt_alg" | "scope" | null
 OAuthReconnectRequiredEncoded.cause?|1.providerError?: "invalid_grant" | "invalid_client" | "invalid_request" | "invalid_scope" | "unauthorized_client" | "unsupported_grant_type" | "invalid_redirect_uri" | "invalid_client_metadata" | "access_denied" | "unsupported_response_type" | "server_error" | "temporarily_unavailable" | null
-OAuthReconnectRequiredEncoded.cause?|1.stage: "discover" | "register" | "authorize" | "exchange" | "clientCredentials" | "refresh"
+OAuthReconnectRequiredEncoded.cause?|1.stage: "discover" | "register" | "authorize" | "exchange" | "clientCredentials" | "jwtBearer" | "refresh"
 OAuthReconnectRequiredEncoded.cause?|1.status?: integer (minimum -9007199254740991, maximum 9007199254740991) | null
 OAuthReconnectRequiredEncoded.cause?|1: closed object
 OAuthReconnectRequiredEncoded.message: string
@@ -885,7 +941,7 @@ OAuthRenewalFailedEncoded.account: string (pattern "^acc_", minLength 3)
 OAuthRenewalFailedEncoded.cause?: closed object | null
 OAuthRenewalFailedEncoded.cause?|1.field?: "client_id" | "client_secret" | "client_secret_expires_at" | "access_token" | "token_type" | "expires_in" | "refresh_token" | "id_token" | "issuer" | "authorization_endpoint" | "token_endpoint" | "code_challenge_methods_supported" | "jwt_alg" | "scope" | null
 OAuthRenewalFailedEncoded.cause?|1.providerError?: "invalid_grant" | "invalid_client" | "invalid_request" | "invalid_scope" | "unauthorized_client" | "unsupported_grant_type" | "invalid_redirect_uri" | "invalid_client_metadata" | "access_denied" | "unsupported_response_type" | "server_error" | "temporarily_unavailable" | null
-OAuthRenewalFailedEncoded.cause?|1.stage: "discover" | "register" | "authorize" | "exchange" | "clientCredentials" | "refresh"
+OAuthRenewalFailedEncoded.cause?|1.stage: "discover" | "register" | "authorize" | "exchange" | "clientCredentials" | "jwtBearer" | "refresh"
 OAuthRenewalFailedEncoded.cause?|1.status?: integer (minimum -9007199254740991, maximum 9007199254740991) | null
 OAuthRenewalFailedEncoded.cause?|1: closed object
 OAuthRenewalFailedEncoded.message: string
@@ -900,7 +956,7 @@ OAuthSetupFailedEncoded.callbackUrl?: string | null
 OAuthSetupFailedEncoded.cause?: closed object | null
 OAuthSetupFailedEncoded.cause?|1.field?: "client_id" | "client_secret" | "client_secret_expires_at" | "access_token" | "token_type" | "expires_in" | "refresh_token" | "id_token" | "issuer" | "authorization_endpoint" | "token_endpoint" | "code_challenge_methods_supported" | "jwt_alg" | "scope" | null
 OAuthSetupFailedEncoded.cause?|1.providerError?: "invalid_grant" | "invalid_client" | "invalid_request" | "invalid_scope" | "unauthorized_client" | "unsupported_grant_type" | "invalid_redirect_uri" | "invalid_client_metadata" | "access_denied" | "unsupported_response_type" | "server_error" | "temporarily_unavailable" | null
-OAuthSetupFailedEncoded.cause?|1.stage: "discover" | "register" | "authorize" | "exchange" | "clientCredentials" | "refresh"
+OAuthSetupFailedEncoded.cause?|1.stage: "discover" | "register" | "authorize" | "exchange" | "clientCredentials" | "jwtBearer" | "refresh"
 OAuthSetupFailedEncoded.cause?|1.status?: integer (minimum -9007199254740991, maximum 9007199254740991) | null
 OAuthSetupFailedEncoded.cause?|1: closed object
 OAuthSetupFailedEncoded.message: string
@@ -912,7 +968,7 @@ OAuthSetupFailedEncoded.operatorScopes?|1.instead[].scopes: [string, ...string] 
 OAuthSetupFailedEncoded.operatorScopes?|1.instead[]: closed object
 OAuthSetupFailedEncoded.operatorScopes?|1.scopes: [string, ...string] (minItems 1)
 OAuthSetupFailedEncoded.operatorScopes?|1: closed object
-OAuthSetupFailedEncoded.reason: "service_unavailable" | "rate_limited" | "discovery_missing" | "discovery_invalid" | "discovery_blocked" | "resource_mismatch" | "client_not_approved" | "client_registration_required" | "client_metadata_rejected" | "registration_rejected" | "incompatible_response" | "invalid_client" | "invalid_redirect" | "token_exchange" | "unsupported" | "operator_scope_refused"
+OAuthSetupFailedEncoded.reason: "service_unavailable" | "rate_limited" | "discovery_missing" | "discovery_invalid" | "discovery_blocked" | "resource_mismatch" | "client_not_approved" | "client_registration_required" | "client_metadata_rejected" | "registration_rejected" | "incompatible_response" | "invalid_client" | "invalid_redirect" | "token_exchange" | "unsupported" | "operator_scope_refused" | "invalid_service_account_key" | "token_url_mismatch" | "subject_required"
 OAuthSetupFailedEncoded.recovery.action: string
 OAuthSetupFailedEncoded.recovery.instructions: string
 OAuthSetupFailedEncoded.recovery: closed object

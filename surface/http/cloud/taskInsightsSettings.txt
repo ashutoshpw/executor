@@ -1,0 +1,38 @@
+# The 2 typed endpoints of the taskInsightsSettings API group declared by Executor Cloud.
+# Each line is `METHOD PATH  fact`: parameters, body, responses and declared errors, read from the
+# endpoint's OpenAPI description. Schemas without a name are expanded inline; named ones are in schemas.txt.
+GET /api/organizations/:organization/task-insights-settings  200 Success
+GET /api/organizations/:organization/task-insights-settings  200 application/json.available: boolean
+GET /api/organizations/:organization/task-insights-settings  200 application/json.extraMaskedKeys: Array<string>
+GET /api/organizations/:organization/task-insights-settings  200 application/json.recordArguments: boolean
+GET /api/organizations/:organization/task-insights-settings  200 application/json.recordResponses: boolean
+GET /api/organizations/:organization/task-insights-settings  200 application/json.retentionDays: 7 | 30 | 90
+GET /api/organizations/:organization/task-insights-settings  200 application/json: closed object
+GET /api/organizations/:organization/task-insights-settings  api middleware executor/RequestRejection
+GET /api/organizations/:organization/task-insights-settings  api middleware hosted/RequireOrganization
+GET /api/organizations/:organization/task-insights-settings  endpoint taskInsightsSettings.get
+GET /api/organizations/:organization/task-insights-settings  error 400: RequestInvalid
+GET /api/organizations/:organization/task-insights-settings  error 401: Unauthorized
+GET /api/organizations/:organization/task-insights-settings  error 403: Forbidden | OrganizationForbidden
+GET /api/organizations/:organization/task-insights-settings  error 503: AuthenticationUnavailable | GroupsUnavailable
+GET /api/organizations/:organization/task-insights-settings  path organization: string (minLength 1) | string (pattern "^[a-z0-9]+(?:-[a-z0-9]+)*$", maxLength 45)
+PUT /api/organizations/:organization/task-insights-settings  200 Success
+PUT /api/organizations/:organization/task-insights-settings  200 application/json.available: boolean
+PUT /api/organizations/:organization/task-insights-settings  200 application/json.extraMaskedKeys: Array<string>
+PUT /api/organizations/:organization/task-insights-settings  200 application/json.recordArguments: boolean
+PUT /api/organizations/:organization/task-insights-settings  200 application/json.recordResponses: boolean
+PUT /api/organizations/:organization/task-insights-settings  200 application/json.retentionDays: 7 | 30 | 90
+PUT /api/organizations/:organization/task-insights-settings  200 application/json: closed object
+PUT /api/organizations/:organization/task-insights-settings  api middleware executor/RequestRejection
+PUT /api/organizations/:organization/task-insights-settings  api middleware hosted/RequireOrganization
+PUT /api/organizations/:organization/task-insights-settings  body application/json.extraMaskedKeys: Array<string>
+PUT /api/organizations/:organization/task-insights-settings  body application/json.recordArguments: boolean
+PUT /api/organizations/:organization/task-insights-settings  body application/json.recordResponses?: boolean | null
+PUT /api/organizations/:organization/task-insights-settings  body application/json.retentionDays: 7 | 30 | 90
+PUT /api/organizations/:organization/task-insights-settings  body application/json: closed object
+PUT /api/organizations/:organization/task-insights-settings  endpoint taskInsightsSettings.update
+PUT /api/organizations/:organization/task-insights-settings  error 400: RequestInvalid | TaskInsightsSettingsInvalid
+PUT /api/organizations/:organization/task-insights-settings  error 401: Unauthorized
+PUT /api/organizations/:organization/task-insights-settings  error 403: Forbidden | OrganizationForbidden
+PUT /api/organizations/:organization/task-insights-settings  error 503: AuthenticationUnavailable | GroupsUnavailable
+PUT /api/organizations/:organization/task-insights-settings  path organization: string (minLength 1) | string (pattern "^[a-z0-9]+(?:-[a-z0-9]+)*$", maxLength 45)

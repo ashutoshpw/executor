@@ -1,4 +1,4 @@
-# The 5 typed endpoints of the publications API group served by the local server on its product host.
+# The 6 typed endpoints of the publications API group served by the local server on its product host.
 # Each line is `METHOD PATH  fact`: parameters, body, responses and declared errors, read from the
 # endpoint's OpenAPI description. Schemas without a name are expanded inline; named ones are in schemas.txt.
 GET /v1/publications  200 Success
@@ -14,6 +14,19 @@ GET /v1/publications  description: Current listings published by this owner.
 GET /v1/publications  endpoint publications.owned
 GET /v1/publications  error 400: RegistryError | RequestInvalid
 GET /v1/publications  query owner: string (minLength 1)
+GET /v1/publications/catalog  200 Success
+GET /v1/publications/catalog  200 application/json: Array<closed object>
+GET /v1/publications/catalog  200 application/json[].commit: string (pattern "^[a-f0-9]{40}$")
+GET /v1/publications/catalog  200 application/json[].description: string
+GET /v1/publications/catalog  200 application/json[].name: string (pattern "^@[a-z0-9][a-z0-9.-]{0,119}\\/[a-z0-9][a-z0-9-]{0,62}$")
+GET /v1/publications/catalog  200 application/json[].publishedAt: string
+GET /v1/publications/catalog  200 application/json[].title?: string (minLength 1, maxLength 120) | null
+GET /v1/publications/catalog  200 application/json[]: closed object
+GET /v1/publications/catalog  api middleware executor/RequestRejection
+GET /v1/publications/catalog  description: Listings an authenticated caller can browse and install: this executor's own, and its upstream catalog's when it has one. The public registry reads serve only the executor's own.
+GET /v1/publications/catalog  endpoint publications.catalog
+GET /v1/publications/catalog  error 400: RegistryError | RequestInvalid
+GET /v1/publications/catalog  query name?: string (pattern "^@[a-z0-9][a-z0-9.-]{0,119}\\/[a-z0-9][a-z0-9-]{0,62}$")
 GET /v1/publications/status  200 Success
 GET /v1/publications/status  200 application/json.origin: string
 GET /v1/publications/status  200 application/json.publishing: boolean

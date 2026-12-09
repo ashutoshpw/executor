@@ -4,6 +4,11 @@
 apps  AccountCheck  declared in packages/apps/src/contracts/provider.ts, not exported
 apps  AccountCheck type parameters: <Auth extends AuthMethods>
 apps  AccountCheck.run: (context: AccountCheckContext<Auth>) => Effect<AccountCheckResult | void, unknown, never>
+apps  AccountCheckCommand@packages/apps/src/contracts/protocols/15.ts  declared in packages/apps/src/contracts/protocols/15.ts, not exported
+apps  AccountCheckCommand@packages/apps/src/contracts/protocols/15.ts  type: (typeof AccountCheckCommand)["Type"]
+apps  AccountCheckCommand@packages/apps/src/contracts/protocols/15.ts  value: Struct<{1}>
+apps  AccountCheckCommand@packages/apps/src/contracts/protocols/15.ts  value{1}.operation: Literal<"account-check">
+apps  AccountCheckCommand@packages/apps/src/contracts/protocols/15.ts  value{1}.requirement: NonEmptyString
 apps  AccountCheckCommand@packages/apps/src/contracts/protocols/5.ts  declared in packages/apps/src/contracts/protocols/5.ts, not exported
 apps  AccountCheckCommand@packages/apps/src/contracts/protocols/5.ts  type: (typeof AccountCheckCommand)["Type"]
 apps  AccountCheckCommand@packages/apps/src/contracts/protocols/5.ts  value: Struct<{1}>
@@ -92,6 +97,17 @@ apps  AppAccountsContext  declared in packages/apps/src/contracts/app.ts, not ex
 apps  AppAccountsContext type parameters: <Slots extends AccountSlots>
 apps  AppAccountsContext.app.accounts: BoundAccounts<Slots>
 apps  AppAccountsContext.app: object
+apps  AppBlobs  interface
+apps  AppBlobs.create: (bytes: Uint8Array<ArrayBufferLike>, options?: undefined | {1}) => Promise<BlobHandle>
+apps  AppBlobs.create{1}.contentType?: string | undefined
+apps  AppBlobs.delete: (handle: BlobReference) => Promise<void>
+apps  AppBlobs.fromUrl: (url: string, init?: BlobFetchInit | undefined) => Promise<BlobHandle>
+apps  AppBlobs.limits: () => Promise<BlobLimits>
+apps  AppBlobs.read: (handle: BlobHandle, range: {1}) => Promise<Uint8Array<ArrayBufferLike>>
+apps  AppBlobs.read{1}.length: number
+apps  AppBlobs.read{1}.offset: number
+apps  AppBlobs.stat: (handle: BlobReference) => Promise<BlobHandle>
+apps  AppBlobs.url: (handle: BlobReference, options?: BlobLinkOptions | undefined) => Promise<BlobLink>
 apps  AppCache  interface
 apps  AppCache.forAccount: (account: {1}) => AppCache
 apps  AppCache.forAccount{1}.id: string
@@ -206,6 +222,99 @@ apps  AuthorWebhook.register?: (...args: [Context, never]) => Promise<unknown> |
 apps  AuthorWebhook.setup?: ManualWebhookSetup | undefined
 apps  AuthorWebhook.state: Schema<unknown, boolean>
 apps  AuthorWebhook.unregister?: (...args: [Context, never]) => Promise<unknown> | undefined
+apps  BlobExpired  class
+apps  BlobExpired  extends: {1} & YieldableError
+apps  BlobExpired  extends{1}._tag: "BlobExpired"
+apps  BlobExpired  extends{1}.id: string
+apps  BlobExpired  static new: (...args: [{1}, MakeOptions | undefined?]) => BlobExpired
+apps  BlobExpired  static{1}._tag?: "BlobExpired" | undefined
+apps  BlobExpired  static{1}.id: string
+apps  BlobExpired.id: string
+apps  BlobFetchInit  interface
+apps  BlobFetchInit.body?: string | undefined
+apps  BlobFetchInit.contentType?: string | undefined
+apps  BlobFetchInit.expectedSha256?: string | undefined
+apps  BlobFetchInit.expectedSize?: number | undefined
+apps  BlobFetchInit.headers?: typeof contentTypes | undefined
+apps  BlobFetchInit.method?: string | undefined
+apps  BlobHandle  const, type
+apps  BlobHandle  type: (typeof BlobHandle)["Type"]
+apps  BlobHandle  value: Struct<{1}>
+apps  BlobHandle  value{1}.contentType: String
+apps  BlobHandle  value{1}.expiresAt: String
+apps  BlobHandle  value{1}.id: String
+apps  BlobHandle  value{1}.sha256: String
+apps  BlobHandle  value{1}.size: Int
+apps  BlobIntegrityError  class
+apps  BlobIntegrityError  extends: {1} & YieldableError
+apps  BlobIntegrityError  extends{1}._tag: "BlobIntegrityError"
+apps  BlobIntegrityError  extends{1}.reason: "handle" | "sha256" | "size"
+apps  BlobIntegrityError  static new: (...args: [{1}, MakeOptions | undefined?]) => BlobIntegrityError
+apps  BlobIntegrityError  static{1}._tag?: "BlobIntegrityError" | undefined
+apps  BlobIntegrityError  static{1}.reason: "handle" | "sha256" | "size"
+apps  BlobIntegrityError.reason: "handle" | "sha256" | "size"
+apps  BlobLimits  const, type
+apps  BlobLimits  type: (typeof BlobLimits)["Type"]
+apps  BlobLimits  value: Struct<{1}>
+apps  BlobLimits  value{1}.maxFileBytes: Int
+apps  BlobLimits  value{1}.maxInlineBytes: Int
+apps  BlobLimits  value{1}.maxReadBytes: Int
+apps  BlobLimits  value{1}.methods: $Array<Literals<readonly ["fromUrl", "create", "read", "url"]>>
+apps  BlobLimits  value{1}.ttlSeconds: Int
+apps  BlobLink  const, type
+apps  BlobLink  type: (typeof BlobLink)["Type"]
+apps  BlobLink  value: Struct<{1}>
+apps  BlobLink  value{1}.expiresAt: String
+apps  BlobLink  value{1}.url: String
+apps  BlobLinkOptions  interface
+apps  BlobLinkOptions.expiresInSeconds?: number | undefined
+apps  BlobLinkOptions.filename?: string | undefined
+apps  BlobNotFound  class
+apps  BlobNotFound  extends: {1} & YieldableError
+apps  BlobNotFound  extends{1}._tag: "BlobNotFound"
+apps  BlobNotFound  extends{1}.id: string
+apps  BlobNotFound  static new: (...args: [{1}, MakeOptions | undefined?]) => BlobNotFound
+apps  BlobNotFound  static{1}._tag?: "BlobNotFound" | undefined
+apps  BlobNotFound  static{1}.id: string
+apps  BlobNotFound.id: string
+apps  BlobRangeInvalid  class
+apps  BlobRangeInvalid  extends: {1} & YieldableError
+apps  BlobRangeInvalid  extends{1}._tag: "BlobRangeInvalid"
+apps  BlobRangeInvalid  extends{1}.maximum: number
+apps  BlobRangeInvalid  static new: (...args: [{1}, MakeOptions | undefined?]) => BlobRangeInvalid
+apps  BlobRangeInvalid  static{1}._tag?: "BlobRangeInvalid" | undefined
+apps  BlobRangeInvalid  static{1}.maximum: number
+apps  BlobRangeInvalid.maximum: number
+apps  BlobReference  type
+apps  BlobReference  type: BlobHandle | {1}
+apps  BlobReference  type{1}.id: string
+apps  BlobTooLarge  class
+apps  BlobTooLarge  extends: {1} & YieldableError
+apps  BlobTooLarge  extends{1}._tag: "BlobTooLarge"
+apps  BlobTooLarge  extends{1}.maximum: number
+apps  BlobTooLarge  extends{1}.requested?: number | undefined
+apps  BlobTooLarge  static new: (...args: [{1}, MakeOptions | undefined?]) => BlobTooLarge
+apps  BlobTooLarge  static{1}._tag?: "BlobTooLarge" | undefined
+apps  BlobTooLarge  static{1}.maximum: number
+apps  BlobTooLarge  static{1}.requested?: number | undefined
+apps  BlobTooLarge.maximum: number
+apps  BlobTooLarge.requested?: number | undefined
+apps  BlobUnavailable  class
+apps  BlobUnavailable  extends: {1} & YieldableError
+apps  BlobUnavailable  extends{1}._tag: "BlobUnavailable"
+apps  BlobUnavailable  static new: (...args: [undefined | {1}?, MakeOptions | undefined?]) => BlobUnavailable
+apps  BlobUnavailable  static{1}._tag?: "BlobUnavailable" | undefined
+apps  BlobUpstreamFailed  class
+apps  BlobUpstreamFailed  extends: {1} & YieldableError
+apps  BlobUpstreamFailed  extends{1}._tag: "BlobUpstreamFailed"
+apps  BlobUpstreamFailed  extends{1}.reason: "length-required" | "request" | "status" | "transport"
+apps  BlobUpstreamFailed  extends{1}.status?: number | undefined
+apps  BlobUpstreamFailed  static new: (...args: [{1}, MakeOptions | undefined?]) => BlobUpstreamFailed
+apps  BlobUpstreamFailed  static{1}._tag?: "BlobUpstreamFailed" | undefined
+apps  BlobUpstreamFailed  static{1}.reason: "length-required" | "request" | "status" | "transport"
+apps  BlobUpstreamFailed  static{1}.status?: number | undefined
+apps  BlobUpstreamFailed.reason: "length-required" | "request" | "status" | "transport"
+apps  BlobUpstreamFailed.status?: number | undefined
 apps  BoundAccounts  declared in packages/apps/src/contracts/app.ts, not exported
 apps  BoundAccounts type parameters: <Slots extends AccountSlots>
 apps  BoundAccounts[string]: AccountsFor<Slots[string]>
@@ -558,9 +667,27 @@ apps  DeclaredAccountSlot@packages/apps/src/contracts/protocols/13.ts  value: St
 apps  DeclaredAccountSlot@packages/apps/src/contracts/protocols/13.ts  value{1}.cardinality: Literals<readonly ["one", "many"]>
 apps  DeclaredAccountSlot@packages/apps/src/contracts/protocols/13.ts  value{1}.definition: typeof DeclaredProvider@packages/apps/src/contracts/protocols/12.ts
 apps  DeclaredAccountSlot@packages/apps/src/contracts/protocols/13.ts  value{1}.health: optionalKey<Literal<true>>
+apps  DeclaredAccountSlot@packages/apps/src/contracts/protocols/14.ts  declared in packages/apps/src/contracts/protocols/14.ts, not exported
+apps  DeclaredAccountSlot@packages/apps/src/contracts/protocols/14.ts  type: (typeof DeclaredAccountSlot)["Type"]
+apps  DeclaredAccountSlot@packages/apps/src/contracts/protocols/14.ts  value: Struct<{1}>
+apps  DeclaredAccountSlot@packages/apps/src/contracts/protocols/14.ts  value{1}.cardinality: Literals<readonly ["one", "many"]>
+apps  DeclaredAccountSlot@packages/apps/src/contracts/protocols/14.ts  value{1}.definition: typeof DeclaredProvider@packages/apps/src/contracts/protocols/14.ts
+apps  DeclaredAccountSlot@packages/apps/src/contracts/protocols/14.ts  value{1}.health: optionalKey<Literal<true>>
+apps  DeclaredAccountSlot@packages/apps/src/contracts/protocols/15.ts  declared in packages/apps/src/contracts/protocols/15.ts, not exported
+apps  DeclaredAccountSlot@packages/apps/src/contracts/protocols/15.ts  type: (typeof DeclaredAccountSlot)["Type"]
+apps  DeclaredAccountSlot@packages/apps/src/contracts/protocols/15.ts  value: Struct<{1}>
+apps  DeclaredAccountSlot@packages/apps/src/contracts/protocols/15.ts  value{1}.cardinality: Literals<readonly ["one", "many"]>
+apps  DeclaredAccountSlot@packages/apps/src/contracts/protocols/15.ts  value{1}.definition: typeof DeclaredProvider@packages/apps/src/contracts/protocols/15.ts
+apps  DeclaredAccountSlot@packages/apps/src/contracts/protocols/15.ts  value{1}.health: optionalKey<Literal<true>>
 apps  DeclaredAccountSlots@packages/apps/src/contracts/protocols/13.ts  declared in packages/apps/src/contracts/protocols/13.ts, not exported
 apps  DeclaredAccountSlots@packages/apps/src/contracts/protocols/13.ts  type: (typeof DeclaredAccountSlots)["Type"]
 apps  DeclaredAccountSlots@packages/apps/src/contracts/protocols/13.ts  value: $Record<NonEmptyString, typeof DeclaredAccountSlot@packages/apps/src/contracts/protocols/13.ts>
+apps  DeclaredAccountSlots@packages/apps/src/contracts/protocols/14.ts  declared in packages/apps/src/contracts/protocols/14.ts, not exported
+apps  DeclaredAccountSlots@packages/apps/src/contracts/protocols/14.ts  type: (typeof DeclaredAccountSlots)["Type"]
+apps  DeclaredAccountSlots@packages/apps/src/contracts/protocols/14.ts  value: $Record<NonEmptyString, typeof DeclaredAccountSlot@packages/apps/src/contracts/protocols/14.ts>
+apps  DeclaredAccountSlots@packages/apps/src/contracts/protocols/15.ts  declared in packages/apps/src/contracts/protocols/15.ts, not exported
+apps  DeclaredAccountSlots@packages/apps/src/contracts/protocols/15.ts  type: (typeof DeclaredAccountSlots)["Type"]
+apps  DeclaredAccountSlots@packages/apps/src/contracts/protocols/15.ts  value: $Record<NonEmptyString, typeof DeclaredAccountSlot@packages/apps/src/contracts/protocols/15.ts>
 apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/1.ts  declared in packages/apps/src/contracts/protocols/1.ts, not exported
 apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/1.ts  value: Union<readonly [Struct<{1}>, Struct<{2}>, Struct<{3}>, Struct<{4}>, Struct<{5}>]>
 apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/1.ts  value{1}.fields: $Record<String, Codec<Json, Json, never, never>>
@@ -696,6 +823,116 @@ apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/12.ts  value{5}.t
 apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/12.ts  value{5}.tokenRequestFormat: optionalKey<Literals<readonly ["form", "json"]>>
 apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/12.ts  value{5}.tokenUrl: String
 apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/12.ts  value{5}.type: Literal<"oauth2">
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  declared in packages/apps/src/contracts/protocols/14.ts, not exported
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  type: (typeof DeclaredAuthMethod)["Type"]
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value: Union<readonly [Struct<{1}>, Struct<{2}>, Struct<{3}>, Struct<{4}>, Struct<{5}>]>
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{1}.fields: $Record<String, Codec<Json, Json, never, never>>
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{1}.guide: optionalKey<String>
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{1}.label: String
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{1}.plain: optionalKey<$Array<NonEmptyString>>
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{1}.raw: optionalKey<$Array<NonEmptyString>>
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{1}.request: typeof exposure.request
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{1}.type: Literal<"secrets">
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{2}.authorizationParams: optionalKey<$Record<String, String>>
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{2}.authorizationServerMetadataUrl: optionalKey<String>
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{2}.authorizationUrl: optionalKey<Never>
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{2}.clientGuide: optionalKey<String>
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{2}.discover: String
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{2}.grant: optionalKey<Literal<"authorization_code">>
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{2}.plain: optionalKey<$Array<NonEmptyString>>
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{2}.raw: optionalKey<$Array<NonEmptyString>>
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{2}.request: typeof exposure.request
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{2}.resource: optionalKey<NullOr<String>>
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{2}.response: $Record<String, Codec<Json, Json, never, never>>
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{2}.revocationUrl: optionalKey<Never>
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{2}.scopeSeparator: optionalKey<String>
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{2}.scopes: optionalKey<$Array<String>>
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{2}.tokenEndpointAuthMethod: optionalKey<Literals<readonly ["none", "client_secret_post", "client_secret_basic", "client_secret_basic_raw"]>>
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{2}.tokenRequestFormat: optionalKey<Literals<readonly ["form", "json"]>>
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{2}.tokenResponse: typeof oauthOptions.tokenResponse
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{2}.tokenUrl: optionalKey<Never>
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{2}.type: Literal<"oauth2">
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{3}.authorizationParams: optionalKey<$Record<String, String>>
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{3}.authorizationServerMetadataUrl: optionalKey<Never>
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{3}.authorizationUrl: String
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{3}.clientGuide: optionalKey<String>
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{3}.discover: optionalKey<Never>
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{3}.grant: optionalKey<Literal<"authorization_code">>
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{3}.issuer: optionalKey<String>
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{3}.pkce: optionalKey<Literal<false>>
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{3}.plain: optionalKey<$Array<NonEmptyString>>
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{3}.raw: optionalKey<$Array<NonEmptyString>>
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{3}.request: typeof exposure.request
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{3}.resource: optionalKey<NullOr<String>>
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{3}.response: $Record<String, Codec<Json, Json, never, never>>
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{3}.revocationUrl: optionalKey<String>
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{3}.scopeSeparator: optionalKey<String>
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{3}.scopes: $Array<String>
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{3}.tokenEndpointAuthMethod: optionalKey<Literals<readonly ["none", "client_secret_post", "client_secret_basic", "client_secret_basic_raw"]>>
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{3}.tokenRequestFormat: optionalKey<Literals<readonly ["form", "json"]>>
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{3}.tokenResponse: typeof oauthOptions.tokenResponse
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{3}.tokenUrl: String
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{3}.type: Literal<"oauth2">
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{4}.authorizationServerMetadataUrl: optionalKey<String>
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{4}.authorizationUrl: optionalKey<Never>
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{4}.clientGuide: optionalKey<String>
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{4}.discover: String
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{4}.grant: Literal<"client_credentials">
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{4}.plain: optionalKey<$Array<NonEmptyString>>
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{4}.raw: optionalKey<$Array<NonEmptyString>>
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{4}.request: typeof exposure.request
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{4}.resource: optionalKey<NullOr<String>>
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{4}.response: $Record<String, Codec<Json, Json, never, never>>
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{4}.revocationUrl: optionalKey<Never>
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{4}.scopeSeparator: optionalKey<String>
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{4}.scopes: optionalKey<$Array<String>>
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{4}.tokenEndpointAuthMethod: Literals<readonly ["client_secret_post", "client_secret_basic", "client_secret_basic_raw"]>
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{4}.tokenRequestFormat: optionalKey<Literals<readonly ["form", "json"]>>
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{4}.tokenUrl: optionalKey<Never>
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{4}.type: Literal<"oauth2">
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{5}.authorizationServerMetadataUrl: optionalKey<Never>
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{5}.authorizationUrl: optionalKey<Never>
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{5}.clientGuide: optionalKey<String>
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{5}.discover: optionalKey<Never>
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{5}.grant: Literal<"client_credentials">
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{5}.plain: optionalKey<$Array<NonEmptyString>>
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{5}.raw: optionalKey<$Array<NonEmptyString>>
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{5}.request: typeof exposure.request
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{5}.resource: optionalKey<NullOr<String>>
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{5}.response: $Record<String, Codec<Json, Json, never, never>>
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{5}.revocationUrl: optionalKey<String>
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{5}.scopeSeparator: optionalKey<String>
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{5}.scopes: $Array<String>
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{5}.tokenEndpointAuthMethod: Literals<readonly ["client_secret_post", "client_secret_basic", "client_secret_basic_raw"]>
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{5}.tokenRequestFormat: optionalKey<Literals<readonly ["form", "json"]>>
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{5}.tokenUrl: String
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{5}.type: Literal<"oauth2">
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/15.ts  declared in packages/apps/src/contracts/protocols/15.ts, not exported
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/15.ts  type: (typeof DeclaredAuthMethod)["Type"]
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/15.ts  value: Union<readonly [Struct<{1}>, Struct<{2}>, Struct<{3}>, Struct<{4}>, Struct<{5}>, Struct<{6}>]>
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/15.ts  value{1}: same shape as DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{1}
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/15.ts  value{2}: same shape as DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{2}
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/15.ts  value{3}: same shape as DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{3}
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/15.ts  value{4}: same shape as DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{4}
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/15.ts  value{5}: same shape as DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{5}
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/15.ts  value{6}.authorizationServerMetadataUrl: optionalKey<Never>
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/15.ts  value{6}.authorizationUrl: optionalKey<Never>
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/15.ts  value{6}.clientGuide: optionalKey<String>
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/15.ts  value{6}.discover: optionalKey<Never>
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/15.ts  value{6}.grant: Literal<"jwt_bearer">
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/15.ts  value{6}.plain: optionalKey<$Array<NonEmptyString>>
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/15.ts  value{6}.raw: optionalKey<$Array<NonEmptyString>>
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/15.ts  value{6}.request: typeof exposure.request
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/15.ts  value{6}.resource: optionalKey<Never>
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/15.ts  value{6}.response: $Record<String, Codec<Json, Json, never, never>>
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/15.ts  value{6}.revocationUrl: optionalKey<Never>
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/15.ts  value{6}.scopeSeparator: optionalKey<String>
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/15.ts  value{6}.scopes: $Array<String>
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/15.ts  value{6}.subject: optionalKey<Literals<readonly ["optional", "required"]>>
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/15.ts  value{6}.tokenEndpointAuthMethod: optionalKey<Never>
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/15.ts  value{6}.tokenRequestFormat: optionalKey<Never>
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/15.ts  value{6}.tokenUrl: String
+apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/15.ts  value{6}.type: Literal<"oauth2">
 apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/6.ts  declared in packages/apps/src/contracts/protocols/6.ts, not exported
 apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/6.ts  value: Union<readonly [Struct<{1}>, Struct<{2}>, Struct<{3}>, Struct<{4}>, Struct<{5}>]>
 apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/6.ts  value{1}.fields: $Record<String, Codec<Json, Json, never, never>>
@@ -851,6 +1088,18 @@ apps  DeclaredProvider@packages/apps/src/contracts/protocols/12.ts  value: Struc
 apps  DeclaredProvider@packages/apps/src/contracts/protocols/12.ts  value{1}.auth: $Record<NonEmptyString, typeof DeclaredAuthMethod@packages/apps/src/contracts/protocols/12.ts>
 apps  DeclaredProvider@packages/apps/src/contracts/protocols/12.ts  value{1}.hosts: optionalKey<$Array<String>>
 apps  DeclaredProvider@packages/apps/src/contracts/protocols/12.ts  value{1}.name: NonEmptyString
+apps  DeclaredProvider@packages/apps/src/contracts/protocols/14.ts  declared in packages/apps/src/contracts/protocols/14.ts, not exported
+apps  DeclaredProvider@packages/apps/src/contracts/protocols/14.ts  type: (typeof DeclaredProvider)["Type"]
+apps  DeclaredProvider@packages/apps/src/contracts/protocols/14.ts  value: Struct<{1}>
+apps  DeclaredProvider@packages/apps/src/contracts/protocols/14.ts  value{1}.auth: $Record<NonEmptyString, typeof DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts>
+apps  DeclaredProvider@packages/apps/src/contracts/protocols/14.ts  value{1}.hosts: optionalKey<$Array<Union<readonly [String, String]>>>
+apps  DeclaredProvider@packages/apps/src/contracts/protocols/14.ts  value{1}.name: NonEmptyString
+apps  DeclaredProvider@packages/apps/src/contracts/protocols/15.ts  declared in packages/apps/src/contracts/protocols/15.ts, not exported
+apps  DeclaredProvider@packages/apps/src/contracts/protocols/15.ts  type: (typeof DeclaredProvider)["Type"]
+apps  DeclaredProvider@packages/apps/src/contracts/protocols/15.ts  value: Struct<{1}>
+apps  DeclaredProvider@packages/apps/src/contracts/protocols/15.ts  value{1}.auth: $Record<NonEmptyString, typeof DeclaredAuthMethod@packages/apps/src/contracts/protocols/15.ts>
+apps  DeclaredProvider@packages/apps/src/contracts/protocols/15.ts  value{1}.hosts: optionalKey<$Array<Union<readonly [String, String]>>>
+apps  DeclaredProvider@packages/apps/src/contracts/protocols/15.ts  value{1}.name: NonEmptyString
 apps  DeclaredProvider@packages/apps/src/contracts/protocols/6.ts  declared in packages/apps/src/contracts/protocols/6.ts, not exported
 apps  DeclaredProvider@packages/apps/src/contracts/protocols/6.ts  type: (typeof DeclaredProvider)["Type"]
 apps  DeclaredProvider@packages/apps/src/contracts/protocols/6.ts  value: Struct<{1}>
@@ -935,6 +1184,38 @@ apps  DeclaredRequirements@packages/apps/src/contracts/protocols/13.ts  value{1}
 apps  DeclaredRequirements@packages/apps/src/contracts/protocols/13.ts  value{1}.events: optionalKey<typeof DeclaredEvents@packages/apps/src/contracts/protocols/11.ts>
 apps  DeclaredRequirements@packages/apps/src/contracts/protocols/13.ts  value{1}.icons: optionalKey<typeof AppIcons@packages/apps/src/contracts/protocols/12.ts>
 apps  DeclaredRequirements@packages/apps/src/contracts/protocols/13.ts  value{1}.sql: optionalKey<Literal<true>>
+apps  DeclaredRequirements@packages/apps/src/contracts/protocols/14.ts  declared in packages/apps/src/contracts/protocols/14.ts, not exported
+apps  DeclaredRequirements@packages/apps/src/contracts/protocols/14.ts  type: (typeof DeclaredRequirements)["Type"]
+apps  DeclaredRequirements@packages/apps/src/contracts/protocols/14.ts  value: Struct<{1}>
+apps  DeclaredRequirements@packages/apps/src/contracts/protocols/14.ts  value{1}.accounts: Struct<{1}>
+apps  DeclaredRequirements@packages/apps/src/contracts/protocols/14.ts  value{1}.accounts{1}.app: typeof DeclaredAccountSlots@packages/apps/src/contracts/protocols/14.ts
+apps  DeclaredRequirements@packages/apps/src/contracts/protocols/14.ts  value{1}.accounts{1}.user: typeof DeclaredAccountSlots@packages/apps/src/contracts/protocols/14.ts
+apps  DeclaredRequirements@packages/apps/src/contracts/protocols/14.ts  value{1}.capabilities: optionalKey<Struct<{1}>>
+apps  DeclaredRequirements@packages/apps/src/contracts/protocols/14.ts  value{1}.capabilities{1}.scheduledTools: optionalKey<Literal<true>>
+apps  DeclaredRequirements@packages/apps/src/contracts/protocols/14.ts  value{1}.capabilities{1}.sharedDefinitions: optionalKey<Literal<true>>
+apps  DeclaredRequirements@packages/apps/src/contracts/protocols/14.ts  value{1}.capabilities{1}.skillSources: optionalKey<Literal<true>>
+apps  DeclaredRequirements@packages/apps/src/contracts/protocols/14.ts  value{1}.capabilities{1}.skills: Literal<true>
+apps  DeclaredRequirements@packages/apps/src/contracts/protocols/14.ts  value{1}.capabilities{1}.toolIndex: optionalKey<Literal<true>>
+apps  DeclaredRequirements@packages/apps/src/contracts/protocols/14.ts  value{1}.database: optionalKey<typeof DatabaseSchema@packages/apps/src/contracts/protocols/1.ts>
+apps  DeclaredRequirements@packages/apps/src/contracts/protocols/14.ts  value{1}.events: optionalKey<typeof DeclaredEvents@packages/apps/src/contracts/protocols/11.ts>
+apps  DeclaredRequirements@packages/apps/src/contracts/protocols/14.ts  value{1}.icons: optionalKey<typeof AppIcons@packages/apps/src/contracts/protocols/12.ts>
+apps  DeclaredRequirements@packages/apps/src/contracts/protocols/14.ts  value{1}.sql: optionalKey<Literal<true>>
+apps  DeclaredRequirements@packages/apps/src/contracts/protocols/15.ts  declared in packages/apps/src/contracts/protocols/15.ts, not exported
+apps  DeclaredRequirements@packages/apps/src/contracts/protocols/15.ts  type: (typeof DeclaredRequirements)["Type"]
+apps  DeclaredRequirements@packages/apps/src/contracts/protocols/15.ts  value: Struct<{1}>
+apps  DeclaredRequirements@packages/apps/src/contracts/protocols/15.ts  value{1}.accounts: Struct<{1}>
+apps  DeclaredRequirements@packages/apps/src/contracts/protocols/15.ts  value{1}.accounts{1}.app: typeof DeclaredAccountSlots@packages/apps/src/contracts/protocols/15.ts
+apps  DeclaredRequirements@packages/apps/src/contracts/protocols/15.ts  value{1}.accounts{1}.user: typeof DeclaredAccountSlots@packages/apps/src/contracts/protocols/15.ts
+apps  DeclaredRequirements@packages/apps/src/contracts/protocols/15.ts  value{1}.capabilities: optionalKey<Struct<{1}>>
+apps  DeclaredRequirements@packages/apps/src/contracts/protocols/15.ts  value{1}.capabilities{1}.scheduledTools: optionalKey<Literal<true>>
+apps  DeclaredRequirements@packages/apps/src/contracts/protocols/15.ts  value{1}.capabilities{1}.sharedDefinitions: optionalKey<Literal<true>>
+apps  DeclaredRequirements@packages/apps/src/contracts/protocols/15.ts  value{1}.capabilities{1}.skillSources: optionalKey<Literal<true>>
+apps  DeclaredRequirements@packages/apps/src/contracts/protocols/15.ts  value{1}.capabilities{1}.skills: Literal<true>
+apps  DeclaredRequirements@packages/apps/src/contracts/protocols/15.ts  value{1}.capabilities{1}.toolIndex: optionalKey<Literal<true>>
+apps  DeclaredRequirements@packages/apps/src/contracts/protocols/15.ts  value{1}.database: optionalKey<typeof DatabaseSchema@packages/app-data/src/contracts/database.ts>
+apps  DeclaredRequirements@packages/apps/src/contracts/protocols/15.ts  value{1}.events: optionalKey<typeof DeclaredEvents>
+apps  DeclaredRequirements@packages/apps/src/contracts/protocols/15.ts  value{1}.icons: optionalKey<typeof AppIcons>
+apps  DeclaredRequirements@packages/apps/src/contracts/protocols/15.ts  value{1}.sql: optionalKey<Literal<true>>
 apps  DeclaredRequirements@packages/apps/src/contracts/protocols/5.ts  declared in packages/apps/src/contracts/protocols/5.ts, not exported
 apps  DeclaredRequirements@packages/apps/src/contracts/protocols/5.ts  type: (typeof DeclaredRequirements)["Type"]
 apps  DeclaredRequirements@packages/apps/src/contracts/protocols/5.ts  value: Struct<{1}>
@@ -1171,6 +1452,11 @@ apps  HostAccountsInvalid@packages/apps/src/contracts/protocols/1.ts  extends: {
 apps  HostAccountsInvalid@packages/apps/src/contracts/protocols/1.ts  extends{1}._tag: "HostAccountsInvalid"
 apps  HostAccountsInvalid@packages/apps/src/contracts/protocols/1.ts  static new: (...args: [undefined | {1}?, MakeOptions | undefined?]) => HostAccountsInvalid@packages/apps/src/contracts/protocols/1.ts
 apps  HostAccountsInvalid@packages/apps/src/contracts/protocols/1.ts  static{1}._tag?: "HostAccountsInvalid" | undefined
+apps  HostAccountsInvalid@packages/apps/src/contracts/protocols/15.ts  declared in packages/apps/src/contracts/protocols/15.ts, not exported
+apps  HostAccountsInvalid@packages/apps/src/contracts/protocols/15.ts  extends: {1} & YieldableError
+apps  HostAccountsInvalid@packages/apps/src/contracts/protocols/15.ts  extends{1}._tag: "HostAccountsInvalid"
+apps  HostAccountsInvalid@packages/apps/src/contracts/protocols/15.ts  static new: (...args: [undefined | {1}?, MakeOptions | undefined?]) => HostAccountsInvalid@packages/apps/src/contracts/protocols/15.ts
+apps  HostAccountsInvalid@packages/apps/src/contracts/protocols/15.ts  static{1}._tag?: "HostAccountsInvalid" | undefined
 apps  HostCache  declared in packages/apps/src/contracts/cache.ts, not exported
 apps  HostCache.background: (task: Effect<void, unknown, never>) => Effect<void, never, never>
 apps  HostCache.transport: CacheTransport
@@ -1179,6 +1465,22 @@ apps  HostDeclarationInvalid@packages/apps/src/contracts/protocols/1.ts  extends
 apps  HostDeclarationInvalid@packages/apps/src/contracts/protocols/1.ts  extends{1}._tag: "HostDeclarationInvalid"
 apps  HostDeclarationInvalid@packages/apps/src/contracts/protocols/1.ts  static new: (...args: [undefined | {1}?, MakeOptions | undefined?]) => HostDeclarationInvalid@packages/apps/src/contracts/protocols/1.ts
 apps  HostDeclarationInvalid@packages/apps/src/contracts/protocols/1.ts  static{1}._tag?: "HostDeclarationInvalid" | undefined
+apps  HostDeclarationInvalid@packages/apps/src/contracts/protocols/15.ts  declared in packages/apps/src/contracts/protocols/15.ts, not exported
+apps  HostDeclarationInvalid@packages/apps/src/contracts/protocols/15.ts  extends: {1} & YieldableError
+apps  HostDeclarationInvalid@packages/apps/src/contracts/protocols/15.ts  extends{1}._tag: "HostDeclarationInvalid"
+apps  HostDeclarationInvalid@packages/apps/src/contracts/protocols/15.ts  extends{1}.code?: string | undefined
+apps  HostDeclarationInvalid@packages/apps/src/contracts/protocols/15.ts  extends{1}.errorName?: string | undefined
+apps  HostDeclarationInvalid@packages/apps/src/contracts/protocols/15.ts  extends{1}.fields?: FailureFields | undefined
+apps  HostDeclarationInvalid@packages/apps/src/contracts/protocols/15.ts  extends{1}.message?: string | undefined
+apps  HostDeclarationInvalid@packages/apps/src/contracts/protocols/15.ts  extends{1}.source?: "app" | "service" | "storage" | undefined
+apps  HostDeclarationInvalid@packages/apps/src/contracts/protocols/15.ts  static new: (...args: [undefined | {1}?, MakeOptions | undefined?]) => HostDeclarationInvalid@packages/apps/src/contracts/protocols/15.ts
+apps  HostDeclarationInvalid@packages/apps/src/contracts/protocols/15.ts  static{1}._tag?: "HostDeclarationInvalid" | undefined
+apps  HostDeclarationInvalid@packages/apps/src/contracts/protocols/15.ts  static{1}.code?: string | undefined
+apps  HostDeclarationInvalid@packages/apps/src/contracts/protocols/15.ts  static{1}.errorName?: string | undefined
+apps  HostDeclarationInvalid@packages/apps/src/contracts/protocols/15.ts  static{1}.fields?: undefined | {1}
+apps  HostDeclarationInvalid@packages/apps/src/contracts/protocols/15.ts  static{1}.fields?{1}[string]: number | string | boolean
+apps  HostDeclarationInvalid@packages/apps/src/contracts/protocols/15.ts  static{1}.message?: string | undefined
+apps  HostDeclarationInvalid@packages/apps/src/contracts/protocols/15.ts  static{1}.source?: "app" | "service" | "storage" | undefined
 apps  HostDeclarationInvalid@packages/apps/src/contracts/protocols/3.ts  declared in packages/apps/src/contracts/protocols/3.ts, not exported
 apps  HostDeclarationInvalid@packages/apps/src/contracts/protocols/3.ts  extends: {1} & YieldableError
 apps  HostDeclarationInvalid@packages/apps/src/contracts/protocols/3.ts  extends{1}._tag: "HostDeclarationInvalid"
@@ -1194,23 +1496,15 @@ apps  HostDeclarationInvalid@packages/apps/src/contracts/protocols/3.ts  static{
 apps  HostDeclarationInvalid@packages/apps/src/contracts/protocols/3.ts  static{1}.source?: "app" | "service" | "storage" | undefined
 apps  HostDeclarationInvalid@packages/apps/src/contracts/protocols/8.ts  declared in packages/apps/src/contracts/protocols/8.ts, not exported
 apps  HostDeclarationInvalid@packages/apps/src/contracts/protocols/8.ts  extends: {1} & YieldableError
-apps  HostDeclarationInvalid@packages/apps/src/contracts/protocols/8.ts  extends{1}._tag: "HostDeclarationInvalid"
-apps  HostDeclarationInvalid@packages/apps/src/contracts/protocols/8.ts  extends{1}.code?: string | undefined
-apps  HostDeclarationInvalid@packages/apps/src/contracts/protocols/8.ts  extends{1}.errorName?: string | undefined
-apps  HostDeclarationInvalid@packages/apps/src/contracts/protocols/8.ts  extends{1}.fields?: FailureFields | undefined
-apps  HostDeclarationInvalid@packages/apps/src/contracts/protocols/8.ts  extends{1}.message?: string | undefined
-apps  HostDeclarationInvalid@packages/apps/src/contracts/protocols/8.ts  extends{1}.source?: "app" | "service" | "storage" | undefined
+apps  HostDeclarationInvalid@packages/apps/src/contracts/protocols/8.ts  extends{1}: same shape as HostDeclarationInvalid@packages/apps/src/contracts/protocols/15.ts  extends{1}
 apps  HostDeclarationInvalid@packages/apps/src/contracts/protocols/8.ts  static new: (...args: [undefined | {1}?, MakeOptions | undefined?]) => HostDeclarationInvalid@packages/apps/src/contracts/protocols/8.ts
-apps  HostDeclarationInvalid@packages/apps/src/contracts/protocols/8.ts  static{1}._tag?: "HostDeclarationInvalid" | undefined
-apps  HostDeclarationInvalid@packages/apps/src/contracts/protocols/8.ts  static{1}.code?: string | undefined
-apps  HostDeclarationInvalid@packages/apps/src/contracts/protocols/8.ts  static{1}.errorName?: string | undefined
-apps  HostDeclarationInvalid@packages/apps/src/contracts/protocols/8.ts  static{1}.fields?: undefined | {1}
-apps  HostDeclarationInvalid@packages/apps/src/contracts/protocols/8.ts  static{1}.fields?{1}[string]: number | string | boolean
-apps  HostDeclarationInvalid@packages/apps/src/contracts/protocols/8.ts  static{1}.message?: string | undefined
-apps  HostDeclarationInvalid@packages/apps/src/contracts/protocols/8.ts  static{1}.source?: "app" | "service" | "storage" | undefined
+apps  HostDeclarationInvalid@packages/apps/src/contracts/protocols/8.ts  static{1}: same shape as HostDeclarationInvalid@packages/apps/src/contracts/protocols/15.ts  static{1}
 apps  HostError@packages/apps/src/contracts/protocols/1.ts  declared in packages/apps/src/contracts/protocols/1.ts, not exported
 apps  HostError@packages/apps/src/contracts/protocols/1.ts  type: (typeof HostError)["Type"]
 apps  HostError@packages/apps/src/contracts/protocols/1.ts  value: Union<readonly [typeof OpenapiResponseError@packages/apps/src/contracts/protocols/1.ts, typeof ProviderError@packages/apps/src/contracts/protocols/1.ts, typeof McpError@packages/apps/src/contracts/protocols/1.ts, typeof SkillLoadFailed@packages/apps/src/contracts/protocols/1.ts, typeof WorkflowFailure@packages/apps/src/contracts/protocols/1.ts, typeof HostRequestInvalid@packages/apps/src/contracts/protocols/1.ts, typeof HostAccountsInvalid@packages/apps/src/contracts/protocols/1.ts, typeof HostDeclarationInvalid@packages/apps/src/contracts/protocols/1.ts, typeof HostEvaluationFailed@packages/apps/src/contracts/protocols/1.ts, typeof HostOperationNotFound@packages/apps/src/contracts/protocols/1.ts, typeof HostOperationFailed@packages/apps/src/contracts/protocols/1.ts, typeof HostToolNotFound@packages/apps/src/contracts/protocols/1.ts, typeof HostInputInvalid@packages/apps/src/contracts/protocols/1.ts, typeof HostOutputInvalid@packages/apps/src/contracts/protocols/1.ts, typeof HostToolBlocked@packages/apps/src/contracts/protocols/1.ts, typeof HostToolApprovalRequired@packages/apps/src/contracts/protocols/1.ts, typeof HostToolPolicyFailed@packages/apps/src/contracts/protocols/1.ts, typeof ElicitationFailed@packages/apps/src/contracts/protocols/1.ts]>
+apps  HostError@packages/apps/src/contracts/protocols/15.ts  declared in packages/apps/src/contracts/protocols/15.ts, not exported
+apps  HostError@packages/apps/src/contracts/protocols/15.ts  type: (typeof HostError)["Type"]
+apps  HostError@packages/apps/src/contracts/protocols/15.ts  value: Union<readonly [typeof OpenapiResponseError, typeof ProviderError, typeof McpError@packages/apps/src/contracts/protocols/15.ts, typeof SkillLoadFailed@packages/apps/src/contracts/protocols/15.ts, typeof WorkflowFailure, typeof HostRequestInvalid@packages/apps/src/contracts/protocols/15.ts, typeof HostAccountsInvalid@packages/apps/src/contracts/protocols/15.ts, typeof HostDeclarationInvalid@packages/apps/src/contracts/protocols/15.ts, typeof HostEvaluationFailed@packages/apps/src/contracts/protocols/15.ts, typeof HostOperationNotFound@packages/apps/src/contracts/protocols/15.ts, typeof HostOperationFailed@packages/apps/src/contracts/protocols/15.ts, typeof DatabaseLimitExceeded, typeof DatabaseFieldReserved, typeof HostToolNotFound@packages/apps/src/contracts/protocols/15.ts, typeof HostInputInvalid@packages/apps/src/contracts/protocols/15.ts, typeof HostOutputInvalid@packages/apps/src/contracts/protocols/15.ts, typeof HostToolBlocked@packages/apps/src/contracts/protocols/15.ts, typeof HostToolApprovalRequired@packages/apps/src/contracts/protocols/15.ts, typeof HostToolPolicyFailed@packages/apps/src/contracts/protocols/15.ts, typeof ElicitationFailed, typeof HostKindMismatch@packages/apps/src/contracts/protocols/15.ts]>
 apps  HostError@packages/apps/src/contracts/protocols/3.ts  declared in packages/apps/src/contracts/protocols/3.ts, not exported
 apps  HostError@packages/apps/src/contracts/protocols/3.ts  type: (typeof HostError)["Type"]
 apps  HostError@packages/apps/src/contracts/protocols/3.ts  value: Union<readonly [typeof OpenapiResponseError@packages/apps/src/contracts/protocols/1.ts, typeof ProviderError@packages/apps/src/contracts/protocols/1.ts, typeof McpError@packages/apps/src/contracts/protocols/1.ts, typeof SkillLoadFailed@packages/apps/src/contracts/protocols/1.ts, typeof WorkflowFailure@packages/apps/src/contracts/protocols/3.ts, typeof HostRequestInvalid@packages/apps/src/contracts/protocols/1.ts, typeof HostAccountsInvalid@packages/apps/src/contracts/protocols/1.ts, typeof HostDeclarationInvalid@packages/apps/src/contracts/protocols/3.ts, typeof HostEvaluationFailed@packages/apps/src/contracts/protocols/3.ts, typeof HostOperationNotFound@packages/apps/src/contracts/protocols/1.ts, typeof HostOperationFailed@packages/apps/src/contracts/protocols/3.ts, typeof DatabaseLimitExceeded@packages/apps/src/contracts/protocols/3.ts, typeof DatabaseFieldReserved@packages/apps/src/contracts/protocols/3.ts, typeof HostToolNotFound@packages/apps/src/contracts/protocols/1.ts, typeof HostInputInvalid@packages/apps/src/contracts/protocols/1.ts, typeof HostOutputInvalid@packages/apps/src/contracts/protocols/1.ts, typeof HostToolBlocked@packages/apps/src/contracts/protocols/1.ts, typeof HostToolApprovalRequired@packages/apps/src/contracts/protocols/1.ts, typeof HostToolPolicyFailed@packages/apps/src/contracts/protocols/1.ts, typeof ElicitationFailed@packages/apps/src/contracts/protocols/1.ts]>
@@ -1228,6 +1522,22 @@ apps  HostEvaluationFailed@packages/apps/src/contracts/protocols/1.ts  extends: 
 apps  HostEvaluationFailed@packages/apps/src/contracts/protocols/1.ts  extends{1}._tag: "HostEvaluationFailed"
 apps  HostEvaluationFailed@packages/apps/src/contracts/protocols/1.ts  static new: (...args: [undefined | {1}?, MakeOptions | undefined?]) => HostEvaluationFailed@packages/apps/src/contracts/protocols/1.ts
 apps  HostEvaluationFailed@packages/apps/src/contracts/protocols/1.ts  static{1}._tag?: "HostEvaluationFailed" | undefined
+apps  HostEvaluationFailed@packages/apps/src/contracts/protocols/15.ts  declared in packages/apps/src/contracts/protocols/15.ts, not exported
+apps  HostEvaluationFailed@packages/apps/src/contracts/protocols/15.ts  extends: {1} & YieldableError
+apps  HostEvaluationFailed@packages/apps/src/contracts/protocols/15.ts  extends{1}._tag: "HostEvaluationFailed"
+apps  HostEvaluationFailed@packages/apps/src/contracts/protocols/15.ts  extends{1}.code?: string | undefined
+apps  HostEvaluationFailed@packages/apps/src/contracts/protocols/15.ts  extends{1}.errorName?: string | undefined
+apps  HostEvaluationFailed@packages/apps/src/contracts/protocols/15.ts  extends{1}.fields?: FailureFields | undefined
+apps  HostEvaluationFailed@packages/apps/src/contracts/protocols/15.ts  extends{1}.message?: string | undefined
+apps  HostEvaluationFailed@packages/apps/src/contracts/protocols/15.ts  extends{1}.source?: "app" | "service" | "storage" | undefined
+apps  HostEvaluationFailed@packages/apps/src/contracts/protocols/15.ts  static new: (...args: [undefined | {1}?, MakeOptions | undefined?]) => HostEvaluationFailed@packages/apps/src/contracts/protocols/15.ts
+apps  HostEvaluationFailed@packages/apps/src/contracts/protocols/15.ts  static{1}._tag?: "HostEvaluationFailed" | undefined
+apps  HostEvaluationFailed@packages/apps/src/contracts/protocols/15.ts  static{1}.code?: string | undefined
+apps  HostEvaluationFailed@packages/apps/src/contracts/protocols/15.ts  static{1}.errorName?: string | undefined
+apps  HostEvaluationFailed@packages/apps/src/contracts/protocols/15.ts  static{1}.fields?: undefined | {1}
+apps  HostEvaluationFailed@packages/apps/src/contracts/protocols/15.ts  static{1}.fields?{1}[string]: number | string | boolean
+apps  HostEvaluationFailed@packages/apps/src/contracts/protocols/15.ts  static{1}.message?: string | undefined
+apps  HostEvaluationFailed@packages/apps/src/contracts/protocols/15.ts  static{1}.source?: "app" | "service" | "storage" | undefined
 apps  HostEvaluationFailed@packages/apps/src/contracts/protocols/3.ts  declared in packages/apps/src/contracts/protocols/3.ts, not exported
 apps  HostEvaluationFailed@packages/apps/src/contracts/protocols/3.ts  extends: {1} & YieldableError
 apps  HostEvaluationFailed@packages/apps/src/contracts/protocols/3.ts  extends{1}._tag: "HostEvaluationFailed"
@@ -1243,20 +1553,9 @@ apps  HostEvaluationFailed@packages/apps/src/contracts/protocols/3.ts  static{1}
 apps  HostEvaluationFailed@packages/apps/src/contracts/protocols/3.ts  static{1}.source?: "app" | "service" | "storage" | undefined
 apps  HostEvaluationFailed@packages/apps/src/contracts/protocols/8.ts  declared in packages/apps/src/contracts/protocols/8.ts, not exported
 apps  HostEvaluationFailed@packages/apps/src/contracts/protocols/8.ts  extends: {1} & YieldableError
-apps  HostEvaluationFailed@packages/apps/src/contracts/protocols/8.ts  extends{1}._tag: "HostEvaluationFailed"
-apps  HostEvaluationFailed@packages/apps/src/contracts/protocols/8.ts  extends{1}.code?: string | undefined
-apps  HostEvaluationFailed@packages/apps/src/contracts/protocols/8.ts  extends{1}.errorName?: string | undefined
-apps  HostEvaluationFailed@packages/apps/src/contracts/protocols/8.ts  extends{1}.fields?: FailureFields | undefined
-apps  HostEvaluationFailed@packages/apps/src/contracts/protocols/8.ts  extends{1}.message?: string | undefined
-apps  HostEvaluationFailed@packages/apps/src/contracts/protocols/8.ts  extends{1}.source?: "app" | "service" | "storage" | undefined
+apps  HostEvaluationFailed@packages/apps/src/contracts/protocols/8.ts  extends{1}: same shape as HostEvaluationFailed@packages/apps/src/contracts/protocols/15.ts  extends{1}
 apps  HostEvaluationFailed@packages/apps/src/contracts/protocols/8.ts  static new: (...args: [undefined | {1}?, MakeOptions | undefined?]) => HostEvaluationFailed@packages/apps/src/contracts/protocols/8.ts
-apps  HostEvaluationFailed@packages/apps/src/contracts/protocols/8.ts  static{1}._tag?: "HostEvaluationFailed" | undefined
-apps  HostEvaluationFailed@packages/apps/src/contracts/protocols/8.ts  static{1}.code?: string | undefined
-apps  HostEvaluationFailed@packages/apps/src/contracts/protocols/8.ts  static{1}.errorName?: string | undefined
-apps  HostEvaluationFailed@packages/apps/src/contracts/protocols/8.ts  static{1}.fields?: undefined | {1}
-apps  HostEvaluationFailed@packages/apps/src/contracts/protocols/8.ts  static{1}.fields?{1}[string]: number | string | boolean
-apps  HostEvaluationFailed@packages/apps/src/contracts/protocols/8.ts  static{1}.message?: string | undefined
-apps  HostEvaluationFailed@packages/apps/src/contracts/protocols/8.ts  static{1}.source?: "app" | "service" | "storage" | undefined
+apps  HostEvaluationFailed@packages/apps/src/contracts/protocols/8.ts  static{1}: same shape as HostEvaluationFailed@packages/apps/src/contracts/protocols/15.ts  static{1}
 apps  HostInputInvalid@packages/apps/src/contracts/protocols/1.ts  declared in packages/apps/src/contracts/protocols/1.ts, not exported
 apps  HostInputInvalid@packages/apps/src/contracts/protocols/1.ts  extends: {1} & YieldableError
 apps  HostInputInvalid@packages/apps/src/contracts/protocols/1.ts  extends{1}._tag: "HostInputInvalid"
@@ -1265,6 +1564,14 @@ apps  HostInputInvalid@packages/apps/src/contracts/protocols/1.ts  static new: (
 apps  HostInputInvalid@packages/apps/src/contracts/protocols/1.ts  static{1}._tag?: "HostInputInvalid" | undefined
 apps  HostInputInvalid@packages/apps/src/contracts/protocols/1.ts  static{1}.problems?: ReadonlyArray<string> | undefined
 apps  HostInputInvalid@packages/apps/src/contracts/protocols/1.ts.problems?: ReadonlyArray<string> | undefined
+apps  HostInputInvalid@packages/apps/src/contracts/protocols/15.ts  declared in packages/apps/src/contracts/protocols/15.ts, not exported
+apps  HostInputInvalid@packages/apps/src/contracts/protocols/15.ts  extends: {1} & YieldableError
+apps  HostInputInvalid@packages/apps/src/contracts/protocols/15.ts  extends{1}._tag: "HostInputInvalid"
+apps  HostInputInvalid@packages/apps/src/contracts/protocols/15.ts  extends{1}.problems?: ReadonlyArray<string> | undefined
+apps  HostInputInvalid@packages/apps/src/contracts/protocols/15.ts  static new: (...args: [undefined | {1}?, MakeOptions | undefined?]) => HostInputInvalid@packages/apps/src/contracts/protocols/15.ts
+apps  HostInputInvalid@packages/apps/src/contracts/protocols/15.ts  static{1}._tag?: "HostInputInvalid" | undefined
+apps  HostInputInvalid@packages/apps/src/contracts/protocols/15.ts  static{1}.problems?: ReadonlyArray<string> | undefined
+apps  HostInputInvalid@packages/apps/src/contracts/protocols/15.ts.problems?: ReadonlyArray<string> | undefined
 apps  HostInvocation@packages/apps/src/contracts/protocols/1.ts  declared in packages/apps/src/contracts/protocols/1.ts, not exported
 apps  HostInvocation@packages/apps/src/contracts/protocols/1.ts  type: (typeof HostInvocation)["Type"]
 apps  HostInvocation@packages/apps/src/contracts/protocols/1.ts  value: Struct<{1}>
@@ -1301,6 +1608,24 @@ apps  HostInvocation@packages/apps/src/contracts/protocols/13.ts  value{1}.comma
 apps  HostInvocation@packages/apps/src/contracts/protocols/13.ts  value{1}.deadline: optionalKey<Finite>
 apps  HostInvocation@packages/apps/src/contracts/protocols/13.ts  value{1}.replay: optionalKey<typeof WorkflowReplay@packages/apps/src/contracts/protocols/1.ts>
 apps  HostInvocation@packages/apps/src/contracts/protocols/13.ts  value{1}.workflowRun: optionalKey<brand<NonEmptyString, "wfr">>
+apps  HostInvocation@packages/apps/src/contracts/protocols/14.ts  declared in packages/apps/src/contracts/protocols/14.ts, not exported
+apps  HostInvocation@packages/apps/src/contracts/protocols/14.ts  type: (typeof HostInvocation)["Type"]
+apps  HostInvocation@packages/apps/src/contracts/protocols/14.ts  value: Struct<{1}>
+apps  HostInvocation@packages/apps/src/contracts/protocols/14.ts  value{1}.accounts: typeof ResolvedAccounts@packages/apps/src/contracts/protocols/14.ts
+apps  HostInvocation@packages/apps/src/contracts/protocols/14.ts  value{1}.approval: optionalKey<typeof TrustedToolApproval@packages/apps/src/contracts/protocols/1.ts>
+apps  HostInvocation@packages/apps/src/contracts/protocols/14.ts  value{1}.command: typeof HostRequest@packages/apps/src/contracts/protocols/13.ts
+apps  HostInvocation@packages/apps/src/contracts/protocols/14.ts  value{1}.deadline: optionalKey<Finite>
+apps  HostInvocation@packages/apps/src/contracts/protocols/14.ts  value{1}.replay: optionalKey<typeof WorkflowReplay@packages/apps/src/contracts/protocols/1.ts>
+apps  HostInvocation@packages/apps/src/contracts/protocols/14.ts  value{1}.workflowRun: optionalKey<brand<NonEmptyString, "wfr">>
+apps  HostInvocation@packages/apps/src/contracts/protocols/15.ts  declared in packages/apps/src/contracts/protocols/15.ts, not exported
+apps  HostInvocation@packages/apps/src/contracts/protocols/15.ts  type: (typeof HostInvocation)["Type"]
+apps  HostInvocation@packages/apps/src/contracts/protocols/15.ts  value: Struct<{1}>
+apps  HostInvocation@packages/apps/src/contracts/protocols/15.ts  value{1}.accounts: typeof ResolvedAccounts@packages/apps/src/contracts/protocols/15.ts
+apps  HostInvocation@packages/apps/src/contracts/protocols/15.ts  value{1}.approval: optionalKey<typeof TrustedToolApproval@packages/apps/src/contracts/protocols/15.ts>
+apps  HostInvocation@packages/apps/src/contracts/protocols/15.ts  value{1}.command: typeof HostRequest@packages/apps/src/contracts/protocols/15.ts
+apps  HostInvocation@packages/apps/src/contracts/protocols/15.ts  value{1}.deadline: optionalKey<Finite>
+apps  HostInvocation@packages/apps/src/contracts/protocols/15.ts  value{1}.replay: optionalKey<typeof WorkflowReplay>
+apps  HostInvocation@packages/apps/src/contracts/protocols/15.ts  value{1}.workflowRun: optionalKey<brand<NonEmptyString, "wfr">>
 apps  HostInvocation@packages/apps/src/contracts/protocols/4.ts  declared in packages/apps/src/contracts/protocols/4.ts, not exported
 apps  HostInvocation@packages/apps/src/contracts/protocols/4.ts  type: (typeof HostInvocation)["Type"]
 apps  HostInvocation@packages/apps/src/contracts/protocols/4.ts  value: Struct<{1}>
@@ -1337,6 +1662,20 @@ apps  HostInvocation@packages/apps/src/contracts/protocols/7.ts  value{1}.comman
 apps  HostInvocation@packages/apps/src/contracts/protocols/7.ts  value{1}.deadline: optionalKey<Finite>
 apps  HostInvocation@packages/apps/src/contracts/protocols/7.ts  value{1}.replay: optionalKey<typeof WorkflowReplay@packages/apps/src/contracts/protocols/1.ts>
 apps  HostInvocation@packages/apps/src/contracts/protocols/7.ts  value{1}.workflowRun: optionalKey<brand<NonEmptyString, "wfr">>
+apps  HostKindMismatch@packages/apps/src/contracts/protocols/15.ts  declared in packages/apps/src/contracts/protocols/15.ts, not exported
+apps  HostKindMismatch@packages/apps/src/contracts/protocols/15.ts  extends: {1} & YieldableError
+apps  HostKindMismatch@packages/apps/src/contracts/protocols/15.ts  extends{1}._tag: "HostKindMismatch"
+apps  HostKindMismatch@packages/apps/src/contracts/protocols/15.ts  extends{1}.actual: "mutation" | "query"
+apps  HostKindMismatch@packages/apps/src/contracts/protocols/15.ts  extends{1}.requested: "mutation" | "query"
+apps  HostKindMismatch@packages/apps/src/contracts/protocols/15.ts  extends{1}.tool: string
+apps  HostKindMismatch@packages/apps/src/contracts/protocols/15.ts  static new: (...args: [{1}, MakeOptions | undefined?]) => HostKindMismatch@packages/apps/src/contracts/protocols/15.ts
+apps  HostKindMismatch@packages/apps/src/contracts/protocols/15.ts  static{1}._tag?: "HostKindMismatch" | undefined
+apps  HostKindMismatch@packages/apps/src/contracts/protocols/15.ts  static{1}.actual: "mutation" | "query"
+apps  HostKindMismatch@packages/apps/src/contracts/protocols/15.ts  static{1}.requested: "mutation" | "query"
+apps  HostKindMismatch@packages/apps/src/contracts/protocols/15.ts  static{1}.tool: string
+apps  HostKindMismatch@packages/apps/src/contracts/protocols/15.ts.actual: "mutation" | "query"
+apps  HostKindMismatch@packages/apps/src/contracts/protocols/15.ts.requested: "mutation" | "query"
+apps  HostKindMismatch@packages/apps/src/contracts/protocols/15.ts.tool: string
 apps  HostKindMismatch@packages/apps/src/contracts/protocols/4.ts  declared in packages/apps/src/contracts/protocols/4.ts, not exported
 apps  HostKindMismatch@packages/apps/src/contracts/protocols/4.ts  extends: {1} & YieldableError
 apps  HostKindMismatch@packages/apps/src/contracts/protocols/4.ts  extends{1}._tag: "HostKindMismatch"
@@ -1356,6 +1695,22 @@ apps  HostOperationFailed@packages/apps/src/contracts/protocols/1.ts  extends: {
 apps  HostOperationFailed@packages/apps/src/contracts/protocols/1.ts  extends{1}._tag: "HostOperationFailed"
 apps  HostOperationFailed@packages/apps/src/contracts/protocols/1.ts  static new: (...args: [undefined | {1}?, MakeOptions | undefined?]) => HostOperationFailed@packages/apps/src/contracts/protocols/1.ts
 apps  HostOperationFailed@packages/apps/src/contracts/protocols/1.ts  static{1}._tag?: "HostOperationFailed" | undefined
+apps  HostOperationFailed@packages/apps/src/contracts/protocols/15.ts  declared in packages/apps/src/contracts/protocols/15.ts, not exported
+apps  HostOperationFailed@packages/apps/src/contracts/protocols/15.ts  extends: {1} & YieldableError
+apps  HostOperationFailed@packages/apps/src/contracts/protocols/15.ts  extends{1}._tag: "HostOperationFailed"
+apps  HostOperationFailed@packages/apps/src/contracts/protocols/15.ts  extends{1}.code?: string | undefined
+apps  HostOperationFailed@packages/apps/src/contracts/protocols/15.ts  extends{1}.errorName?: string | undefined
+apps  HostOperationFailed@packages/apps/src/contracts/protocols/15.ts  extends{1}.fields?: FailureFields | undefined
+apps  HostOperationFailed@packages/apps/src/contracts/protocols/15.ts  extends{1}.message?: string | undefined
+apps  HostOperationFailed@packages/apps/src/contracts/protocols/15.ts  extends{1}.source?: "app" | "service" | "storage" | undefined
+apps  HostOperationFailed@packages/apps/src/contracts/protocols/15.ts  static new: (...args: [undefined | {1}?, MakeOptions | undefined?]) => HostOperationFailed@packages/apps/src/contracts/protocols/15.ts
+apps  HostOperationFailed@packages/apps/src/contracts/protocols/15.ts  static{1}._tag?: "HostOperationFailed" | undefined
+apps  HostOperationFailed@packages/apps/src/contracts/protocols/15.ts  static{1}.code?: string | undefined
+apps  HostOperationFailed@packages/apps/src/contracts/protocols/15.ts  static{1}.errorName?: string | undefined
+apps  HostOperationFailed@packages/apps/src/contracts/protocols/15.ts  static{1}.fields?: undefined | {1}
+apps  HostOperationFailed@packages/apps/src/contracts/protocols/15.ts  static{1}.fields?{1}[string]: number | string | boolean
+apps  HostOperationFailed@packages/apps/src/contracts/protocols/15.ts  static{1}.message?: string | undefined
+apps  HostOperationFailed@packages/apps/src/contracts/protocols/15.ts  static{1}.source?: "app" | "service" | "storage" | undefined
 apps  HostOperationFailed@packages/apps/src/contracts/protocols/3.ts  declared in packages/apps/src/contracts/protocols/3.ts, not exported
 apps  HostOperationFailed@packages/apps/src/contracts/protocols/3.ts  extends: {1} & YieldableError
 apps  HostOperationFailed@packages/apps/src/contracts/protocols/3.ts  extends{1}._tag: "HostOperationFailed"
@@ -1371,30 +1726,29 @@ apps  HostOperationFailed@packages/apps/src/contracts/protocols/3.ts  static{1}.
 apps  HostOperationFailed@packages/apps/src/contracts/protocols/3.ts  static{1}.source?: "app" | "service" | "storage" | undefined
 apps  HostOperationFailed@packages/apps/src/contracts/protocols/8.ts  declared in packages/apps/src/contracts/protocols/8.ts, not exported
 apps  HostOperationFailed@packages/apps/src/contracts/protocols/8.ts  extends: {1} & YieldableError
-apps  HostOperationFailed@packages/apps/src/contracts/protocols/8.ts  extends{1}._tag: "HostOperationFailed"
-apps  HostOperationFailed@packages/apps/src/contracts/protocols/8.ts  extends{1}.code?: string | undefined
-apps  HostOperationFailed@packages/apps/src/contracts/protocols/8.ts  extends{1}.errorName?: string | undefined
-apps  HostOperationFailed@packages/apps/src/contracts/protocols/8.ts  extends{1}.fields?: FailureFields | undefined
-apps  HostOperationFailed@packages/apps/src/contracts/protocols/8.ts  extends{1}.message?: string | undefined
-apps  HostOperationFailed@packages/apps/src/contracts/protocols/8.ts  extends{1}.source?: "app" | "service" | "storage" | undefined
+apps  HostOperationFailed@packages/apps/src/contracts/protocols/8.ts  extends{1}: same shape as HostOperationFailed@packages/apps/src/contracts/protocols/15.ts  extends{1}
 apps  HostOperationFailed@packages/apps/src/contracts/protocols/8.ts  static new: (...args: [undefined | {1}?, MakeOptions | undefined?]) => HostOperationFailed@packages/apps/src/contracts/protocols/8.ts
-apps  HostOperationFailed@packages/apps/src/contracts/protocols/8.ts  static{1}._tag?: "HostOperationFailed" | undefined
-apps  HostOperationFailed@packages/apps/src/contracts/protocols/8.ts  static{1}.code?: string | undefined
-apps  HostOperationFailed@packages/apps/src/contracts/protocols/8.ts  static{1}.errorName?: string | undefined
-apps  HostOperationFailed@packages/apps/src/contracts/protocols/8.ts  static{1}.fields?: undefined | {1}
-apps  HostOperationFailed@packages/apps/src/contracts/protocols/8.ts  static{1}.fields?{1}[string]: number | string | boolean
-apps  HostOperationFailed@packages/apps/src/contracts/protocols/8.ts  static{1}.message?: string | undefined
-apps  HostOperationFailed@packages/apps/src/contracts/protocols/8.ts  static{1}.source?: "app" | "service" | "storage" | undefined
+apps  HostOperationFailed@packages/apps/src/contracts/protocols/8.ts  static{1}: same shape as HostOperationFailed@packages/apps/src/contracts/protocols/15.ts  static{1}
 apps  HostOperationNotFound@packages/apps/src/contracts/protocols/1.ts  declared in packages/apps/src/contracts/protocols/1.ts, not exported
 apps  HostOperationNotFound@packages/apps/src/contracts/protocols/1.ts  extends: {1} & YieldableError
 apps  HostOperationNotFound@packages/apps/src/contracts/protocols/1.ts  extends{1}._tag: "HostOperationNotFound"
 apps  HostOperationNotFound@packages/apps/src/contracts/protocols/1.ts  static new: (...args: [undefined | {1}?, MakeOptions | undefined?]) => HostOperationNotFound@packages/apps/src/contracts/protocols/1.ts
 apps  HostOperationNotFound@packages/apps/src/contracts/protocols/1.ts  static{1}._tag?: "HostOperationNotFound" | undefined
+apps  HostOperationNotFound@packages/apps/src/contracts/protocols/15.ts  declared in packages/apps/src/contracts/protocols/15.ts, not exported
+apps  HostOperationNotFound@packages/apps/src/contracts/protocols/15.ts  extends: {1} & YieldableError
+apps  HostOperationNotFound@packages/apps/src/contracts/protocols/15.ts  extends{1}._tag: "HostOperationNotFound"
+apps  HostOperationNotFound@packages/apps/src/contracts/protocols/15.ts  static new: (...args: [undefined | {1}?, MakeOptions | undefined?]) => HostOperationNotFound@packages/apps/src/contracts/protocols/15.ts
+apps  HostOperationNotFound@packages/apps/src/contracts/protocols/15.ts  static{1}._tag?: "HostOperationNotFound" | undefined
 apps  HostOutputInvalid@packages/apps/src/contracts/protocols/1.ts  declared in packages/apps/src/contracts/protocols/1.ts, not exported
 apps  HostOutputInvalid@packages/apps/src/contracts/protocols/1.ts  extends: {1} & YieldableError
 apps  HostOutputInvalid@packages/apps/src/contracts/protocols/1.ts  extends{1}._tag: "HostOutputInvalid"
 apps  HostOutputInvalid@packages/apps/src/contracts/protocols/1.ts  static new: (...args: [undefined | {1}?, MakeOptions | undefined?]) => HostOutputInvalid@packages/apps/src/contracts/protocols/1.ts
 apps  HostOutputInvalid@packages/apps/src/contracts/protocols/1.ts  static{1}._tag?: "HostOutputInvalid" | undefined
+apps  HostOutputInvalid@packages/apps/src/contracts/protocols/15.ts  declared in packages/apps/src/contracts/protocols/15.ts, not exported
+apps  HostOutputInvalid@packages/apps/src/contracts/protocols/15.ts  extends: {1} & YieldableError
+apps  HostOutputInvalid@packages/apps/src/contracts/protocols/15.ts  extends{1}._tag: "HostOutputInvalid"
+apps  HostOutputInvalid@packages/apps/src/contracts/protocols/15.ts  static new: (...args: [undefined | {1}?, MakeOptions | undefined?]) => HostOutputInvalid@packages/apps/src/contracts/protocols/15.ts
+apps  HostOutputInvalid@packages/apps/src/contracts/protocols/15.ts  static{1}._tag?: "HostOutputInvalid" | undefined
 apps  HostRequest@packages/apps/src/contracts/protocols/1.ts  declared in packages/apps/src/contracts/protocols/1.ts, not exported
 apps  HostRequest@packages/apps/src/contracts/protocols/1.ts  type: (typeof HostRequest)["Type"]
 apps  HostRequest@packages/apps/src/contracts/protocols/1.ts  value: Union<readonly [typeof WorkflowCommand@packages/apps/src/contracts/protocols/1.ts, typeof WebhookCommand@packages/apps/src/contracts/protocols/1.ts, Struct<{1}>, Struct<{2}>, Struct<{3}>, Struct<{4}>, Struct<{5}>, Struct<{6}>]>
@@ -1455,6 +1809,27 @@ apps  HostRequest@packages/apps/src/contracts/protocols/13.ts  value{6}.input: C
 apps  HostRequest@packages/apps/src/contracts/protocols/13.ts  value{6}.kind: optionalKey<Literals<readonly ["query", "mutation"]>>
 apps  HostRequest@packages/apps/src/contracts/protocols/13.ts  value{6}.operation: Literal<"call">
 apps  HostRequest@packages/apps/src/contracts/protocols/13.ts  value{6}.tool: NonEmptyString
+apps  HostRequest@packages/apps/src/contracts/protocols/15.ts  declared in packages/apps/src/contracts/protocols/15.ts, not exported
+apps  HostRequest@packages/apps/src/contracts/protocols/15.ts  type: (typeof HostRequest)["Type"]
+apps  HostRequest@packages/apps/src/contracts/protocols/15.ts  value: Union<readonly [typeof WorkflowCommand, typeof WebhookCommand, Struct<{1}>, Struct<{2}>, Struct<{3}>, Struct<{4}>, Struct<{5}>, Struct<{6}>, typeof AccountCheckCommand@packages/apps/src/contracts/protocols/15.ts, typeof MigrateCommand@packages/apps/src/contracts/protocols/15.ts]>
+apps  HostRequest@packages/apps/src/contracts/protocols/15.ts  value{1}.operation: Literal<"requirements">
+apps  HostRequest@packages/apps/src/contracts/protocols/15.ts  value{2}.definitions: optionalKey<Literal<"shared">>
+apps  HostRequest@packages/apps/src/contracts/protocols/15.ts  value{2}.detail: optionalKey<Literal<"summary">>
+apps  HostRequest@packages/apps/src/contracts/protocols/15.ts  value{2}.operation: Literal<"inspect">
+apps  HostRequest@packages/apps/src/contracts/protocols/15.ts  value{2}.scheduled: optionalKey<Literal<true>>
+apps  HostRequest@packages/apps/src/contracts/protocols/15.ts  value{2}.tools: optionalKey<$Array<NonEmptyString>>
+apps  HostRequest@packages/apps/src/contracts/protocols/15.ts  value{3}.operation: Literal<"skills">
+apps  HostRequest@packages/apps/src/contracts/protocols/15.ts  value{3}.sources: optionalKey<Literal<true>>
+apps  HostRequest@packages/apps/src/contracts/protocols/15.ts  value{4}.input: Codec<Json, Json, never, never>
+apps  HostRequest@packages/apps/src/contracts/protocols/15.ts  value{4}.name: NonEmptyString
+apps  HostRequest@packages/apps/src/contracts/protocols/15.ts  value{4}.operation: Literal<"query">
+apps  HostRequest@packages/apps/src/contracts/protocols/15.ts  value{5}.input: Codec<Json, Json, never, never>
+apps  HostRequest@packages/apps/src/contracts/protocols/15.ts  value{5}.name: NonEmptyString
+apps  HostRequest@packages/apps/src/contracts/protocols/15.ts  value{5}.operation: Literal<"mutate">
+apps  HostRequest@packages/apps/src/contracts/protocols/15.ts  value{6}.input: Codec<Json, Json, never, never>
+apps  HostRequest@packages/apps/src/contracts/protocols/15.ts  value{6}.kind: optionalKey<Literals<readonly ["query", "mutation"]>>
+apps  HostRequest@packages/apps/src/contracts/protocols/15.ts  value{6}.operation: Literal<"call">
+apps  HostRequest@packages/apps/src/contracts/protocols/15.ts  value{6}.tool: NonEmptyString
 apps  HostRequest@packages/apps/src/contracts/protocols/4.ts  declared in packages/apps/src/contracts/protocols/4.ts, not exported
 apps  HostRequest@packages/apps/src/contracts/protocols/4.ts  type: (typeof HostRequest)["Type"]
 apps  HostRequest@packages/apps/src/contracts/protocols/4.ts  value: Union<readonly [typeof WorkflowCommand@packages/apps/src/contracts/protocols/1.ts, typeof WebhookCommand@packages/apps/src/contracts/protocols/1.ts, Struct<{1}>, Struct<{2}>, Struct<{3}>, Struct<{4}>, Struct<{5}>, Struct<{6}>]>
@@ -1500,6 +1875,11 @@ apps  HostRequestInvalid@packages/apps/src/contracts/protocols/1.ts  extends: {1
 apps  HostRequestInvalid@packages/apps/src/contracts/protocols/1.ts  extends{1}._tag: "HostRequestInvalid"
 apps  HostRequestInvalid@packages/apps/src/contracts/protocols/1.ts  static new: (...args: [undefined | {1}?, MakeOptions | undefined?]) => HostRequestInvalid@packages/apps/src/contracts/protocols/1.ts
 apps  HostRequestInvalid@packages/apps/src/contracts/protocols/1.ts  static{1}._tag?: "HostRequestInvalid" | undefined
+apps  HostRequestInvalid@packages/apps/src/contracts/protocols/15.ts  declared in packages/apps/src/contracts/protocols/15.ts, not exported
+apps  HostRequestInvalid@packages/apps/src/contracts/protocols/15.ts  extends: {1} & YieldableError
+apps  HostRequestInvalid@packages/apps/src/contracts/protocols/15.ts  extends{1}._tag: "HostRequestInvalid"
+apps  HostRequestInvalid@packages/apps/src/contracts/protocols/15.ts  static new: (...args: [undefined | {1}?, MakeOptions | undefined?]) => HostRequestInvalid@packages/apps/src/contracts/protocols/15.ts
+apps  HostRequestInvalid@packages/apps/src/contracts/protocols/15.ts  static{1}._tag?: "HostRequestInvalid" | undefined
 apps  HostResponse@packages/apps/src/contracts/protocols/1.ts  declared in packages/apps/src/contracts/protocols/1.ts, not exported
 apps  HostResponse@packages/apps/src/contracts/protocols/1.ts  type: (typeof HostResponse)["Type"]
 apps  HostResponse@packages/apps/src/contracts/protocols/1.ts  value: Union<readonly [Struct<{1}>, Struct<{2}>]>
@@ -1517,6 +1897,15 @@ apps  HostResponse@packages/apps/src/contracts/protocols/11.ts  value{1}.toolErr
 apps  HostResponse@packages/apps/src/contracts/protocols/11.ts  value{1}.value: Codec<Json, Json, never, never>
 apps  HostResponse@packages/apps/src/contracts/protocols/11.ts  value{2}.error: typeof HostError@packages/apps/src/contracts/protocols/9.ts
 apps  HostResponse@packages/apps/src/contracts/protocols/11.ts  value{2}.ok: Literal<false>
+apps  HostResponse@packages/apps/src/contracts/protocols/15.ts  declared in packages/apps/src/contracts/protocols/15.ts, not exported
+apps  HostResponse@packages/apps/src/contracts/protocols/15.ts  type: (typeof HostResponse)["Type"]
+apps  HostResponse@packages/apps/src/contracts/protocols/15.ts  value: Union<readonly [Struct<{1}>, Struct<{2}>]>
+apps  HostResponse@packages/apps/src/contracts/protocols/15.ts  value{1}.events: optionalKey<typeof EmittedEvents>
+apps  HostResponse@packages/apps/src/contracts/protocols/15.ts  value{1}.ok: Literal<true>
+apps  HostResponse@packages/apps/src/contracts/protocols/15.ts  value{1}.toolError: optionalKey<Literal<true>>
+apps  HostResponse@packages/apps/src/contracts/protocols/15.ts  value{1}.value: Codec<Json, Json, never, never>
+apps  HostResponse@packages/apps/src/contracts/protocols/15.ts  value{2}.error: typeof HostError@packages/apps/src/contracts/protocols/15.ts
+apps  HostResponse@packages/apps/src/contracts/protocols/15.ts  value{2}.ok: Literal<false>
 apps  HostResponse@packages/apps/src/contracts/protocols/3.ts  declared in packages/apps/src/contracts/protocols/3.ts, not exported
 apps  HostResponse@packages/apps/src/contracts/protocols/3.ts  type: (typeof HostResponse)["Type"]
 apps  HostResponse@packages/apps/src/contracts/protocols/3.ts  value: Union<readonly [Struct<{1}>, Struct<{2}>]>
@@ -1549,6 +1938,9 @@ apps  HostResponse@packages/apps/src/contracts/protocols/9.ts  value{1}.toolErro
 apps  HostResponse@packages/apps/src/contracts/protocols/9.ts  value{1}.value: Codec<Json, Json, never, never>
 apps  HostResponse@packages/apps/src/contracts/protocols/9.ts  value{2}.error: typeof HostError@packages/apps/src/contracts/protocols/9.ts
 apps  HostResponse@packages/apps/src/contracts/protocols/9.ts  value{2}.ok: Literal<false>
+apps  HostRouterError@packages/apps/src/contracts/protocols/15.ts  declared in packages/apps/src/contracts/protocols/15.ts, not exported
+apps  HostRouterError@packages/apps/src/contracts/protocols/15.ts  type: (typeof HostRouterError)["Type"]
+apps  HostRouterError@packages/apps/src/contracts/protocols/15.ts  value: Union<readonly [typeof ProviderError, typeof McpError@packages/apps/src/contracts/protocols/15.ts, typeof SkillLoadFailed@packages/apps/src/contracts/protocols/15.ts, typeof HostDeclarationInvalid@packages/apps/src/contracts/protocols/15.ts, typeof HostEvaluationFailed@packages/apps/src/contracts/protocols/15.ts]>
 apps  HostRouterError@packages/apps/src/contracts/protocols/4.ts  declared in packages/apps/src/contracts/protocols/4.ts, not exported
 apps  HostRouterError@packages/apps/src/contracts/protocols/4.ts  type: (typeof HostRouterError)["Type"]
 apps  HostRouterError@packages/apps/src/contracts/protocols/4.ts  value: Union<readonly [typeof ProviderError@packages/apps/src/contracts/protocols/1.ts, typeof McpError@packages/apps/src/contracts/protocols/1.ts, typeof SkillLoadFailed@packages/apps/src/contracts/protocols/1.ts, typeof HostDeclarationInvalid@packages/apps/src/contracts/protocols/3.ts, typeof HostEvaluationFailed@packages/apps/src/contracts/protocols/3.ts]>
@@ -1585,26 +1977,55 @@ apps  HostToolApprovalRequired@packages/apps/src/contracts/protocols/1.ts  stati
 apps  HostToolApprovalRequired@packages/apps/src/contracts/protocols/1.ts.elicitation: object
 apps  HostToolApprovalRequired@packages/apps/src/contracts/protocols/1.ts.elicitation: same shape as HostToolApprovalRequired@packages/apps/src/contracts/protocols/1.ts  extends{1}.elicitation
 apps  HostToolApprovalRequired@packages/apps/src/contracts/protocols/1.ts.input: Json
+apps  HostToolApprovalRequired@packages/apps/src/contracts/protocols/15.ts  declared in packages/apps/src/contracts/protocols/15.ts, not exported
+apps  HostToolApprovalRequired@packages/apps/src/contracts/protocols/15.ts  extends: {1} & YieldableError
+apps  HostToolApprovalRequired@packages/apps/src/contracts/protocols/15.ts  extends{1}._tag: "HostToolApprovalRequired"
+apps  HostToolApprovalRequired@packages/apps/src/contracts/protocols/15.ts  extends{1}.elicitation: ApprovalElicitation
+apps  HostToolApprovalRequired@packages/apps/src/contracts/protocols/15.ts  extends{1}.input: Json
+apps  HostToolApprovalRequired@packages/apps/src/contracts/protocols/15.ts  static new: (...args: [{1}, MakeOptions | undefined?]) => HostToolApprovalRequired@packages/apps/src/contracts/protocols/15.ts
+apps  HostToolApprovalRequired@packages/apps/src/contracts/protocols/15.ts  static{1}: same shape as HostToolApprovalRequired@packages/apps/src/contracts/protocols/1.ts  static{1}
+apps  HostToolApprovalRequired@packages/apps/src/contracts/protocols/15.ts.elicitation: ApprovalElicitation
+apps  HostToolApprovalRequired@packages/apps/src/contracts/protocols/15.ts.input: Json
 apps  HostToolBlocked@packages/apps/src/contracts/protocols/1.ts  declared in packages/apps/src/contracts/protocols/1.ts, not exported
 apps  HostToolBlocked@packages/apps/src/contracts/protocols/1.ts  extends: {1} & YieldableError
 apps  HostToolBlocked@packages/apps/src/contracts/protocols/1.ts  extends{1}._tag: "HostToolBlocked"
 apps  HostToolBlocked@packages/apps/src/contracts/protocols/1.ts  static new: (...args: [undefined | {1}?, MakeOptions | undefined?]) => HostToolBlocked@packages/apps/src/contracts/protocols/1.ts
 apps  HostToolBlocked@packages/apps/src/contracts/protocols/1.ts  static{1}._tag?: "HostToolBlocked" | undefined
+apps  HostToolBlocked@packages/apps/src/contracts/protocols/15.ts  declared in packages/apps/src/contracts/protocols/15.ts, not exported
+apps  HostToolBlocked@packages/apps/src/contracts/protocols/15.ts  extends: {1} & YieldableError
+apps  HostToolBlocked@packages/apps/src/contracts/protocols/15.ts  extends{1}._tag: "HostToolBlocked"
+apps  HostToolBlocked@packages/apps/src/contracts/protocols/15.ts  static new: (...args: [undefined | {1}?, MakeOptions | undefined?]) => HostToolBlocked@packages/apps/src/contracts/protocols/15.ts
+apps  HostToolBlocked@packages/apps/src/contracts/protocols/15.ts  static{1}._tag?: "HostToolBlocked" | undefined
 apps  HostToolNotFound@packages/apps/src/contracts/protocols/1.ts  declared in packages/apps/src/contracts/protocols/1.ts, not exported
 apps  HostToolNotFound@packages/apps/src/contracts/protocols/1.ts  extends: {1} & YieldableError
 apps  HostToolNotFound@packages/apps/src/contracts/protocols/1.ts  extends{1}._tag: "HostToolNotFound"
 apps  HostToolNotFound@packages/apps/src/contracts/protocols/1.ts  static new: (...args: [undefined | {1}?, MakeOptions | undefined?]) => HostToolNotFound@packages/apps/src/contracts/protocols/1.ts
 apps  HostToolNotFound@packages/apps/src/contracts/protocols/1.ts  static{1}._tag?: "HostToolNotFound" | undefined
+apps  HostToolNotFound@packages/apps/src/contracts/protocols/15.ts  declared in packages/apps/src/contracts/protocols/15.ts, not exported
+apps  HostToolNotFound@packages/apps/src/contracts/protocols/15.ts  extends: {1} & YieldableError
+apps  HostToolNotFound@packages/apps/src/contracts/protocols/15.ts  extends{1}._tag: "HostToolNotFound"
+apps  HostToolNotFound@packages/apps/src/contracts/protocols/15.ts  static new: (...args: [undefined | {1}?, MakeOptions | undefined?]) => HostToolNotFound@packages/apps/src/contracts/protocols/15.ts
+apps  HostToolNotFound@packages/apps/src/contracts/protocols/15.ts  static{1}._tag?: "HostToolNotFound" | undefined
 apps  HostToolPolicyFailed@packages/apps/src/contracts/protocols/1.ts  declared in packages/apps/src/contracts/protocols/1.ts, not exported
 apps  HostToolPolicyFailed@packages/apps/src/contracts/protocols/1.ts  extends: {1} & YieldableError
 apps  HostToolPolicyFailed@packages/apps/src/contracts/protocols/1.ts  extends{1}._tag: "HostToolPolicyFailed"
 apps  HostToolPolicyFailed@packages/apps/src/contracts/protocols/1.ts  static new: (...args: [undefined | {1}?, MakeOptions | undefined?]) => HostToolPolicyFailed@packages/apps/src/contracts/protocols/1.ts
 apps  HostToolPolicyFailed@packages/apps/src/contracts/protocols/1.ts  static{1}._tag?: "HostToolPolicyFailed" | undefined
+apps  HostToolPolicyFailed@packages/apps/src/contracts/protocols/15.ts  declared in packages/apps/src/contracts/protocols/15.ts, not exported
+apps  HostToolPolicyFailed@packages/apps/src/contracts/protocols/15.ts  extends: {1} & YieldableError
+apps  HostToolPolicyFailed@packages/apps/src/contracts/protocols/15.ts  extends{1}._tag: "HostToolPolicyFailed"
+apps  HostToolPolicyFailed@packages/apps/src/contracts/protocols/15.ts  static new: (...args: [undefined | {1}?, MakeOptions | undefined?]) => HostToolPolicyFailed@packages/apps/src/contracts/protocols/15.ts
+apps  HostToolPolicyFailed@packages/apps/src/contracts/protocols/15.ts  static{1}._tag?: "HostToolPolicyFailed" | undefined
 apps  HostedCatalog@packages/apps/src/contracts/protocols/13.ts  declared in packages/apps/src/contracts/protocols/13.ts, not exported
 apps  HostedCatalog@packages/apps/src/contracts/protocols/13.ts  type: (typeof HostedCatalog)["Type"]
 apps  HostedCatalog@packages/apps/src/contracts/protocols/13.ts  value: Struct<{1}>
 apps  HostedCatalog@packages/apps/src/contracts/protocols/13.ts  value{1}.routers: $Array<typeof HostedRouter@packages/apps/src/contracts/protocols/13.ts>
 apps  HostedCatalog@packages/apps/src/contracts/protocols/13.ts  value{1}.tools: $Array<typeof HostedTool@packages/apps/src/contracts/protocols/13.ts>
+apps  HostedCatalog@packages/apps/src/contracts/protocols/15.ts  declared in packages/apps/src/contracts/protocols/15.ts, not exported
+apps  HostedCatalog@packages/apps/src/contracts/protocols/15.ts  type: (typeof HostedCatalog)["Type"]
+apps  HostedCatalog@packages/apps/src/contracts/protocols/15.ts  value: Struct<{1}>
+apps  HostedCatalog@packages/apps/src/contracts/protocols/15.ts  value{1}.routers: $Array<typeof HostedRouter@packages/apps/src/contracts/protocols/15.ts>
+apps  HostedCatalog@packages/apps/src/contracts/protocols/15.ts  value{1}.tools: $Array<typeof HostedTool@packages/apps/src/contracts/protocols/15.ts>
 apps  HostedCatalog@packages/apps/src/contracts/protocols/4.ts  declared in packages/apps/src/contracts/protocols/4.ts, not exported
 apps  HostedCatalog@packages/apps/src/contracts/protocols/4.ts  type: (typeof HostedCatalog)["Type"]
 apps  HostedCatalog@packages/apps/src/contracts/protocols/4.ts  value: Struct<{1}>
@@ -1625,6 +2046,11 @@ apps  HostedCatalogSummary@packages/apps/src/contracts/protocols/13.ts  type: (t
 apps  HostedCatalogSummary@packages/apps/src/contracts/protocols/13.ts  value: Struct<{1}>
 apps  HostedCatalogSummary@packages/apps/src/contracts/protocols/13.ts  value{1}.routers: $Array<typeof HostedRouter@packages/apps/src/contracts/protocols/13.ts>
 apps  HostedCatalogSummary@packages/apps/src/contracts/protocols/13.ts  value{1}.tools: $Array<typeof HostedToolSummary@packages/apps/src/contracts/protocols/13.ts>
+apps  HostedCatalogSummary@packages/apps/src/contracts/protocols/15.ts  declared in packages/apps/src/contracts/protocols/15.ts, not exported
+apps  HostedCatalogSummary@packages/apps/src/contracts/protocols/15.ts  type: (typeof HostedCatalogSummary)["Type"]
+apps  HostedCatalogSummary@packages/apps/src/contracts/protocols/15.ts  value: Struct<{1}>
+apps  HostedCatalogSummary@packages/apps/src/contracts/protocols/15.ts  value{1}.routers: $Array<typeof HostedRouter@packages/apps/src/contracts/protocols/15.ts>
+apps  HostedCatalogSummary@packages/apps/src/contracts/protocols/15.ts  value{1}.tools: $Array<typeof HostedToolSummary@packages/apps/src/contracts/protocols/15.ts>
 apps  HostedCatalogSummary@packages/apps/src/contracts/protocols/4.ts  declared in packages/apps/src/contracts/protocols/4.ts, not exported
 apps  HostedCatalogSummary@packages/apps/src/contracts/protocols/4.ts  type: (typeof HostedCatalogSummary)["Type"]
 apps  HostedCatalogSummary@packages/apps/src/contracts/protocols/4.ts  value: Struct<{1}>
@@ -1650,6 +2076,16 @@ apps  HostedRouter@packages/apps/src/contracts/protocols/13.ts  value{1}.path: S
 apps  HostedRouter@packages/apps/src/contracts/protocols/13.ts  value{1}.skill: optionalKey<NonEmptyString>
 apps  HostedRouter@packages/apps/src/contracts/protocols/13.ts  value{1}.tags: optionalKey<$Record<NonEmptyString, String>>
 apps  HostedRouter@packages/apps/src/contracts/protocols/13.ts  value{1}.title: optionalKey<String>
+apps  HostedRouter@packages/apps/src/contracts/protocols/15.ts  declared in packages/apps/src/contracts/protocols/15.ts, not exported
+apps  HostedRouter@packages/apps/src/contracts/protocols/15.ts  type: (typeof HostedRouter)["Type"]
+apps  HostedRouter@packages/apps/src/contracts/protocols/15.ts  value: Struct<{1}>
+apps  HostedRouter@packages/apps/src/contracts/protocols/15.ts  value{1}.description: optionalKey<String>
+apps  HostedRouter@packages/apps/src/contracts/protocols/15.ts  value{1}.error: optionalKey<typeof HostRouterError@packages/apps/src/contracts/protocols/15.ts>
+apps  HostedRouter@packages/apps/src/contracts/protocols/15.ts  value{1}.icons: optionalKey<$Array<typeof RouterIcon>>
+apps  HostedRouter@packages/apps/src/contracts/protocols/15.ts  value{1}.path: String
+apps  HostedRouter@packages/apps/src/contracts/protocols/15.ts  value{1}.skill: optionalKey<NonEmptyString>
+apps  HostedRouter@packages/apps/src/contracts/protocols/15.ts  value{1}.tags: optionalKey<$Record<NonEmptyString, String>>
+apps  HostedRouter@packages/apps/src/contracts/protocols/15.ts  value{1}.title: optionalKey<String>
 apps  HostedRouter@packages/apps/src/contracts/protocols/4.ts  declared in packages/apps/src/contracts/protocols/4.ts, not exported
 apps  HostedRouter@packages/apps/src/contracts/protocols/4.ts  type: (typeof HostedRouter)["Type"]
 apps  HostedRouter@packages/apps/src/contracts/protocols/4.ts  value: Struct<{1}>
@@ -1681,6 +2117,13 @@ apps  HostedSharedCatalog@packages/apps/src/contracts/protocols/13.ts  value{1}.
 apps  HostedSharedCatalog@packages/apps/src/contracts/protocols/13.ts  value{1}.defs: $Array<$Record<String, Int>>
 apps  HostedSharedCatalog@packages/apps/src/contracts/protocols/13.ts  value{1}.routers: $Array<typeof HostedRouter@packages/apps/src/contracts/protocols/13.ts>
 apps  HostedSharedCatalog@packages/apps/src/contracts/protocols/13.ts  value{1}.tools: $Array<typeof HostedSharedTool@packages/apps/src/contracts/protocols/13.ts>
+apps  HostedSharedCatalog@packages/apps/src/contracts/protocols/15.ts  declared in packages/apps/src/contracts/protocols/15.ts, not exported
+apps  HostedSharedCatalog@packages/apps/src/contracts/protocols/15.ts  type: (typeof HostedSharedCatalog)["Type"]
+apps  HostedSharedCatalog@packages/apps/src/contracts/protocols/15.ts  value: Struct<{1}>
+apps  HostedSharedCatalog@packages/apps/src/contracts/protocols/15.ts  value{1}.definitions: $Array<Codec<Json, Json, never, never>>
+apps  HostedSharedCatalog@packages/apps/src/contracts/protocols/15.ts  value{1}.defs: $Array<$Record<String, Int>>
+apps  HostedSharedCatalog@packages/apps/src/contracts/protocols/15.ts  value{1}.routers: $Array<typeof HostedRouter@packages/apps/src/contracts/protocols/15.ts>
+apps  HostedSharedCatalog@packages/apps/src/contracts/protocols/15.ts  value{1}.tools: $Array<typeof HostedSharedTool@packages/apps/src/contracts/protocols/15.ts>
 apps  HostedSharedTool@packages/apps/src/contracts/protocols/13.ts  declared in packages/apps/src/contracts/protocols/13.ts, not exported
 apps  HostedSharedTool@packages/apps/src/contracts/protocols/13.ts  type: (typeof HostedSharedTool)["Type"]
 apps  HostedSharedTool@packages/apps/src/contracts/protocols/13.ts  value: Struct<{1}>
@@ -1697,6 +2140,22 @@ apps  HostedSharedTool@packages/apps/src/contracts/protocols/13.ts  value{1}.sch
 apps  HostedSharedTool@packages/apps/src/contracts/protocols/13.ts  value{1}.shared: optionalKey<$Array<Literals<readonly ["inputSchema", "outputSchema"]>>>
 apps  HostedSharedTool@packages/apps/src/contracts/protocols/13.ts  value{1}.tags: optionalKey<$Array<NonEmptyString>>
 apps  HostedSharedTool@packages/apps/src/contracts/protocols/13.ts  value{1}.title: optionalKey<String>
+apps  HostedSharedTool@packages/apps/src/contracts/protocols/15.ts  declared in packages/apps/src/contracts/protocols/15.ts, not exported
+apps  HostedSharedTool@packages/apps/src/contracts/protocols/15.ts  type: (typeof HostedSharedTool)["Type"]
+apps  HostedSharedTool@packages/apps/src/contracts/protocols/15.ts  value: Struct<{1}>
+apps  HostedSharedTool@packages/apps/src/contracts/protocols/15.ts  value{1}._meta: optionalKey<$Record<String, Codec<Json, Json, never, never>>>
+apps  HostedSharedTool@packages/apps/src/contracts/protocols/15.ts  value{1}.annotations: optionalKey<typeof ToolAnnotations>
+apps  HostedSharedTool@packages/apps/src/contracts/protocols/15.ts  value{1}.description: String
+apps  HostedSharedTool@packages/apps/src/contracts/protocols/15.ts  value{1}.inputSchema: $Record<String, Codec<Json, Json, never, never>>
+apps  HostedSharedTool@packages/apps/src/contracts/protocols/15.ts  value{1}.kindConfirmed: optionalKey<Boolean>
+apps  HostedSharedTool@packages/apps/src/contracts/protocols/15.ts  value{1}.name: NonEmptyString
+apps  HostedSharedTool@packages/apps/src/contracts/protocols/15.ts  value{1}.outputSchema: optionalKey<$Record<String, Codec<Json, Json, never, never>>>
+apps  HostedSharedTool@packages/apps/src/contracts/protocols/15.ts  value{1}.readOnly: optionalKey<Boolean>
+apps  HostedSharedTool@packages/apps/src/contracts/protocols/15.ts  value{1}.router: optionalKey<NonEmptyString>
+apps  HostedSharedTool@packages/apps/src/contracts/protocols/15.ts  value{1}.schedules: optionalKey<$Array<typeof OperationSchedule>>
+apps  HostedSharedTool@packages/apps/src/contracts/protocols/15.ts  value{1}.shared: optionalKey<$Array<Literals<readonly ["inputSchema", "outputSchema"]>>>
+apps  HostedSharedTool@packages/apps/src/contracts/protocols/15.ts  value{1}.tags: optionalKey<$Array<NonEmptyString>>
+apps  HostedSharedTool@packages/apps/src/contracts/protocols/15.ts  value{1}.title: optionalKey<String>
 apps  HostedTool@packages/apps/src/contracts/protocols/1.ts  declared in packages/apps/src/contracts/protocols/1.ts, not exported
 apps  HostedTool@packages/apps/src/contracts/protocols/1.ts  type: (typeof HostedTool)["Type"]
 apps  HostedTool@packages/apps/src/contracts/protocols/1.ts  value: Struct<{1}>
@@ -1724,6 +2183,21 @@ apps  HostedTool@packages/apps/src/contracts/protocols/13.ts  value{1}.router: o
 apps  HostedTool@packages/apps/src/contracts/protocols/13.ts  value{1}.schedules: optionalKey<$Array<typeof OperationSchedule@packages/apps/src/contracts/protocols/13.ts>>
 apps  HostedTool@packages/apps/src/contracts/protocols/13.ts  value{1}.tags: optionalKey<$Array<NonEmptyString>>
 apps  HostedTool@packages/apps/src/contracts/protocols/13.ts  value{1}.title: optionalKey<String>
+apps  HostedTool@packages/apps/src/contracts/protocols/15.ts  declared in packages/apps/src/contracts/protocols/15.ts, not exported
+apps  HostedTool@packages/apps/src/contracts/protocols/15.ts  type: (typeof HostedTool)["Type"]
+apps  HostedTool@packages/apps/src/contracts/protocols/15.ts  value: Struct<{1}>
+apps  HostedTool@packages/apps/src/contracts/protocols/15.ts  value{1}._meta: optionalKey<$Record<String, Codec<Json, Json, never, never>>>
+apps  HostedTool@packages/apps/src/contracts/protocols/15.ts  value{1}.annotations: optionalKey<typeof ToolAnnotations>
+apps  HostedTool@packages/apps/src/contracts/protocols/15.ts  value{1}.description: String
+apps  HostedTool@packages/apps/src/contracts/protocols/15.ts  value{1}.inputSchema: $Record<String, Codec<Json, Json, never, never>>
+apps  HostedTool@packages/apps/src/contracts/protocols/15.ts  value{1}.kindConfirmed: optionalKey<Boolean>
+apps  HostedTool@packages/apps/src/contracts/protocols/15.ts  value{1}.name: NonEmptyString
+apps  HostedTool@packages/apps/src/contracts/protocols/15.ts  value{1}.outputSchema: optionalKey<$Record<String, Codec<Json, Json, never, never>>>
+apps  HostedTool@packages/apps/src/contracts/protocols/15.ts  value{1}.readOnly: optionalKey<Boolean>
+apps  HostedTool@packages/apps/src/contracts/protocols/15.ts  value{1}.router: optionalKey<NonEmptyString>
+apps  HostedTool@packages/apps/src/contracts/protocols/15.ts  value{1}.schedules: optionalKey<$Array<typeof OperationSchedule>>
+apps  HostedTool@packages/apps/src/contracts/protocols/15.ts  value{1}.tags: optionalKey<$Array<NonEmptyString>>
+apps  HostedTool@packages/apps/src/contracts/protocols/15.ts  value{1}.title: optionalKey<String>
 apps  HostedTool@packages/apps/src/contracts/protocols/4.ts  declared in packages/apps/src/contracts/protocols/4.ts, not exported
 apps  HostedTool@packages/apps/src/contracts/protocols/4.ts  type: (typeof HostedTool)["Type"]
 apps  HostedTool@packages/apps/src/contracts/protocols/4.ts  value: Struct<{1}>
@@ -1759,6 +2233,18 @@ apps  HostedToolSummary@packages/apps/src/contracts/protocols/13.ts  value{1}.ro
 apps  HostedToolSummary@packages/apps/src/contracts/protocols/13.ts  value{1}.schedules: optionalKey<$Array<typeof OperationSchedule@packages/apps/src/contracts/protocols/13.ts>>
 apps  HostedToolSummary@packages/apps/src/contracts/protocols/13.ts  value{1}.tags: optionalKey<$Array<NonEmptyString>>
 apps  HostedToolSummary@packages/apps/src/contracts/protocols/13.ts  value{1}.title: optionalKey<String>
+apps  HostedToolSummary@packages/apps/src/contracts/protocols/15.ts  declared in packages/apps/src/contracts/protocols/15.ts, not exported
+apps  HostedToolSummary@packages/apps/src/contracts/protocols/15.ts  type: (typeof HostedToolSummary)["Type"]
+apps  HostedToolSummary@packages/apps/src/contracts/protocols/15.ts  value: Struct<{1}>
+apps  HostedToolSummary@packages/apps/src/contracts/protocols/15.ts  value{1}.annotations: optionalKey<typeof ToolAnnotations>
+apps  HostedToolSummary@packages/apps/src/contracts/protocols/15.ts  value{1}.description: String
+apps  HostedToolSummary@packages/apps/src/contracts/protocols/15.ts  value{1}.kindConfirmed: optionalKey<Boolean>
+apps  HostedToolSummary@packages/apps/src/contracts/protocols/15.ts  value{1}.name: NonEmptyString
+apps  HostedToolSummary@packages/apps/src/contracts/protocols/15.ts  value{1}.readOnly: optionalKey<Boolean>
+apps  HostedToolSummary@packages/apps/src/contracts/protocols/15.ts  value{1}.router: optionalKey<NonEmptyString>
+apps  HostedToolSummary@packages/apps/src/contracts/protocols/15.ts  value{1}.schedules: optionalKey<$Array<typeof OperationSchedule>>
+apps  HostedToolSummary@packages/apps/src/contracts/protocols/15.ts  value{1}.tags: optionalKey<$Array<NonEmptyString>>
+apps  HostedToolSummary@packages/apps/src/contracts/protocols/15.ts  value{1}.title: optionalKey<String>
 apps  HostedToolSummary@packages/apps/src/contracts/protocols/4.ts  declared in packages/apps/src/contracts/protocols/4.ts, not exported
 apps  HostedToolSummary@packages/apps/src/contracts/protocols/4.ts  type: (typeof HostedToolSummary)["Type"]
 apps  HostedToolSummary@packages/apps/src/contracts/protocols/4.ts  value: Struct<{1}>
@@ -1785,6 +2271,7 @@ apps  InputOf  declared in packages/apps/src/implementation/live.ts, not exporte
 apps  InputOf  type: InputOf<OperationType>
 apps  InputOf type parameters: <OperationType>
 apps  InvocationServices  declared in packages/apps/src/contracts/app.ts, not exported
+apps  InvocationServices.blobs: AppBlobs
 apps  InvocationServices.cache: AppCache
 apps  InvocationServices.elicit: Elicit
 apps  InvocationServices.fetch: (input: Request | URL | string, init?: RequestInit | undefined) => Promise<Response>
@@ -1832,6 +2319,28 @@ apps  McpError@packages/apps/src/contracts/protocols/1.ts  static{1}.status?: nu
 apps  McpError@packages/apps/src/contracts/protocols/1.ts.phase: "call" | "connect" | "discover" | "schema" | "transport"
 apps  McpError@packages/apps/src/contracts/protocols/1.ts.reason: "invalid_input" | "invalid_response" | "request" | "timeout" | "unauthorized"
 apps  McpError@packages/apps/src/contracts/protocols/1.ts.status?: number | undefined
+apps  McpError@packages/apps/src/contracts/protocols/15.ts  declared in packages/apps/src/contracts/protocols/15.ts, not exported
+apps  McpError@packages/apps/src/contracts/protocols/15.ts  extends: {1} & YieldableError
+apps  McpError@packages/apps/src/contracts/protocols/15.ts  extends{1}._tag: "McpError"
+apps  McpError@packages/apps/src/contracts/protocols/15.ts  extends{1}.phase: "call" | "connect" | "discover" | "schema" | "transport"
+apps  McpError@packages/apps/src/contracts/protocols/15.ts  extends{1}.reason: "invalid_input" | "invalid_response" | "request" | "timeout" | "unauthorized"
+apps  McpError@packages/apps/src/contracts/protocols/15.ts  extends{1}.session?: true | undefined
+apps  McpError@packages/apps/src/contracts/protocols/15.ts  extends{1}.status?: number | undefined
+apps  McpError@packages/apps/src/contracts/protocols/15.ts  extends{1}.upstream?: UpstreamError | undefined
+apps  McpError@packages/apps/src/contracts/protocols/15.ts  static new: (...args: [{1}, MakeOptions | undefined?]) => McpError@packages/apps/src/contracts/protocols/15.ts
+apps  McpError@packages/apps/src/contracts/protocols/15.ts  static{1}._tag?: "McpError" | undefined
+apps  McpError@packages/apps/src/contracts/protocols/15.ts  static{1}.phase: "call" | "connect" | "discover" | "schema" | "transport"
+apps  McpError@packages/apps/src/contracts/protocols/15.ts  static{1}.reason: "invalid_input" | "invalid_response" | "request" | "timeout" | "unauthorized"
+apps  McpError@packages/apps/src/contracts/protocols/15.ts  static{1}.session?: true | undefined
+apps  McpError@packages/apps/src/contracts/protocols/15.ts  static{1}.status?: number | undefined
+apps  McpError@packages/apps/src/contracts/protocols/15.ts  static{1}.upstream?: undefined | {1}
+apps  McpError@packages/apps/src/contracts/protocols/15.ts  static{1}.upstream?{1}.code: number | string
+apps  McpError@packages/apps/src/contracts/protocols/15.ts  static{1}.upstream?{1}.message?: string | undefined
+apps  McpError@packages/apps/src/contracts/protocols/15.ts.phase: "call" | "connect" | "discover" | "schema" | "transport"
+apps  McpError@packages/apps/src/contracts/protocols/15.ts.reason: "invalid_input" | "invalid_response" | "request" | "timeout" | "unauthorized"
+apps  McpError@packages/apps/src/contracts/protocols/15.ts.session?: true | undefined
+apps  McpError@packages/apps/src/contracts/protocols/15.ts.status?: number | undefined
+apps  McpError@packages/apps/src/contracts/protocols/15.ts.upstream?: UpstreamError | undefined
 apps  McpError@packages/apps/src/contracts/protocols/8.ts  declared in packages/apps/src/contracts/protocols/8.ts, not exported
 apps  McpError@packages/apps/src/contracts/protocols/8.ts  extends: {1} & YieldableError
 apps  McpError@packages/apps/src/contracts/protocols/8.ts  extends{1}._tag: "McpError"
@@ -1866,14 +2375,7 @@ apps  McpError@packages/apps/src/contracts/protocols/9.ts  extends{1}.upstream?:
 apps  McpError@packages/apps/src/contracts/protocols/9.ts  extends{1}.upstream?{1}.code: number | string
 apps  McpError@packages/apps/src/contracts/protocols/9.ts  extends{1}.upstream?{1}.message?: string | undefined
 apps  McpError@packages/apps/src/contracts/protocols/9.ts  static new: (...args: [{1}, MakeOptions | undefined?]) => McpError@packages/apps/src/contracts/protocols/9.ts
-apps  McpError@packages/apps/src/contracts/protocols/9.ts  static{1}._tag?: "McpError" | undefined
-apps  McpError@packages/apps/src/contracts/protocols/9.ts  static{1}.phase: "call" | "connect" | "discover" | "schema" | "transport"
-apps  McpError@packages/apps/src/contracts/protocols/9.ts  static{1}.reason: "invalid_input" | "invalid_response" | "request" | "timeout" | "unauthorized"
-apps  McpError@packages/apps/src/contracts/protocols/9.ts  static{1}.session?: true | undefined
-apps  McpError@packages/apps/src/contracts/protocols/9.ts  static{1}.status?: number | undefined
-apps  McpError@packages/apps/src/contracts/protocols/9.ts  static{1}.upstream?: undefined | {1}
-apps  McpError@packages/apps/src/contracts/protocols/9.ts  static{1}.upstream?{1}.code: number | string
-apps  McpError@packages/apps/src/contracts/protocols/9.ts  static{1}.upstream?{1}.message?: string | undefined
+apps  McpError@packages/apps/src/contracts/protocols/9.ts  static{1}: same shape as McpError@packages/apps/src/contracts/protocols/15.ts  static{1}
 apps  McpError@packages/apps/src/contracts/protocols/9.ts.phase: "call" | "connect" | "discover" | "schema" | "transport"
 apps  McpError@packages/apps/src/contracts/protocols/9.ts.reason: "invalid_input" | "invalid_response" | "request" | "timeout" | "unauthorized"
 apps  McpError@packages/apps/src/contracts/protocols/9.ts.session?: true | undefined
@@ -1903,11 +2405,20 @@ apps  MigrateCommand@packages/apps/src/contracts/protocols/10.ts  declared in pa
 apps  MigrateCommand@packages/apps/src/contracts/protocols/10.ts  type: (typeof MigrateCommand)["Type"]
 apps  MigrateCommand@packages/apps/src/contracts/protocols/10.ts  value: Struct<{1}>
 apps  MigrateCommand@packages/apps/src/contracts/protocols/10.ts  value{1}.operation: Literal<"migrate">
+apps  MigrateCommand@packages/apps/src/contracts/protocols/15.ts  declared in packages/apps/src/contracts/protocols/15.ts, not exported
+apps  MigrateCommand@packages/apps/src/contracts/protocols/15.ts  type: (typeof MigrateCommand)["Type"]
+apps  MigrateCommand@packages/apps/src/contracts/protocols/15.ts  value: Struct<{1}>
+apps  MigrateCommand@packages/apps/src/contracts/protocols/15.ts  value{1}.operation: Literal<"migrate">
 apps  MigrateResult@packages/apps/src/contracts/protocols/10.ts  declared in packages/apps/src/contracts/protocols/10.ts, not exported
 apps  MigrateResult@packages/apps/src/contracts/protocols/10.ts  type: (typeof MigrateResult)["Type"]
 apps  MigrateResult@packages/apps/src/contracts/protocols/10.ts  value: $Array<Struct<{1}>>
 apps  MigrateResult@packages/apps/src/contracts/protocols/10.ts  value{1}.id: Int
 apps  MigrateResult@packages/apps/src/contracts/protocols/10.ts  value{1}.name: NonEmptyString
+apps  MigrateResult@packages/apps/src/contracts/protocols/15.ts  declared in packages/apps/src/contracts/protocols/15.ts, not exported
+apps  MigrateResult@packages/apps/src/contracts/protocols/15.ts  type: (typeof MigrateResult)["Type"]
+apps  MigrateResult@packages/apps/src/contracts/protocols/15.ts  value: $Array<Struct<{1}>>
+apps  MigrateResult@packages/apps/src/contracts/protocols/15.ts  value{1}.id: Int
+apps  MigrateResult@packages/apps/src/contracts/protocols/15.ts  value{1}.name: NonEmptyString
 apps  MutationContext  type
 apps  MutationContext  type: Omit<AppContext<Requirements, Scope>, "workflows"> & {1} & StorageContext<true> & EventsContext<Requirements>
 apps  MutationContext  type{1}.workflows: WorkflowControls
@@ -1994,51 +2505,64 @@ apps  OAuth2Config  type{1}|2{1}.scopes: ReadonlyArray<string>
 apps  OAuth2Config  type{1}|2{1}.tokenEndpointAuthMethod: "client_secret_basic" | "client_secret_basic_raw" | "client_secret_post"
 apps  OAuth2Config  type{1}|2{1}.tokenRequestFormat?: "form" | "json" | undefined
 apps  OAuth2Config  type{1}|2{1}.tokenUrl: string
-apps  OAuth2Config  type{1}|3: {1} & {2}
-apps  OAuth2Config  type{1}|3{1}.authorizationParams?: undefined | {1}
-apps  OAuth2Config  type{1}|3{1}.authorizationParams?{1}[string]: string
-apps  OAuth2Config  type{1}|3{1}.authorizationServerMetadataUrl?: string | undefined
+apps  OAuth2Config  type{1}|3: {1}
+apps  OAuth2Config  type{1}|3{1}.authorizationServerMetadataUrl?: undefined
 apps  OAuth2Config  type{1}|3{1}.authorizationUrl?: undefined
-apps  OAuth2Config  type{1}|3{1}.discover: string
-apps  OAuth2Config  type{1}|3{1}.grant?: "authorization_code" | undefined
-apps  OAuth2Config  type{1}|3{1}.resource?: null | string | undefined
+apps  OAuth2Config  type{1}|3{1}.discover?: undefined
+apps  OAuth2Config  type{1}|3{1}.grant: "jwt_bearer"
+apps  OAuth2Config  type{1}|3{1}.resource?: undefined
 apps  OAuth2Config  type{1}|3{1}.revocationUrl?: undefined
 apps  OAuth2Config  type{1}|3{1}.scopeSeparator?: string | undefined
-apps  OAuth2Config  type{1}|3{1}.scopes?: ReadonlyArray<string> | undefined
-apps  OAuth2Config  type{1}|3{1}.tokenEndpointAuthMethod?: "client_secret_basic" | "client_secret_basic_raw" | "client_secret_post" | "none" | undefined
-apps  OAuth2Config  type{1}|3{1}.tokenRequestFormat?: "form" | "json" | undefined
-apps  OAuth2Config  type{1}|3{1}.tokenResponse?: OAuthTokenResponse | undefined
-apps  OAuth2Config  type{1}|3{1}.tokenUrl?: undefined
-apps  OAuth2Config  type{1}|3{2}.authorizationParams?: undefined | {1}
-apps  OAuth2Config  type{1}|3{2}.authorizationParams?{1}.client_id?: undefined
-apps  OAuth2Config  type{1}|3{2}.authorizationParams?{1}.code_challenge?: undefined
-apps  OAuth2Config  type{1}|3{2}.authorizationParams?{1}.code_challenge_method?: undefined
-apps  OAuth2Config  type{1}|3{2}.authorizationParams?{1}.nonce?: undefined
-apps  OAuth2Config  type{1}|3{2}.authorizationParams?{1}.redirect_uri?: undefined
-apps  OAuth2Config  type{1}|3{2}.authorizationParams?{1}.request?: undefined
-apps  OAuth2Config  type{1}|3{2}.authorizationParams?{1}.request_uri?: undefined
-apps  OAuth2Config  type{1}|3{2}.authorizationParams?{1}.resource?: undefined
-apps  OAuth2Config  type{1}|3{2}.authorizationParams?{1}.response_type?: undefined
-apps  OAuth2Config  type{1}|3{2}.authorizationParams?{1}.scope?: undefined
-apps  OAuth2Config  type{1}|3{2}.authorizationParams?{1}.state?: undefined
+apps  OAuth2Config  type{1}|3{1}.scopes: ReadonlyArray<string>
+apps  OAuth2Config  type{1}|3{1}.subject?: "optional" | "required" | undefined
+apps  OAuth2Config  type{1}|3{1}.tokenEndpointAuthMethod?: undefined
+apps  OAuth2Config  type{1}|3{1}.tokenRequestFormat?: undefined
+apps  OAuth2Config  type{1}|3{1}.tokenUrl: string
 apps  OAuth2Config  type{1}|4: {1} & {2}
 apps  OAuth2Config  type{1}|4{1}.authorizationParams?: undefined | {1}
 apps  OAuth2Config  type{1}|4{1}.authorizationParams?{1}[string]: string
-apps  OAuth2Config  type{1}|4{1}.authorizationServerMetadataUrl?: undefined
-apps  OAuth2Config  type{1}|4{1}.authorizationUrl: string
-apps  OAuth2Config  type{1}|4{1}.discover?: undefined
+apps  OAuth2Config  type{1}|4{1}.authorizationServerMetadataUrl?: string | undefined
+apps  OAuth2Config  type{1}|4{1}.authorizationUrl?: undefined
+apps  OAuth2Config  type{1}|4{1}.discover: string
 apps  OAuth2Config  type{1}|4{1}.grant?: "authorization_code" | undefined
-apps  OAuth2Config  type{1}|4{1}.issuer?: string | undefined
-apps  OAuth2Config  type{1}|4{1}.pkce?: false | undefined
 apps  OAuth2Config  type{1}|4{1}.resource?: null | string | undefined
-apps  OAuth2Config  type{1}|4{1}.revocationUrl?: string | undefined
+apps  OAuth2Config  type{1}|4{1}.revocationUrl?: undefined
 apps  OAuth2Config  type{1}|4{1}.scopeSeparator?: string | undefined
-apps  OAuth2Config  type{1}|4{1}.scopes: ReadonlyArray<string>
+apps  OAuth2Config  type{1}|4{1}.scopes?: ReadonlyArray<string> | undefined
 apps  OAuth2Config  type{1}|4{1}.tokenEndpointAuthMethod?: "client_secret_basic" | "client_secret_basic_raw" | "client_secret_post" | "none" | undefined
 apps  OAuth2Config  type{1}|4{1}.tokenRequestFormat?: "form" | "json" | undefined
 apps  OAuth2Config  type{1}|4{1}.tokenResponse?: OAuthTokenResponse | undefined
-apps  OAuth2Config  type{1}|4{1}.tokenUrl: string
-apps  OAuth2Config  type{1}|4{2}: same shape as OAuth2Config  type{1}|3{2}
+apps  OAuth2Config  type{1}|4{1}.tokenUrl?: undefined
+apps  OAuth2Config  type{1}|4{2}.authorizationParams?: undefined | {1}
+apps  OAuth2Config  type{1}|4{2}.authorizationParams?{1}.client_id?: undefined
+apps  OAuth2Config  type{1}|4{2}.authorizationParams?{1}.code_challenge?: undefined
+apps  OAuth2Config  type{1}|4{2}.authorizationParams?{1}.code_challenge_method?: undefined
+apps  OAuth2Config  type{1}|4{2}.authorizationParams?{1}.nonce?: undefined
+apps  OAuth2Config  type{1}|4{2}.authorizationParams?{1}.redirect_uri?: undefined
+apps  OAuth2Config  type{1}|4{2}.authorizationParams?{1}.request?: undefined
+apps  OAuth2Config  type{1}|4{2}.authorizationParams?{1}.request_uri?: undefined
+apps  OAuth2Config  type{1}|4{2}.authorizationParams?{1}.resource?: undefined
+apps  OAuth2Config  type{1}|4{2}.authorizationParams?{1}.response_type?: undefined
+apps  OAuth2Config  type{1}|4{2}.authorizationParams?{1}.scope?: undefined
+apps  OAuth2Config  type{1}|4{2}.authorizationParams?{1}.state?: undefined
+apps  OAuth2Config  type{1}|5: {1} & {2}
+apps  OAuth2Config  type{1}|5{1}.authorizationParams?: undefined | {1}
+apps  OAuth2Config  type{1}|5{1}.authorizationParams?{1}[string]: string
+apps  OAuth2Config  type{1}|5{1}.authorizationServerMetadataUrl?: undefined
+apps  OAuth2Config  type{1}|5{1}.authorizationUrl: string
+apps  OAuth2Config  type{1}|5{1}.discover?: undefined
+apps  OAuth2Config  type{1}|5{1}.grant?: "authorization_code" | undefined
+apps  OAuth2Config  type{1}|5{1}.issuer?: string | undefined
+apps  OAuth2Config  type{1}|5{1}.pkce?: false | undefined
+apps  OAuth2Config  type{1}|5{1}.resource?: null | string | undefined
+apps  OAuth2Config  type{1}|5{1}.revocationUrl?: string | undefined
+apps  OAuth2Config  type{1}|5{1}.scopeSeparator?: string | undefined
+apps  OAuth2Config  type{1}|5{1}.scopes: ReadonlyArray<string>
+apps  OAuth2Config  type{1}|5{1}.tokenEndpointAuthMethod?: "client_secret_basic" | "client_secret_basic_raw" | "client_secret_post" | "none" | undefined
+apps  OAuth2Config  type{1}|5{1}.tokenRequestFormat?: "form" | "json" | undefined
+apps  OAuth2Config  type{1}|5{1}.tokenResponse?: OAuthTokenResponse | undefined
+apps  OAuth2Config  type{1}|5{1}.tokenUrl: string
+apps  OAuth2Config  type{1}|5{2}: same shape as OAuth2Config  type{1}|4{2}
 apps  OAuth2Method  type
 apps  OAuth2Method  type: OAuth2Method@packages/apps/src/contracts/provider.ts<Decoder<AccountFields<Response>, never>>
 apps  OAuth2Method type parameters: <Response extends Schema<unknown, boolean>>
@@ -2047,13 +2571,15 @@ apps  OAuth2Method@packages/apps/src/contracts/provider.ts  extends: Readonly<{1
 apps  OAuth2Method@packages/apps/src/contracts/provider.ts  extends{1}.clientGuide?: string | undefined
 apps  OAuth2Method@packages/apps/src/contracts/provider.ts  extends{1}.config: {1}
 apps  OAuth2Method@packages/apps/src/contracts/provider.ts  extends{1}.config{1}|1: {1}
-apps  OAuth2Method@packages/apps/src/contracts/provider.ts  extends{1}.config{1}|1{1}: same shape as OAuth2Config  type{1}|3{1}
+apps  OAuth2Method@packages/apps/src/contracts/provider.ts  extends{1}.config{1}|1{1}: same shape as OAuth2Config  type{1}|4{1}
 apps  OAuth2Method@packages/apps/src/contracts/provider.ts  extends{1}.config{1}|2: {1}
-apps  OAuth2Method@packages/apps/src/contracts/provider.ts  extends{1}.config{1}|2{1}: same shape as OAuth2Config  type{1}|4{1}
+apps  OAuth2Method@packages/apps/src/contracts/provider.ts  extends{1}.config{1}|2{1}: same shape as OAuth2Config  type{1}|5{1}
 apps  OAuth2Method@packages/apps/src/contracts/provider.ts  extends{1}.config{1}|3: {1}
 apps  OAuth2Method@packages/apps/src/contracts/provider.ts  extends{1}.config{1}|3{1}: same shape as OAuth2Config  type{1}|1{1}
 apps  OAuth2Method@packages/apps/src/contracts/provider.ts  extends{1}.config{1}|4: {1}
 apps  OAuth2Method@packages/apps/src/contracts/provider.ts  extends{1}.config{1}|4{1}: same shape as OAuth2Config  type{1}|2{1}
+apps  OAuth2Method@packages/apps/src/contracts/provider.ts  extends{1}.config{1}|5: {1}
+apps  OAuth2Method@packages/apps/src/contracts/provider.ts  extends{1}.config{1}|5{1}: same shape as OAuth2Config  type{1}|3{1}
 apps  OAuth2Method@packages/apps/src/contracts/provider.ts  extends{1}.exposure?: Readonly<Record<string, FieldExposure>> | undefined
 apps  OAuth2Method@packages/apps/src/contracts/provider.ts  extends{1}.request?: ReadonlyArray<Placement> | undefined
 apps  OAuth2Method@packages/apps/src/contracts/provider.ts  extends{1}.response: Response
@@ -2064,13 +2590,15 @@ apps  OAuth2Method@packages/apps/src/contracts/provider.ts type parameters: <Res
 apps  OAuth2Method@packages/apps/src/contracts/provider.ts.clientGuide?: string | undefined
 apps  OAuth2Method@packages/apps/src/contracts/provider.ts.config: {1}
 apps  OAuth2Method@packages/apps/src/contracts/provider.ts.config{1}|1: {1}
-apps  OAuth2Method@packages/apps/src/contracts/provider.ts.config{1}|1{1}: same shape as OAuth2Config  type{1}|3{1}
+apps  OAuth2Method@packages/apps/src/contracts/provider.ts.config{1}|1{1}: same shape as OAuth2Config  type{1}|4{1}
 apps  OAuth2Method@packages/apps/src/contracts/provider.ts.config{1}|2: {1}
-apps  OAuth2Method@packages/apps/src/contracts/provider.ts.config{1}|2{1}: same shape as OAuth2Config  type{1}|4{1}
+apps  OAuth2Method@packages/apps/src/contracts/provider.ts.config{1}|2{1}: same shape as OAuth2Config  type{1}|5{1}
 apps  OAuth2Method@packages/apps/src/contracts/provider.ts.config{1}|3: {1}
 apps  OAuth2Method@packages/apps/src/contracts/provider.ts.config{1}|3{1}: same shape as OAuth2Config  type{1}|1{1}
 apps  OAuth2Method@packages/apps/src/contracts/provider.ts.config{1}|4: {1}
 apps  OAuth2Method@packages/apps/src/contracts/provider.ts.config{1}|4{1}: same shape as OAuth2Config  type{1}|2{1}
+apps  OAuth2Method@packages/apps/src/contracts/provider.ts.config{1}|5: {1}
+apps  OAuth2Method@packages/apps/src/contracts/provider.ts.config{1}|5{1}: same shape as OAuth2Config  type{1}|3{1}
 apps  OAuth2Method@packages/apps/src/contracts/provider.ts.exposure?: Readonly<Record<string, FieldExposure>> | undefined
 apps  OAuth2Method@packages/apps/src/contracts/provider.ts.request?: ReadonlyArray<Placement> | undefined
 apps  OAuth2Method@packages/apps/src/contracts/provider.ts.response: Response
@@ -2332,6 +2860,22 @@ apps  ResolvedAccount@packages/apps/src/contracts/protocols/13.ts  value{1}.gene
 apps  ResolvedAccount@packages/apps/src/contracts/protocols/13.ts  value{1}.id: brand<String, "acc">
 apps  ResolvedAccount@packages/apps/src/contracts/protocols/13.ts  value{1}.method: NonEmptyString
 apps  ResolvedAccount@packages/apps/src/contracts/protocols/13.ts  value{1}.provider: typeof DeclaredProvider@packages/apps/src/contracts/protocols/12.ts
+apps  ResolvedAccount@packages/apps/src/contracts/protocols/14.ts  declared in packages/apps/src/contracts/protocols/14.ts, not exported
+apps  ResolvedAccount@packages/apps/src/contracts/protocols/14.ts  type: (typeof ResolvedAccount)["Type"]
+apps  ResolvedAccount@packages/apps/src/contracts/protocols/14.ts  value: Struct<{1}>
+apps  ResolvedAccount@packages/apps/src/contracts/protocols/14.ts  value{1}.fields: $Record<String, Codec<Json, Json, never, never>>
+apps  ResolvedAccount@packages/apps/src/contracts/protocols/14.ts  value{1}.generation: optionalKey<Int>
+apps  ResolvedAccount@packages/apps/src/contracts/protocols/14.ts  value{1}.id: brand<String, "acc">
+apps  ResolvedAccount@packages/apps/src/contracts/protocols/14.ts  value{1}.method: NonEmptyString
+apps  ResolvedAccount@packages/apps/src/contracts/protocols/14.ts  value{1}.provider: typeof DeclaredProvider@packages/apps/src/contracts/protocols/14.ts
+apps  ResolvedAccount@packages/apps/src/contracts/protocols/15.ts  declared in packages/apps/src/contracts/protocols/15.ts, not exported
+apps  ResolvedAccount@packages/apps/src/contracts/protocols/15.ts  type: (typeof ResolvedAccount)["Type"]
+apps  ResolvedAccount@packages/apps/src/contracts/protocols/15.ts  value: Struct<{1}>
+apps  ResolvedAccount@packages/apps/src/contracts/protocols/15.ts  value{1}.fields: $Record<String, Codec<Json, Json, never, never>>
+apps  ResolvedAccount@packages/apps/src/contracts/protocols/15.ts  value{1}.generation: optionalKey<Int>
+apps  ResolvedAccount@packages/apps/src/contracts/protocols/15.ts  value{1}.id: brand<String, "acc">
+apps  ResolvedAccount@packages/apps/src/contracts/protocols/15.ts  value{1}.method: NonEmptyString
+apps  ResolvedAccount@packages/apps/src/contracts/protocols/15.ts  value{1}.provider: typeof DeclaredProvider@packages/apps/src/contracts/protocols/15.ts
 apps  ResolvedAccount@packages/apps/src/contracts/protocols/6.ts  declared in packages/apps/src/contracts/protocols/6.ts, not exported
 apps  ResolvedAccount@packages/apps/src/contracts/protocols/6.ts  type: (typeof ResolvedAccount)["Type"]
 apps  ResolvedAccount@packages/apps/src/contracts/protocols/6.ts  value: Struct<{1}>
@@ -2351,6 +2895,12 @@ apps  ResolvedAccount@packages/apps/src/contracts/protocols/7.ts  value{1}.provi
 apps  ResolvedAccountSlots@packages/apps/src/contracts/protocols/13.ts  declared in packages/apps/src/contracts/protocols/13.ts, not exported
 apps  ResolvedAccountSlots@packages/apps/src/contracts/protocols/13.ts  type: (typeof ResolvedAccountSlots)["Type"]
 apps  ResolvedAccountSlots@packages/apps/src/contracts/protocols/13.ts  value: $Record<NonEmptyString, Union<readonly [typeof ResolvedAccount@packages/apps/src/contracts/protocols/13.ts, $Array<typeof ResolvedAccount@packages/apps/src/contracts/protocols/13.ts>]>>
+apps  ResolvedAccountSlots@packages/apps/src/contracts/protocols/14.ts  declared in packages/apps/src/contracts/protocols/14.ts, not exported
+apps  ResolvedAccountSlots@packages/apps/src/contracts/protocols/14.ts  type: (typeof ResolvedAccountSlots)["Type"]
+apps  ResolvedAccountSlots@packages/apps/src/contracts/protocols/14.ts  value: $Record<NonEmptyString, Union<readonly [typeof ResolvedAccount@packages/apps/src/contracts/protocols/14.ts, $Array<typeof ResolvedAccount@packages/apps/src/contracts/protocols/14.ts>]>>
+apps  ResolvedAccountSlots@packages/apps/src/contracts/protocols/15.ts  declared in packages/apps/src/contracts/protocols/15.ts, not exported
+apps  ResolvedAccountSlots@packages/apps/src/contracts/protocols/15.ts  type: (typeof ResolvedAccountSlots)["Type"]
+apps  ResolvedAccountSlots@packages/apps/src/contracts/protocols/15.ts  value: $Record<NonEmptyString, Union<readonly [typeof ResolvedAccount@packages/apps/src/contracts/protocols/15.ts, $Array<typeof ResolvedAccount@packages/apps/src/contracts/protocols/15.ts>]>>
 apps  ResolvedAccounts@packages/apps/src/contracts/protocols/1.ts  declared in packages/apps/src/contracts/protocols/1.ts, not exported
 apps  ResolvedAccounts@packages/apps/src/contracts/protocols/1.ts  type: (typeof ResolvedAccounts)["Type"]
 apps  ResolvedAccounts@packages/apps/src/contracts/protocols/1.ts  value: $Record<NonEmptyString, Union<readonly [typeof ResolvedAccount@packages/apps/src/contracts/protocols/1.ts, $Array<typeof ResolvedAccount@packages/apps/src/contracts/protocols/1.ts>]>>
@@ -2362,6 +2912,16 @@ apps  ResolvedAccounts@packages/apps/src/contracts/protocols/13.ts  type: (typeo
 apps  ResolvedAccounts@packages/apps/src/contracts/protocols/13.ts  value: Struct<{1}>
 apps  ResolvedAccounts@packages/apps/src/contracts/protocols/13.ts  value{1}.app: typeof ResolvedAccountSlots@packages/apps/src/contracts/protocols/13.ts
 apps  ResolvedAccounts@packages/apps/src/contracts/protocols/13.ts  value{1}.user: optionalKey<typeof ResolvedAccountSlots@packages/apps/src/contracts/protocols/13.ts>
+apps  ResolvedAccounts@packages/apps/src/contracts/protocols/14.ts  declared in packages/apps/src/contracts/protocols/14.ts, not exported
+apps  ResolvedAccounts@packages/apps/src/contracts/protocols/14.ts  type: (typeof ResolvedAccounts)["Type"]
+apps  ResolvedAccounts@packages/apps/src/contracts/protocols/14.ts  value: Struct<{1}>
+apps  ResolvedAccounts@packages/apps/src/contracts/protocols/14.ts  value{1}.app: typeof ResolvedAccountSlots@packages/apps/src/contracts/protocols/14.ts
+apps  ResolvedAccounts@packages/apps/src/contracts/protocols/14.ts  value{1}.user: optionalKey<typeof ResolvedAccountSlots@packages/apps/src/contracts/protocols/14.ts>
+apps  ResolvedAccounts@packages/apps/src/contracts/protocols/15.ts  declared in packages/apps/src/contracts/protocols/15.ts, not exported
+apps  ResolvedAccounts@packages/apps/src/contracts/protocols/15.ts  type: (typeof ResolvedAccounts)["Type"]
+apps  ResolvedAccounts@packages/apps/src/contracts/protocols/15.ts  value: Struct<{1}>
+apps  ResolvedAccounts@packages/apps/src/contracts/protocols/15.ts  value{1}.app: typeof ResolvedAccountSlots@packages/apps/src/contracts/protocols/15.ts
+apps  ResolvedAccounts@packages/apps/src/contracts/protocols/15.ts  value{1}.user: optionalKey<typeof ResolvedAccountSlots@packages/apps/src/contracts/protocols/15.ts>
 apps  ResolvedAccounts@packages/apps/src/contracts/protocols/6.ts  declared in packages/apps/src/contracts/protocols/6.ts, not exported
 apps  ResolvedAccounts@packages/apps/src/contracts/protocols/6.ts  type: (typeof ResolvedAccounts)["Type"]
 apps  ResolvedAccounts@packages/apps/src/contracts/protocols/6.ts  value: $Record<NonEmptyString, Union<readonly [typeof ResolvedAccount@packages/apps/src/contracts/protocols/6.ts, $Array<typeof ResolvedAccount@packages/apps/src/contracts/protocols/6.ts>]>>
@@ -2475,6 +3035,8 @@ apps  SelectedAccount type parameters: <Context extends HookContext>
 apps  Skill  const, type: same as AppSkillSource
 apps  SkillCatalogResponse@packages/apps/src/contracts/protocols/1.ts  declared in packages/apps/src/contracts/protocols/1.ts, not exported
 apps  SkillCatalogResponse@packages/apps/src/contracts/protocols/1.ts  value: Union<readonly [typeof SkillSources@packages/apps/src/contracts/protocols/1.ts, typeof AppSkills@packages/apps/src/contracts/protocols/1.ts]>
+apps  SkillCatalogResponse@packages/apps/src/contracts/protocols/15.ts  declared in packages/apps/src/contracts/protocols/15.ts, not exported
+apps  SkillCatalogResponse@packages/apps/src/contracts/protocols/15.ts  value: Union<readonly [typeof SkillSources@packages/apps/src/contracts/protocols/15.ts, typeof AppSkills]>
 apps  SkillCatalogResponse@packages/apps/src/contracts/protocols/2.ts  declared in packages/apps/src/contracts/protocols/2.ts, not exported
 apps  SkillCatalogResponse@packages/apps/src/contracts/protocols/2.ts  value: Union<readonly [typeof SkillSources@packages/apps/src/contracts/protocols/2.ts, typeof AppSkills@packages/apps/src/contracts/protocols/1.ts]>
 apps  SkillFile  const, type
@@ -2501,6 +3063,23 @@ apps  SkillLoadFailed@packages/apps/src/contracts/protocols/1.ts  static{1}.stat
 apps  SkillLoadFailed@packages/apps/src/contracts/protocols/1.ts.message: string
 apps  SkillLoadFailed@packages/apps/src/contracts/protocols/1.ts.reason: "changed" | "document" | "encoding" | "limit" | "rate_limited" | "request" | "source"
 apps  SkillLoadFailed@packages/apps/src/contracts/protocols/1.ts.status?: number | undefined
+apps  SkillLoadFailed@packages/apps/src/contracts/protocols/15.ts  declared in packages/apps/src/contracts/protocols/15.ts, not exported
+apps  SkillLoadFailed@packages/apps/src/contracts/protocols/15.ts  extends: {1} & YieldableError
+apps  SkillLoadFailed@packages/apps/src/contracts/protocols/15.ts  extends{1}._tag: "SkillLoadFailed"
+apps  SkillLoadFailed@packages/apps/src/contracts/protocols/15.ts  extends{1}.message?: string | undefined
+apps  SkillLoadFailed@packages/apps/src/contracts/protocols/15.ts  extends{1}.missing?: "ref" | "repository" | undefined
+apps  SkillLoadFailed@packages/apps/src/contracts/protocols/15.ts  extends{1}.reason: "changed" | "document" | "encoding" | "limit" | "rate_limited" | "request" | "source"
+apps  SkillLoadFailed@packages/apps/src/contracts/protocols/15.ts  extends{1}.status?: number | undefined
+apps  SkillLoadFailed@packages/apps/src/contracts/protocols/15.ts  static new: (...args: [{1}, MakeOptions | undefined?]) => SkillLoadFailed@packages/apps/src/contracts/protocols/15.ts
+apps  SkillLoadFailed@packages/apps/src/contracts/protocols/15.ts  static{1}._tag?: "SkillLoadFailed" | undefined
+apps  SkillLoadFailed@packages/apps/src/contracts/protocols/15.ts  static{1}.message?: string | undefined
+apps  SkillLoadFailed@packages/apps/src/contracts/protocols/15.ts  static{1}.missing?: "ref" | "repository" | undefined
+apps  SkillLoadFailed@packages/apps/src/contracts/protocols/15.ts  static{1}.reason: "changed" | "document" | "encoding" | "limit" | "rate_limited" | "request" | "source"
+apps  SkillLoadFailed@packages/apps/src/contracts/protocols/15.ts  static{1}.status?: number | undefined
+apps  SkillLoadFailed@packages/apps/src/contracts/protocols/15.ts.message: string
+apps  SkillLoadFailed@packages/apps/src/contracts/protocols/15.ts.missing?: "ref" | "repository" | undefined
+apps  SkillLoadFailed@packages/apps/src/contracts/protocols/15.ts.reason: "changed" | "document" | "encoding" | "limit" | "rate_limited" | "request" | "source"
+apps  SkillLoadFailed@packages/apps/src/contracts/protocols/15.ts.status?: number | undefined
 apps  SkillLoadFailed@packages/apps/src/contracts/protocols/9.ts  declared in packages/apps/src/contracts/protocols/9.ts, not exported
 apps  SkillLoadFailed@packages/apps/src/contracts/protocols/9.ts  extends: {1} & YieldableError
 apps  SkillLoadFailed@packages/apps/src/contracts/protocols/9.ts  extends{1}._tag: "SkillLoadFailed"
@@ -2523,6 +3102,12 @@ apps  SkillSources@packages/apps/src/contracts/protocols/1.ts  type: (typeof Ski
 apps  SkillSources@packages/apps/src/contracts/protocols/1.ts  value: Struct<{1}>
 apps  SkillSources@packages/apps/src/contracts/protocols/1.ts  value{1}.dynamic: Boolean
 apps  SkillSources@packages/apps/src/contracts/protocols/1.ts  value{1}.skills: typeof AppSkills@packages/apps/src/contracts/protocols/1.ts
+apps  SkillSources@packages/apps/src/contracts/protocols/15.ts  declared in packages/apps/src/contracts/protocols/15.ts, not exported
+apps  SkillSources@packages/apps/src/contracts/protocols/15.ts  type: (typeof SkillSources)["Type"]
+apps  SkillSources@packages/apps/src/contracts/protocols/15.ts  value: Struct<{1}>
+apps  SkillSources@packages/apps/src/contracts/protocols/15.ts  value{1}.cached: optionalKey<Boolean>
+apps  SkillSources@packages/apps/src/contracts/protocols/15.ts  value{1}.dynamic: Boolean
+apps  SkillSources@packages/apps/src/contracts/protocols/15.ts  value{1}.skills: typeof AppSkills
 apps  SkillSources@packages/apps/src/contracts/protocols/2.ts  declared in packages/apps/src/contracts/protocols/2.ts, not exported
 apps  SkillSources@packages/apps/src/contracts/protocols/2.ts  type: (typeof SkillSources)["Type"]
 apps  SkillSources@packages/apps/src/contracts/protocols/2.ts  value: Struct<{1}>
@@ -2580,6 +3165,11 @@ apps  TrustedToolApproval@packages/apps/src/contracts/protocols/1.ts  type: (typ
 apps  TrustedToolApproval@packages/apps/src/contracts/protocols/1.ts  value: Struct<{1}>
 apps  TrustedToolApproval@packages/apps/src/contracts/protocols/1.ts  value{1}.input: Codec<Json, Json, never, never>
 apps  TrustedToolApproval@packages/apps/src/contracts/protocols/1.ts  value{1}.tool: NonEmptyString
+apps  TrustedToolApproval@packages/apps/src/contracts/protocols/15.ts  declared in packages/apps/src/contracts/protocols/15.ts, not exported
+apps  TrustedToolApproval@packages/apps/src/contracts/protocols/15.ts  type: (typeof TrustedToolApproval)["Type"]
+apps  TrustedToolApproval@packages/apps/src/contracts/protocols/15.ts  value: Struct<{1}>
+apps  TrustedToolApproval@packages/apps/src/contracts/protocols/15.ts  value{1}.input: Codec<Json, Json, never, never>
+apps  TrustedToolApproval@packages/apps/src/contracts/protocols/15.ts  value{1}.tool: NonEmptyString
 apps  UiContextFields  declared in packages/apps/src/contracts/ui.ts, not exported
 apps  UiContextFields  value: Struct<{1}>
 apps  UiContextFields  value{1}.accounts: optional<$Record<NonEmptyString, $Array<NonEmptyString>>>
@@ -2836,7 +3426,7 @@ apps  WorkflowStep.runQuery: <Input, Output>(name: string, operation: Operation<
 apps  WorkflowStep.sleep: (name: string, duration: number | string) => Promise<void>
 apps  WorkflowStep.sleepUntil: (name: string, timestamp: Date | number) => Promise<void>
 apps  WorkflowStepContext  type
-apps  WorkflowStepContext  type: Omit<AppContext<Requirements, Scope>, "elicit" | "workflows"> & {1}
+apps  WorkflowStepContext  type: Omit<AppContext<Requirements, Scope>, "blobs" | "elicit" | "workflows"> & {1}
 apps  WorkflowStepContext  type{1}.idempotencyKey: string
 apps  WorkflowStepContext  type{1}.runId: string & Brand<"wfr">
 apps  WorkflowStepContext  type{1}.stepId: string
@@ -2977,18 +3567,23 @@ apps  oauth2{1}|2{1}: same shape as OAuth2Config  type{1}|2{1}
 apps  oauth2{1}|2{2}.request?: RequestPlacements<"access_token"> | undefined
 apps  oauth2{1}|2{2}.request?: RequestPlacements<FieldNameOf<Response>> | undefined
 apps  oauth2{1}|2{2}.response: Response
-apps  oauth2{1}|3: {1} & {2} & ClientGuide & {3}
+apps  oauth2{1}|3: {1} & ClientGuide & {2}
 apps  oauth2{1}|3{1}: same shape as OAuth2Config  type{1}|3{1}
-apps  oauth2{1}|3{2}: same shape as OAuth2Config  type{1}|3{2}
-apps  oauth2{1}|3{3}.request?: RequestPlacements<"access_token"> | undefined
-apps  oauth2{1}|3{3}.request?: RequestPlacements<FieldNameOf<Response>> | undefined
-apps  oauth2{1}|3{3}.response: Response
+apps  oauth2{1}|3{2}.request?: RequestPlacements<"access_token"> | undefined
+apps  oauth2{1}|3{2}.request?: RequestPlacements<FieldNameOf<Response>> | undefined
+apps  oauth2{1}|3{2}.response: Response
 apps  oauth2{1}|4: {1} & {2} & ClientGuide & {3}
 apps  oauth2{1}|4{1}: same shape as OAuth2Config  type{1}|4{1}
-apps  oauth2{1}|4{2}: same shape as OAuth2Config  type{1}|3{2}
+apps  oauth2{1}|4{2}: same shape as OAuth2Config  type{1}|4{2}
 apps  oauth2{1}|4{3}.request?: RequestPlacements<"access_token"> | undefined
 apps  oauth2{1}|4{3}.request?: RequestPlacements<FieldNameOf<Response>> | undefined
 apps  oauth2{1}|4{3}.response: Response
+apps  oauth2{1}|5: {1} & {2} & ClientGuide & {3}
+apps  oauth2{1}|5{1}: same shape as OAuth2Config  type{1}|5{1}
+apps  oauth2{1}|5{2}: same shape as OAuth2Config  type{1}|4{2}
+apps  oauth2{1}|5{3}.request?: RequestPlacements<"access_token"> | undefined
+apps  oauth2{1}|5{3}.request?: RequestPlacements<FieldNameOf<Response>> | undefined
+apps  oauth2{1}|5{3}.response: Response
 apps  oauthOptions.tokenResponse  declared in packages/apps/src/contracts/protocols/oauth.ts, not exported
 apps  oauthOptions.tokenResponse  declared in packages/apps/src/contracts/provider.ts, not exported
 apps  oauthOptions.tokenResponse  value: optionalKey<typeof OAuthTokenResponse>
@@ -3090,26 +3685,70 @@ apps  protocol13.schemas  value.workflowControl: typeof WorkflowControlCommand@p
 apps  protocol13.schemas  value.workflowStep: typeof WorkflowRpcCommand@packages/apps/src/contracts/protocols/1.ts
 apps  protocol13.schemas  value.workflowStepReply: typeof WorkflowRpcResult@packages/apps/src/contracts/protocols/3.ts
 apps  protocol13.schemas  value: object
-apps  protocol14.schemas  declared in packages/apps/src/contracts/protocols/current.ts
-apps  protocol14.schemas  value.accountCheck: typeof AccountCheckResult
-apps  protocol14.schemas  value.accounts: typeof ResolvedAccounts
-apps  protocol14.schemas  value.cacheCommand: typeof CacheCommand@packages/app-cache/src/contracts/cache.ts
-apps  protocol14.schemas  value.cacheReply: typeof CacheReply@packages/app-cache/src/contracts/cache.ts
-apps  protocol14.schemas  value.catalog: typeof HostedCatalog
-apps  protocol14.schemas  value.catalogSummary: typeof HostedCatalogSummary
-apps  protocol14.schemas  value.elicitationReply: typeof ElicitationReply
-apps  protocol14.schemas  value.elicitationRequest: typeof FormElicitation
-apps  protocol14.schemas  value.invocation: typeof HostInvocation
-apps  protocol14.schemas  value.migrate: typeof MigrateResult
-apps  protocol14.schemas  value.request: typeof HostRequest
-apps  protocol14.schemas  value.requirements: typeof DeclaredRequirements
-apps  protocol14.schemas  value.response: typeof HostResponse
-apps  protocol14.schemas  value.sharedCatalog: typeof HostedSharedCatalog
-apps  protocol14.schemas  value.skills: typeof SkillCatalogResponse
-apps  protocol14.schemas  value.workflowControl: typeof WorkflowControlCommand
-apps  protocol14.schemas  value.workflowStep: typeof WorkflowRpcCommand
-apps  protocol14.schemas  value.workflowStepReply: typeof WorkflowRpcResult
+apps  protocol14.schemas  declared in packages/apps/src/contracts/protocols/14.ts
+apps  protocol14.schemas  value.accountCheck: typeof AccountCheckResult@packages/apps/src/contracts/protocols/5.ts
+apps  protocol14.schemas  value.accounts: typeof ResolvedAccounts@packages/apps/src/contracts/protocols/14.ts
+apps  protocol14.schemas  value.cacheCommand: typeof CacheCommand@packages/apps/src/contracts/protocols/12.ts
+apps  protocol14.schemas  value.cacheReply: typeof CacheReply@packages/apps/src/contracts/protocols/11.ts
+apps  protocol14.schemas  value.catalog: typeof HostedCatalog@packages/apps/src/contracts/protocols/13.ts
+apps  protocol14.schemas  value.catalogSummary: typeof HostedCatalogSummary@packages/apps/src/contracts/protocols/13.ts
+apps  protocol14.schemas  value.elicitationReply: typeof ElicitationReply@packages/apps/src/contracts/protocols/1.ts
+apps  protocol14.schemas  value.elicitationRequest: typeof FormElicitation@packages/apps/src/contracts/protocols/1.ts
+apps  protocol14.schemas  value.invocation: typeof HostInvocation@packages/apps/src/contracts/protocols/14.ts
+apps  protocol14.schemas  value.migrate: typeof MigrateResult@packages/apps/src/contracts/protocols/10.ts
+apps  protocol14.schemas  value.request: typeof HostRequest@packages/apps/src/contracts/protocols/13.ts
+apps  protocol14.schemas  value.requirements: typeof DeclaredRequirements@packages/apps/src/contracts/protocols/14.ts
+apps  protocol14.schemas  value.response: typeof HostResponse@packages/apps/src/contracts/protocols/11.ts
+apps  protocol14.schemas  value.sharedCatalog: typeof HostedSharedCatalog@packages/apps/src/contracts/protocols/13.ts
+apps  protocol14.schemas  value.skills: typeof SkillCatalogResponse@packages/apps/src/contracts/protocols/2.ts
+apps  protocol14.schemas  value.workflowControl: typeof WorkflowControlCommand@packages/apps/src/contracts/protocols/1.ts
+apps  protocol14.schemas  value.workflowStep: typeof WorkflowRpcCommand@packages/apps/src/contracts/protocols/1.ts
+apps  protocol14.schemas  value.workflowStepReply: typeof WorkflowRpcResult@packages/apps/src/contracts/protocols/3.ts
 apps  protocol14.schemas  value: object
+apps  protocol15.schemas  declared in packages/apps/src/contracts/protocols/15.ts
+apps  protocol15.schemas  value.accountCheck: typeof AccountCheckResult
+apps  protocol15.schemas  value.accounts: typeof ResolvedAccounts@packages/apps/src/contracts/protocols/15.ts
+apps  protocol15.schemas  value.blobCommand: typeof BlobCommand
+apps  protocol15.schemas  value.blobReply: typeof BlobReply
+apps  protocol15.schemas  value.cacheCommand: typeof CacheCommand@packages/app-cache/src/contracts/cache.ts
+apps  protocol15.schemas  value.cacheReply: typeof CacheReply@packages/app-cache/src/contracts/cache.ts
+apps  protocol15.schemas  value.catalog: typeof HostedCatalog@packages/apps/src/contracts/protocols/15.ts
+apps  protocol15.schemas  value.catalogSummary: typeof HostedCatalogSummary@packages/apps/src/contracts/protocols/15.ts
+apps  protocol15.schemas  value.elicitationReply: typeof ElicitationReply
+apps  protocol15.schemas  value.elicitationRequest: typeof FormElicitation
+apps  protocol15.schemas  value.invocation: typeof HostInvocation@packages/apps/src/contracts/protocols/15.ts
+apps  protocol15.schemas  value.migrate: typeof MigrateResult@packages/apps/src/contracts/protocols/15.ts
+apps  protocol15.schemas  value.request: typeof HostRequest@packages/apps/src/contracts/protocols/15.ts
+apps  protocol15.schemas  value.requirements: typeof DeclaredRequirements@packages/apps/src/contracts/protocols/15.ts
+apps  protocol15.schemas  value.response: typeof HostResponse@packages/apps/src/contracts/protocols/15.ts
+apps  protocol15.schemas  value.sharedCatalog: typeof HostedSharedCatalog@packages/apps/src/contracts/protocols/15.ts
+apps  protocol15.schemas  value.skills: typeof SkillCatalogResponse@packages/apps/src/contracts/protocols/15.ts
+apps  protocol15.schemas  value.workflowControl: typeof WorkflowControlCommand
+apps  protocol15.schemas  value.workflowStep: typeof WorkflowRpcCommand
+apps  protocol15.schemas  value.workflowStepReply: typeof WorkflowRpcResult
+apps  protocol15.schemas  value: object
+apps  protocol16.schemas  declared in packages/apps/src/contracts/protocols/current.ts
+apps  protocol16.schemas  value.accountCheck: typeof AccountCheckResult
+apps  protocol16.schemas  value.accounts: typeof ResolvedAccounts
+apps  protocol16.schemas  value.blobCommand: typeof BlobCommand
+apps  protocol16.schemas  value.blobReply: typeof BlobReply
+apps  protocol16.schemas  value.cacheCommand: typeof CacheCommand@packages/app-cache/src/contracts/cache.ts
+apps  protocol16.schemas  value.cacheReply: typeof CacheReply@packages/app-cache/src/contracts/cache.ts
+apps  protocol16.schemas  value.catalog: typeof HostedCatalog
+apps  protocol16.schemas  value.catalogSummary: typeof HostedCatalogSummary
+apps  protocol16.schemas  value.elicitationReply: typeof ElicitationReply
+apps  protocol16.schemas  value.elicitationRequest: typeof FormElicitation
+apps  protocol16.schemas  value.invocation: typeof HostInvocation
+apps  protocol16.schemas  value.migrate: typeof MigrateResult
+apps  protocol16.schemas  value.request: typeof HostRequest
+apps  protocol16.schemas  value.requirements: typeof DeclaredRequirements
+apps  protocol16.schemas  value.response: typeof HostResponse
+apps  protocol16.schemas  value.sharedCatalog: typeof HostedSharedCatalog
+apps  protocol16.schemas  value.skills: typeof SkillCatalogResponse
+apps  protocol16.schemas  value.workflowControl: typeof WorkflowControlCommand
+apps  protocol16.schemas  value.workflowStep: typeof WorkflowRpcCommand
+apps  protocol16.schemas  value.workflowStepReply: typeof WorkflowRpcResult
+apps  protocol16.schemas  value: object
 apps  protocol2.schemas  declared in packages/apps/src/contracts/protocols/2.ts
 apps  protocol2.schemas  value.cacheCommand: typeof CacheCommand@packages/apps/src/contracts/protocols/1.ts
 apps  protocol2.schemas  value.cacheReply: typeof CacheReply@packages/apps/src/contracts/protocols/1.ts
@@ -3430,6 +4069,7 @@ apps/contracts  ApiErrorResponse  value{1}.code: NonEmptyString
 apps/contracts  ApiErrorResponse  value{1}.message: NonEmptyString
 apps/contracts  ApiErrorResponse  value{1}.recovery: optionalKey<typeof ApiErrorRecovery>
 apps/contracts  ApiErrorResponse  value{1}.status: Int
+apps/contracts  AppBlobs  interface: same as apps  AppBlobs
 apps/contracts  AppEvent  interface
 apps/contracts  AppEvent.description: string
 apps/contracts  AppEvent.filters: Readonly<Record<string, Decoder<unknown, never>>>
@@ -3503,6 +4143,56 @@ apps/contracts  ApprovalResponse  value{1}.action: Literal<"accept">
 apps/contracts  ApprovalResponse  value{1}.content: decodeTo<toType<optional<$Record<String, Union<readonly [String, Finite, Boolean, $Array<String>]>>>>, optionalKey<$Record<String, Union<readonly [String, Finite, Boolean, $Array<String>]>>>, never, never>
 apps/contracts  ApprovalResponse  value{2}._meta: optional<$Record<String, Codec<Json, Json, never, never>>>
 apps/contracts  ApprovalResponse  value{2}.action: Literals<readonly ["cancel", "decline"]>
+apps/contracts  BlobCommand  const, type
+apps/contracts  BlobCommand  type: (typeof BlobCommand)["Type"]
+apps/contracts  BlobCommand  value: Union<readonly [Struct<{1}>, Struct<{2}>, Struct<{3}>, Struct<{4}>, Struct<{5}>, Struct<{6}>, Struct<{7}>]>
+apps/contracts  BlobCommand  value{1}.op: Literal<"limits">
+apps/contracts  BlobCommand  value{2}.body: optionalKey<String>
+apps/contracts  BlobCommand  value{2}.contentType: optionalKey<String>
+apps/contracts  BlobCommand  value{2}.expectedSha256: optionalKey<String>
+apps/contracts  BlobCommand  value{2}.expectedSize: optionalKey<Int>
+apps/contracts  BlobCommand  value{2}.headers: optionalKey<$Record<String, String>>
+apps/contracts  BlobCommand  value{2}.method: optionalKey<String>
+apps/contracts  BlobCommand  value{2}.op: Literal<"fromUrl">
+apps/contracts  BlobCommand  value{2}.url: String
+apps/contracts  BlobCommand  value{3}.bytes: String
+apps/contracts  BlobCommand  value{3}.contentType: optionalKey<String>
+apps/contracts  BlobCommand  value{3}.op: Literal<"create">
+apps/contracts  BlobCommand  value{4}.id: String
+apps/contracts  BlobCommand  value{4}.op: Literal<"stat">
+apps/contracts  BlobCommand  value{5}.expiresInSeconds: optionalKey<Int>
+apps/contracts  BlobCommand  value{5}.filename: optionalKey<String>
+apps/contracts  BlobCommand  value{5}.id: String
+apps/contracts  BlobCommand  value{5}.op: Literal<"url">
+apps/contracts  BlobCommand  value{6}.handle: typeof BlobHandle
+apps/contracts  BlobCommand  value{6}.length: Int
+apps/contracts  BlobCommand  value{6}.offset: Int
+apps/contracts  BlobCommand  value{6}.op: Literal<"read">
+apps/contracts  BlobCommand  value{7}.id: String
+apps/contracts  BlobCommand  value{7}.op: Literal<"delete">
+apps/contracts  BlobError  const, type
+apps/contracts  BlobError  type: (typeof BlobError)["Type"]
+apps/contracts  BlobError  value: Union<readonly [typeof BlobTooLarge, typeof BlobNotFound, typeof BlobExpired, typeof BlobIntegrityError, typeof BlobUpstreamFailed, typeof BlobRangeInvalid, typeof BlobUnavailable]>
+apps/contracts  BlobExpired  class: same as apps  BlobExpired
+apps/contracts  BlobFetchInit  interface: same as apps  BlobFetchInit
+apps/contracts  BlobHandle  const, type: same as apps  BlobHandle
+apps/contracts  BlobIntegrityError  class: same as apps  BlobIntegrityError
+apps/contracts  BlobLimits  const, type: same as apps  BlobLimits
+apps/contracts  BlobLink  const, type: same as apps  BlobLink
+apps/contracts  BlobLinkOptions  interface: same as apps  BlobLinkOptions
+apps/contracts  BlobNotFound  class: same as apps  BlobNotFound
+apps/contracts  BlobRangeInvalid  class: same as apps  BlobRangeInvalid
+apps/contracts  BlobReference  type: same as apps  BlobReference
+apps/contracts  BlobReply  const, type
+apps/contracts  BlobReply  type: (typeof BlobReply)["Type"]
+apps/contracts  BlobReply  value: Union<readonly [Struct<{1}>, Struct<{2}>]>
+apps/contracts  BlobReply  value{1}.ok: Literal<true>
+apps/contracts  BlobReply  value{1}.value: Codec<Json, Json, never, never>
+apps/contracts  BlobReply  value{2}.error: typeof BlobError
+apps/contracts  BlobReply  value{2}.ok: Literal<false>
+apps/contracts  BlobTooLarge  class: same as apps  BlobTooLarge
+apps/contracts  BlobUnavailable  class: same as apps  BlobUnavailable
+apps/contracts  BlobUpstreamFailed  class: same as apps  BlobUpstreamFailed
 apps/contracts  CalendarSchedule  const
 apps/contracts  CalendarSchedule  value: Struct<{1}>
 apps/contracts  CalendarSchedule  value{1}.expression: NonEmptyString
@@ -3547,88 +4237,13 @@ apps/contracts  DeclaredAccountSlots  type: (typeof DeclaredAccountSlots)["Type"
 apps/contracts  DeclaredAccountSlots  value: $Record<NonEmptyString, typeof DeclaredAccountSlot>
 apps/contracts  DeclaredAuthMethod  const, type
 apps/contracts  DeclaredAuthMethod  type: (typeof DeclaredAuthMethod)["Type"]
-apps/contracts  DeclaredAuthMethod  value: Union<readonly [Struct<{1}>, Struct<{2}>, Struct<{3}>, Struct<{4}>, Struct<{5}>]>
-apps/contracts  DeclaredAuthMethod  value{1}.fields: $Record<String, Codec<Json, Json, never, never>>
-apps/contracts  DeclaredAuthMethod  value{1}.guide: optionalKey<String>
-apps/contracts  DeclaredAuthMethod  value{1}.label: String
-apps/contracts  DeclaredAuthMethod  value{1}.plain: optionalKey<$Array<NonEmptyString>>
-apps/contracts  DeclaredAuthMethod  value{1}.raw: optionalKey<$Array<NonEmptyString>>
-apps/contracts  DeclaredAuthMethod  value{1}.request: typeof exposure.request
-apps/contracts  DeclaredAuthMethod  value{1}.type: Literal<"secrets">
-apps/contracts  DeclaredAuthMethod  value{2}.authorizationParams: optionalKey<$Record<String, String>>
-apps/contracts  DeclaredAuthMethod  value{2}.authorizationServerMetadataUrl: optionalKey<String>
-apps/contracts  DeclaredAuthMethod  value{2}.authorizationUrl: optionalKey<Never>
-apps/contracts  DeclaredAuthMethod  value{2}.clientGuide: optionalKey<String>
-apps/contracts  DeclaredAuthMethod  value{2}.discover: String
-apps/contracts  DeclaredAuthMethod  value{2}.grant: optionalKey<Literal<"authorization_code">>
-apps/contracts  DeclaredAuthMethod  value{2}.plain: optionalKey<$Array<NonEmptyString>>
-apps/contracts  DeclaredAuthMethod  value{2}.raw: optionalKey<$Array<NonEmptyString>>
-apps/contracts  DeclaredAuthMethod  value{2}.request: typeof exposure.request
-apps/contracts  DeclaredAuthMethod  value{2}.resource: optionalKey<NullOr<String>>
-apps/contracts  DeclaredAuthMethod  value{2}.response: $Record<String, Codec<Json, Json, never, never>>
-apps/contracts  DeclaredAuthMethod  value{2}.revocationUrl: optionalKey<Never>
-apps/contracts  DeclaredAuthMethod  value{2}.scopeSeparator: optionalKey<String>
-apps/contracts  DeclaredAuthMethod  value{2}.scopes: optionalKey<$Array<String>>
-apps/contracts  DeclaredAuthMethod  value{2}.tokenEndpointAuthMethod: optionalKey<Literals<readonly ["none", "client_secret_post", "client_secret_basic", "client_secret_basic_raw"]>>
-apps/contracts  DeclaredAuthMethod  value{2}.tokenRequestFormat: optionalKey<Literals<readonly ["form", "json"]>>
-apps/contracts  DeclaredAuthMethod  value{2}.tokenResponse: typeof oauthOptions.tokenResponse
-apps/contracts  DeclaredAuthMethod  value{2}.tokenUrl: optionalKey<Never>
-apps/contracts  DeclaredAuthMethod  value{2}.type: Literal<"oauth2">
-apps/contracts  DeclaredAuthMethod  value{3}.authorizationParams: optionalKey<$Record<String, String>>
-apps/contracts  DeclaredAuthMethod  value{3}.authorizationServerMetadataUrl: optionalKey<Never>
-apps/contracts  DeclaredAuthMethod  value{3}.authorizationUrl: String
-apps/contracts  DeclaredAuthMethod  value{3}.clientGuide: optionalKey<String>
-apps/contracts  DeclaredAuthMethod  value{3}.discover: optionalKey<Never>
-apps/contracts  DeclaredAuthMethod  value{3}.grant: optionalKey<Literal<"authorization_code">>
-apps/contracts  DeclaredAuthMethod  value{3}.issuer: optionalKey<String>
-apps/contracts  DeclaredAuthMethod  value{3}.pkce: optionalKey<Literal<false>>
-apps/contracts  DeclaredAuthMethod  value{3}.plain: optionalKey<$Array<NonEmptyString>>
-apps/contracts  DeclaredAuthMethod  value{3}.raw: optionalKey<$Array<NonEmptyString>>
-apps/contracts  DeclaredAuthMethod  value{3}.request: typeof exposure.request
-apps/contracts  DeclaredAuthMethod  value{3}.resource: optionalKey<NullOr<String>>
-apps/contracts  DeclaredAuthMethod  value{3}.response: $Record<String, Codec<Json, Json, never, never>>
-apps/contracts  DeclaredAuthMethod  value{3}.revocationUrl: optionalKey<String>
-apps/contracts  DeclaredAuthMethod  value{3}.scopeSeparator: optionalKey<String>
-apps/contracts  DeclaredAuthMethod  value{3}.scopes: $Array<String>
-apps/contracts  DeclaredAuthMethod  value{3}.tokenEndpointAuthMethod: optionalKey<Literals<readonly ["none", "client_secret_post", "client_secret_basic", "client_secret_basic_raw"]>>
-apps/contracts  DeclaredAuthMethod  value{3}.tokenRequestFormat: optionalKey<Literals<readonly ["form", "json"]>>
-apps/contracts  DeclaredAuthMethod  value{3}.tokenResponse: typeof oauthOptions.tokenResponse
-apps/contracts  DeclaredAuthMethod  value{3}.tokenUrl: String
-apps/contracts  DeclaredAuthMethod  value{3}.type: Literal<"oauth2">
-apps/contracts  DeclaredAuthMethod  value{4}.authorizationServerMetadataUrl: optionalKey<String>
-apps/contracts  DeclaredAuthMethod  value{4}.authorizationUrl: optionalKey<Never>
-apps/contracts  DeclaredAuthMethod  value{4}.clientGuide: optionalKey<String>
-apps/contracts  DeclaredAuthMethod  value{4}.discover: String
-apps/contracts  DeclaredAuthMethod  value{4}.grant: Literal<"client_credentials">
-apps/contracts  DeclaredAuthMethod  value{4}.plain: optionalKey<$Array<NonEmptyString>>
-apps/contracts  DeclaredAuthMethod  value{4}.raw: optionalKey<$Array<NonEmptyString>>
-apps/contracts  DeclaredAuthMethod  value{4}.request: typeof exposure.request
-apps/contracts  DeclaredAuthMethod  value{4}.resource: optionalKey<NullOr<String>>
-apps/contracts  DeclaredAuthMethod  value{4}.response: $Record<String, Codec<Json, Json, never, never>>
-apps/contracts  DeclaredAuthMethod  value{4}.revocationUrl: optionalKey<Never>
-apps/contracts  DeclaredAuthMethod  value{4}.scopeSeparator: optionalKey<String>
-apps/contracts  DeclaredAuthMethod  value{4}.scopes: optionalKey<$Array<String>>
-apps/contracts  DeclaredAuthMethod  value{4}.tokenEndpointAuthMethod: Literals<readonly ["client_secret_post", "client_secret_basic", "client_secret_basic_raw"]>
-apps/contracts  DeclaredAuthMethod  value{4}.tokenRequestFormat: optionalKey<Literals<readonly ["form", "json"]>>
-apps/contracts  DeclaredAuthMethod  value{4}.tokenUrl: optionalKey<Never>
-apps/contracts  DeclaredAuthMethod  value{4}.type: Literal<"oauth2">
-apps/contracts  DeclaredAuthMethod  value{5}.authorizationServerMetadataUrl: optionalKey<Never>
-apps/contracts  DeclaredAuthMethod  value{5}.authorizationUrl: optionalKey<Never>
-apps/contracts  DeclaredAuthMethod  value{5}.clientGuide: optionalKey<String>
-apps/contracts  DeclaredAuthMethod  value{5}.discover: optionalKey<Never>
-apps/contracts  DeclaredAuthMethod  value{5}.grant: Literal<"client_credentials">
-apps/contracts  DeclaredAuthMethod  value{5}.plain: optionalKey<$Array<NonEmptyString>>
-apps/contracts  DeclaredAuthMethod  value{5}.raw: optionalKey<$Array<NonEmptyString>>
-apps/contracts  DeclaredAuthMethod  value{5}.request: typeof exposure.request
-apps/contracts  DeclaredAuthMethod  value{5}.resource: optionalKey<NullOr<String>>
-apps/contracts  DeclaredAuthMethod  value{5}.response: $Record<String, Codec<Json, Json, never, never>>
-apps/contracts  DeclaredAuthMethod  value{5}.revocationUrl: optionalKey<String>
-apps/contracts  DeclaredAuthMethod  value{5}.scopeSeparator: optionalKey<String>
-apps/contracts  DeclaredAuthMethod  value{5}.scopes: $Array<String>
-apps/contracts  DeclaredAuthMethod  value{5}.tokenEndpointAuthMethod: Literals<readonly ["client_secret_post", "client_secret_basic", "client_secret_basic_raw"]>
-apps/contracts  DeclaredAuthMethod  value{5}.tokenRequestFormat: optionalKey<Literals<readonly ["form", "json"]>>
-apps/contracts  DeclaredAuthMethod  value{5}.tokenUrl: String
-apps/contracts  DeclaredAuthMethod  value{5}.type: Literal<"oauth2">
+apps/contracts  DeclaredAuthMethod  value: Union<readonly [Struct<{1}>, Struct<{2}>, Struct<{3}>, Struct<{4}>, Struct<{5}>, Struct<{6}>]>
+apps/contracts  DeclaredAuthMethod  value{1}: same shape as apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{1}
+apps/contracts  DeclaredAuthMethod  value{2}: same shape as apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{2}
+apps/contracts  DeclaredAuthMethod  value{3}: same shape as apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{3}
+apps/contracts  DeclaredAuthMethod  value{4}: same shape as apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{4}
+apps/contracts  DeclaredAuthMethod  value{5}: same shape as apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/14.ts  value{5}
+apps/contracts  DeclaredAuthMethod  value{6}: same shape as apps  DeclaredAuthMethod@packages/apps/src/contracts/protocols/15.ts  value{6}
 apps/contracts  DeclaredEvent  const, type
 apps/contracts  DeclaredEvent  type: (typeof DeclaredEvent)["Type"]
 apps/contracts  DeclaredEvent  value: Struct<{1}>
@@ -3781,11 +4396,23 @@ apps/contracts  HostAccountsInvalid  extends: {1} & YieldableError
 apps/contracts  HostAccountsInvalid  extends{1}._tag: "HostAccountsInvalid"
 apps/contracts  HostAccountsInvalid  static new: (...args: [undefined | {1}?, MakeOptions | undefined?]) => HostAccountsInvalid
 apps/contracts  HostAccountsInvalid  static{1}._tag?: "HostAccountsInvalid" | undefined
+apps/contracts  HostBlobs  interface
+apps/contracts  HostBlobs.create: (bytes: Uint8Array<ArrayBufferLike>, options: {1}) => Effect<BlobHandle, BlobExpired | BlobIntegrityError | BlobNotFound | BlobRangeInvalid | BlobTooLarge | BlobUnavailable | BlobUpstreamFailed, never>
+apps/contracts  HostBlobs.create{1}.contentType?: string | undefined
+apps/contracts  HostBlobs.delete: (id: string) => Effect<void, BlobExpired | BlobIntegrityError | BlobNotFound | BlobRangeInvalid | BlobTooLarge | BlobUnavailable | BlobUpstreamFailed, never>
+apps/contracts  HostBlobs.fromUrl: (url: string, init: BlobFetchInit) => Effect<BlobHandle, BlobExpired | BlobIntegrityError | BlobNotFound | BlobRangeInvalid | BlobTooLarge | BlobUnavailable | BlobUpstreamFailed, never>
+apps/contracts  HostBlobs.limits: Effect<BlobLimits, BlobExpired | BlobIntegrityError | BlobNotFound | BlobRangeInvalid | BlobTooLarge | BlobUnavailable | BlobUpstreamFailed, never>
+apps/contracts  HostBlobs.read: (handle: BlobHandle, range: {1}) => Effect<Uint8Array<ArrayBufferLike>, BlobExpired | BlobIntegrityError | BlobNotFound | BlobRangeInvalid | BlobTooLarge | BlobUnavailable | BlobUpstreamFailed, never>
+apps/contracts  HostBlobs.read{1}.length: number
+apps/contracts  HostBlobs.read{1}.offset: number
+apps/contracts  HostBlobs.stat: (id: string) => Effect<BlobHandle, BlobExpired | BlobIntegrityError | BlobNotFound | BlobRangeInvalid | BlobTooLarge | BlobUnavailable | BlobUpstreamFailed, never>
+apps/contracts  HostBlobs.url: (id: string, options: BlobLinkOptions) => Effect<BlobLink, BlobExpired | BlobIntegrityError | BlobNotFound | BlobRangeInvalid | BlobTooLarge | BlobUnavailable | BlobUpstreamFailed, never>
 apps/contracts  HostCallError  const
 apps/contracts  HostCallError  value: Union<readonly [typeof OpenapiResponseError, typeof WorkflowFailure, typeof HostInspectError, typeof HostToolNotFound, typeof HostOperationNotFound, typeof HostKindMismatch, typeof HostOperationFailed, typeof DatabaseLimitExceeded, typeof HostInputInvalid, typeof HostOutputInvalid, typeof HostToolBlocked, typeof HostToolApprovalRequired, typeof HostToolPolicyFailed, typeof ElicitationFailed]>
 apps/contracts  HostContext  interface
 apps/contracts  HostContext.accounts: Redacted<HostAccounts>
 apps/contracts  HostContext.approval?: TrustedToolApproval | undefined
+apps/contracts  HostContext.blobs?: HostBlobs | undefined
 apps/contracts  HostContext.cache?: HostCache | undefined
 apps/contracts  HostContext.deadline?: number | undefined
 apps/contracts  HostContext.elicitation?: ElicitationHandler | undefined
@@ -3799,17 +4426,17 @@ apps/contracts  HostDataError  const
 apps/contracts  HostDataError  value: Union<readonly [typeof OpenapiResponseError, typeof WorkflowFailure, typeof HostInspectError, typeof HostToolNotFound, typeof HostOperationNotFound, typeof HostKindMismatch, typeof HostOperationFailed, typeof DatabaseLimitExceeded, typeof HostInputInvalid, typeof HostOutputInvalid, typeof HostToolBlocked, typeof HostToolApprovalRequired, typeof HostToolPolicyFailed, typeof ElicitationFailed]>
 apps/contracts  HostDeclarationInvalid  class
 apps/contracts  HostDeclarationInvalid  extends: {1} & YieldableError
-apps/contracts  HostDeclarationInvalid  extends{1}: same shape as apps  HostDeclarationInvalid@packages/apps/src/contracts/protocols/8.ts  extends{1}
+apps/contracts  HostDeclarationInvalid  extends{1}: same shape as apps  HostDeclarationInvalid@packages/apps/src/contracts/protocols/15.ts  extends{1}
 apps/contracts  HostDeclarationInvalid  static new: (...args: [undefined | {1}?, MakeOptions | undefined?]) => HostDeclarationInvalid
-apps/contracts  HostDeclarationInvalid  static{1}: same shape as apps  HostDeclarationInvalid@packages/apps/src/contracts/protocols/8.ts  static{1}
+apps/contracts  HostDeclarationInvalid  static{1}: same shape as apps  HostDeclarationInvalid@packages/apps/src/contracts/protocols/15.ts  static{1}
 apps/contracts  HostError  const, type
 apps/contracts  HostError  type: (typeof HostError)["Type"]
 apps/contracts  HostError  value: Union<readonly [typeof OpenapiResponseError, typeof ProviderError, typeof McpError, typeof SkillLoadFailed, typeof WorkflowFailure, typeof HostRequestInvalid, typeof HostAccountsInvalid, typeof HostDeclarationInvalid, typeof HostEvaluationFailed, typeof HostOperationNotFound, typeof HostOperationFailed, typeof DatabaseLimitExceeded, typeof DatabaseFieldReserved, typeof HostToolNotFound, typeof HostInputInvalid, typeof HostOutputInvalid, typeof HostToolBlocked, typeof HostToolApprovalRequired, typeof HostToolPolicyFailed, typeof ElicitationFailed, typeof HostKindMismatch]>
 apps/contracts  HostEvaluationFailed  class
 apps/contracts  HostEvaluationFailed  extends: {1} & YieldableError
-apps/contracts  HostEvaluationFailed  extends{1}: same shape as apps  HostEvaluationFailed@packages/apps/src/contracts/protocols/8.ts  extends{1}
+apps/contracts  HostEvaluationFailed  extends{1}: same shape as apps  HostEvaluationFailed@packages/apps/src/contracts/protocols/15.ts  extends{1}
 apps/contracts  HostEvaluationFailed  static new: (...args: [undefined | {1}?, MakeOptions | undefined?]) => HostEvaluationFailed
-apps/contracts  HostEvaluationFailed  static{1}: same shape as apps  HostEvaluationFailed@packages/apps/src/contracts/protocols/8.ts  static{1}
+apps/contracts  HostEvaluationFailed  static{1}: same shape as apps  HostEvaluationFailed@packages/apps/src/contracts/protocols/15.ts  static{1}
 apps/contracts  HostInputInvalid  class
 apps/contracts  HostInputInvalid  extends: {1} & YieldableError
 apps/contracts  HostInputInvalid  extends{1}._tag: "HostInputInvalid"
@@ -3845,9 +4472,9 @@ apps/contracts  HostKindMismatch.requested: "mutation" | "query"
 apps/contracts  HostKindMismatch.tool: string
 apps/contracts  HostOperationFailed  class
 apps/contracts  HostOperationFailed  extends: {1} & YieldableError
-apps/contracts  HostOperationFailed  extends{1}: same shape as apps  HostOperationFailed@packages/apps/src/contracts/protocols/8.ts  extends{1}
+apps/contracts  HostOperationFailed  extends{1}: same shape as apps  HostOperationFailed@packages/apps/src/contracts/protocols/15.ts  extends{1}
 apps/contracts  HostOperationFailed  static new: (...args: [undefined | {1}?, MakeOptions | undefined?]) => HostOperationFailed
-apps/contracts  HostOperationFailed  static{1}: same shape as apps  HostOperationFailed@packages/apps/src/contracts/protocols/8.ts  static{1}
+apps/contracts  HostOperationFailed  static{1}: same shape as apps  HostOperationFailed@packages/apps/src/contracts/protocols/15.ts  static{1}
 apps/contracts  HostOperationNotFound  class
 apps/contracts  HostOperationNotFound  extends: {1} & YieldableError
 apps/contracts  HostOperationNotFound  extends{1}._tag: "HostOperationNotFound"
@@ -3952,32 +4579,12 @@ apps/contracts  HostedSharedCatalog  value{1}.tools: $Array<typeof HostedSharedT
 apps/contracts  HostedSharedTool  const, type
 apps/contracts  HostedSharedTool  type: (typeof HostedSharedTool)["Type"]
 apps/contracts  HostedSharedTool  value: Struct<{1}>
-apps/contracts  HostedSharedTool  value{1}._meta: optionalKey<$Record<String, Codec<Json, Json, never, never>>>
-apps/contracts  HostedSharedTool  value{1}.annotations: optionalKey<typeof ToolAnnotations>
-apps/contracts  HostedSharedTool  value{1}.description: String
-apps/contracts  HostedSharedTool  value{1}.inputSchema: $Record<String, Codec<Json, Json, never, never>>
-apps/contracts  HostedSharedTool  value{1}.kindConfirmed: optionalKey<Boolean>
-apps/contracts  HostedSharedTool  value{1}.name: NonEmptyString
-apps/contracts  HostedSharedTool  value{1}.outputSchema: optionalKey<$Record<String, Codec<Json, Json, never, never>>>
-apps/contracts  HostedSharedTool  value{1}.readOnly: optionalKey<Boolean>
-apps/contracts  HostedSharedTool  value{1}.router: optionalKey<NonEmptyString>
-apps/contracts  HostedSharedTool  value{1}.schedules: optionalKey<$Array<typeof OperationSchedule>>
-apps/contracts  HostedSharedTool  value{1}.shared: optionalKey<$Array<Literals<readonly ["inputSchema", "outputSchema"]>>>
-apps/contracts  HostedSharedTool  value{1}.tags: optionalKey<$Array<NonEmptyString>>
-apps/contracts  HostedSharedTool  value{1}.title: optionalKey<String>
+apps/contracts  HostedSharedTool  value{1}: same shape as apps  HostedSharedTool@packages/apps/src/contracts/protocols/15.ts  value{1}
 apps/contracts  HostedTool  const, type: same as apps  OperationDescription
 apps/contracts  HostedToolSummary  const, type
 apps/contracts  HostedToolSummary  type: (typeof HostedToolSummary)["Type"]
 apps/contracts  HostedToolSummary  value: Struct<{1}>
-apps/contracts  HostedToolSummary  value{1}.annotations: optionalKey<typeof ToolAnnotations>
-apps/contracts  HostedToolSummary  value{1}.description: String
-apps/contracts  HostedToolSummary  value{1}.kindConfirmed: optionalKey<Boolean>
-apps/contracts  HostedToolSummary  value{1}.name: NonEmptyString
-apps/contracts  HostedToolSummary  value{1}.readOnly: optionalKey<Boolean>
-apps/contracts  HostedToolSummary  value{1}.router: optionalKey<NonEmptyString>
-apps/contracts  HostedToolSummary  value{1}.schedules: optionalKey<$Array<typeof OperationSchedule>>
-apps/contracts  HostedToolSummary  value{1}.tags: optionalKey<$Array<NonEmptyString>>
-apps/contracts  HostedToolSummary  value{1}.title: optionalKey<String>
+apps/contracts  HostedToolSummary  value{1}: same shape as apps  HostedToolSummary@packages/apps/src/contracts/protocols/15.ts  value{1}
 apps/contracts  HostedWebhook  const
 apps/contracts  HostedWebhook  value: Struct<{1}>
 apps/contracts  HostedWebhook  value{1}.account: NonEmptyString
@@ -4040,14 +4647,9 @@ apps/contracts  McpClientLimits  value{1}.maxTools: Int
 apps/contracts  McpClientLimits  value{1}.timeoutMs: Int
 apps/contracts  McpError  class
 apps/contracts  McpError  extends: {1} & YieldableError
-apps/contracts  McpError  extends{1}._tag: "McpError"
-apps/contracts  McpError  extends{1}.phase: "call" | "connect" | "discover" | "schema" | "transport"
-apps/contracts  McpError  extends{1}.reason: "invalid_input" | "invalid_response" | "request" | "timeout" | "unauthorized"
-apps/contracts  McpError  extends{1}.session?: true | undefined
-apps/contracts  McpError  extends{1}.status?: number | undefined
-apps/contracts  McpError  extends{1}.upstream?: UpstreamError | undefined
+apps/contracts  McpError  extends{1}: same shape as apps  McpError@packages/apps/src/contracts/protocols/15.ts  extends{1}
 apps/contracts  McpError  static new: (...args: [{1}, MakeOptions | undefined?]) => McpError
-apps/contracts  McpError  static{1}: same shape as apps  McpError@packages/apps/src/contracts/protocols/9.ts  static{1}
+apps/contracts  McpError  static{1}: same shape as apps  McpError@packages/apps/src/contracts/protocols/15.ts  static{1}
 apps/contracts  McpError.phase: "call" | "connect" | "discover" | "schema" | "transport"
 apps/contracts  McpError.reason: "invalid_input" | "invalid_response" | "request" | "timeout" | "unauthorized"
 apps/contracts  McpError.session?: true | undefined
@@ -4250,14 +4852,34 @@ apps/contracts  ResolvedAccountsInput.app[string]{1}|1{1}.provider.auth[string]{
 apps/contracts  ResolvedAccountsInput.app[string]{1}|1{1}.provider.auth[string]{1}|4{1}.tokenUrl: string
 apps/contracts  ResolvedAccountsInput.app[string]{1}|1{1}.provider.auth[string]{1}|4{1}.type: "oauth2"
 apps/contracts  ResolvedAccountsInput.app[string]{1}|1{1}.provider.auth[string]{1}|5: {1}
-apps/contracts  ResolvedAccountsInput.app[string]{1}|1{1}.provider.auth[string]{1}|5{1}.fields: object
-apps/contracts  ResolvedAccountsInput.app[string]{1}|1{1}.provider.auth[string]{1}|5{1}.fields[string]: Json
-apps/contracts  ResolvedAccountsInput.app[string]{1}|1{1}.provider.auth[string]{1}|5{1}.guide?: string | undefined
-apps/contracts  ResolvedAccountsInput.app[string]{1}|1{1}.provider.auth[string]{1}|5{1}.label: string
+apps/contracts  ResolvedAccountsInput.app[string]{1}|1{1}.provider.auth[string]{1}|5{1}.authorizationServerMetadataUrl?: undefined
+apps/contracts  ResolvedAccountsInput.app[string]{1}|1{1}.provider.auth[string]{1}|5{1}.authorizationUrl?: undefined
+apps/contracts  ResolvedAccountsInput.app[string]{1}|1{1}.provider.auth[string]{1}|5{1}.clientGuide?: string | undefined
+apps/contracts  ResolvedAccountsInput.app[string]{1}|1{1}.provider.auth[string]{1}|5{1}.discover?: undefined
+apps/contracts  ResolvedAccountsInput.app[string]{1}|1{1}.provider.auth[string]{1}|5{1}.grant: "jwt_bearer"
 apps/contracts  ResolvedAccountsInput.app[string]{1}|1{1}.provider.auth[string]{1}|5{1}.plain?: ReadonlyArray<string> | undefined
 apps/contracts  ResolvedAccountsInput.app[string]{1}|1{1}.provider.auth[string]{1}|5{1}.raw?: ReadonlyArray<string> | undefined
 apps/contracts  ResolvedAccountsInput.app[string]{1}|1{1}.provider.auth[string]{1}|5{1}.request?: ReadonlyArray<(recursive) | (recursive)> | undefined
-apps/contracts  ResolvedAccountsInput.app[string]{1}|1{1}.provider.auth[string]{1}|5{1}.type: "secrets"
+apps/contracts  ResolvedAccountsInput.app[string]{1}|1{1}.provider.auth[string]{1}|5{1}.resource?: undefined
+apps/contracts  ResolvedAccountsInput.app[string]{1}|1{1}.provider.auth[string]{1}|5{1}.response: object
+apps/contracts  ResolvedAccountsInput.app[string]{1}|1{1}.provider.auth[string]{1}|5{1}.response[string]: Json
+apps/contracts  ResolvedAccountsInput.app[string]{1}|1{1}.provider.auth[string]{1}|5{1}.revocationUrl?: undefined
+apps/contracts  ResolvedAccountsInput.app[string]{1}|1{1}.provider.auth[string]{1}|5{1}.scopeSeparator?: string | undefined
+apps/contracts  ResolvedAccountsInput.app[string]{1}|1{1}.provider.auth[string]{1}|5{1}.scopes: ReadonlyArray<string>
+apps/contracts  ResolvedAccountsInput.app[string]{1}|1{1}.provider.auth[string]{1}|5{1}.subject?: "optional" | "required" | undefined
+apps/contracts  ResolvedAccountsInput.app[string]{1}|1{1}.provider.auth[string]{1}|5{1}.tokenEndpointAuthMethod?: undefined
+apps/contracts  ResolvedAccountsInput.app[string]{1}|1{1}.provider.auth[string]{1}|5{1}.tokenRequestFormat?: undefined
+apps/contracts  ResolvedAccountsInput.app[string]{1}|1{1}.provider.auth[string]{1}|5{1}.tokenUrl: string
+apps/contracts  ResolvedAccountsInput.app[string]{1}|1{1}.provider.auth[string]{1}|5{1}.type: "oauth2"
+apps/contracts  ResolvedAccountsInput.app[string]{1}|1{1}.provider.auth[string]{1}|6: {1}
+apps/contracts  ResolvedAccountsInput.app[string]{1}|1{1}.provider.auth[string]{1}|6{1}.fields: object
+apps/contracts  ResolvedAccountsInput.app[string]{1}|1{1}.provider.auth[string]{1}|6{1}.fields[string]: Json
+apps/contracts  ResolvedAccountsInput.app[string]{1}|1{1}.provider.auth[string]{1}|6{1}.guide?: string | undefined
+apps/contracts  ResolvedAccountsInput.app[string]{1}|1{1}.provider.auth[string]{1}|6{1}.label: string
+apps/contracts  ResolvedAccountsInput.app[string]{1}|1{1}.provider.auth[string]{1}|6{1}.plain?: ReadonlyArray<string> | undefined
+apps/contracts  ResolvedAccountsInput.app[string]{1}|1{1}.provider.auth[string]{1}|6{1}.raw?: ReadonlyArray<string> | undefined
+apps/contracts  ResolvedAccountsInput.app[string]{1}|1{1}.provider.auth[string]{1}|6{1}.request?: ReadonlyArray<(recursive) | (recursive)> | undefined
+apps/contracts  ResolvedAccountsInput.app[string]{1}|1{1}.provider.auth[string]{1}|6{1}.type: "secrets"
 apps/contracts  ResolvedAccountsInput.app[string]{1}|1{1}.provider.hosts?: ReadonlyArray<string> | undefined
 apps/contracts  ResolvedAccountsInput.app[string]{1}|1{1}.provider.name: string
 apps/contracts  ResolvedAccountsInput.app[string]{1}|1{1}.provider: object
@@ -4608,7 +5230,7 @@ apps/contracts  exactApprovalElicitation  signature: (toolName: string, input: J
 apps/contracts  fieldDescriptions  const
 apps/contracts  fieldDescriptions  signature: (document: typeof openapiBinaryResultSchema) => ReadonlyArray<readonly [string, string]>
 apps/contracts  frameworkProtocol  const
-apps/contracts  frameworkProtocol  value: 14
+apps/contracts  frameworkProtocol  value: 16
 apps/contracts  helpTextLimits  const
 apps/contracts  helpTextLimits  value.description: 1000
 apps/contracts  helpTextLimits  value.guide: 4000
@@ -4632,6 +5254,8 @@ apps/contracts  maxApiErrorInstructionsLength  const
 apps/contracts  maxApiErrorInstructionsLength  value: 4096
 apps/contracts  maxApiErrorMessageLength  const
 apps/contracts  maxApiErrorMessageLength  value: 4096
+apps/contracts  maxBlobRequestBodyBytes  const
+apps/contracts  maxBlobRequestBodyBytes  value: number
 apps/contracts  maxFailureFieldLength  const
 apps/contracts  maxFailureFieldLength  value: 256
 apps/contracts  maxFailureFields  const
@@ -4680,6 +5304,14 @@ apps/contracts  protocol14  const
 apps/contracts  protocol14  value.schemas: typeof protocol14.schemas
 apps/contracts  protocol14  value.version: 14
 apps/contracts  protocol14  value: object
+apps/contracts  protocol15  const
+apps/contracts  protocol15  value.schemas: typeof protocol15.schemas
+apps/contracts  protocol15  value.version: 15
+apps/contracts  protocol15  value: object
+apps/contracts  protocol16  const
+apps/contracts  protocol16  value.schemas: typeof protocol16.schemas
+apps/contracts  protocol16  value.version: 16
+apps/contracts  protocol16  value: object
 apps/contracts  protocol2  const
 apps/contracts  protocol2  value.schemas: typeof protocol2.schemas
 apps/contracts  protocol2  value.version: 2
@@ -4858,6 +5490,8 @@ apps/host  createIsolatedAppHandler  signature: (app: unknown) => (request: Requ
 apps/host  entry packages/apps/src/host.ts
 apps/host  hostContext  const
 apps/host  hostContext  signature: (accounts: ResolvedAccountsInput, approval?: unknown) => HostContext
+apps/host  isolatedBlobs  const
+apps/host  isolatedBlobs  signature: (deliver: (request: unknown) => Promise<unknown>) => HostBlobs
 apps/host  isolatedCacheSession  const
 apps/host  isolatedCacheSession  signature: (callback: (input: unknown) => Promise<unknown>) => {1}
 apps/host  isolatedCacheSession{1}.cache: HostCache
@@ -4890,9 +5524,9 @@ apps/mcp  McpCredentialsUnverified  static{1}.anonymous: "answered" | McpError |
 apps/mcp  McpCredentialsUnverified.anonymous: "answered" | McpError | ProviderError
 apps/mcp  McpError  class
 apps/mcp  McpError  extends: {1} & YieldableError
-apps/mcp  McpError  extends{1}: same shape as apps/contracts  McpError  extends{1}
+apps/mcp  McpError  extends{1}: same shape as apps  McpError@packages/apps/src/contracts/protocols/15.ts  extends{1}
 apps/mcp  McpError  static new: (...args: [{1}, MakeOptions | undefined?]) => McpError
-apps/mcp  McpError  static{1}: same shape as apps  McpError@packages/apps/src/contracts/protocols/9.ts  static{1}
+apps/mcp  McpError  static{1}: same shape as apps  McpError@packages/apps/src/contracts/protocols/15.ts  static{1}
 apps/mcp  McpError.phase: "call" | "connect" | "discover" | "schema" | "transport"
 apps/mcp  McpError.reason: "invalid_input" | "invalid_response" | "request" | "timeout" | "unauthorized"
 apps/mcp  McpError.session?: true | undefined
@@ -5661,6 +6295,14 @@ apps/ui/contracts  loopbackHostname  const
 apps/ui/contracts  loopbackHostname  signature: (hostname: string) => boolean
 apps/ui/contracts  parseDesktopInstallLink  const
 apps/ui/contracts  parseDesktopInstallLink  signature: (value: string) => DesktopInstallLink | undefined
+apps/ui/serving  RangedFile  interface
+apps/ui/serving  RangedFile type parameters: <E>
+apps/ui/serving  RangedFile.contentType: string
+apps/ui/serving  RangedFile.etag: string
+apps/ui/serving  RangedFile.read: (range: undefined | {1}) => Effect<Stream<Uint8Array<ArrayBufferLike>, unknown, never>, E, never>
+apps/ui/serving  RangedFile.read{1}.length: number
+apps/ui/serving  RangedFile.read{1}.offset: number
+apps/ui/serving  RangedFile.size: number
 apps/ui/serving  appAsset  const
 apps/ui/serving  appAsset  signature: (asset: AppUiFile | AppUiStoredFile | undefined, build: string, path: string) => Effect<HttpServerResponse, UiFailed, HttpServerRequest>
 apps/ui/serving  appDocument  const
@@ -5678,9 +6320,13 @@ apps/ui/serving  appIcon  const
 apps/ui/serving  appIcon  signature: (asset: AppUiFile | AppUiStoredFile | undefined, build: string) => Effect<HttpServerResponse, UiFailed, HttpServerRequest>
 apps/ui/serving  appUiPages  const
 apps/ui/serving  appUiPages  signature: <E, R>(asset: (path: string) => Effect<AppUiFile | AppUiStoredFile | undefined, E, R>) => Effect<AppUiPages, E | UiFailed, R>
+apps/ui/serving  appWatchScript  const
+apps/ui/serving  appWatchScript  value: "\"use strict\";(()=>{var c=()=>{let s=document.getElementById(\"executor-context\")?.textContent;if(!s)return;let n=JSON.parse(s);if(typeof n!=\"object\"||n===null||!(\"version\"in n))return;let r=n.version;if(typeof r!=\"string\"||r.length===0)return;let t=new EventSource(\"/_executor/version\"),d=!1,o=()=>{d||(d=!0,t.close(),location.reload())};t.addEventListener(\"version\",i=>{let e=JSON.parse(i.data);typeof e==\"object\"&&e!==null&&\"version\"in e&&(e.version===null||typeof e.version==\"string\")&&e.version!==r&&o()}),t.addEventListener(\"revoked\",o),window.addEventListener(\"executor:deployment-changed\",o),window.addEventListener(\"pagehide\",()=>t.close(),{once:!0}),window.addEventListener(\"pageshow\",i=>{i.persisted&&o()})};c();})();"
 apps/ui/serving  assetPath  const
 apps/ui/serving  assetPath  signature: (path: string) => Option<string>
 apps/ui/serving  entry packages/apps/src/ui-serving.ts
+apps/ui/serving  serveRangedFile  const
+apps/ui/serving  serveRangedFile  signature: <E>(file: RangedFile<E>, headers: typeof contentTypes) => Effect<HttpServerResponse, E, HttpServerRequest>
 apps/ui/serving  storedAppFile  const
 apps/ui/serving  storedAppFile  signature: <E1, E2>(stored: {1}, read: (range: AppUiRange | undefined) => Effect<Option<{2}>, E2, never>) => AppUiStoredFile
 apps/ui/serving  storedAppFile{1}.contentType: string

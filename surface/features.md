@@ -18,28 +18,28 @@ Generated from the feature map in `journeys/src/features` by `bun run features`.
 
 ## Counts
 
-- features: 74
-- behaviors: 361
+- features: 80
+- behaviors: 407
 - features on `local-web`: 36
-- features on `cloud-web`: 54
-- features on `self-host-web`: 49
-- features on `local-api`: 26
-- features on `cloud-api`: 24
-- features on `self-host-api`: 24
+- features on `cloud-web`: 57
+- features on `self-host-web`: 52
+- features on `local-api`: 28
+- features on `cloud-api`: 27
+- features on `self-host-api`: 28
 - features on `desktop`: 10
-- features on `cli`: 17
-- features on `mcp`: 6
+- features on `cli`: 20
+- features on `mcp`: 8
 - features on `docs`: 1
 - features on `marketing`: 2
 - claimed local web routes: 18
-- claimed Cloud web routes: 36
-- claimed self-host web routes: 32
+- claimed Cloud web routes: 38
+- claimed self-host web routes: 34
 - claimed docs routes: 2
 - claimed marketing routes: 6
-- claimed local HTTP endpoints: 214
-- claimed Cloud HTTP endpoints: 182
-- claimed self-host HTTP endpoints: 143
-- claimed CLI commands: 38
+- claimed local HTTP endpoints: 219
+- claimed Cloud HTTP endpoints: 196
+- claimed self-host HTTP endpoints: 160
+- claimed CLI commands: 42
 - claimed MCP tools: 6
 - claimed IPC channels: 9
 
@@ -428,6 +428,111 @@ Generated from the feature map in `journeys/src/features` by `bun run features`.
 - behavior `api-register` works: The API registers, lists, updates and removes OAuth clients.
 - behavior `api-register` proof: A client registered through the API is offered when an account signs in with OAuth.
 - behavior `api-register` only on: `local-api`, `cloud-api`, `self-host-api`
+
+## activity.fork-task-insights
+
+- title: Tasks
+- summary: See what agents did for each task, call by call, with masked arguments and responses, and choose what is recorded and for how long.
+- surfaces: `cloud-web`, `self-host-web`, `cloud-api`, `self-host-api`, `mcp`
+- reach `cloud-web` 1: Sidebar › Tasks › A task
+- reach `cloud-web` 1 web-route: `/org/$organizationSlug/tasks`
+- reach `cloud-web` 1 http: `GET /api/organizations/:organization/tasks`
+- reach `cloud-web` 1 http: `GET /api/organizations/:organization/tasks/detail`
+- reach `cloud-web` 2: Sidebar › Settings › Task insights
+- reach `cloud-web` 2 web-route: `/org/$organizationSlug/organization`
+- reach `cloud-web` 2 http: `GET /api/organizations/:organization/task-insights-settings`
+- reach `cloud-web` 2 http: `PUT /api/organizations/:organization/task-insights-settings`
+- reach `self-host-web` 1: Sidebar › Tasks › A task
+- reach `self-host-web` 1 web-route: `/org/$organizationSlug/tasks`
+- reach `self-host-web` 1 http: `GET /api/organizations/:organization/tasks`
+- reach `self-host-web` 1 http: `GET /api/organizations/:organization/tasks/detail`
+- reach `self-host-web` 2: Sidebar › Settings › Task insights
+- reach `self-host-web` 2 web-route: `/org/$organizationSlug/organization`
+- reach `self-host-web` 2 http: `GET /api/organizations/:organization/task-insights-settings`
+- reach `self-host-web` 2 http: `PUT /api/organizations/:organization/task-insights-settings`
+- reach `cloud-api` 1: Call the organization's HTTP API with a token
+- reach `cloud-api` 1 http: `GET /api/organizations/:organization/task-insights-settings`
+- reach `cloud-api` 1 http: `GET /api/organizations/:organization/tasks`
+- reach `cloud-api` 1 http: `GET /api/organizations/:organization/tasks/detail`
+- reach `cloud-api` 1 http: `PUT /api/organizations/:organization/task-insights-settings`
+- reach `self-host-api` 1: Call the organization's HTTP API with a token
+- reach `self-host-api` 1 http: `GET /api/organizations/:organization/task-insights-settings`
+- reach `self-host-api` 1 http: `GET /api/organizations/:organization/tasks`
+- reach `self-host-api` 1 http: `GET /api/organizations/:organization/tasks/detail`
+- reach `self-host-api` 1 http: `PUT /api/organizations/:organization/task-insights-settings`
+- reach `mcp` 1: Send the same task ID with each call or execute
+- reach `mcp` 1 mcp-tool: `call`
+- reach `mcp` 1 mcp-tool: `execute`
+- behavior `list` works: Tasks lists tool calls grouped by task, newest first, with the apps used, the calls, failures, total duration and last call, over 24 hours, 7 days or 30 days.
+- behavior `list` proof: Calls an agent made with the same task ID appear as one task.
+- behavior `list` only on: `cloud-web`, `self-host-web`
+- behavior `without-task-id` works: Calls made without a task ID are grouped by their MCP session or run and marked as a session or run without a task ID.
+- behavior `without-task-id` proof: A session's calls appear as one row marked Session without a task ID.
+- behavior `without-task-id` only on: `cloud-web`, `self-host-web`
+- behavior `detail` works: Opening a task shows its tool calls in the order they were made, each with its outcome, duration, session, run, and its masked arguments and response.
+- behavior `detail` proof: The calls listed match the calls the agent made for that task.
+- behavior `detail` only on: `cloud-web`, `self-host-web`
+- behavior `masked` works: Credentials, and values under the organization's extra names to mask, are hidden in the arguments and responses a task shows.
+- behavior `masked` proof: No secret value sent in a call's arguments appears in the task.
+- behavior `masked` only on: `cloud-web`, `self-host-web`, `cloud-api`, `self-host-api`
+- behavior `linked-files` works: A file a call names links to its preview on the Files page while the file exists, and is marked expired or deleted after.
+- behavior `linked-files` proof: Following the link opens that file's preview.
+- behavior `linked-files` only on: `cloud-web`, `self-host-web`
+- behavior `members-refused` refuses: A member who is not an owner or admin is told that only organization owners and admins can view tasks.
+- behavior `members-refused` proof: No task is shown to that member.
+- behavior `members-refused` only on: `cloud-web`, `self-host-web`
+- behavior `unavailable` works: On a deployment that keeps no tool call records, Tasks says task insights are not available.
+- behavior `unavailable` proof: No task is listed.
+- behavior `unavailable` only on: `cloud-web`, `self-host-web`
+- behavior `recording-settings` works: In organization settings, Task insights turns recording of tool arguments and of responses on or off, keeps them for 7, 30 or 90 days, and adds extra names to mask; Save shows Saved.
+- behavior `recording-settings` proof: After a reload the tab shows the saved settings.
+- behavior `recording-settings` only on: `cloud-web`, `self-host-web`
+- behavior `recording-off-deletes` works: Turning off recording of arguments or of responses also deletes the ones already stored.
+- behavior `recording-off-deletes` proof: Earlier calls of a task no longer show their arguments or response.
+- behavior `recording-off-deletes` only on: `cloud-web`, `self-host-web`
+- behavior `invalid-masked-names` refuses: More than 50 extra names to mask, or a name longer than 64 characters, is refused.
+- behavior `invalid-masked-names` proof: The saved settings do not change.
+- behavior `invalid-masked-names` only on: `cloud-web`, `self-host-web`, `cloud-api`, `self-host-api`
+- behavior `api-list` works: With an owner's or admin's token, the organization's tasks and one task's calls are listed the way the Tasks page shows them.
+- behavior `api-list` proof: A task an agent worked on over MCP is in the list, and its detail lists its calls.
+- behavior `api-list` only on: `cloud-api`, `self-host-api`
+- behavior `api-settings` works: With a token, the task insights settings are read and changed.
+- behavior `api-settings` proof: Reading them again returns the changed values.
+- behavior `api-settings` only on: `cloud-api`, `self-host-api`
+- behavior `mcp-task-id` works: An agent groups its calls into one task by sending the same task ID with each call or execute.
+- behavior `mcp-task-id` proof: Tasks lists those calls as one task under that ID.
+- behavior `mcp-task-id` only on: `mcp`
+
+## activity.fork-usage-insights
+
+- title: Usage insights
+- summary: See on Home how much connected agents, schedules and workflows call tools: totals, calls per day, the most used apps, agents and failure types.
+- surfaces: `cloud-web`, `self-host-web`, `cloud-api`, `self-host-api`
+- reach `cloud-web` 1: Sidebar › Home › Time range
+- reach `cloud-web` 1 web-route: `/org/$organizationSlug`
+- reach `cloud-web` 1 http: `GET /api/organizations/:organization/usage`
+- reach `self-host-web` 1: Sidebar › Home › Time range
+- reach `self-host-web` 1 web-route: `/org/$organizationSlug`
+- reach `self-host-web` 1 http: `GET /api/organizations/:organization/usage`
+- reach `cloud-api` 1: Call the organization's HTTP API with a token
+- reach `cloud-api` 1 http: `GET /api/organizations/:organization/usage`
+- reach `self-host-api` 1: Call the organization's HTTP API with a token
+- reach `self-host-api` 1 http: `GET /api/organizations/:organization/usage`
+- behavior `overview` works: Home shows tool calls over 24 hours, 7 days or 30 days: the number of calls, success rate, active agents and apps, average duration, calls per day, the most used apps, agents by tool calls and failure types.
+- behavior `overview` proof: A call an agent makes is counted after a reload.
+- behavior `overview` only on: `cloud-web`, `self-host-web`
+- behavior `members-see-own` works: A member who is not an administrator sees only their own usage, and Home says so.
+- behavior `members-see-own` proof: Calls another person made are not counted for that member.
+- behavior `members-see-own` only on: `cloud-web`, `self-host-web`, `cloud-api`, `self-host-api`
+- behavior `empty` works: With no tool calls yet, Home offers Connect an agent.
+- behavior `empty` proof: The first agent call replaces the empty state.
+- behavior `empty` only on: `cloud-web`, `self-host-web`
+- behavior `unavailable` works: On a deployment that keeps no tool call records, Home says usage insights are not available.
+- behavior `unavailable` proof: No totals are shown.
+- behavior `unavailable` only on: `cloud-web`, `self-host-web`
+- behavior `api-usage` works: With a token, the usage endpoint returns the totals, days, apps and agents Home shows for the chosen range.
+- behavior `api-usage` proof: A call made over MCP is counted.
+- behavior `api-usage` only on: `cloud-api`, `self-host-api`
 
 ## activity.tool-calls
 
@@ -980,6 +1085,119 @@ Generated from the feature map in `journeys/src/features` by `bun run features`.
 - behavior `api-deploy` works: Deploying through the API builds the source into a new version and makes it active.
 - behavior `api-deploy` proof: The app's active version is the new one.
 - behavior `api-deploy` only on: `local-api`, `cloud-api`, `self-host-api`
+
+## apps.fork-files
+
+- title: Files
+- summary: Keep the files apps store and agents upload by handle: upload and download them, look through and preview them on the Files page, and set how long they are kept.
+- surfaces: `cloud-web`, `self-host-web`, `local-api`, `cloud-api`, `self-host-api`, `cli`, `mcp`
+- reach `cloud-web` 1: Sidebar › Files › A file › Preview, Download, Delete
+- reach `cloud-web` 1 web-route: `/org/$organizationSlug/files`
+- reach `cloud-web` 1 http: `DELETE /api/organizations/:organization/files/:handle`
+- reach `cloud-web` 1 http: `GET /api/organizations/:organization/files`
+- reach `cloud-web` 1 http: `GET /api/organizations/:organization/files/:handle/details`
+- reach `cloud-web` 1 http: `POST /api/organizations/:organization/files/:handle/download-url`
+- reach `cloud-web` 2: Sidebar › Settings › Files › Blob
+- reach `cloud-web` 2 web-route: `/org/$organizationSlug/organization`
+- reach `cloud-web` 2 http: `GET /api/organizations/:organization/blob-settings`
+- reach `cloud-web` 2 http: `PUT /api/organizations/:organization/blob-settings`
+- reach `self-host-web` 1: Sidebar › Files › A file › Preview, Download, Delete
+- reach `self-host-web` 1 web-route: `/org/$organizationSlug/files`
+- reach `self-host-web` 1 http: `DELETE /api/organizations/:organization/files/:handle`
+- reach `self-host-web` 1 http: `GET /api/organizations/:organization/files`
+- reach `self-host-web` 1 http: `GET /api/organizations/:organization/files/:handle/details`
+- reach `self-host-web` 1 http: `POST /api/organizations/:organization/files/:handle/download-url`
+- reach `self-host-web` 2: Sidebar › Settings › Files › Blob
+- reach `self-host-web` 2 web-route: `/org/$organizationSlug/organization`
+- reach `self-host-web` 2 http: `GET /api/organizations/:organization/blob-settings`
+- reach `self-host-web` 2 http: `PUT /api/organizations/:organization/blob-settings`
+- reach `local-api` 1: Call the local HTTP API with the server's API key
+- reach `local-api` 1 http: `GET /api/files/:handle`
+- reach `local-api` 1 http: `POST /api/files/:handle/download-url`
+- reach `local-api` 1 http: `POST /api/files/upload-url`
+- reach `local-api` 1 http: `PUT /api/files`
+- reach `cloud-api` 1: Call the organization's HTTP API with a token
+- reach `cloud-api` 1 http: `DELETE /api/organizations/:organization/files/:handle`
+- reach `cloud-api` 1 http: `GET /api/organizations/:organization/blob-settings`
+- reach `cloud-api` 1 http: `GET /api/organizations/:organization/files`
+- reach `cloud-api` 1 http: `GET /api/organizations/:organization/files/:handle`
+- reach `cloud-api` 1 http: `GET /api/organizations/:organization/files/:handle/details`
+- reach `cloud-api` 1 http: `POST /api/organizations/:organization/files/:handle/download-url`
+- reach `cloud-api` 1 http: `POST /api/organizations/:organization/files/upload-url`
+- reach `cloud-api` 1 http: `PUT /api/organizations/:organization/blob-settings`
+- reach `cloud-api` 1 http: `PUT /api/organizations/:organization/files`
+- reach `self-host-api` 1: Call the organization's HTTP API with a token
+- reach `self-host-api` 1 http: `DELETE /api/organizations/:organization/files/:handle`
+- reach `self-host-api` 1 http: `GET /api/organizations/:organization/blob-settings`
+- reach `self-host-api` 1 http: `GET /api/organizations/:organization/files`
+- reach `self-host-api` 1 http: `GET /api/organizations/:organization/files/:handle`
+- reach `self-host-api` 1 http: `GET /api/organizations/:organization/files/:handle/details`
+- reach `self-host-api` 1 http: `POST /api/organizations/:organization/files/:handle/download-url`
+- reach `self-host-api` 1 http: `POST /api/organizations/:organization/files/upload-url`
+- reach `self-host-api` 1 http: `PUT /api/organizations/:organization/blob-settings`
+- reach `self-host-api` 1 http: `PUT /api/organizations/:organization/files`
+- reach `cli` 1: Run executor files put with a path
+- reach `cli` 1 cli: `executor files put`
+- reach `cli` 2: Run executor files get with a handle
+- reach `cli` 2 cli: `executor files get`
+- reach `mcp` 1: Read a file a tool returned with resources/read
+- behavior `list` works: The Files page lists the organization's files with their type, size, app, when each was created and when it expires.
+- behavior `list` proof: A file an app stored appears in the list until it expires.
+- behavior `list` only on: `cloud-web`, `self-host-web`
+- behavior `filter-by-app` works: Filter by app narrows the list to the files one app stored; All apps restores it.
+- behavior `filter-by-app` proof: Every listed file names the chosen app.
+- behavior `filter-by-app` only on: `cloud-web`, `self-host-web`
+- behavior `preview` works: Choosing a file opens a preview of it, such as a PDF, Markdown, an image, a table, HTML or a media player, with its Executor URI and Download.
+- behavior `preview` proof: The preview shows the contents of the stored file.
+- behavior `preview` only on: `cloud-web`, `self-host-web`
+- behavior `download` works: Download on a file downloads its bytes through a short-lived link.
+- behavior `download` proof: The downloaded bytes match the stored file's SHA-256.
+- behavior `download` only on: `cloud-web`, `self-host-web`
+- behavior `delete` works: Delete file, after confirming, removes the file so apps can no longer read it and its links stop working.
+- behavior `delete` proof: The file is gone from the list after a reload, and a download link minted earlier fails.
+- behavior `delete` only on: `cloud-web`, `self-host-web`
+- behavior `delete-needs-manage` refuses: A person who cannot manage the organization's files is offered no Delete.
+- behavior `delete-needs-manage` proof: The file stays listed.
+- behavior `delete-needs-manage` only on: `cloud-web`, `self-host-web`
+- behavior `missing-file` refuses: Opening the preview of a file that was removed, or that you cannot reach, says the file is no longer available.
+- behavior `missing-file` proof: No file contents are shown.
+- behavior `missing-file` only on: `cloud-web`, `self-host-web`
+- behavior `lifetime` works: In organization settings, the Files tab sets how long stored files are kept, between 1 hour and 365 days, and Save shows Saved.
+- behavior `lifetime` proof: After a reload the tab shows the saved lifetime.
+- behavior `lifetime` only on: `cloud-web`, `self-host-web`
+- behavior `lifetime-admins-only` refuses: Only organization owners and admins can change the file lifetime; for anyone else it is disabled.
+- behavior `lifetime-admins-only` proof: The saved lifetime does not change.
+- behavior `lifetime-admins-only` only on: `cloud-web`, `self-host-web`
+- behavior `lifetime-out-of-range` refuses: A file lifetime shorter than 1 hour or longer than 365 days is refused.
+- behavior `lifetime-out-of-range` proof: The saved lifetime does not change.
+- behavior `lifetime-out-of-range` only on: `cloud-web`, `self-host-web`, `cloud-api`, `self-host-api`
+- behavior `api-upload` works: Uploading bytes with their type returns the file's handle, and uploading identical bytes again returns the same handle.
+- behavior `api-upload` proof: Downloading that handle returns the uploaded bytes.
+- behavior `api-upload` only on: `local-api`, `cloud-api`, `self-host-api`
+- behavior `api-download` works: Downloading a file by handle returns its bytes with an ETag naming their SHA-256, and a byte range returns only that part.
+- behavior `api-download` proof: The bytes hash to the SHA-256 the ETag names.
+- behavior `api-download` only on: `local-api`, `cloud-api`, `self-host-api`
+- behavior `api-links` works: A download link or an upload link is minted for a short time and works with a plain GET or PUT and no other credential.
+- behavior `api-links` proof: The download link returns the file's bytes, and a file put through the upload link can be downloaded by its handle.
+- behavior `api-links` only on: `local-api`, `cloud-api`, `self-host-api`
+- behavior `api-unknown-file` refuses: A handle that names no file is refused as not found, and an expired one as expired.
+- behavior `api-unknown-file` proof: No bytes are returned.
+- behavior `api-unknown-file` only on: `local-api`, `cloud-api`, `self-host-api`
+- behavior `api-manage` works: With a token, the organization's files are listed, read and deleted the way the Files page does, and the file lifetime is read and changed.
+- behavior `api-manage` proof: A deleted file no longer appears in the list.
+- behavior `api-manage` only on: `cloud-api`, `self-host-api`
+- behavior `cli-put` works: executor files put uploads a file and prints its handle, SHA-256, size, type and expiry as JSON.
+- behavior `cli-put` proof: executor files get with that handle returns the same bytes.
+- behavior `cli-put` only on: `cli`
+- behavior `cli-get` works: executor files get saves a file and checks it against its SHA-256, and --resume finishes an interrupted download.
+- behavior `cli-get` proof: The saved file's SHA-256 matches the one printed.
+- behavior `cli-get` only on: `cli`
+- behavior `cli-get-terminal` refuses: executor files get without --output refuses to write a file's bytes to a terminal.
+- behavior `cli-get-terminal` proof: Nothing is written and the command exits 1.
+- behavior `cli-get-terminal` only on: `cli`
+- behavior `mcp-resource` works: A file a tool returns arrives as a resource link the agent reads with resources/read, or through a signed link when it is too large to read inline.
+- behavior `mcp-resource` proof: The read returns the stored file's bytes.
+- behavior `mcp-resource` only on: `mcp`
 
 ## apps.rename-app
 
@@ -2216,6 +2434,30 @@ Generated from the feature map in `journeys/src/features` by `bun run features`.
 - behavior `unpublished-app` refuses: The page of an unpublished or unknown app says App not found and links back to Apps.
 - behavior `unpublished-app` proof: No source files are shown.
 
+## publishing.fork-own-catalog
+
+- title: Own app catalog
+- summary: Serve the apps published on a self-hosted server from its own public catalog, and install from that catalog beside the upstream registry.
+- surfaces: `local-api`, `self-host-api`
+- reach `local-api` 1: Call the local HTTP API with the server's API key
+- reach `local-api` 1 http: `GET /v1/publications/catalog`
+- reach `self-host-api` 1: Read the server's public registry without signing in
+- reach `self-host-api` 1 http: `GET /api/registry/apps`
+- reach `self-host-api` 1 http: `GET /api/registry/file`
+- reach `self-host-api` 1 http: `GET /api/registry/source`
+- behavior `public-registry` works: Without signing in, a self-hosted server lists the apps published to its own catalog and returns each one's published source and files.
+- behavior `public-registry` proof: An app published on that server is listed with the files of its published commit.
+- behavior `public-registry` only on: `self-host-api`
+- behavior `own-listings-only` works: The public registry of a self-hosted server serves only the listings published on it, not the upstream registry's.
+- behavior `own-listings-only` proof: A listing that exists only upstream is not in the list.
+- behavior `own-listings-only` only on: `self-host-api`
+- behavior `unknown-listing` refuses: Asking the public registry for a listing or file that is not published is refused.
+- behavior `unknown-listing` proof: No source is returned.
+- behavior `unknown-listing` only on: `self-host-api`
+- behavior `layered-catalog` works: With the API key, the catalog lists the listings this executor can install: its own and its upstream registry's, its own winning when both have the same name.
+- behavior `layered-catalog` proof: A listing published on this executor appears once, from this executor.
+- behavior `layered-catalog` only on: `local-api`
+
 ## publishing.install-published
 
 - title: Install a published app
@@ -2372,6 +2614,18 @@ Generated from the feature map in `journeys/src/features` by `bun run features`.
 - behavior `setup-only-once` refuses: Once an administrator exists, the page offers Sign in to Executor instead of setup.
 - behavior `setup-only-once` proof: No second administrator can be created from the sign-in page.
 
+## sign-in.fork-apps-login
+
+- title: Sign in for app commands
+- summary: Sign the CLI in to a hosted Executor for app commands with executor apps login.
+- surfaces: `cli`
+- reach `cli` 1: Run executor apps login › Open the printed link and enter the code
+- reach `cli` 1 cli: `executor apps login`
+- behavior `code-approved-in-browser` works: executor apps login prints a link and a code, waits until the code is approved in a browser, and says which host and organization it connected to.
+- behavior `code-approved-in-browser` proof: Later executor apps commands use that host and organization without --host or --organization.
+- behavior `invalid-host` refuses: A host that is not an Executor origin is refused before any link or code is printed.
+- behavior `invalid-host` proof: The CLI is not signed in to that host.
+
 ## sign-in.web-sign-in
 
 - title: Sign in
@@ -2443,6 +2697,20 @@ Generated from the feature map in `journeys/src/features` by `bun run features`.
 - behavior `read-only-skill` proof: The editor offers no Save for it.
 - behavior `discard` works: Discard drops unsaved edits.
 - behavior `discard` proof: The skill shows its saved text again.
+
+## skills.fork-apps-skills
+
+- title: Skills from the apps CLI
+- summary: Read the skills apps ship from the CLI with executor apps skills.
+- surfaces: `cli`
+- reach `cli` 1: Run executor apps skills, with --app and --name to read one
+- reach `cli` 1 cli: `executor apps skills`
+- behavior `list-skills` works: executor apps skills lists every visible skill, or with --app, that app's skills.
+- behavior `list-skills` proof: A skill shown on an app's Skills tab is in the list for that app.
+- behavior `read-skill` works: executor apps skills with --app and --name prints that skill's instructions, and --file prints another of its files.
+- behavior `read-skill` proof: The printed text matches the skill the app ships.
+- behavior `unknown-skill` refuses: An app, skill or file that does not exist is refused as unavailable.
+- behavior `unknown-skill` proof: No other skill's text is printed.
 
 ## skills.read-skills
 

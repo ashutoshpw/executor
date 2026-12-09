@@ -1,8 +1,8 @@
 {
   "api": {
-    "bytes": 5412668,
-    "staticBytes": 3871554,
-    "why": "Cumulative growth from hosted auth, dashboard N+1 batching, Apps V2 direct calls, and provisioning optimizations"
+    "bytes": 5505857,
+    "staticBytes": 3964795,
+    "why": "Fork-only features (file handles and previews, task insights, usage insights, organization MCP URLs, self-host publishing); see notes/fork-delta.md."
   },
   "app-cards": {
     "bytes": 713080,
@@ -15,9 +15,9 @@
     "why": "Size when sizes began to be recorded in the repository; no growth allowed since."
   },
   "app-pages": {
-    "bytes": 2490613,
-    "staticBytes": 2139223,
-    "why": "Size when sizes began to be recorded in the repository; no growth allowed since."
+    "bytes": 2585405,
+    "staticBytes": 2263214,
+    "why": "Fork-only features (file handles and previews, task insights, usage insights, organization MCP URLs, self-host publishing); see notes/fork-delta.md."
   },
   "authoring": {
     "bytes": 688863,
@@ -30,9 +30,9 @@
     "why": "Size when sizes began to be recorded in the repository; no growth allowed since."
   },
   "dashboard": {
-    "bytes": 3861264,
-    "staticBytes": 395123,
-    "why": "Apps V2's dashboard pages (accounts, settings, runs and calls of a new-format app), shipped off by default behind EXECUTOR_APPS_PLATFORM"
+    "bytes": 3959208,
+    "staticBytes": 396294,
+    "why": "Fork-only features (file handles and previews, task insights, usage insights, organization MCP URLs, self-host publishing); see notes/fork-delta.md."
   },
   "edge": {
     "bytes": 257893,
@@ -50,8 +50,8 @@
     "why": "Size when sizes began to be recorded in the repository; no growth allowed since."
   },
   "mcp-server": {
-    "bytes": 3497076,
-    "staticBytes": 3364017,
-    "why": "Serves relayed events of proxied remote MCP servers and typed events of every app on events/list (+3.4 KB); the rest is growth since the last record"
+    "bytes": 3586924,
+    "staticBytes": 3453859,
+    "why": "Fork-only features (file handles and previews, task insights, usage insights, organization MCP URLs, self-host publishing); see notes/fork-delta.md."
   }
 }

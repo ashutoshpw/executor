@@ -1,6 +1,7 @@
 import type { Blocked } from "../contracts/journey.ts";
 import { apiBlocked } from "./api-blocked.ts";
 import { toolsAccountsBlocked } from "./blocked-by-area.ts";
+import { forkBlocked } from "./blocked-fork.ts";
 import { hostedBlocked } from "./blocked-hosted.ts";
 import { hostedAppsBlocked } from "./blocked-hosted-apps.ts";
 import { hostedPeopleBlocked } from "./blocked-hosted-people.ts";
@@ -13,4 +14,5 @@ export const blocked: ReadonlyArray<Blocked> = [
   ...apiBlocked,
   ...hostedAppsBlocked,
   ...hostedPeopleBlocked,
+  ...forkBlocked,
 ];

@@ -33,9 +33,9 @@ DELETE /api/organizations/:organization/apps/:app/schedules/:name/copies/:copy  
 DELETE /api/organizations/:organization/apps/:app/schedules/:name/copies/:copy  error 403: Forbidden | OrganizationForbidden
 DELETE /api/organizations/:organization/apps/:app/schedules/:name/copies/:copy  error 404: AccountNotFound | AppNotFound | ScheduleNotFound | VersionNotFound
 DELETE /api/organizations/:organization/apps/:app/schedules/:name/copies/:copy  error 409: AccountRequired | AppNotDeployed | OAuthReconnectRequired | ScheduleConflict
-DELETE /api/organizations/:organization/apps/:app/schedules/:name/copies/:copy  error 422: AccountSelectionInvalid
+DELETE /api/organizations/:organization/apps/:app/schedules/:name/copies/:copy  error 422: AccountSelectionInvalid | AppEvaluationFailed | AppProviderFailed
 DELETE /api/organizations/:organization/apps/:app/schedules/:name/copies/:copy  error 500: CredentialsError | StorageError
-DELETE /api/organizations/:organization/apps/:app/schedules/:name/copies/:copy  error 502: AppEvaluationFailed | AppProviderFailed | OAuthRenewalFailed
+DELETE /api/organizations/:organization/apps/:app/schedules/:name/copies/:copy  error 502: OAuthRenewalFailed
 DELETE /api/organizations/:organization/apps/:app/schedules/:name/copies/:copy  error 503: AuthenticationUnavailable
 DELETE /api/organizations/:organization/apps/:app/schedules/:name/copies/:copy  path app description: App ID, such as app_…, from the app's `id`. An app's slug or name is not accepted.
 DELETE /api/organizations/:organization/apps/:app/schedules/:name/copies/:copy  path app: string (pattern "^app_[\\s\\S]+$")
@@ -75,9 +75,9 @@ GET /api/organizations/:organization/apps/:app/schedules  error 401: Unauthorize
 GET /api/organizations/:organization/apps/:app/schedules  error 403: Forbidden | OrganizationForbidden
 GET /api/organizations/:organization/apps/:app/schedules  error 404: AccountNotFound | AppNotFound | ScheduleNotFound | VersionNotFound
 GET /api/organizations/:organization/apps/:app/schedules  error 409: AccountRequired | AppNotDeployed | OAuthReconnectRequired | ScheduleConflict
-GET /api/organizations/:organization/apps/:app/schedules  error 422: AccountSelectionInvalid
+GET /api/organizations/:organization/apps/:app/schedules  error 422: AccountSelectionInvalid | AppEvaluationFailed | AppProviderFailed
 GET /api/organizations/:organization/apps/:app/schedules  error 500: CredentialsError | StorageError
-GET /api/organizations/:organization/apps/:app/schedules  error 502: AppEvaluationFailed | AppProviderFailed | OAuthRenewalFailed
+GET /api/organizations/:organization/apps/:app/schedules  error 502: OAuthRenewalFailed
 GET /api/organizations/:organization/apps/:app/schedules  error 503: AuthenticationUnavailable
 GET /api/organizations/:organization/apps/:app/schedules  path app description: App ID, such as app_…, from the app's `id`. An app's slug or name is not accepted.
 GET /api/organizations/:organization/apps/:app/schedules  path app: string (pattern "^app_[\\s\\S]+$")
@@ -132,9 +132,9 @@ GET /api/organizations/:organization/apps/:app/schedules/definitions  error 401:
 GET /api/organizations/:organization/apps/:app/schedules/definitions  error 403: Forbidden | OrganizationForbidden
 GET /api/organizations/:organization/apps/:app/schedules/definitions  error 404: AccountNotFound | AppNotFound | ScheduleNotFound | VersionNotFound
 GET /api/organizations/:organization/apps/:app/schedules/definitions  error 409: AccountRequired | AppNotDeployed | OAuthReconnectRequired | ScheduleConflict
-GET /api/organizations/:organization/apps/:app/schedules/definitions  error 422: AccountSelectionInvalid
+GET /api/organizations/:organization/apps/:app/schedules/definitions  error 422: AccountSelectionInvalid | AppEvaluationFailed | AppProviderFailed
 GET /api/organizations/:organization/apps/:app/schedules/definitions  error 500: CredentialsError | StorageError
-GET /api/organizations/:organization/apps/:app/schedules/definitions  error 502: AppEvaluationFailed | AppProviderFailed | OAuthRenewalFailed
+GET /api/organizations/:organization/apps/:app/schedules/definitions  error 502: OAuthRenewalFailed
 GET /api/organizations/:organization/apps/:app/schedules/definitions  error 503: AuthenticationUnavailable
 GET /api/organizations/:organization/apps/:app/schedules/definitions  path app description: App ID, such as app_…, from the app's `id`. An app's slug or name is not accepted.
 GET /api/organizations/:organization/apps/:app/schedules/definitions  path app: string (pattern "^app_[\\s\\S]+$")
@@ -163,9 +163,9 @@ GET /api/organizations/:organization/scheduled-runs  error 401: Unauthorized
 GET /api/organizations/:organization/scheduled-runs  error 403: Forbidden | OrganizationForbidden
 GET /api/organizations/:organization/scheduled-runs  error 404: AccountNotFound | AppNotFound | ScheduleNotFound | VersionNotFound
 GET /api/organizations/:organization/scheduled-runs  error 409: AccountRequired | AppNotDeployed | OAuthReconnectRequired | ScheduleConflict
-GET /api/organizations/:organization/scheduled-runs  error 422: AccountSelectionInvalid
+GET /api/organizations/:organization/scheduled-runs  error 422: AccountSelectionInvalid | AppEvaluationFailed | AppProviderFailed
 GET /api/organizations/:organization/scheduled-runs  error 500: CredentialsError | StorageError
-GET /api/organizations/:organization/scheduled-runs  error 502: AppEvaluationFailed | AppProviderFailed | OAuthRenewalFailed
+GET /api/organizations/:organization/scheduled-runs  error 502: OAuthRenewalFailed
 GET /api/organizations/:organization/scheduled-runs  error 503: AuthenticationUnavailable
 GET /api/organizations/:organization/scheduled-runs  path organization: string (minLength 1) | string (pattern "^[a-z0-9]+(?:-[a-z0-9]+)*$", maxLength 45)
 GET /api/organizations/:organization/scheduled-runs  query app? description: App ID, such as app_…, from the app's `id`. An app's slug or name is not accepted.
@@ -321,9 +321,9 @@ GET /api/organizations/:organization/scheduled-runs/:run/approval  error 401: Un
 GET /api/organizations/:organization/scheduled-runs/:run/approval  error 403: Forbidden | OrganizationForbidden
 GET /api/organizations/:organization/scheduled-runs/:run/approval  error 404: AccountNotFound | AppNotFound | ScheduleNotFound | VersionNotFound
 GET /api/organizations/:organization/scheduled-runs/:run/approval  error 409: AccountRequired | AppNotDeployed | OAuthReconnectRequired | ScheduleConflict
-GET /api/organizations/:organization/scheduled-runs/:run/approval  error 422: AccountSelectionInvalid
+GET /api/organizations/:organization/scheduled-runs/:run/approval  error 422: AccountSelectionInvalid | AppEvaluationFailed | AppProviderFailed
 GET /api/organizations/:organization/scheduled-runs/:run/approval  error 500: CredentialsError | StorageError
-GET /api/organizations/:organization/scheduled-runs/:run/approval  error 502: AppEvaluationFailed | AppProviderFailed | OAuthRenewalFailed
+GET /api/organizations/:organization/scheduled-runs/:run/approval  error 502: OAuthRenewalFailed
 GET /api/organizations/:organization/scheduled-runs/:run/approval  error 503: AuthenticationUnavailable
 GET /api/organizations/:organization/scheduled-runs/:run/approval  path organization: string (minLength 1) | string (pattern "^[a-z0-9]+(?:-[a-z0-9]+)*$", maxLength 45)
 GET /api/organizations/:organization/scheduled-runs/:run/approval  path run: string (minLength 1)
@@ -363,9 +363,9 @@ PATCH /api/organizations/:organization/apps/:app/schedules/:name  error 401: Una
 PATCH /api/organizations/:organization/apps/:app/schedules/:name  error 403: Forbidden | OrganizationForbidden
 PATCH /api/organizations/:organization/apps/:app/schedules/:name  error 404: AccountNotFound | AppNotFound | ScheduleNotFound | VersionNotFound
 PATCH /api/organizations/:organization/apps/:app/schedules/:name  error 409: AccountRequired | AppNotDeployed | OAuthReconnectRequired | ScheduleConflict
-PATCH /api/organizations/:organization/apps/:app/schedules/:name  error 422: AccountSelectionInvalid
+PATCH /api/organizations/:organization/apps/:app/schedules/:name  error 422: AccountSelectionInvalid | AppEvaluationFailed | AppProviderFailed
 PATCH /api/organizations/:organization/apps/:app/schedules/:name  error 500: CredentialsError | StorageError
-PATCH /api/organizations/:organization/apps/:app/schedules/:name  error 502: AppEvaluationFailed | AppProviderFailed | OAuthRenewalFailed
+PATCH /api/organizations/:organization/apps/:app/schedules/:name  error 502: OAuthRenewalFailed
 PATCH /api/organizations/:organization/apps/:app/schedules/:name  error 503: AuthenticationUnavailable
 PATCH /api/organizations/:organization/apps/:app/schedules/:name  path app description: App ID, such as app_…, from the app's `id`. An app's slug or name is not accepted.
 PATCH /api/organizations/:organization/apps/:app/schedules/:name  path app: string (pattern "^app_[\\s\\S]+$")
@@ -406,9 +406,9 @@ PATCH /api/organizations/:organization/apps/:app/schedules/:name/copies/:copy  e
 PATCH /api/organizations/:organization/apps/:app/schedules/:name/copies/:copy  error 403: Forbidden | OrganizationForbidden
 PATCH /api/organizations/:organization/apps/:app/schedules/:name/copies/:copy  error 404: AccountNotFound | AppNotFound | ScheduleNotFound | VersionNotFound
 PATCH /api/organizations/:organization/apps/:app/schedules/:name/copies/:copy  error 409: AccountRequired | AppNotDeployed | OAuthReconnectRequired | ScheduleConflict
-PATCH /api/organizations/:organization/apps/:app/schedules/:name/copies/:copy  error 422: AccountSelectionInvalid
+PATCH /api/organizations/:organization/apps/:app/schedules/:name/copies/:copy  error 422: AccountSelectionInvalid | AppEvaluationFailed | AppProviderFailed
 PATCH /api/organizations/:organization/apps/:app/schedules/:name/copies/:copy  error 500: CredentialsError | StorageError
-PATCH /api/organizations/:organization/apps/:app/schedules/:name/copies/:copy  error 502: AppEvaluationFailed | AppProviderFailed | OAuthRenewalFailed
+PATCH /api/organizations/:organization/apps/:app/schedules/:name/copies/:copy  error 502: OAuthRenewalFailed
 PATCH /api/organizations/:organization/apps/:app/schedules/:name/copies/:copy  error 503: AuthenticationUnavailable
 PATCH /api/organizations/:organization/apps/:app/schedules/:name/copies/:copy  path app description: App ID, such as app_…, from the app's `id`. An app's slug or name is not accepted.
 PATCH /api/organizations/:organization/apps/:app/schedules/:name/copies/:copy  path app: string (pattern "^app_[\\s\\S]+$")
@@ -447,9 +447,9 @@ POST /api/organizations/:organization/apps/:app/schedules/:name/copies/:copy/run
 POST /api/organizations/:organization/apps/:app/schedules/:name/copies/:copy/run  error 403: Forbidden | OrganizationForbidden
 POST /api/organizations/:organization/apps/:app/schedules/:name/copies/:copy/run  error 404: AccountNotFound | AppNotFound | ScheduleNotFound | VersionNotFound
 POST /api/organizations/:organization/apps/:app/schedules/:name/copies/:copy/run  error 409: AccountRequired | AppNotDeployed | OAuthReconnectRequired | ScheduleConflict
-POST /api/organizations/:organization/apps/:app/schedules/:name/copies/:copy/run  error 422: AccountSelectionInvalid
+POST /api/organizations/:organization/apps/:app/schedules/:name/copies/:copy/run  error 422: AccountSelectionInvalid | AppEvaluationFailed | AppProviderFailed
 POST /api/organizations/:organization/apps/:app/schedules/:name/copies/:copy/run  error 500: CredentialsError | StorageError
-POST /api/organizations/:organization/apps/:app/schedules/:name/copies/:copy/run  error 502: AppEvaluationFailed | AppProviderFailed | OAuthRenewalFailed
+POST /api/organizations/:organization/apps/:app/schedules/:name/copies/:copy/run  error 502: OAuthRenewalFailed
 POST /api/organizations/:organization/apps/:app/schedules/:name/copies/:copy/run  error 503: AuthenticationUnavailable
 POST /api/organizations/:organization/apps/:app/schedules/:name/copies/:copy/run  path app description: App ID, such as app_…, from the app's `id`. An app's slug or name is not accepted.
 POST /api/organizations/:organization/apps/:app/schedules/:name/copies/:copy/run  path app: string (pattern "^app_[\\s\\S]+$")
@@ -488,9 +488,9 @@ POST /api/organizations/:organization/apps/:app/schedules/:name/run  error 401: 
 POST /api/organizations/:organization/apps/:app/schedules/:name/run  error 403: Forbidden | OrganizationForbidden
 POST /api/organizations/:organization/apps/:app/schedules/:name/run  error 404: AccountNotFound | AppNotFound | ScheduleNotFound | VersionNotFound
 POST /api/organizations/:organization/apps/:app/schedules/:name/run  error 409: AccountRequired | AppNotDeployed | OAuthReconnectRequired | ScheduleConflict
-POST /api/organizations/:organization/apps/:app/schedules/:name/run  error 422: AccountSelectionInvalid
+POST /api/organizations/:organization/apps/:app/schedules/:name/run  error 422: AccountSelectionInvalid | AppEvaluationFailed | AppProviderFailed
 POST /api/organizations/:organization/apps/:app/schedules/:name/run  error 500: CredentialsError | StorageError
-POST /api/organizations/:organization/apps/:app/schedules/:name/run  error 502: AppEvaluationFailed | AppProviderFailed | OAuthRenewalFailed
+POST /api/organizations/:organization/apps/:app/schedules/:name/run  error 502: OAuthRenewalFailed
 POST /api/organizations/:organization/apps/:app/schedules/:name/run  error 503: AuthenticationUnavailable
 POST /api/organizations/:organization/apps/:app/schedules/:name/run  path app description: App ID, such as app_…, from the app's `id`. An app's slug or name is not accepted.
 POST /api/organizations/:organization/apps/:app/schedules/:name/run  path app: string (pattern "^app_[\\s\\S]+$")
@@ -516,9 +516,9 @@ POST /api/organizations/:organization/scheduled-runs/:run/approval  error 401: U
 POST /api/organizations/:organization/scheduled-runs/:run/approval  error 403: Forbidden | OrganizationForbidden
 POST /api/organizations/:organization/scheduled-runs/:run/approval  error 404: AccountNotFound | AppNotFound | ScheduleNotFound | VersionNotFound
 POST /api/organizations/:organization/scheduled-runs/:run/approval  error 409: AccountRequired | AppNotDeployed | OAuthReconnectRequired | ScheduleConflict
-POST /api/organizations/:organization/scheduled-runs/:run/approval  error 422: AccountSelectionInvalid
+POST /api/organizations/:organization/scheduled-runs/:run/approval  error 422: AccountSelectionInvalid | AppEvaluationFailed | AppProviderFailed
 POST /api/organizations/:organization/scheduled-runs/:run/approval  error 500: CredentialsError | StorageError
-POST /api/organizations/:organization/scheduled-runs/:run/approval  error 502: AppEvaluationFailed | AppProviderFailed | OAuthRenewalFailed
+POST /api/organizations/:organization/scheduled-runs/:run/approval  error 502: OAuthRenewalFailed
 POST /api/organizations/:organization/scheduled-runs/:run/approval  error 503: AuthenticationUnavailable
 POST /api/organizations/:organization/scheduled-runs/:run/approval  path organization: string (minLength 1) | string (pattern "^[a-z0-9]+(?:-[a-z0-9]+)*$", maxLength 45)
 POST /api/organizations/:organization/scheduled-runs/:run/approval  path run: string (minLength 1)

@@ -1,4 +1,4 @@
-# Routes of the self-host dashboard (apps/hosted/self-host/web): 34 route files.
+# Routes of the self-host dashboard (apps/hosted/self-host/web): 36 route files.
 # Read with TanStack Router's own generator over its routes directory, the way the dashboard build reads it.
 # Each line is `ROUTE ID  fact`. Search parameters, loaders and components live in route code and are not listed.
 /  file index.tsx
@@ -82,6 +82,9 @@
 /org/$organizationSlug/connections/$connectionId  file org.$organizationSlug.connections.$connectionId.tsx
 /org/$organizationSlug/connections/$connectionId  kind static
 /org/$organizationSlug/connections/$connectionId  url /org/$organizationSlug/connections/$connectionId
+/org/$organizationSlug/files/  file org.$organizationSlug.files.index.tsx
+/org/$organizationSlug/files/  kind static
+/org/$organizationSlug/files/  url /org/$organizationSlug/files/
 /org/$organizationSlug/groups/  file org.$organizationSlug.groups.index.tsx
 /org/$organizationSlug/groups/  kind static
 /org/$organizationSlug/groups/  url /org/$organizationSlug/groups/
@@ -91,6 +94,9 @@
 /org/$organizationSlug/organization  file org.$organizationSlug.organization.tsx
 /org/$organizationSlug/organization  kind static
 /org/$organizationSlug/organization  url /org/$organizationSlug/organization
+/org/$organizationSlug/tasks/  file org.$organizationSlug.tasks.index.tsx
+/org/$organizationSlug/tasks/  kind static
+/org/$organizationSlug/tasks/  url /org/$organizationSlug/tasks/
 /org/$organizationSlug/webhooks/$appId/$subscriptionId  file org.$organizationSlug.webhooks.$appId.$subscriptionId.tsx
 /org/$organizationSlug/webhooks/$appId/$subscriptionId  kind static
 /org/$organizationSlug/webhooks/$appId/$subscriptionId  url /org/$organizationSlug/webhooks/$appId/$subscriptionId

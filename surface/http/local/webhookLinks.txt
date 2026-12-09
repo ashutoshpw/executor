@@ -12,9 +12,9 @@ GET /webhook-setup/api/:app/:subscription/link  error 401: PairingUnauthorized
 GET /webhook-setup/api/:app/:subscription/link  error 403: AuthForbidden
 GET /webhook-setup/api/:app/:subscription/link  error 404: AccountNotFound | AppNotFound | VersionNotFound | WebhookNotFound
 GET /webhook-setup/api/:app/:subscription/link  error 409: AccountRequired | AppNotDeployed | OAuthReconnectRequired | WebhookConflict
-GET /webhook-setup/api/:app/:subscription/link  error 422: AccountSelectionInvalid | WebhookFailed
+GET /webhook-setup/api/:app/:subscription/link  error 422: AccountSelectionInvalid | AppProviderFailed | WebhookFailed
 GET /webhook-setup/api/:app/:subscription/link  error 500: CredentialsError | StorageError
-GET /webhook-setup/api/:app/:subscription/link  error 502: AppProviderFailed | OAuthRenewalFailed
+GET /webhook-setup/api/:app/:subscription/link  error 502: OAuthRenewalFailed
 GET /webhook-setup/api/:app/:subscription/link  path app description: App ID, such as app_…, from the app's `id`. An app's slug or name is not accepted.
 GET /webhook-setup/api/:app/:subscription/link  path app: string (pattern "^app_[\\s\\S]+$")
 GET /webhook-setup/api/:app/:subscription/link  path subscription: string (pattern "^whk_[\\s\\S]+$")
