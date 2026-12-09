@@ -52,3 +52,15 @@ local MCP round trip, local generated API, release rules and release decision pa
   `POST /v1/account-connections/oauth/start` unreached at the fixed seed.
 - Not run: hosted tests (`bun run test:hosted` needs containers, which need the user's approval).
 - `bun run check`: 35/35 after regenerating `policy/coverage.md`.
+
+## Status (2026-12-09, second pass)
+
+- `4bd40cad8`: self-host image builds again (DuckDB external, capnp comma, Go duplicate), Cloud
+  file links restored (`fileLinkSecret`), streamed file routes declare their answers.
+- `b38c19ad7`: fork coverage (13 journeys, 3 in-process tests), seams for what stays blocked.
+- Hosted tests: Cloud `mcp-round-trip`, `registry-cors`, `hosted-api-conformance` pass. Self-host
+  cannot be reached from this host: the iptables OUTPUT chain drops 172.16.0.0/12 before Docker's
+  rules, so the lab's proxy times out; the product itself answers inside its network.
+- Weekly `upstream:report` scheduled in T3 (Mondays 09:00).
+- Recommendations recorded in `notes/fork-delta.md`: converge on upstream's single sign-in and on
+  its tool-call log.
