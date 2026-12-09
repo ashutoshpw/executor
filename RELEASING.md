@@ -6,9 +6,9 @@
 > below describes upstream's process and is kept so syncs stay small. The `ci` release commands
 > refuse any destination that targets UsefulSoftwareCo repositories, packages, images or
 > `executor.sh` (`ci/src/implementation/destination.ts`), and `scripts/releases/config.ts` refuses
-> upstream targets for the `EXECUTOR_*` release settings. Local builds (`bun run release:cli`,
-> `release:wrapper`, `release:desktop`) still work and publish nothing. Enabling distribution needs
-> fork-owned destinations first; see [the fork delta](notes/fork-delta.md).
+> upstream targets for the `EXECUTOR_*` release settings. Local product builds use
+> `bun run ci products`; products that embed a release destination, such as the desktop update
+> feed, refuse to build until fork-owned destinations exist. See [the fork delta](notes/fork-delta.md).
 
 One product version covers the CLI archives, the npm launcher, the desktop app, the self-host image,
 the Homebrew formula and the public source. The version is chosen when a release runs: the next beta

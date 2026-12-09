@@ -1,5 +1,5 @@
 > **Fork note:** `ashutoshpw/executor` publishes no npm package and no install script; the
-> install commands below are upstream's. Build locally with `bun run release:cli` and see
+> install commands below are upstream's. Build products locally with `bun run ci products` and see
 > [RELEASING.md](../../RELEASING.md).
 
 # Executor 2 beta

@@ -3,6 +3,7 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 import { Clock, Console, Effect, Stream } from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { checkSteps } from "../ci/src/contracts/checks.ts";
+import { exportOnlyChecks } from "./fork-public-export.ts";
 
 const runStep = ({ name, command }: { readonly name: string; readonly command: string }) =>
   Effect.gen(function* () {
@@ -35,8 +36,11 @@ NodeRuntime.runMain(
         command: "bun install --cwd packages/apps-next --frozen-lockfile",
       }),
     );
+    const notApplicable = checkSteps.filter((step) => step.id in exportOnlyChecks);
+    for (const step of notApplicable)
+      yield* Console.log(`=== not applicable  ${step.name}: ${exportOnlyChecks[step.id]}`);
     const results = yield* Effect.forEach(
-      checkSteps,
+      checkSteps.filter((step) => !(step.id in exportOnlyChecks)),
       (step) =>
         Effect.all([
           step.needsAppsBuild ? appsBuild : Effect.succeed({ passed: true }),

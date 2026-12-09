@@ -1,6 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, normalize } from "node:path";
+import { exportStrippedPaths, forkRecordDirectories } from "./fork-public-export.ts";
 
 const documented = [
   "AGENTS.md",
@@ -37,6 +38,11 @@ const git = (args: ReadonlyArray<string>) => {
 const tracked = new Set<string>();
 for (const file of git(["ls-files", "-z", "--cached", "--others", "--exclude-standard"])) {
   const parts = file.split("/");
+  for (let depth = 1; depth <= parts.length; depth += 1)
+    tracked.add(parts.slice(0, depth).join("/"));
+}
+for (const stripped of exportStrippedPaths) {
+  const parts = stripped.split("/");
   for (let depth = 1; depth <= parts.length; depth += 1)
     tracked.add(parts.slice(0, depth).join("/"));
 }
@@ -199,7 +205,9 @@ const checkCommand = (file: string, line: number, text: string) => {
   }
 };
 
-for (const file of git(["ls-files", "-z", "--", ...documented])) {
+for (const file of git(["ls-files", "-z", "--", ...documented]).filter(
+  (path) => !forkRecordDirectories.some((directory) => path.startsWith(directory)),
+)) {
   const lines = readFileSync(file, "utf8").split("\n");
   lines.forEach((text, index) => {
     const line = index + 1;
