@@ -18,7 +18,8 @@ tests(declarations, {
       const page = yield* host.http({ credential: "none", origin: website });
       if (hostedProduct() !== "cloud") {
         const answer = yield* page.execute(HttpClientRequest.get("/api/registry/apps"));
-        expect(answer.headers["access-control-allow-origin"]).toBeUndefined();
+        expect(answer.status).toBe(200);
+        expect(allowsWebsite(answer.headers)).toBe(true);
         return;
       }
       const api = yield* host.api(HostedApi);
