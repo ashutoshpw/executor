@@ -312,14 +312,13 @@ Each step of `bun run check` and each custom lint rule, with the check test that
 
 ## Known defects
 
-The green result stands on 8 known defects. A test answers each one's smallest case as recorded on every run, and fails, saying the defect looks fixed, when it stops; any other answer the test does not expect still fails it.
+The green result stands on 7 known defects. A test answers each one's smallest case as recorded on every run, and fails, saying the defect looks fixed, when it stops; any other answer the test does not expect still fails it.
 
 - `local-api-generated.declared-responses-only` / `built-in-app-guard-undeclared-403`: Deleting or renaming the built-in app answers an empty 403 that neither endpoint declares. Smallest case: DELETE /v1/apps/<built-in app>
 - `local-api-generated.declared-responses-only` / `scheduled-run-approval-undeclared-403`: Reading or answering a scheduled run's approval with the API key always answers an empty 403 that neither endpoint declares. Smallest case: GET /v1/scheduled-runs/x/approval
 - `local-api-generated.declared-responses-only` / `nul-in-stored-text-is-storage-error`: A NUL character in an id, name or owner that reaches storage answers 500 StorageError, which tells the caller to try again. Smallest case: GET /v1/apps/<built-in app>?owner=a%00
 - `local-api-generated.declared-responses-only` / `unknown-workflow-is-server-error`: Starting an unknown workflow or reading an unknown run answers 500 WorkflowFailure with an empty message instead of a not-found error. Smallest case: POST /v1/apps/<built-in app>/workflow-runs {"workflow":"nope","input":[]}
 - `local-api-generated.declared-responses-only` / `subscribe-account-choice-undeclared`: Subscribing to app data with an account choice answers 400 AccountChoiceUnsupported, which subscribe does not declare. Smallest case: POST /v1/app-data/subscribe {"app":"app_x","name":"x","input":null,"accounts":["acc_x"]}
-- `local-api-generated.declared-responses-only` / `built-in-app-fails-to-evaluate`: The built-in app fails to evaluate on a fresh install, so configuring one of its schedules answers 502 AppEvaluationFailed. Smallest case: PATCH /v1/apps/<built-in app>/schedules/x {"enabled":false}
 - `utils-url-policy.no-private-destination` / `ipv4-compatible-address-counts-as-public`: IPv4-compatible IPv6 addresses (::a.b.c.d, a deprecated range) count as public, so a private IPv4 address written that way is admitted, the cloud metadata address included. Smallest case: https://[::169.254.169.254]/ with loopback disallowed, or a name resolving to ::a9fe:a9fe
 - `utils-url-policy.no-private-resolution` / `ipv4-compatible-address-counts-as-public`: IPv4-compatible IPv6 addresses (::a.b.c.d, a deprecated range) count as public, so a private IPv4 address written that way is admitted, the cloud metadata address included. Smallest case: https://[::169.254.169.254]/ with loopback disallowed, or a name resolving to ::a9fe:a9fe
 

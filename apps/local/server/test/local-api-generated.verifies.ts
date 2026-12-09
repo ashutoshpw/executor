@@ -128,11 +128,6 @@ export default {
           smallest:
             'POST /v1/app-data/subscribe {"app":"app_x","name":"x","input":null,"accounts":["acc_x"]}',
         },
-        "built-in-app-fails-to-evaluate": {
-          defect:
-            "The built-in app fails to evaluate on a fresh install, so configuring one of its schedules answers 502 AppEvaluationFailed.",
-          smallest: 'PATCH /v1/apps/<built-in app>/schedules/x {"enabled":false}',
-        },
       },
     },
   },

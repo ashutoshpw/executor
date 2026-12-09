@@ -1,0 +1,54 @@
+# Sync upstream v2 through export f660117e6
+
+**Date:** 2026-12-09
+**Task:** 01-v2-upstream-sync
+**Owner:** Claude Code session (root), with sub-agents for conflict areas
+**Checkout:** `~/.worktrees/ashutoshpw/executor/sync-v2-upstream-20261209`
+**Branch:** `sync/v2-upstream-20261209` tracking `origin/v2`
+**Base:** `05d1bf67f` (`origin/v2`); upstream `f660117e6` (betas 80–83); merge base `3cecd7141`
+
+## Objective
+
+Merge the 68 upstream export commits into the fork with an ordinary merge, adopting
+upstream's new test system (the user's decision: retire the fork's `e2e/` tree as upstream
+did), keep fork behaviour, and leave `bun run check` green. Establish the ongoing sync
+process: fork-delta ledger and an upstream gap report.
+
+## Steps
+
+- [x] Create the worktree and branch; enable `rerere`.
+- [x] Merge `upstream/v2`; accept deletion of `e2e/` and upstream-retired scripts; restore
+      upstream's apps-next fixture suites the fork had retired.
+- [x] Resolve 59 content conflicts (four parallel sub-agents by area, root for docs, package
+      files, release scripts and lockfile); follow-up wiring (CLI files command, job crons).
+- [x] Typecheck; commit the merge (`8ee253fbd`).
+- [x] Fix check fallout: export-only checks, docs references, apps record, apps-off
+      reference, lint rules, break patches, dropped organization root route, feature map,
+      surface snapshots, Worker sizes, broken marketing notice pages.
+- [x] `notes/fork-delta.md`, `bun run upstream:report`, fork section in `AGENTS.md`.
+- [x] Targeted `bun run test` runs for migrations, MCP, CLI sign-in, API conformance, release
+      rules (see status).
+- [ ] User review, then fast-forward `v2` and push (not yet authorized).
+
+## Follow-ups
+
+- Port the coverage listed in `notes/fork-delta.md` ("Coverage to port") into journeys or
+  surface tests and remove the matching `blocked-fork.ts` entries.
+- Decide on `executor apps login` vs upstream's single sign-in (open decision in the ledger).
+- Consider converging the fork's task insights on upstream's tool-call log.
+
+## Status (2026-12-09)
+
+Targeted `bun run test` (no containers): storage versions, job crons, CLI sign-in renewal,
+local MCP round trip, local generated API, release rules and release decision pass.
+
+- `local-mcp.lists-tools-then-skills`: the fork's task insights add `_meta["executor/runId"]`
+  to every tool result, which shifted normalised IDs; snapshot updated intentionally.
+- `local-api-generated`: the fork answers `AppEvaluationFailed` as a declared 422, so the
+  `built-in-app-fails-to-evaluate` known defect was retired into a regression case. The built-in
+  Executor app still throws `Cannot read properties of undefined (reading 'accounts')` when a
+  schedule is configured on a fresh install; that remains a real defect to fix.
+  Runs raised from 7× to 10× endpoints: the fork's 93 endpoints left
+  `POST /v1/account-connections/oauth/start` unreached at the fixed seed.
+- Not run: hosted tests (`bun run test:hosted` needs containers, which need the user's approval).
+- `bun run check`: 35/35 after regenerating `policy/coverage.md`.

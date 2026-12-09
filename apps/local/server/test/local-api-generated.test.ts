@@ -115,17 +115,6 @@ const knownDefects: Readonly<
       body: { app: "app_x", name: "x", input: null, accounts: ["acc_x"] },
     },
   },
-  "built-in-app-fails-to-evaluate": {
-    answers: "502 AppEvaluationFailed",
-    applies: (_route, generated) => onBuiltInApp(generated),
-    smallest: {
-      endpoint: "schedules.configure",
-      change: "as generated",
-      params: { app: { existing: 0 }, name: { generated: "x" } },
-      query: {},
-      body: { enabled: false },
-    },
-  },
 };
 
 const setup = Effect.gen(function* () {
@@ -182,10 +171,21 @@ tests(declarations, {
         return yield* new Violation({ message: `${route}: ${found}` });
       }),
     {
-      runs: 7 * shapes.length,
+      runs: 10 * shapes.length,
       seed,
       setup,
       mustReach: declarations.tests["declared-responses-only"].verifies,
+      regressions: {
+        "built-in-app-evaluation-failure-is-declared": {
+          request: {
+            endpoint: "schedules.configure",
+            change: "as generated",
+            params: { app: { existing: 0 }, name: { generated: "x" } },
+            query: {},
+            body: { enabled: false },
+          },
+        },
+      },
       known: Object.fromEntries(
         Object.entries(knownDefects).map(([id, entry]) => [id, { request: entry.smallest }]),
       ),
