@@ -1957,6 +1957,19 @@ export const invariants = {
       "../../apps/hosted/self-host/src/implementation/auth-options.ts",
     ],
   },
+  "hosted-usage-records-step-recorded-is-accepted-untouched": {
+    file: "ci/test/hosted-migration-ledgers.test.ts",
+    rule: "A hosted database whose migration ledger already records the usage records step as 28, after a complete fork, older fork or upstream ledger, is accepted by the planner and changes nothing: the ledger keeps every row it had, no earlier step runs again and the data stays.",
+    whyNoSurface:
+      "Only a build that ships the step writes that row; the build that must tolerate it is the earlier release an operator rolls back to, and no driver can start a product over a database left by a later release.",
+    imports: [
+      "@effect/platform-node/NodeServices",
+      "@executor-js/hosted-server/migrations",
+      "@executor-js/mcp-auth/node-database",
+      "fumadb-effect/pglite",
+      "../../apps/hosted/self-host/src/implementation/auth-options.ts",
+    ],
+  },
   "hosted-unknown-ledger-refused-untouched": {
     file: "ci/test/hosted-migration-ledgers.test.ts",
     rule: "A hosted database whose migration ledger no shipped build wrote (a step under a name or ID no build gave it, a step whose predecessor is missing, or a step from a newer build) is refused as an unsupported ledger, and the refusal leaves the ledger and the product's tables as they were.",

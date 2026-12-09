@@ -276,6 +276,22 @@ const unknownLedgers: Record<string, ReadonlyArray<Step>> = {
     ...ledgerAt("upstream", 3),
     step(22, "file_handle_listing"),
   ],
+  "usage-records-under-another-name": [
+    ...ledgerAt("fork", chains.fork.later.length),
+    step(28, "written_by_nobody"),
+  ],
+  "usage-records-after-an-unfinished-fork-ledger": [
+    ...ledgerAt("fork", 6),
+    step(28, "usage_records"),
+  ],
+  "usage-records-after-an-unfinished-origin-ledger": [
+    ...ledgerAt("origin", 2),
+    step(28, "usage_records"),
+  ],
+  "usage-records-after-an-unfinished-upstream-ledger": [
+    ...ledgerAt("upstream", 5),
+    step(28, "usage_records"),
+  ],
 };
 
 tests(declarations, {
@@ -347,6 +363,40 @@ tests(declarations, {
         }),
       ),
     { runs: 12, mustReach: [...layouts], setup: template },
+  ),
+  "usage-records-step-recorded-is-accepted-untouched": property(
+    { layout: Schema.Literals(layouts) },
+    ({ layout }, { reached, setup }) =>
+      withNodeServices(
+        Effect.gen(function* () {
+          reached(layout);
+          const rows = [
+            ...ledgerAt(layout, chains[layout].later.length),
+            step(28, "usage_records"),
+          ];
+          const directory = yield* copyOfTemplate(setup);
+          yield* onDatabase(directory, leftBehind(rows));
+          const before = yield* onDatabase(
+            directory,
+            Effect.gen(function* () {
+              return { rows: yield* ledger, kept: yield* kept, tables: yield* tables };
+            }),
+          );
+          const outcome = yield* onDatabase(directory, attempt);
+          const after = yield* onDatabase(
+            directory,
+            Effect.gen(function* () {
+              return { rows: yield* ledger, kept: yield* kept, tables: yield* tables };
+            }),
+          );
+          expect(outcome).toEqual("upgraded");
+          expect(after).toEqual(before);
+          expect(after.rows.map((row) => `${row.migration_id}_${row.name}`)).toEqual(
+            rows.map((row) => `${row.id}_${row.name}`),
+          );
+        }),
+      ),
+    { runs: 6, mustReach: [...layouts], setup: template },
   ),
   "unknown-ledger-changes-nothing": property(
     { ledger: Schema.Literals(Object.keys(unknownLedgers)) },

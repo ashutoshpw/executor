@@ -1,10 +1,10 @@
 diff --git a/apps/hosted/server/src/implementation/migrations.ts b/apps/hosted/server/src/implementation/migrations.ts
-index 2bb889843..d0559f904 100644
+index 672a53a66..8ca0f76aa 100644
 --- a/apps/hosted/server/src/implementation/migrations.ts
 +++ b/apps/hosted/server/src/implementation/migrations.ts
-@@ -246,7 +246,6 @@ const makeHostedMigrationPlan = (
+@@ -257,7 +257,6 @@ const makeHostedMigrationPlan = (
  
-   const suffix = rows.filter((row) => row.migration_id >= 15);
+   const suffix = rows.filter((row) => row.migration_id >= 15 && row.migration_id <= 20);
    const first = suffix.find((row) => row.migration_id === 15);
 -  if (suffix.length > 0 && first === undefined) return undefined;
    if (

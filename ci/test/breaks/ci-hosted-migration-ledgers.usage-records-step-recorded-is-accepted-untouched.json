@@ -1,0 +1,4 @@
+{
+  "fails": "assertion",
+  "why": "If a fork ledger that already records the usage records step as 28 is refused as an unsupported ledger, the upgrade fails instead of accepting the ledger and leaving it as it was."
+}

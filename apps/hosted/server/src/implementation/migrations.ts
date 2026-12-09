@@ -186,6 +186,9 @@ const hostedSuffixMigrationNames = new Set([
   "personal_account_legacy_reconciliation",
 ]);
 
+const usageRecordsId = 28;
+const usageRecordsName = "usage_records";
+
 const upstreamLedgerForkSteps: ReadonlyArray<PlannedMigration> = [
   ...hostedForkPrefixMigrations.map((step) => ({ ...step, id: step.id + 11 })),
   {
@@ -218,7 +221,12 @@ const makeUpstreamLedgerPlan = (
 
   const forkRows = rows.filter((row) => row.migration_id > 20);
   if (forkRows.length > 0 && !byId.has(13)) return undefined;
-  for (const row of forkRows) {
+  const usageRecords = byId.get(usageRecordsId);
+  if (usageRecords !== undefined) {
+    if (usageRecords !== usageRecordsName) return undefined;
+    if (upstreamLedgerForkSteps.some((step) => !byId.has(step.id))) return undefined;
+  }
+  for (const row of forkRows.filter((candidate) => candidate.migration_id !== usageRecordsId)) {
     const index = upstreamLedgerForkSteps.findIndex((step) => step.id === row.migration_id);
     if (index === -1 || upstreamLedgerForkSteps[index]!.name !== row.name) return undefined;
     if (upstreamLedgerForkSteps.slice(0, index).some((step) => !byId.has(step.id)))
@@ -242,9 +250,12 @@ const makeHostedMigrationPlan = (
     const row = rows.find((candidate) => candidate.migration_id === step.id);
     if (row !== undefined && row.name !== step.name) return undefined;
   }
-  if (rows.some((row) => row.migration_id > 20)) return undefined;
+  const usageRecords = rows.find((row) => row.migration_id === usageRecordsId);
+  if (usageRecords !== undefined && usageRecords.name !== usageRecordsName) return undefined;
+  if (rows.some((row) => row.migration_id > 20 && row.migration_id !== usageRecordsId))
+    return undefined;
 
-  const suffix = rows.filter((row) => row.migration_id >= 15);
+  const suffix = rows.filter((row) => row.migration_id >= 15 && row.migration_id <= 20);
   const first = suffix.find((row) => row.migration_id === 15);
   if (suffix.length > 0 && first === undefined) return undefined;
   if (
@@ -267,6 +278,7 @@ const makeHostedMigrationPlan = (
   const personalAccounts = byName.get("personal_accounts");
   const legacyReconciliation = byName.get("personal_account_legacy_reconciliation");
   const oauthTokenIndexes = byName.get("oauth_token_indexes");
+  if (usageRecords !== undefined && oauthTokenIndexes === undefined) return undefined;
 
   if (first?.name === "group_account_connections") {
     if (
