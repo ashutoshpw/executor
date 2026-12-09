@@ -35,7 +35,8 @@ process: fork-delta ledger and an upstream gap report.
 - Port the coverage listed in `notes/fork-delta.md` ("Coverage to port") into journeys or
   surface tests and remove the matching `blocked-fork.ts` entries.
 - Decide on `executor apps login` vs upstream's single sign-in (open decision in the ledger).
-- Consider converging the fork's task insights on upstream's tool-call log.
+- ~~Consider converging the fork's task insights on upstream's tool-call log.~~ Decided: keep
+  them, on a SQL store (third pass).
 
 ## Status (2026-12-09)
 
@@ -64,3 +65,19 @@ local MCP round trip, local generated API, release rules and release decision pa
 - Weekly `upstream:report` scheduled in T3 (Mondays 09:00).
 - Recommendations recorded in `notes/fork-delta.md`: converge on upstream's single sign-in and on
   its tool-call log.
+
+## Status (2026-12-09, third pass: insights store)
+
+- `35593cc93`: hosted migration planners accept step 28 `usage_records`. Deploy this release
+  first; the next one creates `hosted_usage_tool_calls` (two-release rollout).
+- Commit B: task and usage insights on a SQL store (`hosted_usage_tool_calls`) for Cloud and
+  self-host; self-host's DuckDB store and dependency removed; hourly scrub and 90-day prune jobs;
+  Cloud `/org/<slug>` serves Home instead of redirecting to Apps; the insights settings form keeps
+  "Saved" across its remount.
+- Journeys: `fork-insights.{tasks,usage,own-usage,mcp-task}-{cloud,self-host}` and
+  `fork-insights-web.{tasks,home,own-usage,settings}-{cloud,self-host}`, each with a break.
+  The `unavailable` behaviours and their seams are gone; linked task files and the
+  recording-off deletion stay blocked as "not yet proven".
+- Ledger breaks re-proved (3/3); `storage-versions` passes; `bun run check` 35/35, no worker-size
+  growth.
+- Commit C: Files lifetime "Saved" fix and self-host `executor files put` 411.

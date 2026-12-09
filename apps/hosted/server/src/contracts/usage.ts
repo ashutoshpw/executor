@@ -163,7 +163,7 @@ export interface UsageQuery {
 
 export const UsageStore = Context.Reference<{
   readonly available: boolean;
-  readonly record: (call: UsageToolCall) => void;
+  readonly record: (call: UsageToolCall) => Effect.Effect<void>;
 
   readonly withRecordingLock: <A, E, R>(
     organization: string,
@@ -179,15 +179,18 @@ export const UsageStore = Context.Reference<{
     retention: ArgumentRetention,
     fields?: ScrubFields,
   ) => Effect.Effect<void, unknown>;
+
+  readonly prune: Effect.Effect<void, unknown>;
 }>("hosted/UsageStore", {
   defaultValue: () => ({
     available: false,
-    record: () => {},
+    record: () => Effect.void,
     withRecordingLock: (_organization, effect) => effect,
     query: () => Effect.succeed(emptyUsage),
     tasks: () => Effect.succeed([]),
     taskCalls: () => Effect.succeed([]),
     scrubArguments: () => Effect.void,
+    prune: Effect.void,
   }),
 });
 

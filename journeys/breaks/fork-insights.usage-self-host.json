@@ -1,0 +1,4 @@
+{
+  "fails": "transcript",
+  "why": "Usage counts only failed calls as calls, so the agent's two successful calls are not counted."
+}

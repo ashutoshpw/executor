@@ -16,7 +16,7 @@
     "extraMaskedKeys": [
       "nickname"
     ],
-    "available": false
+    "available": true
   }
 
 → GET /api/organizations/<organization>/task-insights-settings
@@ -29,7 +29,7 @@
     "extraMaskedKeys": [
       "nickname"
     ],
-    "available": false
+    "available": true
   }
 
 → PUT /api/organizations/<organization>/task-insights-settings
@@ -108,7 +108,7 @@
     "extraMaskedKeys": [
       "nickname"
     ],
-    "available": false
+    "available": true
   }
 
 → PUT /api/organizations/<organization>/task-insights-settings
@@ -137,7 +137,7 @@
     "extraMaskedKeys": [
       "nickname"
     ],
-    "available": false
+    "available": true
   }
 
 → PUT /api/organizations/<organization>/task-insights-settings
@@ -158,7 +158,7 @@
     "extraMaskedKeys": [
       "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
     ],
-    "available": false
+    "available": true
   }
 
 → GET /api/organizations/<organization>/task-insights-settings
@@ -171,7 +171,7 @@
     "extraMaskedKeys": [
       "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
     ],
-    "available": false
+    "available": true
   }
 
 → PUT /api/organizations/<organization>/task-insights-settings
@@ -290,7 +290,7 @@
       "name-49",
       "name-50"
     ],
-    "available": false
+    "available": true
   }
 
 → GET /api/organizations/<organization>/task-insights-settings
@@ -352,6 +352,6 @@
       "name-49",
       "name-50"
     ],
-    "available": false
+    "available": true
   }
 

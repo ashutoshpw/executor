@@ -19,7 +19,7 @@ Generated from the feature map in `journeys/src/features` by `bun run features`.
 ## Counts
 
 - features: 79
-- behaviors: 407
+- behaviors: 405
 - features on `local-web`: 36
 - features on `cloud-web`: 57
 - features on `self-host-web`: 52
@@ -481,9 +481,6 @@ Generated from the feature map in `journeys/src/features` by `bun run features`.
 - behavior `members-refused` refuses: A member who is not an owner or admin is told that only organization owners and admins can view tasks.
 - behavior `members-refused` proof: No task is shown to that member.
 - behavior `members-refused` only on: `cloud-web`, `self-host-web`
-- behavior `unavailable` works: On a deployment that keeps no tool call records, Tasks says task insights are not available.
-- behavior `unavailable` proof: No task is listed.
-- behavior `unavailable` only on: `cloud-web`, `self-host-web`
 - behavior `recording-settings` works: In organization settings, Task insights turns recording of tool arguments and of responses on or off, keeps them for 7, 30 or 90 days, and adds extra names to mask; Save shows Saved.
 - behavior `recording-settings` proof: After a reload the tab shows the saved settings.
 - behavior `recording-settings` only on: `cloud-web`, `self-host-web`
@@ -527,9 +524,6 @@ Generated from the feature map in `journeys/src/features` by `bun run features`.
 - behavior `empty` works: With no tool calls yet, Home offers Connect an agent.
 - behavior `empty` proof: The first agent call replaces the empty state.
 - behavior `empty` only on: `cloud-web`, `self-host-web`
-- behavior `unavailable` works: On a deployment that keeps no tool call records, Home says usage insights are not available.
-- behavior `unavailable` proof: No totals are shown.
-- behavior `unavailable` only on: `cloud-web`, `self-host-web`
 - behavior `api-usage` works: With a token, the usage endpoint returns the totals, days, apps and agents Home shows for the chosen range.
 - behavior `api-usage` proof: A call made over MCP is counted.
 - behavior `api-usage` only on: `cloud-api`, `self-host-api`

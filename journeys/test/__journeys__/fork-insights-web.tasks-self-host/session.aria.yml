@@ -1,0 +1,72 @@
+- link "Skip to content":
+  - /url: "#main"
+- complementary:
+  - link "executor":
+    - /url: /org/executor
+  - button "Search"
+  - navigation "Main navigation":
+    - link "Home":
+      - /url: /org/executor
+    - link "Apps":
+      - /url: /org/executor/apps
+    - link "Connections":
+      - /url: /org/executor/connect
+    - link "Accounts":
+      - /url: /org/executor/accounts
+    - link "Approvals":
+      - /url: /org/executor/approvals
+    - link "Files":
+      - /url: /org/executor/files
+    - link "Groups":
+      - /url: /org/executor/groups
+    - link "Activity":
+      - /url: /org/executor/activity
+    - link "Tasks":
+      - /url: /org/executor/tasks
+    - link "Settings":
+      - /url: /org/executor/organization
+  - link "Docs":
+    - /url: https://github.com/ashutoshpw/executor/tree/v2/apps/docs/
+  - link "Source repository":
+    - /url: https://github.com/ashutoshpw/executor
+  - link "Star on GitHub":
+    - /url: https://github.com/ashutoshpw/executor
+  - 'button "Organization: Lab"': Lab
+  - 'button "Account: Lab Administrator"': Lab Administrator
+- main:
+  - heading "Tasks" [level=1]
+  - paragraph: What your agents did for each task, call by call, in the order they made them.
+  - group "Time range":
+    - button "24 hours"
+    - button "7 days" [pressed]
+    - button "30 days"
+  - table "Tasks":
+    - caption: Tasks
+    - rowgroup:
+      - row "Task Apps Calls Failures Duration Last call":
+        - columnheader "Task"
+        - columnheader "Apps"
+        - columnheader "Calls"
+        - columnheader "Failures"
+        - columnheader "Duration"
+        - columnheader "Last call"
+    - rowgroup:
+      - row "<id:1> Session without a task ID Profiles 1 0 <duration> <time>":
+        - rowheader "<id:1> Session without a task ID":
+          - button "<id:1>"
+          - text: Session without a task ID
+        - cell "Profiles"
+        - cell "1"
+        - cell "0"
+        - cell "<duration>"
+        - cell "<time>":
+          - time: <time>
+      - row "TICKET-7 Profiles 2 0 <duration> <time>":
+        - rowheader "TICKET-7":
+          - button "TICKET-7"
+        - cell "Profiles"
+        - cell "2"
+        - cell "0"
+        - cell "<duration>"
+        - cell "<time>":
+          - time: <time>

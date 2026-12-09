@@ -6,7 +6,7 @@
     "recordResponses": true,
     "retentionDays": 30,
     "extraMaskedKeys": [],
-    "available": false
+    "available": true
   }
 
 → PUT /api/organizations/<organization>/task-insights-settings
@@ -31,7 +31,7 @@
       "nickname",
       "Customer ID"
     ],
-    "available": false
+    "available": true
   }
 
 → GET /api/organizations/<organization>/task-insights-settings
@@ -45,6 +45,6 @@
       "nickname",
       "Customer ID"
     ],
-    "available": false
+    "available": true
   }
 

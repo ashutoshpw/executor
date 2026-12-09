@@ -1,0 +1,66 @@
+→ initialize
+← {"name":"Executor","version":"0.1.0"}
+
+→ tools/call call
+  {
+    "calls": {
+      "path": "tools.profiles.lookup",
+      "input": {
+        "nickname": "Ada-Lovelace-1815",
+        "password": "hunter2-correct-horse",
+        "topic": "plants"
+      }
+    },
+    "taskId": "TICKET-9"
+  }
+← ok
+  {
+    "status": "completed",
+    "execution": {
+      "ok": true,
+      "value": {
+        "path": "tools.profiles.lookup",
+        "ok": true,
+        "value": {
+          "topic": "plants",
+          "nickname": "Ada-Lovelace-1815",
+          "found": true
+        }
+      },
+      "toolCalls": [
+        {
+          "name": "tools.profiles.lookup",
+          "outcome": "success",
+          "durationMs": "<duration>"
+        }
+      ]
+    },
+    "unavailableApps": []
+  }
+
+→ tools/call execute
+  {
+    "code": "return await tools.profiles.lookup({\"nickname\":\"Ada-Lovelace-1815\",\"password\":\"hunter2-correct-horse\",\"topic\":\"tea\"});",
+    "taskId": "TICKET-9"
+  }
+← ok
+  {
+    "status": "completed",
+    "execution": {
+      "ok": true,
+      "value": {
+        "topic": "tea",
+        "nickname": "Ada-Lovelace-1815",
+        "found": true
+      },
+      "toolCalls": [
+        {
+          "name": "profiles.lookup",
+          "outcome": "success",
+          "durationMs": "<duration>"
+        }
+      ]
+    },
+    "unavailableApps": []
+  }
+

@@ -1,0 +1,12 @@
+diff --git a/apps/hosted/server/src/implementation/usage.ts b/apps/hosted/server/src/implementation/usage.ts
+--- a/apps/hosted/server/src/implementation/usage.ts
++++ b/apps/hosted/server/src/implementation/usage.ts
+@@ -126,7 +126,7 @@
+           const current = yield* recordingSettings(organizationId);
+           const args =
+             current.recordArguments === true
+-              ? storedArguments(call.arguments, current.extraMaskedKeys)
++              ? storedArguments(call.arguments, [])
+               : undefined;
+           let storedResponse: string | undefined;
+           if (current.recordResponses) {

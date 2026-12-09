@@ -1,0 +1,4 @@
+{
+  "fails": "overview",
+  "why": "Home keeps showing No tool calls yet after the agent's calls are counted."
+}

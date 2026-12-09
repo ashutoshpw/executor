@@ -1,0 +1,156 @@
+→ GET /api/organizations/<organization>/usage
+  authorization: Bearer <this organization's token>
+← 200
+(date is shown as <unsettled>: the day a call is counted on is the day the journey runs)
+(lastUsedAt is shown as <unsettled>: when the agent last called a tool differs every run)
+(avgDurationMs is shown as <unsettled>: how long calls take differs every run)
+(successRate is shown as <unsettled>: a ratio of the counts the journey asserts)
+(agentKey is shown as an <id:N>: the agent key names the journey's own sign-in)
+  {
+    "available": true,
+    "scope": "organization",
+    "range": "7d",
+    "totals": {
+      "calls": 0,
+      "failures": 0,
+      "successRate": "<unsettled>",
+      "activeAgents": 0,
+      "activeApps": 0,
+      "avgDurationMs": "<unsettled>"
+    },
+    "daily": [
+      {
+        "date": "<unsettled>",
+        "calls": 0,
+        "failures": 0
+      },
+      {
+        "date": "<unsettled>",
+        "calls": 0,
+        "failures": 0
+      },
+      {
+        "date": "<unsettled>",
+        "calls": 0,
+        "failures": 0
+      },
+      {
+        "date": "<unsettled>",
+        "calls": 0,
+        "failures": 0
+      },
+      {
+        "date": "<unsettled>",
+        "calls": 0,
+        "failures": 0
+      },
+      {
+        "date": "<unsettled>",
+        "calls": 0,
+        "failures": 0
+      },
+      {
+        "date": "<unsettled>",
+        "calls": 0,
+        "failures": 0
+      },
+      {
+        "date": "<unsettled>",
+        "calls": 0,
+        "failures": 0
+      }
+    ],
+    "topApps": [],
+    "agents": [],
+    "failureTypes": []
+  }
+
+→ GET /api/organizations/<organization>/usage
+  authorization: Bearer <this organization's token>
+← 200
+(date is shown as <unsettled>: the day a call is counted on is the day the journey runs)
+(lastUsedAt is shown as <unsettled>: when the agent last called a tool differs every run)
+(avgDurationMs is shown as <unsettled>: how long calls take differs every run)
+(successRate is shown as <unsettled>: a ratio of the counts the journey asserts)
+(agentKey is shown as an <id:N>: the agent key names the journey's own sign-in)
+  {
+    "available": true,
+    "scope": "organization",
+    "range": "7d",
+    "totals": {
+      "calls": 2,
+      "failures": 0,
+      "successRate": "<unsettled>",
+      "activeAgents": 1,
+      "activeApps": 1,
+      "avgDurationMs": "<unsettled>"
+    },
+    "daily": [
+      {
+        "date": "<unsettled>",
+        "calls": 0,
+        "failures": 0
+      },
+      {
+        "date": "<unsettled>",
+        "calls": 0,
+        "failures": 0
+      },
+      {
+        "date": "<unsettled>",
+        "calls": 0,
+        "failures": 0
+      },
+      {
+        "date": "<unsettled>",
+        "calls": 0,
+        "failures": 0
+      },
+      {
+        "date": "<unsettled>",
+        "calls": 0,
+        "failures": 0
+      },
+      {
+        "date": "<unsettled>",
+        "calls": 0,
+        "failures": 0
+      },
+      {
+        "date": "<unsettled>",
+        "calls": 0,
+        "failures": 0
+      },
+      {
+        "date": "<unsettled>",
+        "calls": 2,
+        "failures": 0
+      }
+    ],
+    "topApps": [
+      {
+        "appId": "<id:2>",
+        "appName": "Profiles",
+        "calls": 2,
+        "failures": 0
+      }
+    ],
+    "agents": [
+      {
+        "agentKey": "<id:1>",
+        "label": "executor-lab",
+        "calls": 2,
+        "failures": 0,
+        "lastUsedAt": "<unsettled>",
+        "topTools": [
+          {
+            "appId": "<id:2>",
+            "toolName": "lookup",
+            "calls": 2
+          }
+        ]
+      }
+    ],
+    "failureTypes": []
+  }
+

@@ -1,0 +1,124 @@
+→ PUT /api/organizations/<organization>/task-insights-settings
+  authorization: Bearer <this organization's token>
+  {
+    "recordArguments": true,
+    "recordResponses": true,
+    "retentionDays": 30,
+    "extraMaskedKeys": [
+      "nickname"
+    ]
+  }
+← 200
+  {
+    "recordArguments": true,
+    "recordResponses": true,
+    "retentionDays": 30,
+    "extraMaskedKeys": [
+      "nickname"
+    ],
+    "available": true
+  }
+
+→ GET /api/organizations/<organization>/tasks
+  authorization: Bearer <this organization's token>
+← 200
+(firstAt is shown as <unsettled>: when a task's first call was made differs every run)
+(lastAt is shown as <unsettled>: when a task's last call was made differs every run)
+(totalDurationMs is shown as <unsettled>: how long a task's calls take differs every run)
+  {
+    "available": true,
+    "range": "7d",
+    "tasks": [],
+    "next": null
+  }
+
+→ GET /api/organizations/<organization>/tasks
+  authorization: Bearer <this organization's token>
+← 200
+(firstAt is shown as <unsettled>: when a task's first call was made differs every run)
+(lastAt is shown as <unsettled>: when a task's last call was made differs every run)
+(totalDurationMs is shown as <unsettled>: how long a task's calls take differs every run)
+  {
+    "available": true,
+    "range": "7d",
+    "tasks": [
+      {
+        "key": "task:TICKET-7",
+        "kind": "task",
+        "label": "TICKET-7",
+        "firstAt": "<unsettled>",
+        "lastAt": "<unsettled>",
+        "calls": 3,
+        "failures": 0,
+        "apps": [
+          {
+            "appId": "<id:1>",
+            "appName": "Profiles"
+          }
+        ],
+        "totalDurationMs": "<unsettled>"
+      }
+    ],
+    "next": null
+  }
+
+→ GET /api/organizations/<organization>/tasks/detail?key=task%3ATICKET-7
+  authorization: Bearer <this organization's token>
+← 200
+(at is shown as <unsettled>: when a call was made differs every run)
+(durationMs is shown as <unsettled>: how long a call takes differs every run)
+(runId is shown as an <id:N>: a run ID is minted for every call)
+(sessionId is shown as an <id:N>: an MCP session ID is minted for every session)
+  {
+    "available": true,
+    "range": "7d",
+    "key": "task:TICKET-7",
+    "kind": "task",
+    "label": "TICKET-7",
+    "calls": [
+      {
+        "at": "<unsettled>",
+        "appId": "<id:1>",
+        "appName": "Profiles",
+        "toolName": "lookup",
+        "outcome": "success",
+        "errorType": null,
+        "durationMs": "<unsettled>",
+        "sessionId": "<id:2>",
+        "runId": "<id:3>",
+        "arguments": "{\"nickname\":\"[masked]\",\"password\":\"[masked]\",\"topic\":\"plants\"}",
+        "response": "{\"topic\":\"plants\",\"nickname\":\"[masked]\",\"found\":true}",
+        "files": []
+      },
+      {
+        "at": "<unsettled>",
+        "appId": "<id:1>",
+        "appName": "Profiles",
+        "toolName": "lookup",
+        "outcome": "success",
+        "errorType": null,
+        "durationMs": "<unsettled>",
+        "sessionId": "<id:2>",
+        "runId": "<id:4>",
+        "arguments": "{\"nickname\":\"[masked]\",\"password\":\"[masked]\",\"topic\":\"tea\"}",
+        "response": "{\"topic\":\"tea\",\"nickname\":\"[masked]\",\"found\":true}",
+        "files": []
+      },
+      {
+        "at": "<unsettled>",
+        "appId": "<id:1>",
+        "appName": "Profiles",
+        "toolName": "lookup",
+        "outcome": "success",
+        "errorType": null,
+        "durationMs": "<unsettled>",
+        "sessionId": "<id:2>",
+        "runId": "<id:5>",
+        "arguments": "{\"nickname\":\"[masked]\",\"password\":\"[masked]\",\"topic\":\"books\"}",
+        "response": "{\"topic\":\"books\",\"nickname\":\"[masked]\",\"found\":true}",
+        "files": []
+      }
+    ],
+    "truncated": false
+  }
+

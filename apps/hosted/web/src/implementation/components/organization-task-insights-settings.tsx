@@ -58,6 +58,7 @@ function AdminTaskInsightsSettings({ disabled }: { readonly disabled: boolean })
   const organization = useOrganization();
   const result = useAtomValue(taskInsightsSettingsAtom(organization.organization));
   const refresh = useAtomRefresh(taskInsightsSettingsAtom(organization.organization));
+  const [saved, setSaved] = useState(false);
   const settings = AsyncResult.value(result);
   if (Option.isNone(settings))
     return AsyncResult.isFailure(result) ? (
@@ -75,6 +76,8 @@ function AdminTaskInsightsSettings({ disabled }: { readonly disabled: boolean })
       key={`${organization.organization}:${settings.value.recordArguments}:${settings.value.retentionDays}:${settings.value.extraMaskedKeys.join(",")}`}
       settings={settings.value}
       disabled={disabled}
+      saved={saved}
+      setSaved={setSaved}
     />
   );
 }
@@ -82,9 +85,13 @@ function AdminTaskInsightsSettings({ disabled }: { readonly disabled: boolean })
 function TaskInsightsSettingsForm({
   settings,
   disabled,
+  saved,
+  setSaved,
 }: {
   readonly settings: TaskInsightsSettings;
   readonly disabled: boolean;
+  readonly saved: boolean;
+  readonly setSaved: (saved: boolean) => void;
 }) {
   const organization = useOrganization();
   const save = useSettled(
@@ -99,7 +106,6 @@ function TaskInsightsSettingsForm({
   const [retention, setRetention] = useState<TaskArgumentRetentionDays>(settings.retentionDays);
   const [keys, setKeys] = useState(settings.extraMaskedKeys.join(", "));
   const [error, setError] = useState<string>();
-  const [saved, setSaved] = useState(false);
   const parsed = parseKeys(keys);
   const changed =
     record !== settings.recordArguments ||

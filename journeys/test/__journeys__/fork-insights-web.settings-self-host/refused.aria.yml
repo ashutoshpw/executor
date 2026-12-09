@@ -1,0 +1,60 @@
+- link "Skip to content":
+  - /url: "#main"
+- complementary:
+  - link "executor":
+    - /url: /org/executor
+  - button "Search"
+  - navigation "Main navigation":
+    - link "Home":
+      - /url: /org/executor
+    - link "Apps":
+      - /url: /org/executor/apps
+    - link "Connections":
+      - /url: /org/executor/connect
+    - link "Accounts":
+      - /url: /org/executor/accounts
+    - link "Approvals":
+      - /url: /org/executor/approvals
+    - link "Files":
+      - /url: /org/executor/files
+    - link "Groups":
+      - /url: /org/executor/groups
+    - link "Activity":
+      - /url: /org/executor/activity
+    - link "Tasks":
+      - /url: /org/executor/tasks
+    - link "Settings":
+      - /url: /org/executor/organization
+  - link "Docs":
+    - /url: https://github.com/ashutoshpw/executor/tree/v2/apps/docs/
+  - link "Source repository":
+    - /url: https://github.com/ashutoshpw/executor
+  - link "Star on GitHub":
+    - /url: https://github.com/ashutoshpw/executor
+  - 'button "Organization: Lab"': Lab
+  - 'button "Account: Lab Administrator"': Lab Administrator
+- main:
+  - heading "Lab" [level=1]
+  - tablist "Organization settings":
+    - tab "General"
+    - tab "Members"
+    - tab "Files"
+    - tab "Task insights" [selected]
+  - tabpanel "Task insights":
+    - heading "Task insights" [level=2]
+    - text: Whether the arguments of agents' tool calls are kept with each task, and for how long.
+    - checkbox "Record tool arguments"
+    - text: Record tool arguments
+    - paragraph: On by default. Credentials are masked before anything is stored. Turning this off also deletes the arguments already stored.
+    - checkbox "Record tool responses" [checked]
+    - text: Record tool responses
+    - paragraph: On by default. Responses can contain customer data. They use the same retention and masked names as arguments. Images and other inline media are saved as an organization file, kept for the organization's file lifetime. Turning this off also deletes the responses already stored.
+    - text: Keep arguments and responses for
+    - combobox "Keep arguments and responses for": 30 days
+    - text: Extra names to mask
+    - textbox "Extra names to mask":
+      - /placeholder: ssn, account_number
+      - text: nickname, Customer ID
+    - paragraph: Comma separated. Values under these names are hidden in arguments and responses, in any case.
+    - paragraph: Calls are always recorded; these settings only control their arguments and responses.
+    - button "Save" [disabled]

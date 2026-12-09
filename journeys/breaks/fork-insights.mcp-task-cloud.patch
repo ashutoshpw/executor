@@ -1,0 +1,12 @@
+diff --git a/apps/hosted/server/src/implementation/usage-store.ts b/apps/hosted/server/src/implementation/usage-store.ts
+--- a/apps/hosted/server/src/implementation/usage-store.ts
++++ b/apps/hosted/server/src/implementation/usage-store.ts
+@@ -27,7 +27,7 @@
+ const maxDuration = 2_147_483_647;
+ const separator = "\u001f";
+ 
+-const taskKey = `case when task_id is not null then 'task:' || task_id
++const taskKey = `case when false then 'task:' || task_id
+   when mcp_session_id is not null then 'session:' || mcp_session_id
+   when run_id is not null then 'run:' || run_id end`;
+ 

@@ -12,14 +12,11 @@ const on = (
     behaviors.map((behavior) => ({ behavior, surface, seam: notYetProven })),
   );
 
-const noRecords =
-  "map and product disagree: the map says an agent's calls appear in Tasks and Usage (and an unavailable store is a separate behavior of the web surfaces), but no hosted product in this fork keeps tool call records now. Cloud provides no UsageStore at all: its task insights settings answer available: false (recorded in fork-insights.settings-cloud) and GET /tasks and GET /usage answer available: false with nothing counted. Self-host provides one only as a DuckDB file opened with a native addon (apps/hosted/self-host/src/implementation/usage-store.ts), which a workerd runtime (where upstream's self-host now runs the product) cannot load, so by the code the store comes up undefined and the same answers follow; the running self-host image confirms it, logging Usage records are unavailable (No such module @w3devx/duckdb-node-api) at start. Unblock by giving the hosted products a store that runs there (and, for the recorded calls to be read at once, one that flushes before it answers: DuckDB's buffer is written once a second, and no journey may wait or poll for that)";
+const taskFilesNotJourneyed =
+  "not yet proven: a call that names a file shows it in the task's detail with a link to its preview on the Files page, and the link is marked expired or deleted after. fork-files.mcp-cloud proves a tool returns such a file, and fork-insights-web.tasks-cloud and fork-insights-web.tasks-self-host prove a task's detail; no journey yet follows a file link from a task, or deletes the file and opens the task again";
 
-const storeNotWired =
-  "product defect: the usage and task records store is not wired on the hosted products, so the dashboard's Tasks and Home pages cannot show what the map describes. On Cloud and on self-host, GET /tasks and GET /usage answer available: false, Tasks says task insights are not available on this deployment and Home says usage insights are not available, so no task, tool call or total can be listed, opened, masked or counted. Insights will be made functional in a later change; record these journeys then, and do not record the unavailable pages as expected behavior";
-
-const insightsFormDisabled =
-  "product defect: the Task insights tab of organization settings shows This deployment keeps no tool call records, so nothing is recorded and leaves its fields and Save disabled on Cloud and on self-host, because the usage and task records store is not wired on the hosted products (the API still saves and refuses the same settings, recorded in fork-insights.settings-cloud, fork-insights.settings-self-host, fork-insights.mask-limits-cloud and fork-insights.mask-limits-self-host). The web tab cannot be saved, so Saved and the refusal of too many or too long names cannot be shown. Unblock when the store is wired and the tab is enabled";
+const recordingOffNotJourneyed =
+  "not yet proven: turning off recording of arguments or responses also deletes the ones already stored. fork-insights-web.settings-cloud and fork-insights-web.settings-self-host prove the switch saves; no journey yet opens an earlier task after the switch to see its arguments gone";
 
 const savedForgotten =
   "product defect: choosing a lifetime and Save stores it (a reload shows 36 hours, and GET /blob-settings answers it), but the Saved confirmation the map names never shows. BlobSettingsForm in apps/hosted/web/src/implementation/components/organization-blob-settings.tsx is keyed on the saved ttlSeconds, and the mutation updates the cached settings (acknowledge) before its promise resolves, so the form remounts with its saved state cleared and Save disabled before setSaved(true) can show. Unblock by keeping the confirmation across the remount";
@@ -39,7 +36,7 @@ const cliHasNoTerminal =
 const insightsBlocked = (
   surfaces: ReadonlyArray<Surface>,
   behaviors: ReadonlyArray<BehaviorId>,
-  seam: string = noRecords,
+  seam: string,
 ): ReadonlyArray<Blocked> =>
   surfaces.flatMap((surface) => behaviors.map((behavior) => ({ behavior, surface, seam })));
 
@@ -56,43 +53,13 @@ export const forkBlocked: ReadonlyArray<Blocked> = [
   ...insightsBlocked(["cli"], ["apps.fork-files/cli-get-terminal"], cliHasNoTerminal),
   ...insightsBlocked(
     hostedWeb,
-    [
-      "activity.fork-task-insights/list",
-      "activity.fork-task-insights/without-task-id",
-      "activity.fork-task-insights/detail",
-      "activity.fork-task-insights/masked",
-      "activity.fork-task-insights/linked-files",
-      "activity.fork-task-insights/unavailable",
-      "activity.fork-task-insights/recording-off-deletes",
-    ],
-    storeNotWired,
+    ["activity.fork-task-insights/linked-files"],
+    taskFilesNotJourneyed,
   ),
   ...insightsBlocked(
     hostedWeb,
-    [
-      "activity.fork-task-insights/recording-settings",
-      "activity.fork-task-insights/invalid-masked-names",
-    ],
-    insightsFormDisabled,
-  ),
-  ...insightsBlocked(
-    ["cloud-api", "self-host-api"],
-    ["activity.fork-task-insights/masked", "activity.fork-task-insights/api-list"],
-  ),
-  ...insightsBlocked(["mcp"], ["activity.fork-task-insights/mcp-task-id"]),
-  ...insightsBlocked(
-    hostedWeb,
-    [
-      "activity.fork-usage-insights/overview",
-      "activity.fork-usage-insights/members-see-own",
-      "activity.fork-usage-insights/empty",
-      "activity.fork-usage-insights/unavailable",
-    ],
-    storeNotWired,
-  ),
-  ...insightsBlocked(
-    ["cloud-api", "self-host-api"],
-    ["activity.fork-usage-insights/members-see-own", "activity.fork-usage-insights/api-usage"],
+    ["activity.fork-task-insights/recording-off-deletes"],
+    recordingOffNotJourneyed,
   ),
   ...insightsBlocked(
     ["self-host-api"],

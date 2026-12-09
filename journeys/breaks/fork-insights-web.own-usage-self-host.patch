@@ -1,0 +1,12 @@
+diff --git a/apps/hosted/web/src/implementation/pages/home.tsx b/apps/hosted/web/src/implementation/pages/home.tsx
+--- a/apps/hosted/web/src/implementation/pages/home.tsx
++++ b/apps/hosted/web/src/implementation/pages/home.tsx
+@@ -118,7 +118,7 @@
+   const { totals } = report;
+   return (
+     <div className="grid gap-6">
+-      {report.scope === "self" && (
++      {report.scope === "organization" && (
+         <p className="text-[13px] text-muted-foreground">
+           These numbers are your own usage. Organization administrators see everyone&apos;s.
+         </p>

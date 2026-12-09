@@ -1,0 +1,87 @@
+- link "Skip to content":
+  - /url: "#main"
+- complementary:
+  - link "executor":
+    - /url: /org/executor
+  - button "Search"
+  - navigation "Main navigation":
+    - link "Home":
+      - /url: /org/executor
+    - link "Apps":
+      - /url: /org/executor/apps
+    - link "Connections":
+      - /url: /org/executor/connect
+    - link "Accounts":
+      - /url: /org/executor/accounts
+    - link "Approvals":
+      - /url: /org/executor/approvals
+    - link "Files":
+      - /url: /org/executor/files
+    - link "Groups":
+      - /url: /org/executor/groups
+    - link "Activity":
+      - /url: /org/executor/activity
+    - link "Tasks":
+      - /url: /org/executor/tasks
+    - link "Settings":
+      - /url: /org/executor/organization
+  - link "Docs":
+    - /url: https://github.com/ashutoshpw/executor/tree/v2/apps/docs/
+  - link "Source repository":
+    - /url: https://github.com/ashutoshpw/executor
+  - link "Star on GitHub":
+    - /url: https://github.com/ashutoshpw/executor
+  - 'button "Organization: Lab"': Lab
+  - 'button "Account: Lab Administrator"': Lab Administrator
+- main:
+  - heading "Home" [level=1]
+  - paragraph: Tool calls made by your connected agents, schedules and workflows.
+  - link "Tasks":
+    - /url: /org/executor/tasks
+  - group "Time range":
+    - button "24 hours"
+    - button "7 days" [pressed]
+    - button "30 days"
+  - term: Tool calls
+  - definition: "2"
+  - term: Success rate
+  - definition: 100%
+  - term: Active agents
+  - definition: "1"
+  - term: Active apps
+  - definition: "1"
+  - term: Avg duration
+  - definition: <duration>
+  - heading "Calls per day" [level=2]
+  - 'img "Tool calls per day: 2 calls, 0 failures, over 8 days."': <time> <time> <time> <time>
+  - paragraph: Succeeded Failed Peak 2 calls in a day
+  - heading "Most used apps" [level=2]
+  - table "Most used apps":
+    - caption: Most used apps
+    - rowgroup:
+      - row "App Calls Failures":
+        - columnheader "App"
+        - columnheader "Calls"
+        - columnheader "Failures"
+    - rowgroup:
+      - row "Profiles 2 0":
+        - rowheader "Profiles"
+        - cell "2"
+        - cell "0"
+  - heading "Agents by tool calls" [level=2]
+  - table "Agents by tool calls":
+    - caption: Agents by tool calls
+    - rowgroup:
+      - row "Agent Calls Failures Last used":
+        - columnheader "Agent"
+        - columnheader "Calls"
+        - columnheader "Failures"
+        - columnheader "Last used"
+    - rowgroup:
+      - row "executor-lab 2 0 <time>":
+        - rowheader "executor-lab":
+          - button "executor-lab"
+        - cell "2"
+        - cell "0"
+        - cell "<time>":
+          - time: <time>

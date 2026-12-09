@@ -1,0 +1,65 @@
+- link "Skip to content":
+  - /url: "#main"
+- complementary:
+  - link "executor":
+    - /url: /org/<team-slug>
+  - button "Search"
+  - navigation "Main navigation":
+    - link "Home":
+      - /url: /org/<team-slug>
+    - link "Apps":
+      - /url: /org/<team-slug>/apps
+    - link "Connections":
+      - /url: /org/<team-slug>/connect
+    - link "Accounts":
+      - /url: /org/<team-slug>/accounts
+    - link "Approvals":
+      - /url: /org/<team-slug>/approvals
+    - link "Files":
+      - /url: /org/<team-slug>/files
+    - link "Groups":
+      - /url: /org/<team-slug>/groups
+    - link "Activity":
+      - /url: /org/<team-slug>/activity
+    - link "Tasks":
+      - /url: /org/<team-slug>/tasks
+    - link "Billing":
+      - /url: /org/<team-slug>/billing
+    - link "Settings":
+      - /url: /org/<team-slug>/organization
+  - link "Docs":
+    - /url: http://<loopback>/docs/
+  - link "Source repository":
+    - /url: https://github.com/ashutoshpw/executor
+  - link "Star on GitHub":
+    - /url: https://github.com/ashutoshpw/executor
+  - button "Get support"
+  - 'button "Organization: <team>"': <team>
+  - 'button "Account: <person>"': <person>
+- main:
+  - heading "<team>" [level=1]
+  - tablist "Organization settings":
+    - tab "General"
+    - tab "Members"
+    - tab "Files"
+    - tab "Task insights" [selected]
+    - tab "Billing"
+    - tab "Security"
+  - tabpanel "Task insights":
+    - heading "Task insights" [level=2]
+    - text: Whether the arguments of agents' tool calls are kept with each task, and for how long.
+    - checkbox "Record tool arguments"
+    - text: Record tool arguments
+    - paragraph: On by default. Credentials are masked before anything is stored. Turning this off also deletes the arguments already stored.
+    - checkbox "Record tool responses" [checked]
+    - text: Record tool responses
+    - paragraph: On by default. Responses can contain customer data. They use the same retention and masked names as arguments. Images and other inline media are saved as an organization file, kept for the organization's file lifetime. Turning this off also deletes the responses already stored.
+    - text: Keep arguments and responses for
+    - combobox "Keep arguments and responses for": 30 days
+    - text: Extra names to mask
+    - textbox "Extra names to mask":
+      - /placeholder: ssn, account_number
+      - text: nickname, Customer ID
+    - paragraph: Comma separated. Values under these names are hidden in arguments and responses, in any case.
+    - paragraph: Calls are always recorded; these settings only control their arguments and responses.
+    - button "Save" [disabled]

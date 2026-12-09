@@ -52,13 +52,14 @@ import {
   withDeploySetupWake,
   withExecutorAnalytics,
   automationUsage,
+  maintainUsageRecords,
+  makeSqlUsageStore,
   UsageStore,
   executorDefaultRedeployed,
   hostedAppCopies,
   pruneToolCallLog,
   organizationBlobTtl,
   PublishingDomain,
-  taskArgumentRetention,
 } from "@executor-js/hosted-server";
 import {
   defaultBlobPolicy,
@@ -75,7 +76,6 @@ import { hostedEventAuthority } from "@executor-js/hosted-server/events";
 import { AutomationToolObservation, deliverEvents } from "@executor-js/sdk/scheduling";
 import { markdownRefusals } from "@executor-js/sdk/markdown";
 import { Digest, SecureRandom } from "effect/crypto";
-import { selfHostUsageStore } from "./usage-store.ts";
 import { HostedAppRuntime } from "@executor-js/hosted-server/app-ui/contracts";
 import { workerdHostHandler } from "@executor-js/sdk/workerd";
 import type { AppRuntime, BlobStorage, WorkflowRuntime } from "@executor-js/sdk/core";
@@ -142,8 +142,8 @@ export const selfHostExecutorServices = <E, R, E1 = never, R1 = never, E2 = neve
         Effect.forkIn(work, server).pipe(Effect.as(true));
       const ready = yield* Deferred.make<Executor>();
 
-      const usage = yield* selfHostUsageStore;
-      const automationObservation = usage === undefined ? undefined : automationUsage(usage);
+      const usage = makeSqlUsageStore(Effect.succeed(yield* SqlClient.SqlClient));
+      const automationObservation = automationUsage(usage);
       const {
         runtime,
         workflows,
@@ -154,9 +154,7 @@ export const selfHostExecutorServices = <E, R, E1 = never, R1 = never, E2 = neve
         hasher,
         repositories,
       } = yield* acquire(Deferred.await(ready)).pipe(
-        automationObservation === undefined
-          ? (effect) => effect
-          : Effect.provideService(AutomationToolObservation, automationObservation),
+        Effect.provideService(AutomationToolObservation, automationObservation),
       );
 
       const domain = yield* publishingDomain;
@@ -304,14 +302,12 @@ export const selfHostExecutorServices = <E, R, E1 = never, R1 = never, E2 = neve
         }),
       );
 
-      if (usage !== undefined)
-        yield* Effect.forkScoped(
-          taskArgumentRetention(database).pipe(
-            Effect.flatMap(usage.scrubArguments),
-            Effect.catch(() => Effect.logWarning("Usage argument retention could not run")),
-            Effect.repeat(Schedule.spaced("1 hour")),
-          ),
-        );
+      yield* Effect.forkScoped(
+        maintainUsageRecords(usage, database).pipe(
+          Effect.catch(() => Effect.logWarning("Usage record retention could not run")),
+          Effect.repeat(Schedule.spaced("1 hour")),
+        ),
+      );
       yield* Effect.forkScoped(
         executor[RepositoryHost].recover.pipe(
           Effect.catch(() => Effect.logWarning("App repository recovery failed")),
@@ -342,18 +338,10 @@ export const selfHostExecutorServices = <E, R, E1 = never, R1 = never, E2 = neve
         executor: Effect.succeed(executor),
         blobs,
         userContent,
-      }).pipe(
-        automationObservation === undefined
-          ? (effect) => effect
-          : Effect.provideService(AutomationToolObservation, automationObservation),
-      );
+      }).pipe(Effect.provideService(AutomationToolObservation, automationObservation));
       return Layer.mergeAll(
-        usage === undefined || automationObservation === undefined
-          ? Layer.empty
-          : Layer.mergeAll(
-              Layer.succeed(UsageStore, usage),
-              Layer.succeed(AutomationToolObservation, automationObservation),
-            ),
+        Layer.succeed(UsageStore, usage),
+        Layer.succeed(AutomationToolObservation, automationObservation),
         Layer.succeed(SelfHostWorkflowRequests, workflowRequests),
         Layer.succeed(SelfHostAuth, auth),
         Layer.succeed(ScheduledAuthority, scheduleAuthority),

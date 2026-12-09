@@ -1,0 +1,83 @@
+- link "Skip to content":
+  - /url: "#main"
+- complementary:
+  - link "executor":
+    - /url: /org/executor
+  - button "Search"
+  - navigation "Main navigation":
+    - link "Home":
+      - /url: /org/executor
+    - link "Apps":
+      - /url: /org/executor/apps
+    - link "Connections":
+      - /url: /org/executor/connect
+    - link "Accounts":
+      - /url: /org/executor/accounts
+    - link "Approvals":
+      - /url: /org/executor/approvals
+    - link "Files":
+      - /url: /org/executor/files
+    - link "Groups":
+      - /url: /org/executor/groups
+    - link "Activity":
+      - /url: /org/executor/activity
+    - link "Tasks":
+      - /url: /org/executor/tasks
+    - link "Settings":
+      - /url: /org/executor/organization
+  - link "Docs":
+    - /url: https://github.com/ashutoshpw/executor/tree/v2/apps/docs/
+  - link "Source repository":
+    - /url: https://github.com/ashutoshpw/executor
+  - link "Star on GitHub":
+    - /url: https://github.com/ashutoshpw/executor
+  - 'button "Organization: Lab"': Lab
+  - 'button "Account: Lab Administrator"': Lab Administrator
+- main:
+  - heading "Tasks" [level=1]
+  - paragraph: What your agents did for each task, call by call, in the order they made them.
+  - group "Time range":
+    - button "24 hours"
+    - button "7 days" [pressed]
+    - button "30 days"
+  - button "All tasks"
+  - paragraph: Task
+  - heading "TICKET-7" [level=2]
+  - term: Tool calls
+  - definition: "2"
+  - term: Failures
+  - definition: "0"
+  - term: Apps
+  - definition: "1"
+  - term: Total duration
+  - definition: <duration>
+  - heading "Calls in order" [level=2]
+  - table "Calls in order":
+    - caption: Calls in order
+    - rowgroup:
+      - row "Time App Tool Outcome Duration Details":
+        - columnheader "Time"
+        - columnheader "App"
+        - columnheader "Tool"
+        - columnheader "Outcome"
+        - columnheader "Duration"
+        - columnheader "Details"
+    - rowgroup:
+      - row "<time> Profiles lookup ok <duration> Details":
+        - cell "<time>":
+          - time: <time>
+        - cell "Profiles"
+        - cell "lookup"
+        - cell "ok"
+        - cell "<duration>"
+        - cell "Details":
+          - button "Details"
+      - row "<time> Profiles lookup ok <duration> Details":
+        - cell "<time>":
+          - time: <time>
+        - cell "Profiles"
+        - cell "lookup"
+        - cell "ok"
+        - cell "<duration>"
+        - cell "Details":
+          - button "Details"

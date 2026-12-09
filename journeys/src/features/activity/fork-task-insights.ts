@@ -77,14 +77,6 @@ export const feature: Feature = {
       surfaces: ["cloud-web", "self-host-web"],
     },
     {
-      id: "unavailable",
-      outcome: "works",
-      observed:
-        "On a deployment that keeps no tool call records, Tasks says task insights are not available.",
-      proof: "No task is listed.",
-      surfaces: ["cloud-web", "self-host-web"],
-    },
-    {
       id: "recording-settings",
       outcome: "works",
       observed:

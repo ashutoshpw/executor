@@ -7,7 +7,6 @@ import type { DashboardRenderer } from "../contracts/dashboard.ts";
 import type { CloudEntryPage } from "../contracts/entry.ts";
 import type { CloudDocumentContext } from "@executor-js/hosted-cloud-web/document";
 import dashboardRoutes from "@executor-js/hosted-cloud-web/routes" with { type: "json" };
-import { HttpServerRequest, HttpServerResponse } from "effect/http";
 
 export interface CloudPageHosts {
   readonly resourceOrigins: ResourceOrigins;
@@ -56,11 +55,3 @@ export const dashboardPageRoutes = dashboardRoutes.filter(
     !route.endsWith("/") &&
     !["/login", "/login/sso", "/create"].includes(route),
 );
-
-export const organizationRoot = Effect.gen(function* () {
-  const request = yield* HttpServerRequest.HttpServerRequest;
-  const url = new URL(request.url, "http://executor.internal");
-  return HttpServerResponse.redirect(`${url.pathname.replace(/\/?$/, "/apps")}${url.search}`, {
-    status: 307,
-  });
-});

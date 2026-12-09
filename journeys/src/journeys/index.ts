@@ -246,7 +246,9 @@ export const journeys: ReadonlyArray<Journey> = [
   workflows.terminate,
   ...Object.values(forkCatalogSkills),
   ...Object.values(forkFiles),
-  ...Object.values(forkInsights),
+  ...Object.values(forkInsights).flatMap((entry): ReadonlyArray<Journey> =>
+    "selfHost" in entry ? [entry.selfHost, entry.cloud] : [entry],
+  ),
   ...Object.values(forkFilesWeb).flatMap((pair) => [pair.selfHost, pair.cloud]),
   ...Object.values(forkInsightsWeb).flatMap((pair) => [pair.selfHost, pair.cloud]),
   ...seamJourneys,

@@ -40,6 +40,8 @@ import {
   HostedExecutor,
   lazyHostedApiDocument,
   pruneToolCallLog,
+  maintainUsageRecords,
+  makeSqlUsageStore,
 } from "@executor-js/hosted-server";
 import { BillingMeter } from "./contracts/billing-meter.ts";
 import { billingBindings } from "./infrastructure/billing-settings.ts";
@@ -134,11 +136,7 @@ import {
 import { v1AuthKitHost } from "./implementation/v1-authkit.ts";
 import { withNotFoundDocument, notFoundDocument } from "./implementation/not-found.ts";
 import { openAiAppsChallenge } from "./implementation/openai-apps-challenge.ts";
-import {
-  cloudDashboard,
-  dashboardPageRoutes,
-  organizationRoot,
-} from "./implementation/dashboard.ts";
+import { cloudDashboard, dashboardPageRoutes } from "./implementation/dashboard.ts";
 import { withHostPipeline } from "@executor-js/dashboard-start/in-process";
 import { dashboardBatchPath } from "@executor-js/dashboard-start/batch";
 import { workerFirstRoutes } from "./contracts/worker-first-routes.ts";
@@ -373,6 +371,9 @@ export const apiRuntime = Effect.suspend(() =>
     const toolCallLog = Effect.gen(function* () {
       const sql = yield* Effect.flatten(GroupDatabase);
       yield* pruneToolCallLog.pipe(Effect.provideService(SqlClient.SqlClient, sql));
+      yield* maintainUsageRecords(makeSqlUsageStore(Effect.succeed(sql)), sql).pipe(
+        Effect.catch(() => Effect.logWarning("Usage record retention could not run")),
+      );
     }).pipe(
       Effect.provide(executor),
       reportErrors,
@@ -646,7 +647,7 @@ export const apiRuntime = Effect.suspend(() =>
       siteTelemetryRoutes,
       browserTelemetry.pipe(HttpRouter.provideRequest(auth.identity)),
       HttpRouter.add("GET", "/", homepage(auth.cookiePrefix, dashboard(null))),
-      HttpRouter.add("GET", "/org/:organizationSlug", organizationRoot),
+      HttpRouter.add("GET", "/org/:organizationSlug", dashboard(null)),
       ...dashboardPageRoutes.map((route) =>
         route === "/app-auth"
           ? HttpRouter.add(

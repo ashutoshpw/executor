@@ -1,12 +1,16 @@
 import {
+  automationUsage,
   HostedBackground,
   HostedExecutor,
+  makeSqlUsageStore,
+  UsageStore,
   withDeploySetupWake,
   withExecutorAnalytics,
 } from "@executor-js/hosted-server";
 import { GroupDatabase, GroupsUnavailable } from "@executor-js/hosted-server/groups";
 import { HostedAppRuntime } from "@executor-js/hosted-server/app-ui";
 import { BlobStore, CachePrefetcher, type MarkdownReader } from "@executor-js/sdk/core";
+import { AutomationToolObservation } from "@executor-js/sdk/scheduling";
 import { makeExecutionMemo } from "alchemy/Runtime/ExecutionMemo";
 import { RuntimeContext } from "alchemy";
 import type * as Cloudflare from "alchemy/Cloudflare";
@@ -39,9 +43,14 @@ export const cloudProductServices = Effect.fn(function* (
       (key, range) => blobs.stream(key, range),
     ),
   );
-  const sdk = executor.pipe(Effect.provide(RuntimeContext.phantom));
   const sql = database.pipe(
     Effect.map((services) => Context.get(services, SqlClient.SqlClient)),
+    Effect.provide(RuntimeContext.phantom),
+  );
+  const usage = makeSqlUsageStore(sql);
+  const automation = automationUsage(usage);
+  const sdk = executor.pipe(
+    Effect.provideService(AutomationToolObservation, automation),
     Effect.provide(RuntimeContext.phantom),
   );
   const withDatabase = <A, E>(work: Effect.Effect<A, E, SqlClient.SqlClient>) =>
@@ -59,6 +68,8 @@ export const cloudProductServices = Effect.fn(function* (
     ),
     Layer.succeed(GroupDatabase, sql.pipe(Effect.mapError(() => new GroupsUnavailable()))),
     Layer.succeed(CachePrefetcher, prefetcher),
+    Layer.succeed(UsageStore, usage),
+    Layer.succeed(AutomationToolObservation, automation),
     Layer.succeed(HostedAppRuntime, {
       asset: ({ build, path }) =>
         assets.pipe(
@@ -67,5 +78,5 @@ export const cloudProductServices = Effect.fn(function* (
         ),
     }),
   );
-  return { origin, blobs, sdk, sql, withDatabase, services };
+  return { origin, blobs, sdk, sql, withDatabase, services, usage };
 });

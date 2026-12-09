@@ -110,7 +110,6 @@ const packageRuntime = Effect.gen(function* () {
         "executor:pglite.wasm",
         "executor:initdb.wasm",
         "executor:pglite.data",
-        "@w3devx/duckdb-node-api",
       ],
       plugins: [
         {

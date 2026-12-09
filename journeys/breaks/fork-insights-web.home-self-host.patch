@@ -1,0 +1,12 @@
+diff --git a/apps/hosted/web/src/implementation/pages/home.tsx b/apps/hosted/web/src/implementation/pages/home.tsx
+--- a/apps/hosted/web/src/implementation/pages/home.tsx
++++ b/apps/hosted/web/src/implementation/pages/home.tsx
+@@ -100,7 +100,7 @@
+         This deployment does not keep tool call records.
+       </EmptyState>
+     );
+-  if (report.totals.calls === 0)
++  if (report.totals.calls >= 0)
+     return (
+       <EmptyState
+         title="No tool calls yet"

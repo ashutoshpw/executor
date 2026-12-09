@@ -1,0 +1,96 @@
+- link "Skip to content":
+  - /url: "#main"
+- complementary:
+  - link "executor":
+    - /url: /org/<team-slug>
+  - button "Search"
+  - navigation "Main navigation":
+    - link "Home":
+      - /url: /org/<team-slug>
+    - link "Apps":
+      - /url: /org/<team-slug>/apps
+    - link "Connections":
+      - /url: /org/<team-slug>/connect
+    - link "Accounts":
+      - /url: /org/<team-slug>/accounts
+    - link "Approvals":
+      - /url: /org/<team-slug>/approvals
+    - link "Files":
+      - /url: /org/<team-slug>/files
+    - link "Groups":
+      - /url: /org/<team-slug>/groups
+    - link "Activity":
+      - /url: /org/<team-slug>/activity
+    - link "Tasks":
+      - /url: /org/<team-slug>/tasks
+    - link "Billing":
+      - /url: /org/<team-slug>/billing
+    - link "Settings":
+      - /url: /org/<team-slug>/organization
+  - link "Docs":
+    - /url: http://<loopback>/docs/
+  - link "Source repository":
+    - /url: https://github.com/ashutoshpw/executor
+  - link "Star on GitHub":
+    - /url: https://github.com/ashutoshpw/executor
+  - button "Get support"
+  - 'button "Organization: <team>"': <team>
+  - 'button "Account: <person>"': <person>
+- main:
+  - heading "Tasks" [level=1]
+  - paragraph: What your agents did for each task, call by call, in the order they made them.
+  - group "Time range":
+    - button "24 hours"
+    - button "7 days" [pressed]
+    - button "30 days"
+  - button "All tasks"
+  - paragraph: Task
+  - heading "TICKET-7" [level=2]
+  - term: Tool calls
+  - definition: "2"
+  - term: Failures
+  - definition: "0"
+  - term: Apps
+  - definition: "1"
+  - term: Total duration
+  - definition: <duration>
+  - heading "Calls in order" [level=2]
+  - table "Calls in order":
+    - caption: Calls in order
+    - rowgroup:
+      - row "Time App Tool Outcome Duration Details":
+        - columnheader "Time"
+        - columnheader "App"
+        - columnheader "Tool"
+        - columnheader "Outcome"
+        - columnheader "Duration"
+        - columnheader "Details"
+    - rowgroup:
+      - row "<time> Profiles lookup ok <duration> Hide":
+        - cell "<time>":
+          - time: <time>
+        - cell "Profiles"
+        - cell "lookup"
+        - cell "ok"
+        - cell "<duration>"
+        - cell "Hide":
+          - button "Hide" [expanded]
+      - 'row "Session <id:2> Run <id:3> Arguments (masked) { \"nickname\": \"Ada-Lovelace-1815\", \"password\": \"[masked]\", \"topic\": \"plants\" } Response (masked) { \"topic\": \"plants\", \"nickname\": \"Ada-Lovelace-1815\", \"found\": true }"':
+        - 'cell "Session <id:2> Run <id:3> Arguments (masked) { \"nickname\": \"Ada-Lovelace-1815\", \"password\": \"[masked]\", \"topic\": \"plants\" } Response (masked) { \"topic\": \"plants\", \"nickname\": \"Ada-Lovelace-1815\", \"found\": true }"':
+          - term: Session
+          - definition: <id:2>
+          - term: Run
+          - definition: <id:3>
+          - paragraph: Arguments (masked)
+          - text: "{ \"nickname\": \"Ada-Lovelace-1815\", \"password\": \"[masked]\", \"topic\": \"plants\" }"
+          - paragraph: Response (masked)
+          - text: "{ \"topic\": \"plants\", \"nickname\": \"Ada-Lovelace-1815\", \"found\": true }"
+      - row "<time> Profiles lookup ok <duration> Details":
+        - cell "<time>":
+          - time: <time>
+        - cell "Profiles"
+        - cell "lookup"
+        - cell "ok"
+        - cell "<duration>"
+        - cell "Details":
+          - button "Details"

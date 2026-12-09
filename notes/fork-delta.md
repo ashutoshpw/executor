@@ -37,7 +37,7 @@ Last reviewed: 2026-12-09, sync of upstream export `f660117e6` (betas 80–83).
 ## Product features only in the fork
 
 - **File handles / user content**: `ctx.blobs`, signed upload/download links, `/api/file-links/*`, `executor files get|put`, MCP file resources (`executor-file://`), Files page and preview drawer (PDF, Markdown, images, CSV/TSV, Excel, HTML, audio/video), retention settings, hosted `file-handle-expiry` job (every 10 min).
-- **Task insights**: task and run IDs through MCP calls, argument/response recording with credential masking, admin Tasks view, Home usage insights (DuckDB). Upstream now has its own tool-call log and Activity page; both run side by side. Candidate to converge on upstream's log in a later sync.
+- **Task insights**: task and run IDs through MCP calls, argument/response recording with credential masking, admin Tasks view, Home usage insights. Kept (decided 2026-12-09): upstream's tool-call log and Activity page run side by side but lack task IDs, arguments, responses and schedule or workflow calls. See "Task and usage insights store" below.
 - **Organization MCP URLs**: `/org/<handle>/mcp` with OAuth discovery, grants and pinned-organization consent. Upstream retired per-app MCP pass-through; the fork followed that on 2026-12-09.
 - **Self-host**: multiple organizations, ownership transfer, publishing apps to the host's own catalog beside the upstream registry, serving the checkout's built apps framework, update notices from fork releases.
 - **Service-account JWT bearer grant** (host protocol 14+).
@@ -98,26 +98,47 @@ The retired `e2e/` scenarios covered these fork behaviours; port them as journey
   app commands reuse the `executor login` token through `appManagementSession`, as upstream
   does, and old "Executor Registry" credentials are deleted on login and logout. See "CLI
   sign-in" below.
-- **Task and usage insights → retire in favour of upstream's tool-call log.** After the sync no
-  product keeps the fork's records: Local and Cloud have no usage store, and self-host's DuckDB
-  store cannot load under workerd (it logs "Usage records are unavailable"). Upstream's tool-call
-  log (`apps/hosted/server/src/implementation/tool-call-log*.ts`, Local `4_tool_calls`) works on
-  every product. Port only what upstream lacks (argument masking settings, task IDs over MCP) onto
-  it, then drop the DuckDB store, `/tasks`, `/usage` and the Home insights. Not yet done.
+- **Decided and done (2026-12-09): keep task and usage insights.** They are a must for this fork,
+  so they now run on the fork's own SQL store on Cloud and self-host instead of retiring in favour
+  of upstream's tool-call log. See "Task and usage insights store".
 - **Keep** (no upstream equivalent, working and now covered): file handles / user content, release
   fail-closed guards, self-host own catalog, `executor apps skills`, organization MCP URLs,
   migration reconciliation.
+
+## Task and usage insights store
+
+- One fork-owned table, `hosted_usage_tool_calls`, in the hosted database (Postgres on Cloud,
+  PGlite on self-host), written by `makeSqlUsageStore`
+  (`apps/hosted/server/src/implementation/usage-store.ts`). It implements the existing
+  `UsageStore` interface, so the `/tasks`, `/usage` and settings handlers are unchanged. A call's
+  record is written before the call answers. DuckDB and `usage.duckdb` are gone; old self-host
+  DuckDB files are abandoned (they never loaded under workerd).
+- Migration step 28, `usage_records` (`usage-schema.ts`), is accepted by both ledger planners in
+  `migrations.ts`, for the fork, older-fork and upstream-origin ledgers. It ships in two releases
+  for rollback safety: commit `35593cc93` only teaches the planners to accept a ledger row 28;
+  the next commit adds the step. Deploy the first before the second.
+- Retention: rows older than 90 days are deleted, and arguments and responses are scrubbed after
+  each organization's chosen retention, by `maintainUsageRecords`: in Cloud's every-5-minutes
+  `tool-call-log` job (`apps/hosted/cloud/src/main.ts`, `main-apps.ts`) and self-host's hourly
+  job (`executor-services.ts`).
+- Cloud now provides `UsageStore` and `AutomationToolObservation` in `product-services.ts`, so
+  schedule and workflow calls are counted there too, as on self-host.
+- Cloud serves the dashboard at `/org/<slug>` (Home) instead of upstream's redirect to
+  `/org/<slug>/apps`, so opening or reloading Home does not land on Apps.
+- Upstream does not have these columns in `hosted_tool_calls`; re-check at each sync whether
+  upstream's log gains task IDs, arguments, responses or schedule and workflow calls.
 
 ## Test coverage status (2026-12-09)
 
 - Journeys: `fork-files.*` (Local, Cloud, self-host, CLI, MCP), `fork-files-web.*` (Files page and
   file lifetime in the Cloud and self-host dashboards), `fork-insights.*` (Cloud and self-host
-  settings API), `fork-insights-web.*` (Tasks refuses members), `fork-catalog-skills.*` (apps
+  settings API, tasks, usage, members' own usage, MCP task IDs), `fork-insights-web.*` (Tasks
+  list and detail, Home usage and its empty state, members' own usage, the Task insights tab,
+  Tasks refuses members), `fork-catalog-skills.*` (apps
   skills; self-host public registry). In-process: `local-storage-ledgers`,
   `ci-hosted-migration-ledgers`, `ci-release-destinations`.
-- Still blocked, with seams in `journeys/src/journeys/blocked-fork.ts`: insights records and the
-  Task insights settings tab (the store is not wired, a product defect to fix when insights are made
-  functional; the unavailable pages are deliberately not recorded as expected behavior), Download
+- Still blocked, with seams in `journeys/src/journeys/blocked-fork.ts`: a task's linked files and
+  turning recording off deleting stored arguments (not yet journeyed), Download
   on the Files page (the page never settles afterwards) and the file lifetime's Saved (the form
   remounts before it shows), expired-file and TTY CLI cases (harness), own catalog's upstream
   layering (no registry stand-in for self-host's upstream, so own-listings-only cannot be proven;

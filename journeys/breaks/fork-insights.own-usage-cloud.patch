@@ -1,0 +1,12 @@
+diff --git a/apps/hosted/server/src/implementation/usage-store.ts b/apps/hosted/server/src/implementation/usage-store.ts
+--- a/apps/hosted/server/src/implementation/usage-store.ts
++++ b/apps/hosted/server/src/implementation/usage-store.ts
+@@ -157,7 +157,7 @@
+       const sql = yield* database;
+       const since = iso((yield* Clock.currentTimeMillis) - rangeMillis[input.range]);
+       const where = sql`organization_id = ${input.organization} and at >= ${since}${
+-        input.userId === undefined ? sql`` : sql` and user_id = ${input.userId}`
++        input.userId === undefined ? sql`` : sql``
+       }`;
+       const [totals, daily, apps, agents, tools, failures] = yield* Effect.all([
+         sql<TotalsRow>`select count(*) as calls,

@@ -24,6 +24,7 @@ import {
   migrateTaskInsightsDefaultOn,
   migrateTaskInsightsResponses,
 } from "./task-insights-schema.ts";
+import { migrateUsageRecords } from "./usage-schema.ts";
 import {
   buildOAuthTokenIndexesConcurrently,
   migrateOAuthTokenIndexes,
@@ -188,6 +189,11 @@ const hostedSuffixMigrationNames = new Set([
 
 const usageRecordsId = 28;
 const usageRecordsName = "usage_records";
+const usageRecordsStep: PlannedMigration = {
+  id: usageRecordsId,
+  name: usageRecordsName,
+  effect: migrateUsageRecords,
+};
 
 const upstreamLedgerForkSteps: ReadonlyArray<PlannedMigration> = [
   ...hostedForkPrefixMigrations.map((step) => ({ ...step, id: step.id + 11 })),
@@ -237,6 +243,7 @@ const makeUpstreamLedgerPlan = (
   if (!byId.has(11)) steps.push({ id: 11, name: "tool_call_log", effect: migrateToolCallLog });
   if (!byId.has(13)) steps.push({ id: 13, ...oauthTokenIndexesMigration });
   steps.push(...upstreamLedgerForkSteps.filter((step) => !byId.has(step.id)));
+  if (usageRecords === undefined) steps.push(usageRecordsStep);
   return { prefix: hostedBaseMigrations, steps };
 };
 
@@ -311,6 +318,7 @@ const makeHostedMigrationPlan = (
         effect: migratePersonalAccounts,
       });
     if (oauthTokenIndexes === undefined) steps.push({ id: 20, ...oauthTokenIndexesMigration });
+    if (usageRecords === undefined) steps.push(usageRecordsStep);
     return { prefix: hostedForkPrefix, steps };
   }
 
@@ -342,7 +350,8 @@ const makeHostedMigrationPlan = (
       .map((migration) => ({
         id: forkIds.get(migration.name)!,
         ...migration,
-      })),
+      }))
+      .concat(usageRecords === undefined ? [usageRecordsStep] : []),
   };
 };
 

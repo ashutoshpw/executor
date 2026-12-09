@@ -19,8 +19,8 @@ EXECUTOR_DISABLE_ANALYTICS=1
 
 Any value other than empty, `0`, `false`, `no` or `off` turns analytics off.
 No analytics event is recorded or sent, including feedback: the `feedback.submit`
-tool then returns `FeedbackDisabled`. The local tool-call record on self-host is
-separate and is still kept; see below.
+tool then returns `FeedbackDisabled`. The tool call records are
+separate and are still kept; see below.
 
 ## What is sent
 
@@ -49,22 +49,26 @@ include the root domain of the instance's public URL: `executor.platform.acme.co
 is reported as `acme.com`. Local addresses, IP addresses and tunnel or dynamic-DNS
 hosts are reported as `private`.
 
-## Tool calls on self-host
+## Tool call records
 
-Self-host also keeps a local record of each finished tool call so its usage
-insights can show which tools run most. Each record holds the app and tool
-names, the calling agent or key label, the outcome, the error type and the
-duration. Tool calls made by schedules and workflows are recorded too, under the
-schedule or workflow name. It is written to `usage.duckdb` in the data directory and is not sent
-to PostHog or anywhere else. Tool inputs and outputs are never recorded.
+Cloud and self-host keep a record of each finished tool call in their own database so the
+Tasks page and the usage insights on Home can show what agents did and which tools run most.
+Each record holds the app and tool names, the calling agent or key label, the outcome, the
+error type, the duration, and the task, session and run it belongs to. Tool calls made by
+schedules and workflows are recorded too, under the schedule or workflow name.
 
-The record is kept whether or not the variables above are set, because usage
-insights are a local feature. To remove the history, stop Executor and delete
-`usage.duckdb`; it is created again on the next start.
+The arguments and the response of a call are stored only while the organization's Task
+insights settings record them (on by default), with credentials and the names you add to mask
+hidden, and are deleted after the retention you choose: 7, 30 or 90 days. The rest of a record
+is deleted after 90 days. Records are never sent to PostHog or anywhere else.
+
+The record is kept whether or not the variables above are set, because usage insights are
+part of the product, not analytics. To remove the history, delete the rows of
+`hosted_usage_tool_calls` in the database.
 
 ## What is never sent
 
-Tool inputs or outputs, app source code, app data, credentials, the names of
+Tool inputs or outputs (they stay in your own database), app source code, app data, credentials, the names of
 apps, tools, accounts or organizations, URLs other than the self-host root
 domain, raw IDs, email addresses, personal names, error messages, or browser
 activity. Events do not create PostHog person profiles, and PostHog does not

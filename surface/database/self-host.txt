@@ -1045,6 +1045,45 @@ hosted public.hosted_tool_calls  index hosted_tool_calls_started: CREATE INDEX h
 hosted public.hosted_tool_calls  index hosted_tool_calls_tool_started: CREATE INDEX hosted_tool_calls_tool_started ON public.hosted_tool_calls USING btree (organization_id, app_id, tool, started_at DESC)
 hosted public.hosted_tool_calls  index hosted_tool_calls_user_started: CREATE INDEX hosted_tool_calls_user_started ON public.hosted_tool_calls USING btree (user_id, started_at DESC) WHERE (user_id IS NOT NULL)
 hosted public.hosted_tool_calls  table
+hosted public.hosted_usage_tool_calls  column agent_key: text not null
+hosted public.hosted_usage_tool_calls  column agent_label: text not null
+hosted public.hosted_usage_tool_calls  column app_id: text not null
+hosted public.hosted_usage_tool_calls  column arguments: text
+hosted public.hosted_usage_tool_calls  column at: timestamp with time zone not null
+hosted public.hosted_usage_tool_calls  column duration_ms: integer not null
+hosted public.hosted_usage_tool_calls  column error_type: text
+hosted public.hosted_usage_tool_calls  column id: bigint not null
+hosted public.hosted_usage_tool_calls  column mcp_session_id: text
+hosted public.hosted_usage_tool_calls  column organization_id: text not null
+hosted public.hosted_usage_tool_calls  column outcome: text not null
+hosted public.hosted_usage_tool_calls  column response: text
+hosted public.hosted_usage_tool_calls  column run_id: text
+hosted public.hosted_usage_tool_calls  column source: text not null
+hosted public.hosted_usage_tool_calls  column task_id: text
+hosted public.hosted_usage_tool_calls  column tool_name: text not null
+hosted public.hosted_usage_tool_calls  column user_id: text not null
+hosted public.hosted_usage_tool_calls  constraint hosted_usage_tool_calls_agent_key_not_null: NOT NULL agent_key
+hosted public.hosted_usage_tool_calls  constraint hosted_usage_tool_calls_agent_label_not_null: NOT NULL agent_label
+hosted public.hosted_usage_tool_calls  constraint hosted_usage_tool_calls_app_id_not_null: NOT NULL app_id
+hosted public.hosted_usage_tool_calls  constraint hosted_usage_tool_calls_at_not_null: NOT NULL at
+hosted public.hosted_usage_tool_calls  constraint hosted_usage_tool_calls_duration_ms_not_null: NOT NULL duration_ms
+hosted public.hosted_usage_tool_calls  constraint hosted_usage_tool_calls_id_not_null: NOT NULL id
+hosted public.hosted_usage_tool_calls  constraint hosted_usage_tool_calls_organization_id_fkey: FOREIGN KEY (organization_id) REFERENCES organization(id) ON DELETE CASCADE
+hosted public.hosted_usage_tool_calls  constraint hosted_usage_tool_calls_organization_id_not_null: NOT NULL organization_id
+hosted public.hosted_usage_tool_calls  constraint hosted_usage_tool_calls_outcome_check: CHECK ((outcome = ANY (ARRAY['success'::text, 'failure'::text, 'cancelled'::text])))
+hosted public.hosted_usage_tool_calls  constraint hosted_usage_tool_calls_outcome_not_null: NOT NULL outcome
+hosted public.hosted_usage_tool_calls  constraint hosted_usage_tool_calls_pkey: PRIMARY KEY (id)
+hosted public.hosted_usage_tool_calls  constraint hosted_usage_tool_calls_source_not_null: NOT NULL source
+hosted public.hosted_usage_tool_calls  constraint hosted_usage_tool_calls_tool_name_not_null: NOT NULL tool_name
+hosted public.hosted_usage_tool_calls  constraint hosted_usage_tool_calls_user_id_not_null: NOT NULL user_id
+hosted public.hosted_usage_tool_calls  index hosted_usage_tool_calls_at: CREATE INDEX hosted_usage_tool_calls_at ON public.hosted_usage_tool_calls USING btree (at)
+hosted public.hosted_usage_tool_calls  index hosted_usage_tool_calls_organization_at: CREATE INDEX hosted_usage_tool_calls_organization_at ON public.hosted_usage_tool_calls USING btree (organization_id, at DESC)
+hosted public.hosted_usage_tool_calls  index hosted_usage_tool_calls_pkey: CREATE UNIQUE INDEX hosted_usage_tool_calls_pkey ON public.hosted_usage_tool_calls USING btree (id)
+hosted public.hosted_usage_tool_calls  index hosted_usage_tool_calls_run: CREATE INDEX hosted_usage_tool_calls_run ON public.hosted_usage_tool_calls USING btree (organization_id, run_id) WHERE (run_id IS NOT NULL)
+hosted public.hosted_usage_tool_calls  index hosted_usage_tool_calls_session: CREATE INDEX hosted_usage_tool_calls_session ON public.hosted_usage_tool_calls USING btree (organization_id, mcp_session_id) WHERE (mcp_session_id IS NOT NULL)
+hosted public.hosted_usage_tool_calls  index hosted_usage_tool_calls_task: CREATE INDEX hosted_usage_tool_calls_task ON public.hosted_usage_tool_calls USING btree (organization_id, task_id) WHERE (task_id IS NOT NULL)
+hosted public.hosted_usage_tool_calls  index hosted_usage_tool_calls_user_at: CREATE INDEX hosted_usage_tool_calls_user_at ON public.hosted_usage_tool_calls USING btree (organization_id, user_id, at DESC)
+hosted public.hosted_usage_tool_calls  table
 hosted public.invitation  column createdAt: timestamp with time zone not null default CURRENT_TIMESTAMP
 hosted public.invitation  column email: text not null
 hosted public.invitation  column expiresAt: timestamp with time zone not null

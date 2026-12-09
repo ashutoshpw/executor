@@ -102,6 +102,7 @@ const nameOf = (layout: Layout) => {
   const known = new Map(
     [...chains[layout].first, ...chains[layout].later].map((row) => [row.id, row.name]),
   );
+  known.set(28, "usage_records");
   return (id: number) => known.get(id) ?? `unknown ${id}`;
 };
 
@@ -109,10 +110,10 @@ const finishedLedger = (layout: Layout, applied: number) => {
   const ids = new Set(ledgerAt(layout, applied).map((row) => row.id));
   const planned =
     layout === "fork"
-      ? [10, 11, 12, 13, 14, 15, 16, 17, 18, 20]
+      ? [10, 11, 12, 13, 14, 15, 16, 17, 18, 20, 28]
       : layout === "origin"
-        ? [16, 18, 19, 20]
-        : [11, 13, 21, 22, 23, 24, 25, 26, 27];
+        ? [16, 18, 19, 20, 28]
+        : [11, 13, 21, 22, 23, 24, 25, 26, 27, 28];
   for (const id of planned) ids.add(id);
   const name = nameOf(layout);
   return [...ids].toSorted((a, b) => a - b).map((id) => `${id}_${name(id)}`);
@@ -234,6 +235,7 @@ const leftBehind = (rows: ReadonlyArray<Step>) =>
       yield* sql`drop table hosted_organization_task_settings`;
       yield* sql`drop table hosted_organization_setting_audit`;
     }
+    if (!recorded.has("usage_records")) yield* sql`drop table if exists hosted_usage_tool_calls`;
     if (!recorded.has("oauth_token_indexes"))
       for (const index of tokenIndexes) yield* sql.unsafe(`drop index if exists "${index}"`);
     yield* sql`delete from private_hosted_migrations`;

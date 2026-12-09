@@ -240,6 +240,7 @@ export interface McpCall {
   readonly result: unknown;
   readonly raw: unknown;
   readonly links?: ReadonlyArray<unknown>;
+  readonly meta?: Readonly<Record<string, unknown>>;
 }
 
 export interface McpReadOptions {

@@ -1,0 +1,4 @@
+{
+  "fails": "transcript",
+  "why": "The organization's extra names to mask are ignored when a call's arguments are stored, so the task shows the nickname the agent sent."
+}

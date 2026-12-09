@@ -1,0 +1,12 @@
+diff --git a/apps/hosted/web/src/implementation/components/organization-task-insights-settings.tsx b/apps/hosted/web/src/implementation/components/organization-task-insights-settings.tsx
+--- a/apps/hosted/web/src/implementation/components/organization-task-insights-settings.tsx
++++ b/apps/hosted/web/src/implementation/components/organization-task-insights-settings.tsx
+@@ -131,7 +131,7 @@
+             extraMaskedKeys: parsed,
+           });
+           if (Exit.isFailure(result)) setError(appError(result.cause));
+-          else setSaved(true);
++          else setSaved(false);
+         }}
+       >
+         <TaskInsightsHeading />

@@ -34,14 +34,6 @@ export const feature: Feature = {
       surfaces: ["cloud-web", "self-host-web"],
     },
     {
-      id: "unavailable",
-      outcome: "works",
-      observed:
-        "On a deployment that keeps no tool call records, Home says usage insights are not available.",
-      proof: "No totals are shown.",
-      surfaces: ["cloud-web", "self-host-web"],
-    },
-    {
       id: "api-usage",
       outcome: "works",
       observed:

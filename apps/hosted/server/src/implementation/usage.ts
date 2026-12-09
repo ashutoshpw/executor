@@ -68,26 +68,24 @@ export const recordToolCall = (call: {
     const organizationId = organization.value.organization;
     const response = call.response;
     const record = (storedResponse: string | undefined, args: string | undefined) =>
-      Effect.try(() =>
-        store.record({
-          at: new Date(call.startedAt ?? Date.now()),
-          organizationId,
-          userId,
-          agentKey,
-          agentLabel: agentLabel.slice(0, 200),
-          source: usage.source,
-          appId,
-          toolName,
-          outcome: call.outcome,
-          ...(call.errorType === undefined ? {} : { errorType: call.errorType }),
-          durationMs: call.durationMs,
-          ...(task?.taskId === undefined ? {} : { taskId: task.taskId }),
-          ...(task?.sessionId == null ? {} : { mcpSessionId: task.sessionId }),
-          ...(task === undefined ? {} : { runId: task.runId }),
-          ...(args === undefined ? {} : { arguments: args }),
-          ...(storedResponse === undefined ? {} : { response: storedResponse }),
-        }),
-      ).pipe(Effect.ignore);
+      store.record({
+        at: new Date(call.startedAt ?? Date.now()),
+        organizationId,
+        userId,
+        agentKey,
+        agentLabel: agentLabel.slice(0, 200),
+        source: usage.source,
+        appId,
+        toolName,
+        outcome: call.outcome,
+        ...(call.errorType === undefined ? {} : { errorType: call.errorType }),
+        durationMs: call.durationMs,
+        ...(task?.taskId === undefined ? {} : { taskId: task.taskId }),
+        ...(task?.sessionId == null ? {} : { mcpSessionId: task.sessionId }),
+        ...(task === undefined ? {} : { runId: task.runId }),
+        ...(args === undefined ? {} : { arguments: args }),
+        ...(storedResponse === undefined ? {} : { response: storedResponse }),
+      });
 
     if (task === undefined || (call.arguments === undefined && response === undefined))
       return yield* record(undefined, undefined);
@@ -208,11 +206,11 @@ export const automationUsage = (
   store: typeof UsageStore.Service,
 ): typeof AutomationToolObservation.Service => ({
   completed: (call) =>
-    Effect.sync(() => {
-      if (!store.available || !call.owner.startsWith("organization:")) return;
+    Effect.suspend(() => {
+      if (!store.available || !call.owner.startsWith("organization:")) return Effect.void;
       const result = automationResult(call);
-      if (result?.outcome === undefined) return;
-      store.record({
+      if (result?.outcome === undefined) return Effect.void;
+      return store.record({
         at: new Date(Date.now() - call.durationMs),
         organizationId: call.owner.slice("organization:".length),
         userId: call.actor ?? "",

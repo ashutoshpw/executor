@@ -1,0 +1,12 @@
+diff --git a/apps/hosted/server/src/implementation/usage-store.ts b/apps/hosted/server/src/implementation/usage-store.ts
+--- a/apps/hosted/server/src/implementation/usage-store.ts
++++ b/apps/hosted/server/src/implementation/usage-store.ts
+@@ -160,7 +160,7 @@
+         input.userId === undefined ? sql`` : sql` and user_id = ${input.userId}`
+       }`;
+       const [totals, daily, apps, agents, tools, failures] = yield* Effect.all([
+-        sql<TotalsRow>`select count(*) as calls,
++        sql<TotalsRow>`select count(*) filter (where outcome = 'failure') as calls,
+             count(*) filter (where outcome = 'failure') as failures,
+             count(*) filter (where outcome = 'success') as successes,
+             count(distinct agent_key) as agents, count(distinct app_id) as apps,

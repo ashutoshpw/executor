@@ -271,6 +271,7 @@ export const openAgent = (options: {
           result: options.normaliser.value(structured(result)),
           raw: structured(result),
           ...(links.length === 0 ? {} : { links }),
+          ...(result._meta === undefined ? {} : { meta: result._meta }),
         };
         yield* Ref.update(lines, (all) => [
           ...all,
