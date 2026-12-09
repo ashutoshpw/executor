@@ -1,0 +1,12 @@
+diff --git a/apps/hosted/server/src/implementation/blob-settings.ts b/apps/hosted/server/src/implementation/blob-settings.ts
+--- a/apps/hosted/server/src/implementation/blob-settings.ts
++++ b/apps/hosted/server/src/implementation/blob-settings.ts
+@@ -58,7 +58,7 @@
+         Effect.gen(function* () {
+           const access = yield* CurrentOrganization;
+           if (access.role === "member") return yield* new OrganizationForbidden();
+-          if (payload.ttlSeconds < minBlobTtlSeconds || payload.ttlSeconds > maxBlobTtlSeconds)
++          if (payload.ttlSeconds > maxBlobTtlSeconds)
+             return yield* new BlobTtlOutOfRange();
+           const sql = yield* database;
+           yield* sql`insert into hosted_organization_blob_settings (organization_id, ttl_seconds)

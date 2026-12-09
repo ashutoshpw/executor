@@ -9,13 +9,17 @@ import {
   cliGet,
   cliPut,
   lifetimeCloud,
+  lifetimeSelfHost,
   linksCloud,
   linksLocal,
+  linksSelfHost,
   manageCloud,
+  manageSelfHost,
   mcpResource,
   mcpResourceCloud,
   transferCloud,
   transferLocal,
+  transferSelfHost,
 } from "../src/journeys/fork-files.ts";
 import { answers, decoded } from "./support/api-apps.ts";
 import {
@@ -78,6 +82,7 @@ const transferBody = (api: ApiDriver) =>
 
 journey(transferLocal, ({ api }) => transferBody(api));
 journey(transferCloud, ({ api }) => transferBody(api));
+journey(transferSelfHost, ({ api }) => transferBody(api));
 
 const linksBody = (api: ApiDriver) =>
   Effect.gen(function* () {
@@ -121,6 +126,7 @@ const linksBody = (api: ApiDriver) =>
 
 journey(linksLocal, ({ api }) => linksBody(api));
 journey(linksCloud, ({ api }) => linksBody(api));
+journey(linksSelfHost, ({ api }) => linksBody(api));
 
 const Page = Schema.Struct({
   files: Schema.Array(Schema.Struct({ id: Schema.String, app: Schema.NullOr(Schema.Unknown) })),
@@ -142,7 +148,7 @@ const managedExecutor = (): ApiLeftOut => ({
     typeof item === "object" && item !== null && Reflect.get(item, "name") === "Executor",
 });
 
-journey(manageCloud, ({ api }) =>
+const manageBody = (api: ApiDriver) =>
   Effect.gen(function* () {
     const files = `${api.base}/files`;
     const kept = yield* upload(api, note, "text/plain");
@@ -180,10 +186,12 @@ journey(manageCloud, ({ api }) =>
     expect((yield* decoded(changed, Settings)).ttlSeconds).toBe(7200);
     const reread = yield* api.request("GET", `${api.base}/blob-settings`);
     expect((yield* decoded(reread, Settings)).ttlSeconds).toBe(7200);
-  }),
-);
+  });
 
-journey(lifetimeCloud, ({ api }) =>
+journey(manageCloud, ({ api }) => manageBody(api));
+journey(manageSelfHost, ({ api }) => manageBody(api));
+
+const lifetimeBody = (api: ApiDriver) =>
   Effect.gen(function* () {
     const settings = `${api.base}/blob-settings`;
     const saved = yield* api.request("PUT", settings, { body: { ttlSeconds: 7200 } });
@@ -195,8 +203,10 @@ journey(lifetimeCloud, ({ api }) =>
       const unchanged = yield* api.request("GET", settings);
       expect((yield* decoded(unchanged, Settings)).ttlSeconds).toBe(7200);
     }
-  }),
-);
+  });
+
+journey(lifetimeCloud, ({ api }) => lifetimeBody(api));
+journey(lifetimeSelfHost, ({ api }) => lifetimeBody(api));
 
 const sourceFile = (cliDirectory: string, name: string, content: string) =>
   Effect.gen(function* () {

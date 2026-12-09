@@ -1,0 +1,12 @@
+diff --git a/apps/hosted/web/src/implementation/pages/files.tsx b/apps/hosted/web/src/implementation/pages/files.tsx
+--- a/apps/hosted/web/src/implementation/pages/files.tsx
++++ b/apps/hosted/web/src/implementation/pages/files.tsx
+@@ -94,7 +94,7 @@
+           <Select
+             value={app ?? allApps}
+             onValueChange={(value) => {
+-              onAppChange(apps.find((choice) => choice.id === value)?.id);
++              onAppChange(apps.find((choice) => choice.id !== value)?.id);
+               setGeneration((current) => current + 1);
+               setAfters([undefined]);
+             }}

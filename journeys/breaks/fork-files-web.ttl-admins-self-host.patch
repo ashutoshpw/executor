@@ -1,0 +1,12 @@
+diff --git a/apps/hosted/web/src/implementation/components/organization-blob-settings.tsx b/apps/hosted/web/src/implementation/components/organization-blob-settings.tsx
+--- a/apps/hosted/web/src/implementation/components/organization-blob-settings.tsx
++++ b/apps/hosted/web/src/implementation/components/organization-blob-settings.tsx
+@@ -83,7 +83,7 @@
+   const [unit, setUnit] = useState<Unit>(initial.unit);
+   const [error, setError] = useState<string>();
+   const [saved, setSaved] = useState(false);
+-  const disabledReason = settings.canEdit
++  const disabledReason = true
+     ? undefined
+     : "Only organization owners and admins can change organization settings.";
+   const seconds = Number(amount) * unitSeconds[unit];

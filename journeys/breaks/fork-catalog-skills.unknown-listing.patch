@@ -1,0 +1,13 @@
+diff --git a/packages/app-registry/src/implementation/storage.ts b/packages/app-registry/src/implementation/storage.ts
+index 71ad370d9..0c0b8128f 100644
+--- a/packages/app-registry/src/implementation/storage.ts
++++ b/packages/app-registry/src/implementation/storage.ts
+@@ -137,7 +137,7 @@ export const makeRegistryStorage = (publishers: Publishers) =>
+     const find = (owner: OwnerId, label: string) =>
+       db
+         .findFirst("listings", {
+-          where: (b) => b.and(b("owner", "=", owner), b("label", "=", label)),
++          where: (b) => b.or(b("owner", "=", owner), b("label", "=", label)),
+         })
+         .pipe(Effect.flatMap((row) => (row === null ? Effect.succeed(null) : decode(row))));
+     const get = (name: string) =>

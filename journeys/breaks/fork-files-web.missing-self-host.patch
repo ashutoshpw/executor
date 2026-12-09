@@ -1,0 +1,14 @@
+diff --git a/apps/hosted/server/src/implementation/organization-files.ts b/apps/hosted/server/src/implementation/organization-files.ts
+--- a/apps/hosted/server/src/implementation/organization-files.ts
++++ b/apps/hosted/server/src/implementation/organization-files.ts
+@@ -190,9 +190,7 @@
+             .stat({
+               owner: access.owner,
+               id: params.handle,
+-              visible: (creator) =>
+-                creators === "any" ||
+-                (creator !== undefined && creators.includes(creator as AppId)),
++              visible: () => true,
+             })
+             .pipe(
+               Effect.catchTags({

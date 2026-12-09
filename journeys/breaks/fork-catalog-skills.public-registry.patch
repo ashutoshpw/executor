@@ -1,0 +1,13 @@
+diff --git a/packages/sdk/src/implementation/registry.ts b/packages/sdk/src/implementation/registry.ts
+index 340138af5..42cd05fdb 100644
+--- a/packages/sdk/src/implementation/registry.ts
++++ b/packages/sdk/src/implementation/registry.ts
+@@ -271,7 +271,7 @@ export const makeRegistry = (
+   const registry: Executor["registry"] = {
+     list: (input = {}) => own.list(input.name),
+     snapshot: (input) => own.snapshot(input.name, input.commit),
+-    file: (input) => own.file(input.name, input.commit, input.path),
++    file: (input) => own.file(input.name, input.commit, "package.json"),
+     icon: (input) => own.icon(input.name, input.commit),
+   };
+   const catalog: Executor["publications"]["catalog"] = (input = {}) => reads.list(input.name);

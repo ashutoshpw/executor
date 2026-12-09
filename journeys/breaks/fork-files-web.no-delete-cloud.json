@@ -1,0 +1,4 @@
+{
+  "fails": "no-delete",
+  "why": "Every member is offered Delete, not only people who manage the organization's files."
+}

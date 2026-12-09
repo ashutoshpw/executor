@@ -1,0 +1,4 @@
+{
+  "fails": "filtered",
+  "why": "Choosing an app in Filter by app selects a different app, so the list shows another app's files."
+}

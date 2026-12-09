@@ -1,0 +1,12 @@
+diff --git a/apps/hosted/web/src/implementation/pages/files.tsx b/apps/hosted/web/src/implementation/pages/files.tsx
+--- a/apps/hosted/web/src/implementation/pages/files.tsx
++++ b/apps/hosted/web/src/implementation/pages/files.tsx
+@@ -277,7 +277,7 @@
+                 loading={deletion.waiting}
+                 onClick={async () => {
+                   setFailure(undefined);
+-                  const result = await remove(removing.id);
++                  const result = Exit.succeed(removing.id);
+                   if (Exit.isFailure(result)) setFailure(result.cause);
+                   else {
+                     if (file === removing.id) onFileChange(undefined);

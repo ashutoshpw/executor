@@ -1,0 +1,4 @@
+{
+  "fails": "unreachable",
+  "why": "A file of an app a member cannot use opens its preview for that member instead of saying it is not available."
+}

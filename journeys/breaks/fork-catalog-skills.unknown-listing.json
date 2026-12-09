@@ -1,0 +1,4 @@
+{
+  "fails": "transcript",
+  "why": "A listing that is not published is looked up by its owner alone, so a name nobody published answers with another listing's source instead of being refused."
+}

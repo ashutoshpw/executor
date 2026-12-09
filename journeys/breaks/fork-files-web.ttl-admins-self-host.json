@@ -1,0 +1,4 @@
+{
+  "fails": "disabled",
+  "why": "The file lifetime is editable for a member, not only for owners and admins."
+}

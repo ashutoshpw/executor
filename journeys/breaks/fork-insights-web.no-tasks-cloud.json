@@ -1,0 +1,4 @@
+{
+  "fails": "refused",
+  "why": "A member is shown Tasks instead of being told only owners and admins can view tasks."
+}

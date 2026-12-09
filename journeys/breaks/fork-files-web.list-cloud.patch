@@ -1,0 +1,12 @@
+diff --git a/apps/hosted/web/src/implementation/pages/files.tsx b/apps/hosted/web/src/implementation/pages/files.tsx
+--- a/apps/hosted/web/src/implementation/pages/files.tsx
++++ b/apps/hosted/web/src/implementation/pages/files.tsx
+@@ -409,7 +409,7 @@
+             {file.app === null ? (
+               <span className="text-muted-foreground">Uploaded over API</span>
+             ) : (
+-              (file.app.name ?? <span className="text-muted-foreground">Deleted app</span>)
++              <span className="text-muted-foreground">Deleted app</span>
+             )}
+           </td>
+           <td className="files-created">

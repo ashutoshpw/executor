@@ -11,6 +11,12 @@ const cloud = {
   person: "signed-in",
 } as const;
 
+const selfHost = {
+  surface: "self-host-api",
+  instance: "self-host",
+  person: "signed-in",
+} as const;
+
 export const transferLocal = {
   id: "fork-files.transfer-local",
   feature: "apps.fork-files",
@@ -27,6 +33,16 @@ export const transferCloud = {
   ...cloud,
   title:
     "Cloud's API stores uploaded bytes under a handle, gives identical bytes the same handle, and downloads them whole or by byte range with an ETag naming their SHA-256",
+  proves: ["apps.fork-files/api-upload", "apps.fork-files/api-download"],
+  checkpoints: [],
+} as const satisfies Journey;
+
+export const transferSelfHost = {
+  id: "fork-files.transfer-self-host",
+  feature: "apps.fork-files",
+  ...selfHost,
+  title:
+    "Self-host's API stores uploaded bytes under a handle, gives identical bytes the same handle, and downloads them whole or by byte range with an ETag naming their SHA-256",
   proves: ["apps.fork-files/api-upload", "apps.fork-files/api-download"],
   checkpoints: [],
 } as const satisfies Journey;
@@ -51,6 +67,16 @@ export const linksCloud = {
   checkpoints: [],
 } as const satisfies Journey;
 
+export const linksSelfHost = {
+  id: "fork-files.links-self-host",
+  feature: "apps.fork-files",
+  ...selfHost,
+  title:
+    "Self-host's API mints a download link and an upload link that work with a plain GET and PUT and no credential",
+  proves: ["apps.fork-files/api-links"],
+  checkpoints: [],
+} as const satisfies Journey;
+
 export const manageCloud = {
   id: "fork-files.manage-cloud",
   feature: "apps.fork-files",
@@ -62,11 +88,31 @@ export const manageCloud = {
   checkpoints: [],
 } as const satisfies Journey;
 
+export const manageSelfHost = {
+  id: "fork-files.manage-self-host",
+  feature: "apps.fork-files",
+  ...selfHost,
+  leavesOut: ["managed-app"],
+  title:
+    "Self-host's API lists, reads and deletes the organization's files, and reads and changes the file lifetime",
+  proves: ["apps.fork-files/api-manage"],
+  checkpoints: [],
+} as const satisfies Journey;
+
 export const lifetimeCloud = {
   id: "fork-files.lifetime-cloud",
   feature: "apps.fork-files",
   ...cloud,
   title: "Cloud's API refuses a file lifetime shorter than 1 hour or longer than 365 days",
+  proves: ["apps.fork-files/lifetime-out-of-range"],
+  checkpoints: [],
+} as const satisfies Journey;
+
+export const lifetimeSelfHost = {
+  id: "fork-files.lifetime-self-host",
+  feature: "apps.fork-files",
+  ...selfHost,
+  title: "Self-host's API refuses a file lifetime shorter than 1 hour or longer than 365 days",
   proves: ["apps.fork-files/lifetime-out-of-range"],
   checkpoints: [],
 } as const satisfies Journey;

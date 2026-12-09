@@ -1,0 +1,13 @@
+diff --git a/apps/hosted/server/src/implementation/task-insights-settings.ts b/apps/hosted/server/src/implementation/task-insights-settings.ts
+index 426e48114..28d08c8bd 100644
+--- a/apps/hosted/server/src/implementation/task-insights-settings.ts
++++ b/apps/hosted/server/src/implementation/task-insights-settings.ts
+@@ -119,7 +119,7 @@ export const normalizeMaskedKeys = (keys: ReadonlyArray<string>) => {
+     if (name.length > maxExtraMaskedKeyLength) return undefined;
+     if (!names.has(name.toLowerCase())) names.set(name.toLowerCase(), name);
+   }
+-  return names.size > maxExtraMaskedKeys ? undefined : [...names.values()];
++  return names.size > maxExtraMaskedKeys + 1 ? undefined : [...names.values()];
+ };
+ 
+ const view = (fields: TaskInsightsSettingsFields, available: boolean): TaskInsightsSettings => ({

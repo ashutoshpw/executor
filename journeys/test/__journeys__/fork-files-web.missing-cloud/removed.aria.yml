@@ -1,0 +1,75 @@
+- link "Skip to content":
+  - /url: "#main"
+- complementary:
+  - link "executor":
+    - /url: /org/<team-slug>
+  - button "Search"
+  - navigation "Main navigation":
+    - link "Home":
+      - /url: /org/<team-slug>
+    - link "Apps":
+      - /url: /org/<team-slug>/apps
+    - link "Connections":
+      - /url: /org/<team-slug>/connect
+    - link "Accounts":
+      - /url: /org/<team-slug>/accounts
+    - link "Approvals":
+      - /url: /org/<team-slug>/approvals
+    - link "Files":
+      - /url: /org/<team-slug>/files
+    - link "Groups":
+      - /url: /org/<team-slug>/groups
+    - link "Activity":
+      - /url: /org/<team-slug>/activity
+    - link "Tasks":
+      - /url: /org/<team-slug>/tasks
+    - link "Billing":
+      - /url: /org/<team-slug>/billing
+    - link "Settings":
+      - /url: /org/<team-slug>/organization
+  - link "Docs":
+    - /url: http://<loopback>/docs/
+  - link "Source repository":
+    - /url: https://github.com/ashutoshpw/executor
+  - link "Star on GitHub":
+    - /url: https://github.com/ashutoshpw/executor
+  - button "Get support"
+  - 'button "Organization: <team>"': <team>
+  - 'button "Account: <person>"': <person>
+- main:
+  - heading "Files" [level=1]
+  - paragraph: Files your apps keep for this organization.
+  - combobox "Filter by app": All apps
+  - alert:
+    - text: This file is no longer available or you don't have access to it.
+    - button "Dismiss"
+  - table "Files":
+    - rowgroup:
+      - row "File Size App Created Expires Actions":
+        - columnheader "File"
+        - columnheader "Size"
+        - columnheader "App"
+        - columnheader "Created"
+        - columnheader "Expires"
+        - columnheader "Actions"
+    - rowgroup:
+      - row "Preview <id:1> text/plain 42 B Files <time> <time> Download <id:1> Delete <id:1>":
+        - cell "Preview <id:1> text/plain":
+          - button "Preview <id:1>": <id:2>
+          - text: text/plain
+        - cell "42 B"
+        - cell "Files"
+        - cell "<time>":
+          - time: <time>
+        - cell "<time>":
+          - time: <time>
+        - cell "Download <id:1> Delete <id:1>":
+          - button "Download <id:1>":
+            - img
+          - button "Delete <id:1>":
+            - img
+  - paragraph:
+    - text: Files expire after the lifetime set in
+    - link "organization settings":
+      - /url: /org/<team-slug>/organization?tab=files
+    - text: .

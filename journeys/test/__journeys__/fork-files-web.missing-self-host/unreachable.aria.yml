@@ -1,0 +1,48 @@
+- link "Skip to content":
+  - /url: "#main"
+- complementary:
+  - link "executor":
+    - /url: /org/executor
+  - button "Search"
+  - navigation "Main navigation":
+    - link "Home":
+      - /url: /org/executor
+    - link "Apps":
+      - /url: /org/executor/apps
+    - link "Connections":
+      - /url: /org/executor/connect
+    - link "Accounts":
+      - /url: /org/executor/accounts
+    - link "Approvals":
+      - /url: /org/executor/approvals
+    - link "Files":
+      - /url: /org/executor/files
+    - link "Groups":
+      - /url: /org/executor/groups
+    - link "Activity":
+      - /url: /org/executor/activity
+    - link "Settings":
+      - /url: /org/executor/organization
+  - link "Docs":
+    - /url: https://github.com/ashutoshpw/executor/tree/v2/apps/docs/
+  - link "Source repository":
+    - /url: https://github.com/ashutoshpw/executor
+  - link "Star on GitHub":
+    - /url: https://github.com/ashutoshpw/executor
+  - 'button "Organization: Lab"': Lab
+  - 'button "Account: Lab Member"': Lab Member
+- main:
+  - heading "Files" [level=1]
+  - paragraph: Files your apps keep for this organization.
+  - combobox "Filter by app": All apps
+  - alert:
+    - text: This file is no longer available or you don't have access to it.
+    - button "Dismiss"
+  - img
+  - heading "No files yet" [level=2]
+  - text: Files an app stores for your organization appear here until they expire.
+  - paragraph:
+    - text: Files expire after the lifetime set in
+    - link "organization settings":
+      - /url: /org/executor/organization?tab=files
+    - text: .

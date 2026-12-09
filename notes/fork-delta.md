@@ -90,10 +90,15 @@ The retired `e2e/` scenarios covered these fork behaviours; port them as journey
 
 ## Test coverage status (2026-12-09)
 
-- Journeys: `fork-files.*` (Local, Cloud, CLI, MCP), `fork-insights.*` (Cloud settings),
-  `fork-catalog-skills.apps-skills`. In-process: `local-storage-ledgers`,
+- Journeys: `fork-files.*` (Local, Cloud, self-host, CLI, MCP), `fork-files-web.*` (Files page and
+  file lifetime in the Cloud and self-host dashboards), `fork-insights.*` (Cloud and self-host
+  settings API), `fork-insights-web.*` (Tasks refuses members), `fork-catalog-skills.*` (apps
+  skills; self-host public registry). In-process: `local-storage-ledgers`,
   `ci-hosted-migration-ledgers`, `ci-release-destinations`.
-- Still blocked, with seams in `journeys/src/journeys/blocked-fork.ts`: all web surfaces (browser
-  journeys need approval), self-host journeys (this host's firewall drops host-to-container
-  traffic), insights records (no store, above), expired-file and TTY CLI cases (harness), own
-  catalog's upstream layering (no registry stand-in; map names Local where only self-host layers).
+- Still blocked, with seams in `journeys/src/journeys/blocked-fork.ts`: insights records and the
+  Task insights settings tab (the store is not wired, a product defect to fix when insights are made
+  functional; the unavailable pages are deliberately not recorded as expected behavior), Download
+  on the Files page (the page never settles afterwards) and the file lifetime's Saved (the form
+  remounts before it shows), expired-file and TTY CLI cases (harness), own catalog's upstream
+  layering (no registry stand-in for self-host's upstream, so own-listings-only cannot be proven;
+  map names Local where only self-host layers).

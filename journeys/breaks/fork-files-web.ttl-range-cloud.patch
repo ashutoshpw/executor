@@ -1,0 +1,12 @@
+diff --git a/apps/hosted/web/src/implementation/components/organization-blob-settings.tsx b/apps/hosted/web/src/implementation/components/organization-blob-settings.tsx
+--- a/apps/hosted/web/src/implementation/components/organization-blob-settings.tsx
++++ b/apps/hosted/web/src/implementation/components/organization-blob-settings.tsx
+@@ -90,7 +90,7 @@
+   const valid =
+     Number.isInteger(seconds) &&
+     seconds >= settings.minTtlSeconds &&
+-    seconds <= settings.maxTtlSeconds;
++    seconds <= settings.maxTtlSeconds * 1000;
+   return (
+     <Card asChild className={organizationSettingClass}>
+       <form

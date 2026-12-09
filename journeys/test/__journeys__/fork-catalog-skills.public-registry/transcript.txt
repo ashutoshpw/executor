@@ -1,0 +1,147 @@
+→ GET /api/registry/apps
+  (no authorization header)
+  executor-wire-revision: 1
+← 200
+  []
+
+→ GET /api/organizations/<organization>/framework/release
+  authorization: Bearer <this organization's token>
+← 200
+  {
+    "version": "0.0.1-beta.151-fork.1"
+  }
+
+→ POST /api/organizations/<organization>/apps
+  authorization: Bearer <this organization's token>
+  {
+    "name": "Greeter",
+    "files": [
+      {
+        "path": "index.ts",
+        "content": "import { defineApp, object, query, router, string } from \"apps\";\n\nconst greet = query(\n  { description: \"Greet someone by name\", input: object({ name: string({ description: \"Who to greet\" }) }) },\n  async (_ctx, { name }) => ({ greeting: `Hello, ${name}!` }),\n);\n\nexport default defineApp({}, { tools: router({ greet }) });\n"
+      },
+      {
+        "path": "package.json",
+        "content": "{\n  \"name\": \"@executor.executor.invalid/greeter\",\n  \"description\": \"Greets people\",\n  \"private\": true,\n  \"type\": \"module\",\n  \"dependencies\": {\n    \"apps\": \"0.0.1-beta.151-fork.1\"\n  }\n}\n"
+      }
+    ]
+  }
+← 200
+(repository is shown as <unsettled>: the server fills it in some time after the request that made or changed the app returns)
+  {
+    "id": "<id:1>",
+    "slug": "greeter",
+    "code": "<id:2>",
+    "repository": "<unsettled>",
+    "owner": "organization:<organization>",
+    "name": "Greeter",
+    "activeVersion": null,
+    "activeDeployment": null,
+    "copiedFrom": null,
+    "requirements": {
+      "accounts": {}
+    },
+    "createdAt": "<time>"
+  }
+
+→ GET /api/organizations/<organization>/apps/<id:1>/workspace
+  authorization: Bearer <this organization's token>
+← 200
+  {
+    "revision": {
+      "code": "<id:2>",
+      "commit": "<id:3>"
+    },
+    "files": [
+      {
+        "path": "index.ts",
+        "content": "import { defineApp, object, query, router, string } from \"apps\";\n\nconst greet = query(\n  { description: \"Greet someone by name\", input: object({ name: string({ description: \"Who to greet\" }) }) },\n  async (_ctx, { name }) => ({ greeting: `Hello, ${name}!` }),\n);\n\nexport default defineApp({}, { tools: router({ greet }) });\n"
+      },
+      {
+        "path": "package.json",
+        "content": "{\n  \"name\": \"@executor.executor.invalid/greeter\",\n  \"description\": \"Greets people\",\n  \"private\": true,\n  \"type\": \"module\",\n  \"dependencies\": {\n    \"apps\": \"0.0.1-beta.151-fork.1\"\n  }\n}\n"
+      }
+    ],
+    "namespace": "executor.executor.invalid",
+    "gitPath": "/git/<organization>/greeter.git",
+    "gitUrl": "http://<loopback>/git/<organization>/greeter.git",
+    "canEdit": true,
+    "publication": null
+  }
+
+→ POST /api/organizations/<organization>/apps/<id:1>/publication
+  authorization: Bearer <this organization's token>
+  executor-wire-revision: 1
+  {
+    "commit": "<id:3>"
+  }
+← 200
+  {
+    "name": "@executor.executor.invalid/greeter",
+    "commit": "<id:3>",
+    "description": "Greets people",
+    "publishedAt": "<time>"
+  }
+
+→ GET /api/registry/apps
+  (no authorization header)
+  executor-wire-revision: 1
+← 200
+  [
+    {
+      "name": "@executor.executor.invalid/greeter",
+      "commit": "<id:3>",
+      "description": "Greets people",
+      "publishedAt": "<time>"
+    }
+  ]
+
+→ GET /api/registry/apps?name=%40executor.executor.invalid%2Fgreeter
+  (no authorization header)
+  executor-wire-revision: 1
+← 200
+  [
+    {
+      "name": "@executor.executor.invalid/greeter",
+      "commit": "<id:3>",
+      "description": "Greets people",
+      "publishedAt": "<time>"
+    }
+  ]
+
+→ GET /api/registry/source?name=%40executor.executor.invalid%2Fgreeter&commit=<id:3>
+  (no authorization header)
+  executor-wire-revision: 1
+← 200
+  {
+    "publication": {
+      "name": "@executor.executor.invalid/greeter",
+      "commit": "<id:3>",
+      "description": "Greets people",
+      "publishedAt": "<time>"
+    },
+    "files": [
+      {
+        "path": "index.ts",
+        "content": "import { defineApp, object, query, router, string } from \"apps\";\n\nconst greet = query(\n  { description: \"Greet someone by name\", input: object({ name: string({ description: \"Who to greet\" }) }) },\n  async (_ctx, { name }) => ({ greeting: `Hello, ${name}!` }),\n);\n\nexport default defineApp({}, { tools: router({ greet }) });\n"
+      },
+      {
+        "path": "package.json",
+        "content": "{\n  \"name\": \"@executor.executor.invalid/greeter\",\n  \"description\": \"Greets people\",\n  \"private\": true,\n  \"type\": \"module\",\n  \"dependencies\": {\n    \"apps\": \"0.0.1-beta.151-fork.1\"\n  }\n}\n"
+      }
+    ]
+  }
+
+→ GET /api/registry/file?name=%40executor.executor.invalid%2Fgreeter&commit=<id:3>&path=index.ts
+  (no authorization header)
+  executor-wire-revision: 1
+← 200
+  import { defineApp, object, query, router, string } from "apps";
+  
+  const greet = query(
+    { description: "Greet someone by name", input: object({ name: string({ description: "Who to greet" }) }) },
+    async (_ctx, { name }) => ({ greeting: `Hello, ${name}!` }),
+  );
+  
+  export default defineApp({}, { tools: router({ greet }) });
+

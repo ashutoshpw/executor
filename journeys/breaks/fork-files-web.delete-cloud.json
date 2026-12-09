@@ -1,0 +1,4 @@
+{
+  "fails": "deleted",
+  "why": "Delete file closes the confirmation without deleting, so the file is still listed after a reload."
+}

@@ -1,0 +1,4 @@
+{
+  "fails": "transcript",
+  "why": "A list of 51 names to mask is accepted instead of refused, so the settings change where they must stay as they were."
+}

@@ -1,0 +1,4 @@
+{
+  "fails": "transcript",
+  "why": "Delete answers for the file asked about but retires a different handle, so the file stays in the list."
+}

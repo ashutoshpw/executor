@@ -1,0 +1,13 @@
+diff --git a/apps/hosted/server/src/implementation/task-insights-settings.ts b/apps/hosted/server/src/implementation/task-insights-settings.ts
+index 426e48114..8a4c6851d 100644
+--- a/apps/hosted/server/src/implementation/task-insights-settings.ts
++++ b/apps/hosted/server/src/implementation/task-insights-settings.ts
+@@ -186,7 +186,7 @@ export const hostedTaskInsightsSettingsHandlers = HttpApiBuilder.group(
+                 recordArguments: payload.recordArguments,
+ 
+                 recordResponses: payload.recordResponses ?? before.recordResponses,
+-                retentionDays: payload.retentionDays,
++                retentionDays: before.retentionDays,
+                 extraMaskedKeys,
+               };
+               yield* sql

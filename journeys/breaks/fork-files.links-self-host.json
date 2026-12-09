@@ -1,0 +1,4 @@
+{
+  "fails": "transcript",
+  "why": "A file put through an upload link is stored under the type of the PUT request instead of the type the link was minted for."
+}

@@ -1,0 +1,15 @@
+diff --git a/apps/hosted/web/src/implementation/pages/files.tsx b/apps/hosted/web/src/implementation/pages/files.tsx
+index f04b1cc8e..adbff60a8 100644
+--- a/apps/hosted/web/src/implementation/pages/files.tsx
++++ b/apps/hosted/web/src/implementation/pages/files.tsx
+@@ -184,9 +184,7 @@ function FilesTable({
+   const preview = file !== undefined && (
+     <LinkedPreview
+       handle={file}
+-      resourceUri={(entry) =>
+-        organizationId === undefined ? undefined : fileResourceUri(organizationId, entry.id)
+-      }
++      resourceUri={() => undefined}
+       onClose={() => onFileChange(undefined)}
+       onDownload={(entry) => void download(entry)}
+       mintLink={async (entry, expiresInSeconds) => {

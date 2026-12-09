@@ -1,0 +1,12 @@
+diff --git a/packages/sdk/src/implementation/file-transfer.ts b/packages/sdk/src/implementation/file-transfer.ts
+--- a/packages/sdk/src/implementation/file-transfer.ts
++++ b/packages/sdk/src/implementation/file-transfer.ts
+@@ -118,7 +118,7 @@
+     return yield* serveRangedFile(
+       {
+         size: found.handle.size,
+-        etag: `"sha256-${found.handle.sha256}"`,
++        etag: `"sha256-${found.handle.id}"`,
+         contentType: found.handle.contentType,
+         read: (range) =>
+           store.stream(key, range).pipe(

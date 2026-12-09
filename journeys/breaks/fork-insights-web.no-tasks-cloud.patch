@@ -1,0 +1,12 @@
+diff --git a/apps/hosted/web/src/implementation/pages/tasks.tsx b/apps/hosted/web/src/implementation/pages/tasks.tsx
+--- a/apps/hosted/web/src/implementation/pages/tasks.tsx
++++ b/apps/hosted/web/src/implementation/pages/tasks.tsx
+@@ -81,7 +81,7 @@
+         </div>
+       </PageFrame>
+     );
+-  if (role === "member")
++  if (role === "nobody")
+     return (
+       <PageFrame>
+         <PageHeader title={tasksTitle} />

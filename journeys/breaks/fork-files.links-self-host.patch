@@ -1,0 +1,12 @@
+diff --git a/packages/sdk/src/implementation/file-transfer.ts b/packages/sdk/src/implementation/file-transfer.ts
+--- a/packages/sdk/src/implementation/file-transfer.ts
++++ b/packages/sdk/src/implementation/file-transfer.ts
+@@ -294,7 +294,7 @@
+       yield* uploadHandle({
+         userContent,
+         owner: claims.owner,
+-        contentType: claims.contentType ?? uploadContentType(request),
++        contentType: uploadContentType(request),
+         maxBytes: claims.maxBytes,
+       }),
+     );

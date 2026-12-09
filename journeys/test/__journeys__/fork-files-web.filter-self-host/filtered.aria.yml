@@ -1,0 +1,69 @@
+- link "Skip to content":
+  - /url: "#main"
+- complementary:
+  - link "executor":
+    - /url: /org/executor
+  - button "Search"
+  - navigation "Main navigation":
+    - link "Home":
+      - /url: /org/executor
+    - link "Apps":
+      - /url: /org/executor/apps
+    - link "Connections":
+      - /url: /org/executor/connect
+    - link "Accounts":
+      - /url: /org/executor/accounts
+    - link "Approvals":
+      - /url: /org/executor/approvals
+    - link "Files":
+      - /url: /org/executor/files
+    - link "Groups":
+      - /url: /org/executor/groups
+    - link "Activity":
+      - /url: /org/executor/activity
+    - link "Tasks":
+      - /url: /org/executor/tasks
+    - link "Settings":
+      - /url: /org/executor/organization
+  - link "Docs":
+    - /url: https://github.com/ashutoshpw/executor/tree/v2/apps/docs/
+  - link "Source repository":
+    - /url: https://github.com/ashutoshpw/executor
+  - link "Star on GitHub":
+    - /url: https://github.com/ashutoshpw/executor
+  - 'button "Organization: Lab"': Lab
+  - 'button "Account: Lab Administrator"': Lab Administrator
+- main:
+  - heading "Files" [level=1]
+  - paragraph: Files your apps keep for this organization.
+  - combobox "Filter by app": Notes
+  - table "Files":
+    - rowgroup:
+      - row "File Size App Created Expires Actions":
+        - columnheader "File"
+        - columnheader "Size"
+        - columnheader "App"
+        - columnheader "Created"
+        - columnheader "Expires"
+        - columnheader "Actions"
+    - rowgroup:
+      - row "Preview <id:1> text/plain 42 B Notes <time> <time> Download <id:1> Delete <id:1>":
+        - cell "Preview <id:1> text/plain":
+          - button "Preview <id:1>": <id:2>
+          - text: text/plain
+        - cell "42 B"
+        - cell "Notes"
+        - cell "<time>":
+          - time: <time>
+        - cell "<time>":
+          - time: <time>
+        - cell "Download <id:1> Delete <id:1>":
+          - button "Download <id:1>":
+            - img
+          - button "Delete <id:1>":
+            - img
+  - paragraph:
+    - text: Files expire after the lifetime set in
+    - link "organization settings":
+      - /url: /org/executor/organization?tab=files
+    - text: .

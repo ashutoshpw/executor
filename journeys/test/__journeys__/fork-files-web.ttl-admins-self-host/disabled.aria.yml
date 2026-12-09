@@ -1,0 +1,46 @@
+- link "Skip to content":
+  - /url: "#main"
+- complementary:
+  - link "executor":
+    - /url: /org/executor
+  - button "Search"
+  - navigation "Main navigation":
+    - link "Home":
+      - /url: /org/executor
+    - link "Apps":
+      - /url: /org/executor/apps
+    - link "Connections":
+      - /url: /org/executor/connect
+    - link "Accounts":
+      - /url: /org/executor/accounts
+    - link "Approvals":
+      - /url: /org/executor/approvals
+    - link "Files":
+      - /url: /org/executor/files
+    - link "Groups":
+      - /url: /org/executor/groups
+    - link "Activity":
+      - /url: /org/executor/activity
+    - link "Settings":
+      - /url: /org/executor/organization
+  - link "Docs":
+    - /url: https://github.com/ashutoshpw/executor/tree/v2/apps/docs/
+  - link "Source repository":
+    - /url: https://github.com/ashutoshpw/executor
+  - link "Star on GitHub":
+    - /url: https://github.com/ashutoshpw/executor
+  - 'button "Organization: Lab"': Lab
+  - 'button "Account: Lab Member"': Lab Member
+- main:
+  - heading "Lab" [level=1]
+  - tablist "Organization settings":
+    - tab "General"
+    - tab "Members"
+    - tab "Files" [selected]
+  - tabpanel "Files":
+    - heading "Blob" [level=2]
+    - text: How long files that apps store for this organization are kept. Expired files are deleted.
+    - spinbutton "File lifetime" [disabled]: "7"
+    - combobox "File lifetime unit" [disabled]: Days
+    - paragraph: Between 1 hour and 365 days · default 7 days
+    - button "Save" [disabled]

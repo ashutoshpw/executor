@@ -1,0 +1,4 @@
+{
+  "fails": "listed",
+  "why": "The App column names every file's app as a deleted app, so the list no longer says which app stored each file."
+}

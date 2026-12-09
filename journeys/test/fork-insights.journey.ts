@@ -2,7 +2,12 @@ import { expect } from "@effect/vitest";
 import type { ApiDriver } from "@executor-js/lab";
 import { Effect, Schema } from "effect";
 import { journey } from "../src/implementation/harness.ts";
-import { maskedNamesCloud, settingsCloud } from "../src/journeys/fork-insights.ts";
+import {
+  maskedNamesCloud,
+  maskedNamesSelfHost,
+  settingsCloud,
+  settingsSelfHost,
+} from "../src/journeys/fork-insights.ts";
 import { answers, decoded } from "./support/api-apps.ts";
 
 const Settings = Schema.Struct({
@@ -33,7 +38,7 @@ const save = (
   },
 ) => api.request("PUT", settingsPath(api), { body: settings });
 
-journey(settingsCloud, ({ api }) =>
+const settingsBody = (api: ApiDriver) =>
   Effect.gen(function* () {
     const defaults = yield* readSettings(api);
     expect(defaults).toMatchObject({
@@ -62,10 +67,12 @@ journey(settingsCloud, ({ api }) =>
       retentionDays: 90,
       extraMaskedKeys: ["nickname", "Customer ID"],
     });
-  }),
-);
+  });
 
-journey(maskedNamesCloud, ({ api }) =>
+journey(settingsCloud, ({ api }) => settingsBody(api));
+journey(settingsSelfHost, ({ api }) => settingsBody(api));
+
+const maskedNamesBody = (api: ApiDriver) =>
   Effect.gen(function* () {
     const kept = {
       recordArguments: true,
@@ -99,5 +106,7 @@ journey(maskedNamesCloud, ({ api }) =>
     const fifty = yield* save(api, { ...kept, extraMaskedKeys: names(50) });
     yield* answers(fifty, 200);
     expect((yield* readSettings(api)).extraMaskedKeys).toEqual(names(50));
-  }),
-);
+  });
+
+journey(maskedNamesCloud, ({ api }) => maskedNamesBody(api));
+journey(maskedNamesSelfHost, ({ api }) => maskedNamesBody(api));

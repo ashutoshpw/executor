@@ -1,0 +1,12 @@
+diff --git a/apps/hosted/web/src/implementation/pages/files.tsx b/apps/hosted/web/src/implementation/pages/files.tsx
+--- a/apps/hosted/web/src/implementation/pages/files.tsx
++++ b/apps/hosted/web/src/implementation/pages/files.tsx
+@@ -427,7 +427,7 @@
+             >
+               <HugeiconsIcon icon={Download01Icon} size={15} />
+             </Button>
+-            {canDelete && (
++            {(canDelete || !canDelete) && (
+               <Button
+                 variant="ghost"
+                 size="sm"

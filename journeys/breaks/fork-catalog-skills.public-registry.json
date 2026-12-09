@@ -1,0 +1,4 @@
+{
+  "fails": "transcript",
+  "why": "The public registry answers a file read with the app's package.json whatever file was asked for, so the published files it returns are not the ones requested."
+}
