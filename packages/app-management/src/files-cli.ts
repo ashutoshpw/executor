@@ -1,7 +1,8 @@
 import { createHash } from "node:crypto";
+import { openAsBlob } from "node:fs";
 import { Console, Effect, FileSystem, Option, Schema, Stdio, Stream } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
-import { HttpClientError, HttpClientRequest, HttpClientResponse } from "effect/http";
+import { HttpBody, HttpClientError, HttpClientRequest, HttpClientResponse } from "effect/http";
 import type { PlatformError } from "effect/PlatformError";
 import { FilesFailed } from "./client-error.ts";
 import {
@@ -199,9 +200,14 @@ const put = <E, R>(localServer?: Effect.Effect<LocalServer, E, R>) =>
           if ((yield* fs.stat(args.path)).type !== "File")
             return yield* new FilesFailed({ reason: "not-a-file" });
           const { client, files } = yield* target(host, args.organization);
-          const request = yield* HttpClientRequest.put(files, {
+          // external: Effect's fetch client sends a Stream body chunked and drops content-length; a file Blob keeps it, which Cloud and self-host require.
+          const file = yield* Effect.tryPromise({
+            try: () => openAsBlob(args.path),
+            catch: () => new FilesFailed({ reason: "not-a-file" }),
+          });
+          const request = HttpClientRequest.put(files, {
             headers: { "x-executor-content-type": args.contentType },
-          }).pipe(HttpClientRequest.bodyFile(args.path));
+          }).pipe(HttpClientRequest.setBody(HttpBody.raw(file, { contentLength: file.size })));
           const response = yield* client
             .execute(request)
             .pipe(Effect.flatMap(HttpClientResponse.filterStatusOk));

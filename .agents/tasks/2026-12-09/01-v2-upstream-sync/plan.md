@@ -80,4 +80,8 @@ local MCP round trip, local generated API, release rules and release decision pa
   recording-off deletion stay blocked as "not yet proven".
 - Ledger breaks re-proved (3/3); `storage-versions` passes; `bun run check` 35/35, no worker-size
   growth.
-- Commit C: Files lifetime "Saved" fix and self-host `executor files put` 411.
+- Commit C: the Files lifetime form keeps "Saved" across its remount
+  (`fork-files-web.ttl-saved-{cloud,self-host}`); `executor files put` sends the file's length,
+  which Cloud and self-host require, instead of a chunked stream that self-host refused with 411
+  `FileLengthRequired` (Effect's fetch client drops `content-length` from stream bodies; the CLI
+  now sends a file-backed Blob) (`fork-files.cli-put-self-host`).

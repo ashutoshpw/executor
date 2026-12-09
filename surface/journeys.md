@@ -5,8 +5,8 @@ Generated from `journeys/src/journeys` and the feature map by `bun run features`
 | Surface         | Behaviors | With a journey | Blocked | Without |
 | --------------- | --------- | -------------- | ------- | ------- |
 | `local-web`     | 138       | 107            | 25      | 6       |
-| `cloud-web`     | 237       | 146            | 86      | 5       |
-| `self-host-web` | 216       | 133            | 78      | 5       |
+| `cloud-web`     | 237       | 147            | 85      | 5       |
+| `self-host-web` | 216       | 134            | 77      | 5       |
 | `local-api`     | 31        | 22             | 9       | 0       |
 | `cloud-api`     | 36        | 30             | 6       | 0       |
 | `self-host-api` | 39        | 30             | 9       | 0       |
@@ -250,7 +250,7 @@ Generated from `journeys/src/journeys` and the feature map by `bun run features`
 - `apps.fork-files/delete-needs-manage` (refuses): journey `fork-files-web.no-delete-cloud`
 - `apps.fork-files/download` (works): blocked: product defect: after Download is chosen the Files page never settles again. The page runs the download through leaveDocument (packages/ui/src/implementation/hooks/settle.ts), which marks the document as settling until it unloads, while a download link answers an attachment and the document stays, so html[data-settling] stays above 0 and no later step or checkpoint can run. Unblock by not marking the document as leaving when the link only downloads
 - `apps.fork-files/filter-by-app` (works): journey `fork-files-web.filter-cloud`
-- `apps.fork-files/lifetime` (works): blocked: product defect: choosing a lifetime and Save stores it (a reload shows 36 hours, and GET /blob-settings answers it), but the Saved confirmation the map names never shows. BlobSettingsForm in apps/hosted/web/src/implementation/components/organization-blob-settings.tsx is keyed on the saved ttlSeconds, and the mutation updates the cached settings (acknowledge) before its promise resolves, so the form remounts with its saved state cleared and Save disabled before setSaved(true) can show. Unblock by keeping the confirmation across the remount
+- `apps.fork-files/lifetime` (works): journey `fork-files-web.ttl-saved-cloud`
 - `apps.fork-files/lifetime-admins-only` (refuses): journey `fork-files-web.ttl-admins-cloud`
 - `apps.fork-files/lifetime-out-of-range` (refuses): journey `fork-files-web.ttl-range-cloud`
 - `apps.fork-files/list` (works): journey `fork-files-web.list-cloud`
@@ -490,7 +490,7 @@ Generated from `journeys/src/journeys` and the feature map by `bun run features`
 - `apps.fork-files/delete-needs-manage` (refuses): journey `fork-files-web.no-delete-self-host`
 - `apps.fork-files/download` (works): blocked: product defect: after Download is chosen the Files page never settles again. The page runs the download through leaveDocument (packages/ui/src/implementation/hooks/settle.ts), which marks the document as settling until it unloads, while a download link answers an attachment and the document stays, so html[data-settling] stays above 0 and no later step or checkpoint can run. Unblock by not marking the document as leaving when the link only downloads
 - `apps.fork-files/filter-by-app` (works): journey `fork-files-web.filter-self-host`
-- `apps.fork-files/lifetime` (works): blocked: product defect: choosing a lifetime and Save stores it (a reload shows 36 hours, and GET /blob-settings answers it), but the Saved confirmation the map names never shows. BlobSettingsForm in apps/hosted/web/src/implementation/components/organization-blob-settings.tsx is keyed on the saved ttlSeconds, and the mutation updates the cached settings (acknowledge) before its promise resolves, so the form remounts with its saved state cleared and Save disabled before setSaved(true) can show. Unblock by keeping the confirmation across the remount
+- `apps.fork-files/lifetime` (works): journey `fork-files-web.ttl-saved-self-host`
 - `apps.fork-files/lifetime-admins-only` (refuses): journey `fork-files-web.ttl-admins-self-host`
 - `apps.fork-files/lifetime-out-of-range` (refuses): journey `fork-files-web.ttl-range-self-host`
 - `apps.fork-files/list` (works): journey `fork-files-web.list-self-host`
@@ -789,7 +789,7 @@ Generated from `journeys/src/journeys` and the feature map by `bun run features`
 - `apps.deploy/failed-build-keeps-version` (fails): journey `deploy.cli-failed`
 - `apps.fork-files/cli-get` (works): journey `fork-files.cli-get`
 - `apps.fork-files/cli-get-terminal` (refuses): blocked: harness cannot reach it: executor files get refuses to write bytes to stdout only when process.stdout.isTTY, and the CLI driver (lab/src/implementation/cli.ts) runs every command with piped stdout and stdin ignored, so a command never sees a terminal and fork-files.cli-put prints the bytes instead (the refusal's exit 1 cannot happen). Unblock with a CLI driver option that runs a command on a pseudo-terminal
-- `apps.fork-files/cli-put` (works): journey `fork-files.cli-put`
+- `apps.fork-files/cli-put` (works): journey `fork-files.cli-put`, `fork-files.cli-put-self-host`
 - `apps.source/browse-files` (works): journey `source.cli-files`
 - `apps.source/clone-with-git` (works): blocked: product defect: on Local, executor apps credential (the helper the Clone dialog and executor apps git tell you to configure) answers NotSignedIn, because it only knows hosted sign-ins; cloning works only with the API key as the password
 - `apps.source/commit-without-deploy` (works): journey `source.commit`

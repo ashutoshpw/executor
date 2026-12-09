@@ -130,7 +130,7 @@ The retired `e2e/` scenarios covered these fork behaviours; port them as journey
 
 ## Test coverage status (2026-12-09)
 
-- Journeys: `fork-files.*` (Local, Cloud, self-host, CLI, MCP), `fork-files-web.*` (Files page and
+- Journeys: `fork-files.*` (Local, Cloud, self-host, CLI on Local and self-host, MCP), `fork-files-web.*` (Files page and
   file lifetime in the Cloud and self-host dashboards), `fork-insights.*` (Cloud and self-host
   settings API, tasks, usage, members' own usage, MCP task IDs), `fork-insights-web.*` (Tasks
   list and detail, Home usage and its empty state, members' own usage, the Task insights tab,
@@ -139,7 +139,6 @@ The retired `e2e/` scenarios covered these fork behaviours; port them as journey
   `ci-hosted-migration-ledgers`, `ci-release-destinations`.
 - Still blocked, with seams in `journeys/src/journeys/blocked-fork.ts`: a task's linked files and
   turning recording off deleting stored arguments (not yet journeyed), Download
-  on the Files page (the page never settles afterwards) and the file lifetime's Saved (the form
-  remounts before it shows), expired-file and TTY CLI cases (harness), own catalog's upstream
+  on the Files page (the page never settles afterwards), expired-file and TTY CLI cases (harness), own catalog's upstream
   layering (no registry stand-in for self-host's upstream, so own-listings-only cannot be proven;
   map names Local where only self-host layers).

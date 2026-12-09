@@ -1,0 +1,4 @@
+{
+  "fails": "transcript",
+  "why": "The CLI streams the file without its length, so self-host refuses the upload with 411 FileLengthRequired."
+}

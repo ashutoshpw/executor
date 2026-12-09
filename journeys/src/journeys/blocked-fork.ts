@@ -18,9 +18,6 @@ const taskFilesNotJourneyed =
 const recordingOffNotJourneyed =
   "not yet proven: turning off recording of arguments or responses also deletes the ones already stored. fork-insights-web.settings-cloud and fork-insights-web.settings-self-host prove the switch saves; no journey yet opens an earlier task after the switch to see its arguments gone";
 
-const savedForgotten =
-  "product defect: choosing a lifetime and Save stores it (a reload shows 36 hours, and GET /blob-settings answers it), but the Saved confirmation the map names never shows. BlobSettingsForm in apps/hosted/web/src/implementation/components/organization-blob-settings.tsx is keyed on the saved ttlSeconds, and the mutation updates the cached settings (acknowledge) before its promise resolves, so the form remounts with its saved state cleared and Save disabled before setSaved(true) can show. Unblock by keeping the confirmation across the remount";
-
 const downloadNeverSettles =
   "product defect: after Download is chosen the Files page never settles again. The page runs the download through leaveDocument (packages/ui/src/implementation/hooks/settle.ts), which marks the document as settling until it unloads, while a download link answers an attachment and the document stays, so html[data-settling] stays above 0 and no later step or checkpoint can run. Unblock by not marking the document as leaving when the link only downloads";
 
@@ -44,7 +41,6 @@ const hostedWeb = ["cloud-web", "self-host-web"] as const;
 
 export const forkBlocked: ReadonlyArray<Blocked> = [
   ...insightsBlocked(hostedWeb, ["apps.fork-files/download"], downloadNeverSettles),
-  ...insightsBlocked(hostedWeb, ["apps.fork-files/lifetime"], savedForgotten),
   ...insightsBlocked(
     ["local-api", "cloud-api", "self-host-api"],
     ["apps.fork-files/api-unknown-file"],

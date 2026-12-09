@@ -1,0 +1,12 @@
+diff --git a/apps/hosted/web/src/implementation/components/organization-blob-settings.tsx b/apps/hosted/web/src/implementation/components/organization-blob-settings.tsx
+--- a/apps/hosted/web/src/implementation/components/organization-blob-settings.tsx
++++ b/apps/hosted/web/src/implementation/components/organization-blob-settings.tsx
+@@ -108,7 +108,7 @@
+           setSaved(false);
+           const result = await save(seconds);
+           if (Exit.isFailure(result)) setError(appError(result.cause));
+-          else setSaved(true);
++          else setSaved(false);
+         }}
+       >
+         <OrganizationBlobHeading />

@@ -1,10 +1,10 @@
 diff --git a/apps/hosted/web/src/implementation/components/organization-blob-settings.tsx b/apps/hosted/web/src/implementation/components/organization-blob-settings.tsx
 --- a/apps/hosted/web/src/implementation/components/organization-blob-settings.tsx
 +++ b/apps/hosted/web/src/implementation/components/organization-blob-settings.tsx
-@@ -83,7 +83,7 @@
+@@ -90,7 +90,7 @@
+   const [amount, setAmount] = useState(String(initial.amount));
    const [unit, setUnit] = useState<Unit>(initial.unit);
    const [error, setError] = useState<string>();
-   const [saved, setSaved] = useState(false);
 -  const disabledReason = settings.canEdit
 +  const disabledReason = true
      ? undefined

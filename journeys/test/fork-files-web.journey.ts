@@ -7,6 +7,7 @@ import {
   filter,
   lifetimeAdminsOnly,
   lifetimeOutOfRange,
+  lifetimeSaved,
   list,
   missingFile,
   preview,
@@ -240,5 +241,30 @@ for (const declaration of [lifetimeOutOfRange.selfHost, lifetimeOutOfRange.cloud
       const unchanged = yield* web.checkpoint("unchanged");
       expect(unchanged).toContain('spinbutton "File lifetime": "7"');
       expect(yield* lifetimeSeconds(hosted)).toBe(sevenDays);
+    }),
+  );
+
+for (const declaration of [lifetimeSaved.selfHost, lifetimeSaved.cloud])
+  journey(declaration, ({ web, hosted }) =>
+    Effect.gen(function* () {
+      yield* openOrganizationTab(web, hosted, "files");
+      yield* web.act("see the file lifetime", (page) => lifetimeInput(page).waitFor());
+      yield* web.act("choose 36 hours and save", async (page) => {
+        await lifetimeUnit(page).click();
+        await page.getByRole("option", { name: "Hours" }).click();
+        await lifetimeInput(page).fill("36");
+        await page.getByRole("button", { name: "Save" }).click();
+      });
+      yield* web.act("see the save finish", (page) =>
+        page.locator("button:disabled:not([data-loading])", { hasText: "Save" }).waitFor(),
+      );
+      const saved = yield* web.checkpoint("saved");
+      expect(saved).toContain("status: Saved");
+      expect(yield* lifetimeSeconds(hosted)).toBe(36 * 60 * 60);
+      yield* web.act("reload", (page) => page.reload());
+      yield* web.act("see the file lifetime", (page) => lifetimeInput(page).waitFor());
+      const reloaded = yield* web.checkpoint("reloaded");
+      expect(reloaded).toContain('spinbutton "File lifetime": "36"');
+      expect(reloaded).toContain('combobox "File lifetime unit": Hours');
     }),
   );

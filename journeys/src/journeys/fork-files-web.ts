@@ -155,3 +155,23 @@ export const lifetimeOutOfRange = onBoth({
     },
   ],
 });
+
+export const lifetimeSaved = onBoth({
+  prefix: "fork-files-web",
+  name: "ttl-saved",
+  feature: "apps.fork-files",
+  title: (product) => `On ${product}, an owner saves a file lifetime of 36 hours and it stays`,
+  proves: ["apps.fork-files/lifetime"],
+  checkpoints: [
+    {
+      id: "saved",
+      behavior: "apps.fork-files/lifetime",
+      caption: "Save shows Saved",
+    },
+    {
+      id: "reloaded",
+      behavior: "apps.fork-files/lifetime",
+      caption: "After a reload the Files tab shows 36 hours",
+    },
+  ],
+});

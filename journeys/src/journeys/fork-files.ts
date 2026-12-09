@@ -127,6 +127,18 @@ export const cliPut = {
   checkpoints: [],
 } as const satisfies Journey;
 
+export const cliPutSelfHost = {
+  id: "fork-files.cli-put-self-host",
+  feature: "apps.fork-files",
+  surface: "cli",
+  title:
+    "executor files put against self-host uploads a file with an access token and prints its handle, and files get returns its bytes",
+  instance: "self-host",
+  person: "signed-in",
+  proves: ["apps.fork-files/cli-put"],
+  checkpoints: [],
+} as const satisfies Journey;
+
 export const cliGet = {
   id: "fork-files.cli-get",
   feature: "apps.fork-files",

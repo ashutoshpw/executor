@@ -43,6 +43,7 @@ export function OrganizationBlobSettings({ disabled }: { readonly disabled: bool
   const organization = useOrganization();
   const result = useAtomValue(blobSettingsAtom(organization.organization));
   const refresh = useAtomRefresh(blobSettingsAtom(organization.organization));
+  const [saved, setSaved] = useState(false);
   const settings = AsyncResult.value(result);
   if (Option.isNone(settings))
     return AsyncResult.isFailure(result) ? (
@@ -60,6 +61,8 @@ export function OrganizationBlobSettings({ disabled }: { readonly disabled: bool
       key={`${organization.organization}:${settings.value.ttlSeconds}`}
       settings={settings.value}
       disabled={disabled}
+      saved={saved}
+      setSaved={setSaved}
     />
   );
 }
@@ -67,9 +70,13 @@ export function OrganizationBlobSettings({ disabled }: { readonly disabled: bool
 function BlobSettingsForm({
   settings,
   disabled,
+  saved,
+  setSaved,
 }: {
   readonly settings: BlobSettings;
   readonly disabled: boolean;
+  readonly saved: boolean;
+  readonly setSaved: (saved: boolean) => void;
 }) {
   const organization = useOrganization();
   const save = useSettled(
@@ -82,7 +89,6 @@ function BlobSettingsForm({
   const [amount, setAmount] = useState(String(initial.amount));
   const [unit, setUnit] = useState<Unit>(initial.unit);
   const [error, setError] = useState<string>();
-  const [saved, setSaved] = useState(false);
   const disabledReason = settings.canEdit
     ? undefined
     : "Only organization owners and admins can change organization settings.";

@@ -8,6 +8,7 @@ import { journey } from "../src/implementation/harness.ts";
 import {
   cliGet,
   cliPut,
+  cliPutSelfHost,
   lifetimeCloud,
   lifetimeSelfHost,
   linksCloud,
@@ -239,6 +240,30 @@ journey(cliPut, ({ cli }) =>
       contentType: "text/plain",
     });
     const get = yield* cli.run(["files", "get", handle.id]);
+    expect(get.exitCode).toBe(0);
+    expect(get.rawStdout).toBe(note);
+  }),
+);
+
+journey(cliPutSelfHost, ({ cli, hosted }) =>
+  Effect.gen(function* () {
+    const organization = hosted.organization?.slug ?? "";
+    expect(hosted.apiKey).toBeDefined();
+    const token = hosted.apiKey === undefined ? "" : Redacted.value(hosted.apiKey);
+    const signed = { environment: { EXECUTOR_ACCESS_TOKEN: token } };
+    const source = yield* sourceFile(cli.directory, "notes.txt", note);
+    const put = yield* cli.run(
+      ["files", "put", source, "--content-type", "text/plain", "--organization", organization],
+      signed,
+    );
+    expect(put.exitCode).toBe(0);
+    const handle = yield* Schema.decodeUnknownEffect(Put)(put.rawStdout);
+    expect(handle).toMatchObject({
+      sha256: sha256(note),
+      size: Buffer.byteLength(note),
+      contentType: "text/plain",
+    });
+    const get = yield* cli.run(["files", "get", handle.id, "--organization", organization], signed);
     expect(get.exitCode).toBe(0);
     expect(get.rawStdout).toBe(note);
   }),
