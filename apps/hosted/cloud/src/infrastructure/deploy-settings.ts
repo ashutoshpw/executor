@@ -20,12 +20,10 @@ const operatorCallbackOrigin = (value: string) => {
       );
 };
 
-/** The fork's social sign-in callback origin. Required where it is read. */
 export const productionSocialCallbackOrigin = Config.String(callbackOriginSetting).pipe(
   Effect.flatMap(operatorCallbackOrigin),
 );
 
-/** The same origin when the operator configured one; test stages may run without it. */
 export const configuredSocialCallbackOrigin = Config.String(callbackOriginSetting).pipe(
   Config.option,
   Effect.flatMap(
@@ -41,16 +39,6 @@ export class DeploySettingRejected extends Schema.TaggedError<DeploySettingRejec
   { message: Schema.String },
 ) {}
 
-/**
- * `OAUTH_PROXY_PRODUCTION_URL` has one right value, the fork's
- * `EXECUTOR_FORK_OAUTH_CALLBACK_ORIGIN`, where production's social sign-ins return.
- *
- * Production refuses any other value at startup, because it would proxy its own sign-ins to
- * itself. A test stage sends its Google and GitHub sign-ins through the same address; with any
- * other one the sign-in ends on production's sign-in page and never reaches the stage.
- * `test-stage` passes the value itself when it is configured; a stage deployed another way may
- * leave it unset.
- */
 export const oauthProxyUrlCheck = Effect.gen(function* () {
   const stage = Option.getOrUndefined(yield* stageName);
   const configured = yield* Config.String("OAUTH_PROXY_PRODUCTION_URL").pipe(Config.option);

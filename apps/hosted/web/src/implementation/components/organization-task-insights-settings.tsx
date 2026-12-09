@@ -1,4 +1,5 @@
 import { useAtomRefresh, useAtomSet, useAtomValue } from "@effect/atom-react";
+import { useSettled } from "@executor-js/ui/hooks/settle";
 import { AsyncResult } from "effect/reactivity";
 import { Exit, Option } from "effect";
 import { useId, useState } from "react";
@@ -86,9 +87,11 @@ function TaskInsightsSettingsForm({
   readonly disabled: boolean;
 }) {
   const organization = useOrganization();
-  const save = useAtomSet(saveTaskInsightsSettingsAtom(organization.organization), {
-    mode: "promiseExit",
-  });
+  const save = useSettled(
+    useAtomSet(saveTaskInsightsSettingsAtom(organization.organization), {
+      mode: "promiseExit",
+    }),
+  );
   const state = useAtomValue(saveTaskInsightsSettingsAtom(organization.organization));
   const id = useId();
   const [record, setRecord] = useState(settings.recordArguments);

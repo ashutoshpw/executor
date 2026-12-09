@@ -124,11 +124,6 @@ interface Environment {
   readonly SELF_ORIGIN: string;
   readonly SELF?: HttpService;
   readonly NPM_REGISTRY: string;
-  /**
-   * The shipped `apps` framework version, its files served by `HOST` at `/framework`. The packaged
-   * self-host runtime instead binds a framework service here and names the version in
-   * `APPS_FRAMEWORK_VERSION`.
-   */
   readonly APPS_FRAMEWORK: string | HttpService;
   readonly APPS_FRAMEWORK_VERSION?: string;
   readonly LOADER: WorkerLoader;
@@ -254,8 +249,6 @@ const hostRequest = (env: Environment, command: WorkflowHostCommand) =>
 const FrameworkFiles = Schema.fromJsonString(Schema.Record(Schema.String, Schema.String));
 // oxlint-disable-next-line executor/no-module-level-mutable-state -- the host's framework files never change while the runtime runs; only a finished read is kept
 let shippedFiles: Readonly<Record<string, string>> | undefined;
-// The host binding and the packaged self-host's framework service answer with
-// different Response types; only these members are read.
 type FrameworkResponse = {
   readonly ok: boolean;
   readonly status: number;

@@ -1,10 +1,10 @@
 diff --git a/packages/app-management/src/implementation/node-auth.ts b/packages/app-management/src/implementation/node-auth.ts
-index 6e327f93f0..2c32ea75c3 100644
+index 6523ca3c6..c315606b1 100644
 --- a/packages/app-management/src/implementation/node-auth.ts
 +++ b/packages/app-management/src/implementation/node-auth.ts
-@@ -400,7 +400,6 @@ export const toolsSession = (host: string) =>
+@@ -420,7 +420,6 @@ export const toolsSession = (host: string) =>
          if (Option.isNone(saved)) return yield* authError();
-         const fresh = yield* refreshDue(host, saved.value);
+         const fresh = yield* refreshDue(host, "mcp", saved.value);
          const current = Option.getOrElse(fresh, () => saved.value);
 -        if (Option.isSome(fresh)) yield* writeToolsSession(host, current);
          return Redacted.make(rememberSession(host, current));

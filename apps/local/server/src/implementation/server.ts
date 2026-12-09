@@ -272,8 +272,6 @@ export const localApi = (
       };
       const evaluation = yield* declarationConfig;
       const grants = yield* Deferred.make<LocalMcpOAuth>();
-      // A checkout's built framework (or EXECUTOR_APPS_FRAMEWORK_DIR) takes precedence over the
-      // framework this install ships, so local framework changes are what apps build against.
       const checkoutFramework = yield* localAppsFramework;
       const booted = yield* Effect.all(
         {

@@ -1,22 +1,22 @@
 diff --git a/apps/hosted/web/src/implementation/pages/connect.tsx b/apps/hosted/web/src/implementation/pages/connect.tsx
-index 0b78e0df97..fa906af55a 100644
+index 036122a..cfcfe7a 100644
 --- a/apps/hosted/web/src/implementation/pages/connect.tsx
 +++ b/apps/hosted/web/src/implementation/pages/connect.tsx
-@@ -47,7 +47,7 @@ function PersonalTokenSetup({
+@@ -48,7 +48,7 @@ function PersonalTokenSetup({
        mcpServers: {
-         executor: {
+         [mcpServerName({ slug })]: {
            type: "http",
--          url: `${mcpOrigin}/org/${encodeURIComponent(slug)}/mcp`,
+-          url: organizationMcpUrl(mcpOrigin, slug),
 +          url: `${mcpOrigin}/mcp/org/${encodeURIComponent(slug)}`,
            headers: { Authorization: "Bearer <YOUR_PAT>" },
          },
        },
-@@ -132,7 +132,7 @@ export function ConnectPage() {
+@@ -136,7 +136,7 @@ export function ConnectPage() {
      <ScopedConnectionsPage
        key={organization}
        {...bindings}
--      endpoint={`${origins.mcp[0]}/mcp`}
-+      endpoint={`${origins.mcp[0]}/mcp/v1`}
+-      endpoint={mcp.endpoint}
++      endpoint={`${mcp.endpoint}/v1`}
        agents={
          <ConnectedAgents
            query={mcpAgentsAtom(organization)}

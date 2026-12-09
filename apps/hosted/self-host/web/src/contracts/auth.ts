@@ -29,13 +29,15 @@ const liveConfiguration = browserOnly(
 const InstanceOwnership = Schema.Struct({ instanceOwner: Schema.Boolean });
 
 export const instanceOwnerAtom = browserOnly(
-  BrowserAtoms.atom(
-    authRequest((options) => authClient.$fetch<unknown>("/self-host/me", options)).pipe(
-      Effect.flatMap(Schema.decodeUnknownEffect(InstanceOwnership)),
-      Effect.map((ownership) => ownership.instanceOwner),
-      Effect.catchTag("SchemaError", () =>
-        Effect.fail(
-          new AuthFailed({ message: "Unable to load your account. Reload to try again." }),
+  settles(
+    BrowserAtoms.atom(
+      authRequest((options) => authClient.$fetch<unknown>("/self-host/me", options)).pipe(
+        Effect.flatMap(Schema.decodeUnknownEffect(InstanceOwnership)),
+        Effect.map((ownership) => ownership.instanceOwner),
+        Effect.catchTag("SchemaError", () =>
+          Effect.fail(
+            new AuthFailed({ message: "Unable to load your account. Reload to try again." }),
+          ),
         ),
       ),
     ),
@@ -50,15 +52,17 @@ const TransferCandidates = Schema.Struct({
 export type TransferCandidate = (typeof TransferCandidates.Type)["candidates"][number];
 
 export const transferCandidatesAtom = browserOnly(
-  BrowserAtoms.atom(
-    authRequest((options) =>
-      authClient.$fetch<unknown>("/self-host/transfer-candidates", options),
-    ).pipe(
-      Effect.flatMap(Schema.decodeUnknownEffect(TransferCandidates)),
-      Effect.map((view) => view.candidates),
-      Effect.catchTag("SchemaError", () =>
-        Effect.fail(
-          new AuthFailed({ message: "Unable to load the people you can transfer to. Reload." }),
+  settles(
+    BrowserAtoms.atom(
+      authRequest((options) =>
+        authClient.$fetch<unknown>("/self-host/transfer-candidates", options),
+      ).pipe(
+        Effect.flatMap(Schema.decodeUnknownEffect(TransferCandidates)),
+        Effect.map((view) => view.candidates),
+        Effect.catchTag("SchemaError", () =>
+          Effect.fail(
+            new AuthFailed({ message: "Unable to load the people you can transfer to. Reload." }),
+          ),
         ),
       ),
     ),

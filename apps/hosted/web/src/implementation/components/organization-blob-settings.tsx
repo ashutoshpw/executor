@@ -1,4 +1,5 @@
 import { useAtomRefresh, useAtomSet, useAtomValue } from "@effect/atom-react";
+import { useSettled } from "@executor-js/ui/hooks/settle";
 import { AsyncResult } from "effect/reactivity";
 import { Exit, Option } from "effect";
 import { useState } from "react";
@@ -71,9 +72,11 @@ function BlobSettingsForm({
   readonly disabled: boolean;
 }) {
   const organization = useOrganization();
-  const save = useAtomSet(saveBlobSettingsAtom(organization.organization), {
-    mode: "promiseExit",
-  });
+  const save = useSettled(
+    useAtomSet(saveBlobSettingsAtom(organization.organization), {
+      mode: "promiseExit",
+    }),
+  );
   const state = useAtomValue(saveBlobSettingsAtom(organization.organization));
   const initial = display(settings.ttlSeconds);
   const [amount, setAmount] = useState(String(initial.amount));

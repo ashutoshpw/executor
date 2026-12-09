@@ -2,6 +2,7 @@ import { Data } from "effect";
 import { Atom } from "effect/reactivity";
 import { hydrated } from "@executor-js/ui/contracts/http";
 import { revalidated } from "@executor-js/ui/contracts/refresh";
+import { settles } from "@executor-js/ui/hooks/settle";
 import type { OrganizationReference } from "@executor-js/hosted-server/organization";
 import type { UsageRange } from "@executor-js/hosted-server/usage";
 import { HostedClient } from "./api.ts";
@@ -20,7 +21,7 @@ const pages = Atom.family((key: TasksKey) =>
       params: { organization: key.organization },
       query: { range: key.range, ...(key.after === undefined ? {} : { after: key.after }) },
     }),
-  ).pipe(revalidated, protectedQuery),
+  ).pipe(revalidated, settles, protectedQuery),
 );
 export const tasksAtom = (
   organization: OrganizationReference,
@@ -41,7 +42,7 @@ const detail = Atom.family((key: TaskKey) =>
       params: { organization: key.organization },
       query: { key: key.key, range: key.range },
     }),
-  ).pipe(revalidated, protectedQuery),
+  ).pipe(revalidated, settles, protectedQuery),
 );
 export const taskAtom = (organization: OrganizationReference, range: UsageRange, key: string) =>
   detail(new TaskKey({ organization, range, key }));

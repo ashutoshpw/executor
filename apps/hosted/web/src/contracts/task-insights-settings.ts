@@ -1,5 +1,6 @@
 import { hydrated } from "@executor-js/ui/contracts/http";
 import { revalidated } from "@executor-js/ui/contracts/refresh";
+import { settles } from "@executor-js/ui/hooks/settle";
 import { Atom } from "effect/reactivity";
 import { Effect } from "effect";
 import type { OrganizationReference } from "@executor-js/hosted-server/organization";
@@ -10,6 +11,7 @@ import { HostedClient } from "./api.ts";
 export const taskInsightsSettingsAtom = Atom.family((organization: OrganizationReference) =>
   HostedClient.query("taskInsightsSettings", "get", hydrated({ params: { organization } })).pipe(
     revalidated,
+    settles,
     acknowledgedQuery,
   ),
 );

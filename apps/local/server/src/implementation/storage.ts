@@ -66,11 +66,7 @@ const fileHandles = Effect.gen(function* () {
   yield* sql`create index if not exists local_file_handles_expiry on local_file_handles (expires_at)`;
 });
 
-// This fork shipped file handles as local migration 3; upstream records the tool-call
-// log as 3. The migrator skips by numeric ID, so a store first migrated by an upstream
-// build already has the log at 3 and never ran file handles: create the log only when
-// it is missing, and make sure the file handle tables exist (their DDL is idempotent).
-const toolCallLog = Effect.gen(function* () {
+const toolCallLogUnlessPresentWithForkFileHandles = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient;
   const [existing] = yield* sql<{
     readonly present: boolean;
@@ -92,7 +88,7 @@ const migrateLocalProduct = Effect.gen(function* () {
       "1_data_steps": createDataStepJournal("private_local"),
       "2_app_account_links": appAccountLinks,
       "3_file_handles": fileHandles,
-      "4_tool_calls": toolCallLog,
+      "4_tool_calls": toolCallLogUnlessPresentWithForkFileHandles,
     }),
   });
 });

@@ -1,11 +1,3 @@
-// Reports how far this fork's default branch is from upstream and which files a
-// merge would conflict on, without touching the worktree or the index.
-//
-//   bun run upstream:report            fetches upstream, compares origin/v2
-//   bun run upstream:report --no-fetch compares the refs already fetched
-//   bun run upstream:report --json     prints the report as JSON
-//
-// Exit codes: 0 report printed, 2 the remotes or refs are missing.
 import { execFileSync } from "node:child_process";
 
 const upstreamRemote = process.env.EXECUTOR_UPSTREAM_REMOTE ?? "upstream";
@@ -47,7 +39,7 @@ const [ahead = "0", behind = "0"] = git(
   `${forkRef}...${upstreamRef}`,
 ).split(/\s+/u);
 const newest = git("log", "-1", "--format=%cs %h %s", upstreamRef);
-// Upstream tags releases on its private repository, so the tags are not on the
+// external: upstream tags releases on its private repository, so the tags are not on the
 // exported branch; list the ones created after the fork's last sync instead.
 const baseTime = Number(git("log", "-1", "--format=%ct", base));
 const upstreamTags = git(
@@ -60,7 +52,7 @@ const upstreamTags = git(
   .filter((line) => line !== "" && Number(line.split(" ")[0]) > baseTime)
   .map((line) => line.split(" ")[1] ?? "");
 
-// The three-tree form works on every Git version this repository supports; it
+// external: the three-tree form works on every Git version this repository supports; it
 // prints each path both sides changed, with conflict markers for the hunks Git
 // cannot merge on its own.
 const tree = git("merge-tree", base, forkRef, upstreamRef);

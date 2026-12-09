@@ -168,15 +168,10 @@ export const workerdApps = (options: {
   readonly allowPrivateAppFetch?: boolean;
   readonly selfOrigin?: { readonly origin: string; readonly address: string };
   readonly npmRegistry?: string;
-  /** The `apps` framework this host ships, read only when a build asks for it. */
   readonly framework?: {
     readonly version: string;
     readonly files: Effect.Effect<string, PlatformError>;
   };
-  /**
-   * An `apps` framework already read into memory, such as a checkout's built package. Used only
-   * when `framework` is not given.
-   */
   readonly appsFramework?: {
     readonly version: string;
     readonly files: Readonly<Record<string, string>>;

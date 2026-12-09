@@ -1,4 +1,5 @@
 import { useAtomSet, useAtomValue } from "@effect/atom-react";
+import { useSettled } from "@executor-js/ui/hooks/settle";
 import { Cause, Exit, Option } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { useState } from "react";
@@ -58,7 +59,7 @@ function TransferOwnership({
     AsyncResult.value(useAtomValue(transferCandidatesAtom)),
     () => [],
   );
-  const transfer = useAtomSet(transferOwnershipAtom, { mode: "promiseExit" });
+  const transfer = useSettled(useAtomSet(transferOwnershipAtom, { mode: "promiseExit" }));
   const state = useAtomValue(transferOwnershipAtom);
   const [selected, setSelected] = useState<string>();
   const [confirmation, setConfirmation] = useState("");

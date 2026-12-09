@@ -3,11 +3,7 @@ import { DestinationName, destinations, type Destination } from "../contracts/re
 
 export const destinationVariable = "EXECUTOR_RELEASE_DESTINATION";
 
-// Fork delta (ashutoshpw/executor): the upstream destinations publish to
-// UsefulSoftwareCo repositories, packages, taps, images and executor.sh. This
-// fork owns none of them, so every release or publication fails closed until a
-// fork-owned destination is configured. Read-only verification is unaffected.
-const upstreamTarget = /usefulsoftwareco|executor\.sh/iu;
+const upstreamOwnedTarget = /usefulsoftwareco|executor\.sh/iu;
 
 export const forkOwnedDestination = (destination: Destination): Destination => {
   const targets = [
@@ -19,7 +15,7 @@ export const forkOwnedDestination = (destination: Destination): Destination => {
     destination.exportRepository,
     destination.npmPublishes ? destination.npmRegistry : "",
   ];
-  const upstream = targets.filter((target) => upstreamTarget.test(target));
+  const upstream = targets.filter((target) => upstreamOwnedTarget.test(target));
   if (upstream.length > 0)
     throw new Error(
       `Release destination ${destination.name} targets upstream-owned surfaces (${upstream.join(", ")}). ` +

@@ -116,7 +116,6 @@ export const grantRefusal = (grant: Grant): GrantRefusal | undefined =>
       ? { reason: "appServer", app: grant.target.app }
       : approvalRefusal(grant.policy, grant.target);
 
-/** `grantRefusal`, plus refusing a credential issued for another organization's MCP URL. */
 export const deliveryRefusal = (grant: Grant, address: McpAddress): GrantRefusal | undefined => {
   if (grant.target.kind !== "mcp") return { reason: "api" };
   if (grant.target.organization !== undefined && grant.target.organization !== address.organization)

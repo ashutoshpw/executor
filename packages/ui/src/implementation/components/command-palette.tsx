@@ -14,7 +14,6 @@ export interface CommandPaletteItem {
 
   readonly hint?: string;
 
-  // oxlint-disable-next-line typescript/no-invalid-void-type -- most commands are synchronous and return nothing
   readonly onSelect: () => void | Promise<string | undefined>;
 }
 

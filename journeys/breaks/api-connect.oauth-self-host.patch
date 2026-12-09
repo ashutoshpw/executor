@@ -1,16 +1,16 @@
 diff --git a/packages/sdk/src/implementation/oauth.ts b/packages/sdk/src/implementation/oauth.ts
-index 1117027150..035bfb8621 100644
+index fcd854f..2f69e7c 100644
 --- a/packages/sdk/src/implementation/oauth.ts
 +++ b/packages/sdk/src/implementation/oauth.ts
-@@ -1838,7 +1838,6 @@ export const makeOAuth = (
-                     reconnectAccount: current.reconnectAccount,
-                     target: { app: current.target.app, requirement: current.target.requirement },
-                   });
--                yield* finishConnection(tx, claimed, saved, lifecycle, check);
-                 return saved;
-               }),
-             ),
-@@ -2416,7 +2415,6 @@ export const makeOAuth = (
+@@ -1842,7 +1842,6 @@ export const makeOAuth = (
+                   reconnectAccount: current.reconnectAccount,
+                   target: { app: current.target.app, requirement: current.target.requirement },
+                 });
+-              yield* finishConnection(tx, claimed, saved, lifecycle, check);
+               return saved;
+             }),
+           ),
+@@ -2567,7 +2566,6 @@ export const makeOAuth = (
                    reconnectAccount: current.reconnectAccount,
                    target: { app: current.target.app, requirement: current.target.requirement },
                  });

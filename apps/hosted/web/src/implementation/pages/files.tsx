@@ -1,4 +1,5 @@
 import { useAtomRefresh, useAtomSet, useAtomValue } from "@effect/atom-react";
+import { leaveDocument, useSettled } from "@executor-js/ui/hooks/settle";
 import { Cause, Exit, Option, Predicate } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { useState } from "react";
@@ -163,9 +164,9 @@ function FilesTable({
   const { organization, id: organizationId } = useOrganizationRoute();
   const [removing, setRemoving] = useState<FileEntry | null>(null);
   const [failure, setFailure] = useState<Cause.Cause<HostedError>>();
-  const remove = useAtomSet(deleteFileAtom(organization), { mode: "promiseExit" });
+  const remove = useSettled(useAtomSet(deleteFileAtom(organization), { mode: "promiseExit" }));
   const deletion = useAtomValue(deleteFileAtom(organization));
-  const link = useAtomSet(downloadLinkAtom(organization), { mode: "promiseExit" });
+  const link = useSettled(useAtomSet(downloadLinkAtom(organization), { mode: "promiseExit" }));
   const [downloadFailure, setDownloadFailure] = useState<Cause.Cause<HostedError>>();
   const firstPage = useAtomValue(filesAtom({ organization, app, after: undefined, generation }));
   const empty = AsyncResult.value(firstPage).pipe(
@@ -178,7 +179,7 @@ function FilesTable({
     if (Exit.isFailure(result)) {
       onFileChange(undefined);
       setDownloadFailure(result.cause);
-    } else window.location.assign(result.value.url);
+    } else leaveDocument((here) => here.assign(result.value.url));
   };
   const preview = file !== undefined && (
     <LinkedPreview

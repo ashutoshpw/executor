@@ -1,9 +1,9 @@
 diff --git a/packages/ui/src/implementation/dashboard/oauth-fields.tsx b/packages/ui/src/implementation/dashboard/oauth-fields.tsx
-index ef639f0325..378b13ae22 100644
+index c73188761..9a7b0c288 100644
 --- a/packages/ui/src/implementation/dashboard/oauth-fields.tsx
 +++ b/packages/ui/src/implementation/dashboard/oauth-fields.tsx
-@@ -93,9 +93,9 @@ const clientChoices = (
-   if (options.grant === "client_credentials") return [...current, { kind: "manual" }];
+@@ -86,9 +86,9 @@ const clientChoices = (
+     return [...current, { kind: "manual" }];
    return [
      ...current,
 +    { kind: "manual" },

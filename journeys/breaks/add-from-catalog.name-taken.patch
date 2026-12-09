@@ -1,12 +1,14 @@
 diff --git a/packages/ui/src/implementation/dashboard/catalog.tsx b/packages/ui/src/implementation/dashboard/catalog.tsx
-index bdcf14e6d1..7796faa37d 100644
+index d941f93..11264cf 100644
 --- a/packages/ui/src/implementation/dashboard/catalog.tsx
 +++ b/packages/ui/src/implementation/dashboard/catalog.tsx
-@@ -150,7 +150,7 @@ export function CatalogPage<E, IE>({
+@@ -202,9 +202,7 @@ export function CatalogPage<E, IE, P>({
          Predicate.isTagged("AppNameTaken"),
        );
        setFailure(exit.cause);
--      setConflict(Option.isSome(taken) ? { entry, name: name.trim() } : undefined);
+-      setConflict(
+-        Option.isSome(taken) ? { row, name: name.trim(), taken: name.trim() } : undefined,
+-      );
 +      setConflict(undefined);
      } finally {
        setAdding((current) => {

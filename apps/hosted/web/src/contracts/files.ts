@@ -1,5 +1,6 @@
 import { hydrated } from "@executor-js/ui/contracts/http";
 import { revalidated } from "@executor-js/ui/contracts/refresh";
+import { settles } from "@executor-js/ui/hooks/settle";
 import { acknowledgedQuery } from "@executor-js/ui/contracts/mutations";
 import { Atom } from "effect/reactivity";
 import { Data, Effect } from "effect";
@@ -26,7 +27,7 @@ const pages = Atom.family((key: FilesKey) =>
         ...(key.after === undefined ? {} : { after: key.after }),
       },
     }),
-  ).pipe(revalidated, acknowledgedQuery),
+  ).pipe(revalidated, settles, acknowledgedQuery),
 );
 export const filesAtom = (key: ConstructorParameters<typeof FilesKey>[0]) =>
   pages(new FilesKey(key));
@@ -41,7 +42,7 @@ const singles = Atom.family((key: FileKey) =>
     "organizationFiles",
     "get",
     hydrated({ params: { organization: key.organization, handle: key.handle } }),
-  ).pipe(revalidated, acknowledgedQuery),
+  ).pipe(revalidated, settles, acknowledgedQuery),
 );
 export const fileAtom = (key: ConstructorParameters<typeof FileKey>[0]) =>
   singles(new FileKey(key));

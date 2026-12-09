@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { useAtomSet, useAtomValue } from "@effect/atom-react";
+import { useSettled } from "@executor-js/ui/hooks/settle";
 import { AsyncResult } from "effect/reactivity";
 import { Option } from "effect";
 import { type IconSvgElement } from "@hugeicons/react";
@@ -31,7 +32,7 @@ export interface CommandBarItem {
 }
 
 function useSignOutItem() {
-  const signOut = useAtomSet(signOutAtom, { mode: "promiseExit" });
+  const signOut = useSettled(useAtomSet(signOutAtom, { mode: "promiseExit" }));
   return {
     id: "sign-out",
     label: "Sign out",
