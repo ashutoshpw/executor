@@ -5,6 +5,7 @@ import { AppNotFound } from "./apps.ts";
 import {
   PackageName,
   Publication,
+  PublicationIcon,
   PublicationInputs,
   PublicationReadiness,
   PublicationSnapshot,
@@ -104,5 +105,15 @@ export const RegistryGroup = HttpApiGroup.make("registry")
     }).annotate(
       OpenApi.Description,
       "One file of a listing's selected commit, as its exact bytes. Snapshots list public files that are not inline text by their blob; installation reads each one here.",
+    ),
+  )
+  .add(
+    HttpApiEndpoint.get("icon", "/v1/registry/icon", {
+      query: RegistryInputs.icon,
+      success: PublicationIcon,
+      error: [RegistryError],
+    }).annotate(
+      OpenApi.Description,
+      "The icon a listing's selected commit declares, as an inline image. Not found when the app declared none.",
     ),
   );

@@ -2,6 +2,7 @@ import { makeExecutorStorage } from "@executor-js/sdk/core";
 import { createDataStepJournal } from "@executor-js/app-management/data-steps";
 import { startupPhase } from "./startup-diagnostics.ts";
 import { localDatabase } from "./local-database.ts";
+import { migrateToolCallLog } from "./tool-call-log.ts";
 import { Context, Effect, FileSystem, Layer, Path } from "effect";
 import { SqlClient } from "effect/sql";
 import * as Migrator from "effect/sql/Migrator";
@@ -65,6 +66,19 @@ const fileHandles = Effect.gen(function* () {
   yield* sql`create index if not exists local_file_handles_expiry on local_file_handles (expires_at)`;
 });
 
+// This fork shipped file handles as local migration 3; upstream records the tool-call
+// log as 3. The migrator skips by numeric ID, so a store first migrated by an upstream
+// build already has the log at 3 and never ran file handles: create the log only when
+// it is missing, and make sure the file handle tables exist (their DDL is idempotent).
+const toolCallLog = Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient;
+  const [existing] = yield* sql<{
+    readonly present: boolean;
+  }>`select to_regclass('local_tool_calls') is not null as present`;
+  if (existing?.present !== true) yield* migrateToolCallLog;
+  yield* fileHandles;
+});
+
 const migrateLocalProduct = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient;
   yield* sql`create table if not exists private_local_migrations (
@@ -77,8 +91,8 @@ const migrateLocalProduct = Effect.gen(function* () {
     loader: Migrator.fromRecord({
       "1_data_steps": createDataStepJournal("private_local"),
       "2_app_account_links": appAccountLinks,
-
       "3_file_handles": fileHandles,
+      "4_tool_calls": toolCallLog,
     }),
   });
 });

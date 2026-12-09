@@ -2,20 +2,10 @@ import * as Alchemy from "alchemy";
 import * as Cloudflare from "alchemy/Cloudflare";
 import * as GitHub from "alchemy/GitHub";
 import { retain } from "alchemy/RemovalPolicy";
-import { Config, Effect, Layer } from "effect";
+import { Config, Effect, Layer, Option } from "effect";
+import { publishReviewersSetting, releaseEnvironments } from "../../../ci/src/contracts/release.ts";
 import { forkDeploymentScope } from "./src/infrastructure/fork-config.ts";
 import { stackState } from "./src/infrastructure/state.ts";
-
-const releaseSecrets = [
-  "NPM_TOKEN",
-  "PUBLIC_RELEASE_APP_CLIENT_ID",
-  "PUBLIC_RELEASE_APP_PRIVATE_KEY",
-  "EXECUTOR_MAC_SIGNING_KEY",
-  "EXECUTOR_MAC_SIGNING_CERTIFICATE",
-  "EXECUTOR_MAC_NOTARY_KEY",
-  "EXECUTOR_MAC_NOTARY_KEY_ID",
-  "EXECUTOR_MAC_NOTARY_ISSUER",
-] as const;
 
 const releaseVariables = [
   "EXECUTOR_NPM_PACKAGE",
@@ -49,7 +39,7 @@ export default Alchemy.Stack(
       return yield* Effect.die(
         new Error("Fork release credentials cannot target a UsefulSoftwareCo repository."),
       );
-    if (enabled !== "true") return { repository: target, configured: false, secrets: [] as const };
+    if (enabled !== "true") return { repository: target, configured: false, environments: {} };
     yield* forkDeploymentScope.pipe(Effect.orDie);
     const packageName = yield* Config.NonEmptyString("EXECUTOR_NPM_PACKAGE");
     const tap = yield* Config.NonEmptyString("EXECUTOR_HOMEBREW_TAP");
@@ -98,36 +88,63 @@ export default Alchemy.Stack(
         ),
       );
 
-    const name = "release";
-    const secretValues = yield* Effect.forEach(releaseSecrets, (secret) =>
-      Config.Redacted(secret).pipe(Effect.map((value) => ({ secret, value }))),
+    const branch = yield* Config.NonEmptyString("EXECUTOR_RELEASE_BRANCH").pipe(
+      Config.withDefault("v2"),
+    );
+    const reviewers = yield* Config.String(publishReviewersSetting).pipe(
+      Config.option,
+      Effect.map((value) =>
+        Option.getOrElse(value, () => "")
+          .split(",")
+          .map((login) => login.trim())
+          .filter((login) => login !== ""),
+      ),
     );
     const variableValues = yield* Effect.forEach(releaseVariables, (variable) =>
       Config.NonEmptyString(variable).pipe(Effect.map((value) => ({ variable, value }))),
     );
-    yield* Effect.forEach(secretValues, ({ secret, value }) =>
-      GitHub.Secret(secret, {
+    for (const environment of Object.values(releaseEnvironments)) {
+      const secretValues = yield* Effect.forEach(environment.secrets, (secret) =>
+        Config.Redacted(secret).pipe(Effect.map((value) => ({ secret, value }))),
+      );
+      const created = yield* GitHub.Environment(`${environment.name}-environment`, {
         owner,
         repository,
-        environment: name,
-        name: secret,
-        value,
-      }).pipe(retain()),
-    );
-    yield* Effect.forEach(variableValues, ({ variable, value }) =>
-      GitHub.Variable(variable, {
-        owner,
-        repository,
-        environment: name,
-        name: variable,
-        value,
-      }).pipe(retain()),
-    );
+        name: environment.name,
+        deploymentBranchPolicy: { customBranchPolicies: [branch] },
+        ...(environment.name === releaseEnvironments.publish.name && reviewers.length > 0
+          ? { reviewers: { users: reviewers } }
+          : {}),
+      }).pipe(retain());
+      yield* Effect.forEach(secretValues, ({ secret, value }) =>
+        GitHub.Secret(`${environment.name}-${secret}`, {
+          owner,
+          repository,
+          environment: created,
+          name: secret,
+          value,
+        }).pipe(retain()),
+      );
+      yield* Effect.forEach(variableValues, ({ variable, value }) =>
+        GitHub.Variable(`${environment.name}-${variable}`, {
+          owner,
+          repository,
+          environment: created,
+          name: variable,
+          value,
+        }).pipe(retain()),
+      );
+    }
     return {
       repository: target,
-      environment: name,
+      branch,
       configured: true,
-      secrets: releaseSecrets,
+      environments: Object.fromEntries(
+        Object.values(releaseEnvironments).map((environment) => [
+          environment.name,
+          environment.secrets,
+        ]),
+      ),
       variables: releaseVariables,
     };
   }),

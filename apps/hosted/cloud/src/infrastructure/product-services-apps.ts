@@ -1,4 +1,8 @@
-import { appsHostBackend, appsHostOverdue } from "@executor-js/apps-host/portable";
+import {
+  appsHostBackend,
+  appsHostNativeApps,
+  appsHostOverdue,
+} from "@executor-js/apps-host/portable";
 import {
   HostedBackground,
   HostedExecutor,
@@ -8,7 +12,15 @@ import {
   type McpBackendExtender,
 } from "@executor-js/hosted-server";
 import { appAddresses } from "@executor-js/hosted-server/app-ui";
-import { AppId, StorageError, type MarkdownReader, type VersionId } from "@executor-js/sdk/core";
+import {
+  AppId,
+  NamedOrganizationsList,
+  StorageError,
+  eventRelayUrl,
+  namedOwners,
+  type MarkdownReader,
+  type VersionId,
+} from "@executor-js/sdk/core";
 import { Digest, SecureRandom } from "effect/crypto";
 import { RuntimeContext } from "alchemy";
 import * as Cloudflare from "alchemy/Cloudflare";
@@ -17,7 +29,7 @@ import { Effect, Layer, Schema, Scope } from "effect";
 import type { SqlClient } from "effect/sql";
 import { cloudAppUiBase } from "../contracts/app-ui.ts";
 import { cloudAddressStatus } from "./app-domain-status-apps.ts";
-import { accountCapabilitiesFetch } from "@executor-js/apps-host/account-capabilities";
+import { accountCapabilitiesAnswer } from "@executor-js/apps-host/account-capabilities";
 import {
   cloudAccountsPerExecution,
   cloudSettingsKey,
@@ -69,29 +81,44 @@ const newFormatMethods = [
   "resumeInvocation",
   "resumeLostQuestion",
   "authorizeElicitation",
+  "subscribeEvent",
+  "unsubscribeEvent",
 ] as const;
 
 type Method = (...args: ReadonlyArray<unknown>) => Effect.Effect<unknown, unknown>;
 
-export const withAccount = <Caller extends { readonly user: { readonly id: string } }>(
+export const withAccount = <
+  Caller extends {
+    readonly user: {
+      readonly id: string;
+      readonly name?: string | undefined;
+      readonly email?: string | undefined;
+    };
+  },
+>(
   sql: SqlClient.SqlClient,
   caller: Caller,
 ) =>
-  Effect.gen(function* () {
-    const rows = yield* sql<{
-      readonly name: string | null;
-      readonly email: string | null;
-    }>`select name, email from "user" where id = ${caller.user.id}`;
-    const account = rows[0];
-    return {
-      ...caller,
-      user: {
-        id: caller.user.id,
-        ...(account?.name == null ? {} : { name: account.name }),
-        ...(account?.email == null ? {} : { email: account.email }),
-      },
-    };
-  });
+  caller.user.name !== undefined && caller.user.email !== undefined
+    ? Effect.succeed({
+        ...caller,
+        user: { id: caller.user.id, name: caller.user.name, email: caller.user.email },
+      })
+    : Effect.gen(function* () {
+        const rows = yield* sql<{
+          readonly name: string | null;
+          readonly email: string | null;
+        }>`select name, email from "user" where id = ${caller.user.id}`;
+        const account = rows[0];
+        return {
+          ...caller,
+          user: {
+            id: caller.user.id,
+            ...(account?.name == null ? {} : { name: account.name }),
+            ...(account?.email == null ? {} : { email: account.email }),
+          },
+        };
+      });
 
 export const mcpAppsHost = true;
 
@@ -105,13 +132,16 @@ export const cloudProductServices = Effect.fn(function* (
     return yield* todaysProductServices(databases, sources, markdown);
   const bindings = yield* appsHostBindings;
   const base = yield* cloudAppUiBase.pipe(Effect.orDie);
-  const addresses = appAddresses((yield* cloudHosts.pipe(Effect.orDie)).browser, base);
+  const hosts = yield* cloudHosts.pipe(Effect.orDie);
+  const addresses = appAddresses(hosts.browser, base);
+  const relayOrigin = hosts.resourceOrigins.api[0];
   const addressStatusOf = yield* cloudAddressStatus(environment.AppDomainCoordinator, base);
   const settingsKey = yield* cloudSettingsKey(environment.APPS_SETTINGS_KEY);
   const { accountsFor, accountsIn } = cloudAccountsPerExecution({
     dashboardOrigin: addresses.dashboardOrigin,
     settingsKey,
     recheckAfterForTestMs: recheckAfterForTest(environment.RECHECK_AFTER_FOR_TEST_MS),
+    owners: namedOwners(yield* NamedOrganizationsList),
   });
   const today = yield* todaysProductServices(databases, sources, markdown).pipe(
     Effect.provideService(CloudExecutorAccounts, accountsFor),
@@ -154,7 +184,7 @@ export const cloudProductServices = Effect.fn(function* (
       const sql = yield* today.sql;
       const made = yield* accountsIn(sql);
       const options = made.options(executor);
-      return accountCapabilitiesFetch({
+      return accountCapabilitiesAnswer({
         sql,
         executor,
         encryptionKey: settingsKey,
@@ -173,22 +203,34 @@ export const cloudProductServices = Effect.fn(function* (
   );
   const overdue = yield* makeExecutionMemo(Effect.map(sdk, appsHostOverdue).pipe(Effect.orDie));
   const extension: McpBackendExtender = (backend, request) => {
-    const gateway = Effect.map(
-      request.executor,
-      (executor) =>
-        appsHostBackend(executor, backend, {
-          restrict: (restricted) => restricted,
-          admit: (app) => request.admit(AppId.make(app)),
-          unversioned: (app) => request.unversioned(AppId.make(app)),
-          authorizeCall: (app, tool) => request.authorizeCall(AppId.make(app), tool),
-          recordCall: request.recordCall,
-          recordResume: request.recordResume,
-          pins: (app) => request.pins(AppId.make(app)),
-          listing: "backend",
-          caller: Effect.flatMap(request.caller, (caller) =>
-            Effect.flatMap(today.sql, (sql) => withAccount(sql, caller)),
-          ),
-        }) as unknown as Record<string, Method | undefined>,
+    // external: one backend per request, so every method call shares the same gateway and
+    // the caller's name and email are read once instead of on each app operation.
+    let built: Record<string, Method | undefined> | undefined;
+    const gateway = Effect.suspend(() =>
+      built !== undefined
+        ? Effect.succeed(built)
+        : Effect.gen(function* () {
+            const executor = yield* request.executor;
+            const caller = yield* Effect.cached(
+              Effect.flatMap(request.caller, (caller) =>
+                Effect.flatMap(today.sql, (sql) => withAccount(sql, caller)),
+              ),
+            );
+            const extended = appsHostBackend(executor, backend, {
+              restrict: (restricted) => restricted,
+              admit: (app) => request.admit(AppId.make(app)),
+              unversioned: (app) => request.unversioned(AppId.make(app)),
+              authorizeCall: (app, tool) => request.authorizeCall(AppId.make(app), tool),
+              recordCall: request.recordCall,
+              recordResume: request.recordResume,
+              pins: (app) => request.pins(AppId.make(app)),
+              listing: "backend",
+              eventRelayUrl: (subscription) => eventRelayUrl(relayOrigin, subscription),
+              caller,
+            }) as unknown as Record<string, Method | undefined>;
+            built = extended;
+            return extended;
+          }),
     );
     const through =
       (name: string): Method =>
@@ -219,6 +261,7 @@ export const cloudProductServices = Effect.fn(function* (
           Effect.map((picks) => picks === true),
           Effect.orElseSucceed(() => false),
         ),
+      nativeApps: appsHostNativeApps(gateway),
     } as unknown as typeof backend;
   };
   const services = Layer.mergeAll(

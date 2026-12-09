@@ -79,7 +79,7 @@ themselves. A part that reads the tools it calls from the catalog a listing
 kept (an OpenAPI document, a GraphQL endpoint) needs one `listTools` before its
 first `callTool`, as on Executor, where an agent lists before it calls.
 
-<!-- sample: samples/listing.example.ts#listing -->
+<!-- sample: samples/listing.test.ts#listing -->
 
 ```ts
 it.effect("lists the tools as an agent sees them, then calls one", () =>
@@ -112,7 +112,7 @@ A test asks no one: a write runs straight through, approval or not.
 `approval(name, args, { as })` shows what Executor would be told before the
 call, from the part's `approval` function, and calls nothing:
 
-<!-- sample: samples/approval.example.ts#approval-test -->
+<!-- sample: samples/approval.test.ts#approval-test -->
 
 ```ts
 it.effect("says what Executor is told before each call, and calls nothing", () =>
@@ -142,7 +142,7 @@ the call's `errors` hold what the app logged as an error while it ran, each
 with its cause in full, and `logs` everything the app logged. Errors are also
 printed (`print: "errors"`, the default; `"all"` or `"none"`).
 
-<!-- sample: samples/defect.example.ts#defect -->
+<!-- sample: samples/defect.test.ts#defect -->
 
 ```ts
 it.effect("a tool that dies shows its defect and the app's logs", () =>
@@ -168,7 +168,7 @@ check's verdict. As on Executor, a check that answers `unauthorized` or
 `forbidden` refuses the link with `Testing.AccountCheckRefused`, runs no hook
 and leaves the account unlinked.
 
-<!-- sample: samples/check.example.ts#check-test -->
+<!-- sample: samples/check.test.ts#check-test -->
 
 ```ts
 it.effect("links an account its check accepts, and refuses one it calls unauthorized", () =>
@@ -208,7 +208,7 @@ Executor restarts, with the same `id`. Causes are `link`, `deploy`, `unlink`
 and `removed`. With `http` standing in for the provider, a test shows what the
 hook registers, and that running it again registers nothing twice:
 
-<!-- sample: samples/hooks.example.ts#hooks-test -->
+<!-- sample: samples/hooks.test.ts#hooks-test -->
 
 ```ts
 import { expect, it } from "@effect/vitest";
@@ -264,7 +264,7 @@ The test clock starts at the real time the test starts. A test about a time of
 day or a day of the week sets the clock itself with `now`, or it passes on some
 days and fails on others:
 
-<!-- sample: samples/clock.example.ts#clock -->
+<!-- sample: samples/clock.test.ts#clock -->
 
 ```ts
 import { expect, it } from "@effect/vitest";
@@ -291,7 +291,7 @@ request's URL, method and headers. Query parameters are in
 `request.urlParams`, not in `request.url`. Together with `advance`, this drives
 background work too: a durable backfill, a scheduled sync, a retry.
 
-<!-- sample: samples/upstream.example.ts#upstream -->
+<!-- sample: samples/upstream.test.ts#upstream -->
 
 ```ts
 import { expect, it } from "@effect/vitest";

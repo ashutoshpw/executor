@@ -6,7 +6,7 @@ import type {
   ApprovalMode,
   GrantAccessChoice,
   GrantSettings,
-  GrantTarget,
+  RequestedTarget,
   LegacyMcpPath,
 } from "@executor-js/mcp-auth/grants";
 import type { OrganizationId } from "@executor-js/hosted-server/organization";
@@ -46,7 +46,7 @@ export function useGrantChoices({
   organizations,
   disabled,
 }: {
-  readonly target: GrantTarget;
+  readonly target: RequestedTarget;
   readonly legacy?: LegacyMcpPath | undefined;
   readonly organizations: readonly OrganizationSummary[];
   readonly disabled: boolean;
@@ -141,7 +141,7 @@ export function useGrantChoices({
     );
   const rows = organizationMissing ? (
     organizationRow
-  ) : target.kind === "api" ? (
+  ) : target.kind !== "mcp" ? (
     <>
       {organizationRow}
       <McpConsentTargetRows target={target} />
@@ -175,7 +175,7 @@ export function useGrantChoices({
     decision: {
       organization: fixedOrganization || namedOrganization !== undefined ? undefined : organization,
       settings:
-        target.kind === "api" || mode === undefined
+        target.kind !== "mcp" || mode === undefined
           ? undefined
           : legacy?.toolkit !== undefined
             ? { mode }

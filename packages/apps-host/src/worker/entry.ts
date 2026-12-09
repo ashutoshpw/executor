@@ -94,9 +94,14 @@ import {
   type CallPins,
 } from "../contracts/host-api.ts";
 import { isPrivateHostname } from "@executor-js/utils/url-policy";
+import {
+  isNamedOwner,
+  parseNamedOrganizations,
+  type NamedOrganizations,
+} from "@executor-js/sdk/named-organizations";
 import { Effect, Schedule, Semaphore } from "effect";
 import { memoryPublicRateLimit, type Admission } from "../node/rate-limit.ts";
-import { cloudPublicRateLimits } from "../contracts/limits.ts";
+import { cloudPublicRateLimits, suspendedHostRecheck } from "../contracts/limits.ts";
 import { buildApp, type ShippedVendorSet } from "./build.ts";
 import { requireMachineBindings } from "./machine-bindings.ts";
 import {
@@ -176,6 +181,7 @@ export interface Environment {
   readonly PUBLIC_FETCH: Fetcher;
   readonly APPS_PRIVATE_FETCH?: boolean;
   readonly APPS_ALLOWED_ORIGINS?: ReadonlyArray<string>;
+  readonly EXECUTOR_APPS_PLATFORM_ORGANIZATIONS?: string;
 }
 
 interface StartOf {
@@ -197,10 +203,9 @@ const START_LEASE_MS = 60_000;
 
 interface Admitted {
   readonly fresh: boolean;
-  readonly release: () => Promise<void>;
+  readonly startedAt: number | null;
+  readonly startMs: number | null;
 }
-
-const nothingHeld: () => Promise<void> = () => Promise.resolve();
 
 class StartStopped extends Error {}
 
@@ -217,7 +222,7 @@ const WAKE_BOOK = "wakes";
 
 interface AppHostStub {
   describe(app: string, build: string): Promise<Result<AppDescription>>;
-  deploy(app: string, build: string): Promise<Result<PreparedBuild>>;
+  deploy(app: string, build: string, owner: string): Promise<Result<PreparedBuild>>;
   loseDeployAnswerForTest(): Promise<boolean>;
   rejectDeployForTest(): Promise<boolean>;
   fetch(request: Request): Promise<Response>;
@@ -235,12 +240,16 @@ interface AppHostStub {
     account: AccountRef,
     credential: AccountCredential,
   ): Promise<Result<AccountProfile>>;
-  callerOf(
-    invocation: string,
-  ): Promise<{ readonly user: string | null; readonly pins: CallPins | null } | null>;
-  callOf(invocation: string): Promise<string | null>;
-  deliveringFor(account: AccountRef): Promise<string | null>;
-  checkingFor(account: AccountRef): Promise<boolean>;
+  tokenContext(
+    invocation: string | null,
+    account: AccountRef,
+  ): Promise<{
+    readonly hostCaller: string | null;
+    readonly pins: CallPins | null;
+    readonly hostCall: string;
+    readonly delivering: string | null;
+    readonly checking: boolean;
+  }>;
   ingest(batch: TelemetryBatch): Promise<void>;
   facetUsage(usage: ReadonlyArray<FacetUsage>): Promise<void>;
   records(request: RecordsRequest): Promise<Result<unknown>>;
@@ -267,8 +276,16 @@ const HOUR_MS = 60 * 60_000;
 
 // external: one host Worker isolate runs every AppHost object of a workerd process, so this
 // is the process's list of apps with a loaded facet, used to let the least recently used go.
-// oxlint-disable-next-line executor/no-module-level-mutable-state -- process-wide residency of loaded apps
 const loadedApps = new Map<string, number>();
+// external: vendor bundles are immutable and named by their content, so every app in this
+// isolate may share the few it needs instead of fetching and parsing them again per cold start.
+// Bounded by count and by the bundles' JSON size, so a few large sets cannot crowd a 128 MB isolate.
+const VENDOR_CACHE_ENTRIES = 8;
+const VENDOR_CACHE_BYTES = 32 * 1024 * 1024;
+const vendorBundles = new Map<
+  string,
+  { readonly files: Readonly<Record<string, string>>; readonly bytes: number }
+>();
 // external: workerd refuses random values at module load, so the id of this workerd process is made on first use.
 // oxlint-disable-next-line executor/no-module-level-mutable-state -- one id per workerd process, to tell a restarted process from this one
 let thisProcess: string | undefined;
@@ -382,20 +399,13 @@ export class Capabilities extends WorkerEntrypoint<Environment> {
     return {
       token: async (account, use) => {
         const host = this.env.APPS.getByName(app);
-        const called =
-          typeof use.invocation === "string" ? await host.callerOf(use.invocation) : null;
-        const hostCaller = called?.user ?? null;
-        const pins = called?.pins ?? null;
-        const hostCall =
-          typeof use.invocation === "string"
-            ? ((await host.callOf(use.invocation)) ?? "unrecorded call")
-            : "outside any call";
-        const delivering =
-          account.accountId === undefined ? null : await host.deliveringFor(account);
-        const checking = await host.checkingFor(account);
+        const context = await host.tokenContext(
+          typeof use.invocation === "string" ? use.invocation : null,
+          account,
+        );
         return this.#control(CapabilityPaths.accounts(app, "token"), {
           account,
-          use: { caller: use.caller, hostCaller, hostCall, delivering, checking, pins },
+          use: { caller: use.caller, ...context },
         });
       },
       owners: (name) => this.#control(CapabilityPaths.accounts(app, "owners"), { name }),
@@ -895,6 +905,7 @@ const seconds = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
 const isoDay = (at: number | null) =>
   at === null ? "an unknown day" : new Date(at).toISOString().slice(0, 10);
 const APP_WAKE = "app-wake";
+const OWNER = "owner";
 const RECHECK = "recheck";
 const LAST_ISOLATE = "last-isolate:";
 const EVENTS_RETRY = "events-retry";
@@ -940,6 +951,11 @@ export class AppHost extends DurableObject<Environment> {
 
   #loaded: string | undefined;
   #facetBuild: string | undefined;
+  #activeCache:
+    | { readonly app: string; readonly build: string; readonly description?: AppDescription }
+    | undefined;
+  #activeKnown = false;
+  #activeGeneration = 0;
   #stubs = new Map<string, WorkerStub>();
   #open = 0;
   #lastActive = 0;
@@ -1184,7 +1200,6 @@ export class AppHost extends DurableObject<Environment> {
         bytesOut: null,
       });
     } finally {
-      await admitted?.release();
       if (superseded()) this.ctx.storage.kv.delete(CLEANUP_RETRY_AT);
       else {
         const full = this.#databaseFull() !== undefined;
@@ -1475,6 +1490,7 @@ export class AppHost extends DurableObject<Environment> {
     const refusedForTest =
       this.#countedForTest("tool", EVENTS_REFUSED, this.env.EVENTS_REFUSED_FOR_TEST ?? 0) ||
       this.#onFirstBuildForTest(active.build);
+    let unanswered = "the app host refused this hand-over, for this test";
     const answer = refusedForTest
       ? undefined
       : await within(
@@ -1486,19 +1502,30 @@ export class AppHost extends DurableObject<Environment> {
             body: JSON.stringify({ events }),
           }),
         ).then(
-          async (response) =>
-            response.ok
-              ? ((await response.json()) as Result<{
-                  readonly refused: ReadonlyArray<{
-                    readonly seq: number;
-                    readonly reason: string;
-                  }>;
-                }>)
-              : undefined,
-          () => undefined,
+          async (response) => {
+            if (response.ok)
+              return (await response.json()) as Result<{
+                readonly refused: ReadonlyArray<{
+                  readonly seq: number;
+                  readonly reason: string;
+                }>;
+              }>;
+            unanswered = `it answered HTTP ${response.status}`;
+            return undefined;
+          },
+          (error: unknown) => {
+            unanswered = `the request failed: ${describeError(error)}`;
+            return undefined;
+          },
         );
     if (answer === undefined || !answer.ok) {
-      this.#eventsNotHandedOver(events, build, "Executor's event store did not take them");
+      this.#eventsNotHandedOver(
+        events,
+        build,
+        `Executor's event store did not take them (${
+          answer === undefined ? unanswered : `it refused: ${answer.error.message}`
+        })`,
+      );
       return;
     }
     const now = Date.now();
@@ -1630,20 +1657,50 @@ export class AppHost extends DurableObject<Environment> {
     return (this.ctx as unknown as { readonly exports: Exports }).exports;
   }
 
+  async #vendor(key: string, build: string): Promise<Readonly<Record<string, string>>> {
+    const known = vendorBundles.get(key);
+    if (known !== undefined) {
+      vendorBundles.delete(key);
+      vendorBundles.set(key, known);
+      return known.files;
+    }
+    const response = await this.env.CONTROL.fetch(
+      `https://control.internal${HostPaths.vendor(key)}`,
+    );
+    if (!response.ok)
+      throw new Error(`The vendor set of build ${build} could not be read (${response.status})`);
+    const text = await response.text();
+    const files = JSON.parse(text) as Record<string, string>;
+    const bytes = text.length;
+    if (bytes > VENDOR_CACHE_BYTES) return files;
+    vendorBundles.set(key, { files, bytes });
+    let held = 0;
+    for (const entry of vendorBundles.values()) held += entry.bytes;
+    for (const [oldest, entry] of vendorBundles) {
+      if (vendorBundles.size <= VENDOR_CACHE_ENTRIES && held <= VENDOR_CACHE_BYTES) break;
+      vendorBundles.delete(oldest);
+      held -= entry.bytes;
+    }
+    return files;
+  }
+
   async #code(app: string, build: string) {
+    const started = Date.now();
+    const step = (what: string) =>
+      console.log(`[apps-host load] ${app} build ${build}: ${what} (${Date.now() - started} ms)`);
+    step("reading its code");
     const response = await this.env.CONTROL.fetch(
       `https://control.internal${HostPaths.build(build)}`,
     );
     if (!response.ok) throw new Error(`Build ${build} could not be read (${response.status})`);
     const stored = (await response.json()) as StoredBuild;
+    step(`code read: ${Object.keys(stored.modules).length} modules`);
     const shared: Record<string, string> = {};
     if (stored.vendor !== null) {
-      const vendor = await this.env.CONTROL.fetch(
-        `https://control.internal${HostPaths.vendor(stored.vendor)}`,
-      );
-      if (!vendor.ok)
-        throw new Error(`The vendor set of build ${build} could not be read (${vendor.status})`);
-      Object.assign(shared, (await vendor.json()) as Record<string, string>);
+      step(`reading vendor set ${stored.vendor}`);
+      const vendor = await this.#vendor(stored.vendor, build);
+      step(`vendor set read: ${Object.keys(vendor).length} files`);
+      Object.assign(shared, vendor);
     }
     const env: AppEnv = {
       EXECUTOR: this.#exports().Capabilities({
@@ -1711,11 +1768,11 @@ export class AppHost extends DurableObject<Environment> {
   }
 
   async #admit(app: string, build: string, purpose: "work" | "look" = "work"): Promise<Admitted> {
-    if (this.#started === build) return { fresh: false, release: nothingHeld };
+    if (this.#started === build) return { fresh: false, startedAt: null, startMs: null };
     const pending = this.#admitting;
     if (pending !== undefined && pending.build === build) {
       await pending.done;
-      return { fresh: false, release: nothingHeld };
+      return { fresh: false, startedAt: null, startMs: null };
     }
     const done = this.#admitOnce(app, build, purpose);
     this.#admitting = { build, done };
@@ -1740,31 +1797,34 @@ export class AppHost extends DurableObject<Environment> {
       throw new StartStopped(replaced);
     }
     const fresh = this.#loaded !== build;
+    const startedAt = Date.now();
     try {
-      this.#app(app, build, purpose);
+      const object = this.#app(app, build, purpose);
+      if (fresh) await object.status();
     } catch (error) {
       await release();
       throw error;
     }
     this.#started = build;
-    return { fresh, release };
+    this.ctx.waitUntil(release());
+    return fresh
+      ? { fresh: true, startedAt, startMs: Date.now() - startedAt }
+      : { fresh: false, startedAt: null, startMs: null };
   }
 
   async #held<A>(admitted: Admitted, build: string, work: () => Promise<A>): Promise<A> {
-    if (admitted.release === nothingHeld) return work();
-    const started = Date.now();
+    if (!admitted.fresh) return work();
     const outcome = await work().then(
       (value) => ({ ok: true as const, value }),
       (error: unknown) => ({ ok: false as const, error }),
     );
-    await admitted.release();
-    if (admitted.fresh) this.#recordStart(build, started, outcome.ok);
+    this.#recordStart(build, admitted.startedAt ?? Date.now(), admitted.startMs ?? 0, outcome.ok);
     if (outcome.ok) return outcome.value;
     throw outcome.error;
   }
 
-  #recordStart(build: string, started: number, ok: boolean) {
-    this.#lastStartMs = Date.now() - started;
+  #recordStart(build: string, started: number, startMs: number, ok: boolean) {
+    this.#lastStartMs = startMs;
     this.#invocation({
       start: "cold",
       startMs: this.#lastStartMs,
@@ -1778,7 +1838,7 @@ export class AppHost extends DurableObject<Environment> {
       traceId: null,
       version: build,
       startedAt: started,
-      durationMs: Date.now() - started,
+      durationMs: startMs,
       outcome: ok ? "ok" : "crashed",
       statusCode: null,
       errorTag: this.#copyReason,
@@ -1821,6 +1881,7 @@ export class AppHost extends DurableObject<Environment> {
 
   async noteRestart(restart: HostRestart): Promise<void> {
     if (this.#gone()) return;
+    this.#forgetActive();
     this.#closeOrphanedCalls(true);
     const loadedIn = this.ctx.storage.kv.get<string>(LOADED_IN);
     const wasLoaded = loadedIn !== undefined && loadedIn !== processId();
@@ -2153,7 +2214,7 @@ export class AppHost extends DurableObject<Environment> {
 
   async #takeBeforeRead() {
     const build = this.#loaded;
-    if (build === undefined) return;
+    if (build === undefined || this.#suspended()) return;
     const active = await this.#active();
     if (active === undefined || active.build !== build) return;
     const target = this.#facet(active.app, build);
@@ -2167,9 +2228,44 @@ export class AppHost extends DurableObject<Environment> {
     | { readonly app: string; readonly build: string; readonly description?: AppDescription }
     | undefined
   > {
-    return this.ctx.storage.get<{ app: string; build: string; description?: AppDescription }>(
-      ACTIVE,
-    );
+    if (this.#activeKnown) return this.#activeCache;
+    const generation = this.#activeGeneration;
+    const active = await this.ctx.storage.get<{
+      app: string;
+      build: string;
+      description?: AppDescription;
+    }>(ACTIVE);
+    // external: a deploy can write a new active version while this read is in flight.
+    if (generation === this.#activeGeneration) {
+      this.#activeCache = active;
+      this.#activeKnown = true;
+    }
+    return active;
+  }
+
+  #forgetActive() {
+    this.#activeCache = undefined;
+    this.#activeKnown = false;
+    this.#activeGeneration += 1;
+  }
+
+  // external: Durable Object storage reads see a put before it is awaited, so the cache takes
+  // the new value first and nothing reads the old version while the write is pending.
+  async #setActive(
+    active:
+      | { readonly app: string; readonly build: string; readonly description?: AppDescription }
+      | undefined,
+  ) {
+    this.#activeCache = active;
+    this.#activeKnown = true;
+    this.#activeGeneration += 1;
+    try {
+      if (active === undefined) await this.ctx.storage.delete(ACTIVE);
+      else await this.ctx.storage.put(ACTIVE, active);
+    } catch (error) {
+      this.#forgetActive();
+      throw error;
+    }
   }
 
   #closeUnanswered() {
@@ -2189,7 +2285,25 @@ export class AppHost extends DurableObject<Environment> {
       : { ms: Math.min(declared, ceiling), declared: true, ceiling };
   }
 
-  async #arm(at: number | null) {
+  #named: NamedOrganizations | undefined;
+
+  #namedOrganizations(): NamedOrganizations {
+    this.#named ??= Effect.runSync(
+      parseNamedOrganizations(this.env.EXECUTOR_APPS_PLATFORM_ORGANIZATIONS ?? ""),
+    );
+    return this.#named;
+  }
+
+  #suspended(): boolean {
+    const named = this.#namedOrganizations();
+    if (named.kind === "everyone") return false;
+    const owner = this.ctx.storage.kv.get<string>(OWNER);
+    return owner === undefined || !isNamedOwner(named, owner);
+  }
+
+  async #arm(requested: number | null) {
+    const at =
+      this.#suspended() && !this.#removed ? Date.now() + suspendedHostRecheck.ms : requested;
     const set = await Effect.runPromise(
       Effect.tryPromise(() =>
         (this.ctx.storage.kv.get<number>(ALARM_WRITES_FAIL_UNTIL) ?? 0) > Date.now()
@@ -2563,7 +2677,9 @@ export class AppHost extends DurableObject<Environment> {
     const known = this.#described.get(build);
     if (known !== undefined) return known;
     const entrypoint = (await this.#worker(app, build)).getEntrypoint() as unknown as AppEntrypoint;
+    console.log(`[apps-host load] ${app} build ${build}: loaded; calling describe()`);
     const description = await within(DESCRIBE_MS, "describe()", entrypoint.describe());
+    console.log(`[apps-host load] ${app} build ${build}: describe() answered`);
     this.#described.clear();
     this.#described.set(build, description);
     return description;
@@ -2582,12 +2698,15 @@ export class AppHost extends DurableObject<Environment> {
     }
   }
 
-  async deploy(app: string, build: string): Promise<Result<PreparedBuild>> {
+  async deploy(app: string, build: string, owner: string): Promise<Result<PreparedBuild>> {
     if (this.#gone())
       return failure(
         "AppRemoved",
         "This app is being removed, so it is not deployed or run again.",
       );
+    if (!isNamedOwner(this.#namedOrganizations(), owner))
+      return failure("OrganizationNotNamed", platformStops.organizationNotNamed().message);
+    this.ctx.storage.kv.put(OWNER, owner);
     const steps = this.#deploySteps(build);
     let description: AppDescription;
     try {
@@ -2698,7 +2817,7 @@ export class AppHost extends DurableObject<Environment> {
           setTimeout(resolve, this.env.DEPLOY_PAUSE_FOR_TEST_MS),
         );
       this.ctx.storage.kv.put(AWAITING_RECORD, { build, until: Date.now() + AWAITING_RECORD_MS });
-      await this.ctx.storage.put(ACTIVE, { app, build, description });
+      await this.#setActive({ app, build, description });
       this.#generation += 1;
       this.ctx.storage.kv.delete(DATABASE_AHEAD);
       this.#keepOnly(build);
@@ -2728,8 +2847,7 @@ export class AppHost extends DurableObject<Environment> {
       }
       if (typeof answeredBuild === "string" && answeredBuild !== build) {
         this.#wrongBuild(answeredBuild, build);
-        if (previous === undefined) await this.ctx.storage.delete(ACTIVE);
-        else await this.ctx.storage.put(ACTIVE, previous);
+        await this.#setActive(previous);
         this.#generation += 1;
         if (this.ctx.storage.kv.get<{ readonly build: string }>(AWAITING_RECORD)?.build === build)
           this.ctx.storage.kv.delete(AWAITING_RECORD);
@@ -2863,6 +2981,7 @@ export class AppHost extends DurableObject<Environment> {
   async fetch(request: Request): Promise<Response> {
     if (new URL(request.url).hostname === "host.internal") return this.changes(request);
     if (this.#gone()) return new Response("Not found", { status: 404 });
+    if (this.#suspended()) return platformStopResponse(platformStops.organizationNotNamed(), 403);
     await this.#hold;
     await this.#othersDeploy();
     const active = await this.#active();
@@ -3099,8 +3218,6 @@ export class AppHost extends DurableObject<Environment> {
           headers: { "content-type": "application/json", [HOST_FAILURE_HEADER]: "1" },
         },
       );
-    } finally {
-      await admitted?.release();
     }
     const status = response.status;
     startFailed = response.headers.get(START_FAILURE_HEADER) ?? undefined;
@@ -3262,6 +3379,10 @@ export class AppHost extends DurableObject<Environment> {
   async alarm(): Promise<void> {
     if (this.#gone()) {
       await this.#cleanUp();
+      return;
+    }
+    if (this.#suspended()) {
+      await this.#arm(null);
       return;
     }
     if (this.#callsOpen() > 0 && this.#hold === undefined) {
@@ -3482,8 +3603,6 @@ export class AppHost extends DurableObject<Environment> {
         bytesOut: null,
       });
       await this.#rearm();
-    } finally {
-      await admitted?.release();
     }
   }
 
@@ -3610,7 +3729,38 @@ export class AppHost extends DurableObject<Environment> {
     }
   }
 
-  async deliveringFor(account: AccountRef): Promise<string | null> {
+  async tokenContext(
+    invocation: string | null,
+    account: AccountRef,
+  ): Promise<{
+    readonly hostCaller: string | null;
+    readonly pins: CallPins | null;
+    readonly hostCall: string;
+    readonly delivering: string | null;
+    readonly checking: boolean;
+  }> {
+    const called = invocation === null ? undefined : this.#callFor(invocation);
+    return {
+      hostCaller: called?.row.callerUser ?? null,
+      pins: called?.pins ?? null,
+      hostCall:
+        invocation === null
+          ? "outside any call"
+          : (this.#hostCalls.get(invocation) ??
+            (called === undefined
+              ? "unrecorded call"
+              : `${called.row.kind}:${called.row.name ?? ""}`)),
+      delivering: this.#deliveringFor(account),
+      checking: this.#checkingFor(account),
+    };
+  }
+
+  #callFor(invocation: string) {
+    for (const call of this.#calls) if (call.row.id === invocation) return call;
+    return undefined;
+  }
+
+  #deliveringFor(account: AccountRef): string | null {
     const event = this.#deliveringEvent;
     if (event === undefined || event.kind !== "unlinking") return null;
     const same =
@@ -3624,7 +3774,7 @@ export class AppHost extends DurableObject<Environment> {
     return same ? event.id : null;
   }
 
-  async checkingFor(account: AccountRef): Promise<boolean> {
+  #checkingFor(account: AccountRef): boolean {
     const event = this.#deliveringEvent;
     return [...this.#checking, ...(event?.kind === "linked" ? [event.account] : [])].some(
       (checked) =>
@@ -3633,22 +3783,6 @@ export class AppHost extends DurableObject<Environment> {
         (account.owner.kind === "app" ||
           (checked.owner.kind === "user" && checked.owner.userId === account.owner.userId)),
     );
-  }
-
-  async callerOf(
-    invocation: string,
-  ): Promise<{ readonly user: string | null; readonly pins: CallPins | null } | null> {
-    for (const call of this.#calls)
-      if (call.row.id === invocation) return { user: call.row.callerUser, pins: call.pins };
-    return null;
-  }
-
-  async callOf(invocation: string): Promise<string | null> {
-    const hosted = this.#hostCalls.get(invocation);
-    if (hosted !== undefined) return hosted;
-    for (const call of this.#calls)
-      if (call.row.id === invocation) return `${call.row.kind}:${call.row.name ?? ""}`;
-    return null;
   }
 
   async checkCredential(
@@ -3677,6 +3811,8 @@ export class AppHost extends DurableObject<Environment> {
     call: (app: AppObject, hostCall: HostCall) => Promise<Result<A>>,
   ): Promise<Result<A>> {
     if (this.#gone()) return failure("AppUnavailable", "This app has no active version.");
+    if (this.#suspended())
+      return failure("OrganizationNotNamed", platformStops.organizationNotNamed().message);
     await this.#hold;
     await this.#othersDeploy();
     const active = await this.#active();
@@ -3726,7 +3862,6 @@ export class AppHost extends DurableObject<Environment> {
       });
       return failure(failed, describeError(error));
     } finally {
-      await admitted?.release();
       this.#hostCalls.delete(row.id);
       this.#closed();
     }
@@ -3804,7 +3939,8 @@ export class AppHost extends DurableObject<Environment> {
         return { ok: true, value: this.#records().calls(request.filter) };
       case "health": {
         if (request.recheck === true) await this.#hold;
-        const active = request.recheck === true ? await this.#active() : undefined;
+        const active =
+          request.recheck === true && !this.#suspended() ? await this.#active() : undefined;
         if (
           active !== undefined &&
           this.#databaseFull() !== undefined &&
@@ -3923,6 +4059,8 @@ export class AppHost extends DurableObject<Environment> {
     act: (app: AppObject) => Promise<Result<unknown>> | undefined,
   ): Promise<Result<unknown>> {
     if (this.#gone()) return failure("AppUnavailable", "This app has no active version.");
+    if (this.#suspended())
+      return failure("OrganizationNotNamed", platformStops.organizationNotNamed().message);
     await this.#hold;
     await this.#othersDeploy();
     const active = await this.#active();
@@ -3993,7 +4131,6 @@ export class AppHost extends DurableObject<Environment> {
       });
       return failure("AppUnavailable", describeError(error));
     } finally {
-      await admitted?.release();
       this.#closed();
     }
   }
@@ -4078,7 +4215,7 @@ export class AppHost extends DurableObject<Environment> {
       if ((this.env.REMOVAL_MARK_FAILING_FOR_TEST ?? 0) > 0)
         throw new Error("The removal could not be recorded, for this test.");
       this.ctx.storage.kv.put(REMOVING, { app: app ?? null, failures: 0 });
-      await this.ctx.storage.delete(ACTIVE);
+      await this.#setActive(undefined);
       await this.ctx.storage.sync();
       this.#removed = true;
     } catch (error) {
@@ -4509,7 +4646,6 @@ const buildRefused = (message: string): BuildOutcome => ({
   error: { reason: "BuildFailed", message },
 });
 
-// oxlint-disable-next-line executor/no-module-level-mutable-state -- builds in one isolate run one at a time so their memory does not add up past the isolate's limit; Cloud builds this route per request, so the queue must outlive it. Each owner's builds wait in their own line and the owners take turns; a turn is a promise each build awaits in its own request, since a request's I/O cannot run in another's
 const waiting = new Map<string, Array<() => void>>();
 // oxlint-disable-next-line executor/no-module-level-mutable-state -- the running build's turn and when it began; a turn held past its deadline and a margin was abandoned by a request that was cancelled, and is taken back; see waiting
 let turn: { readonly holder: symbol; readonly since: number } | undefined;
@@ -4669,15 +4805,18 @@ const routeRequest = async (
         return json(await env.APPS.getByName(route.app).describe(route.app, build));
       }
       case "deploy": {
-        const { build } = (await request.json()) as { readonly build: string };
+        const { build, owner } = (await request.json()) as {
+          readonly build: string;
+          readonly owner: string;
+        };
         const object = env.APPS.getByName(route.app);
-        if (await object.rejectDeployForTest())
+        if ((env.DEPLOY_REJECTED_FOR_TEST ?? 0) > 0 && (await object.rejectDeployForTest()))
           return new Response(
             JSON.stringify({ error: "The deploy's request was rejected for the test" }),
             { status: 500 },
           );
-        const deployed = await object.deploy(route.app, build);
-        if (await object.loseDeployAnswerForTest())
+        const deployed = await object.deploy(route.app, build, owner);
+        if ((env.DEPLOY_ANSWER_LOST_FOR_TEST ?? 0) > 0 && (await object.loseDeployAnswerForTest()))
           return new Response("The deploy's answer was lost for the test", { status: 502 });
         return json(deployed);
       }

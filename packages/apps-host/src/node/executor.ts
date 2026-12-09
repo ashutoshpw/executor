@@ -55,10 +55,10 @@ import {
   type MemberListLimits,
 } from "../contracts/limits.ts";
 import type { HostRestart } from "../contracts/host-api.ts";
+import type { migrateAppsHost } from "./storage-migrations.ts";
 import {
   admitDeployAttempt,
   claimFormat,
-  migrateAppsHost,
   readActive,
   readAppIcons,
   readIconBytes,
@@ -272,7 +272,13 @@ const unlessVersioned = (app: { readonly activeVersion: unknown }) =>
 
 const tagOf = (error: unknown) => (error as { readonly _tag?: unknown } | null)?._tag;
 
-export interface AppsHostOptions {
+export type AppsHostStartup =
+  | { readonly startup: "request"; readonly migrate?: undefined }
+  | { readonly startup?: "process" | undefined; readonly migrate: typeof migrateAppsHost };
+
+export type AppsHostOptions = AppsHostServing & AppsHostStartup;
+
+interface AppsHostServing {
   readonly start: (control: HostStart) => Effect.Effect<AppsHost, unknown, Scope.Scope>;
   readonly sql: SqlClient.SqlClient;
   readonly toolSearch: Parameters<typeof toolSearchIndex>[0];
@@ -299,7 +305,6 @@ export interface AppsHostOptions {
   readonly hostLimits?: HostLimits | undefined;
   readonly deployLimits?: DeployLimits | undefined;
   readonly storeGraceMs?: number | undefined;
-  readonly startup?: "process" | "request" | undefined;
   readonly background?: ((work: Effect.Effect<void>) => Effect.Effect<void>) | undefined;
   readonly backgroundOutlivesRequests?: boolean | undefined;
 }
@@ -322,11 +327,14 @@ export interface AppsHostAccountsOptions {
   readonly members: Membership;
   readonly mayUse: MayUseApp;
   readonly departedLinks?:
-    | Effect.Effect<
+    | ((
+        owners: ReadonlyArray<string> | undefined,
+      ) => Effect.Effect<
         ReadonlyArray<{ readonly owner: string; readonly member: string }>,
         StorageError
-      >
+      >)
     | undefined;
+  readonly owners?: ReadonlyArray<string> | undefined;
 }
 
 const accountParts = (
@@ -352,6 +360,7 @@ const accountParts = (
     startConnection: accounts.startConnection,
     mayManage: accounts.mayManage,
     connectionToken: accounts.connectionToken,
+    owners: accounts.owners,
   });
   return {
     options: accounts,
@@ -477,9 +486,10 @@ interface Narrowed {
 export const withAppsHost = (options: AppsHostOptions) => (executor: Executor) =>
   Effect.gen(function* () {
     const perProcess = options.startup !== "request";
-    if (perProcess)
-      yield* migrateAppsHost.pipe(Effect.provideService(SqlClient.SqlClient, options.sql));
+    if (options.startup !== "request")
+      yield* options.migrate.pipe(Effect.provideService(SqlClient.SqlClient, options.sql));
     const scope = yield* Effect.scope;
+    const built = yield* Effect.context<never>();
     const accounts =
       options.accounts === undefined
         ? undefined
@@ -498,7 +508,7 @@ export const withAppsHost = (options: AppsHostOptions) => (executor: Executor) =
       Effect.gen(function* () {
         const running = yield* Ref.get(started);
         if (running !== undefined) return running;
-        const services = yield* Effect.context<never>();
+        const services = perProcess ? built : yield* Effect.context<never>();
         const restarted = (restart: HostRestart, output: string) =>
           Effect.runForkWith(services)(
             Effect.gen(function* () {
@@ -531,6 +541,7 @@ export const withAppsHost = (options: AppsHostOptions) => (executor: Executor) =
           .start({ capabilities, hostLimits: options.hostLimits, onRestart: restarted })
           .pipe(
             Scope.provide(scope),
+            Effect.setContext(services),
             Effect.mapError((cause) => new AppsHostUnavailable({ message: String(cause) })),
             Effect.timeoutOrElse({
               duration: HOST_START_LIMIT,
@@ -625,18 +636,20 @@ export const withAppsHost = (options: AppsHostOptions) => (executor: Executor) =
       accounts === undefined
         ? undefined
         : Effect.gen(function* () {
+            const owners = accounts.options.owners;
             const departed = accounts.options.departedLinks;
             if (departed !== undefined)
               yield* Effect.forEach(
-                yield* departed,
+                yield* departed(owners),
                 (left) => endMemberLinks(options.sql, accounts.options.doorbell, left),
                 { discard: true },
               );
-            yield* unlinkRemovedAccounts(options.sql, accounts.options.doorbell);
+            yield* unlinkRemovedAccounts(options.sql, accounts.options.doorbell, owners);
             return yield* ringOverdue(
               options.sql,
               accounts.options.doorbell,
               accounts.options.overdue?.afterMs ?? overdueAfterMs,
+              owners,
             );
           });
     if (perProcess && overdue !== undefined)

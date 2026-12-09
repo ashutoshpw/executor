@@ -24,6 +24,7 @@
     "fresh-check": "node scripts/fresh-check.mjs",
     "publish:dry-run": "node scripts/publish.mjs --dry-run",
     "publish:next": "node scripts/publish.mjs --publish",
+    "test": "node scripts/copy-openapi.mjs --check && vitest run",
     "reference": "node scripts/reference.mjs"
   },
   "dependencies": {

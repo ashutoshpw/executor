@@ -6,16 +6,14 @@ import { Config, Effect, Layer } from "effect";
 import { forkDeploymentScope } from "./src/infrastructure/fork-config.ts";
 import { stackState } from "./src/infrastructure/state.ts";
 
-const requiredStatusChecks = ["checks / check", "checks / e2e"] as const;
+const requiredStatusChecks = ["gate"] as const;
 
 const gitHubActionsAppId = 15368;
-
-const github = GitHub.providers();
 
 export default Alchemy.Stack(
   "executor-next-github-ruleset",
   {
-    providers: Layer.mergeAll(github, Cloudflare.providers()),
+    providers: Layer.mergeAll(GitHub.providers(), Cloudflare.providers()),
     state: stackState,
   },
   Effect.gen(function* () {

@@ -11,6 +11,7 @@ import { AgentSetupPrompt, agentSetupPrompt } from "./agent-setup.tsx";
 import type { PromptOrganization } from "./connect.tsx";
 import { Button } from "../components/button.tsx";
 import { Input } from "../components/input.tsx";
+import { useSettled } from "../hooks/settle.ts";
 
 export function CustomAppForm<E>({
   mutation,
@@ -26,7 +27,7 @@ export function CustomAppForm<E>({
   readonly organization?: PromptOrganization | undefined;
 }) {
   const result = useAtomValue(mutation);
-  const add = useAtomSet(mutation, { mode: "promiseExit" });
+  const add = useSettled(useAtomSet(mutation, { mode: "promiseExit" }));
   const [name, setName] = useState("");
   const [url, setUrl] = useState("");
   const [pending, setPending] = useState(false);

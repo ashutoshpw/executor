@@ -46,6 +46,7 @@ import {
   Tracer,
 } from "effect";
 import * as Digest from "effect/crypto/Digest";
+import * as CatalogStore from "./internal/catalog-store.ts";
 import * as Defects from "./internal/defects.ts";
 import * as PublicRoutes from "./internal/public-routes.ts";
 import {
@@ -780,9 +781,12 @@ export const makeApp = (
     /**
      * The one place the wrapper reads Effect's own tables: the next wake comes from
      * `cluster_messages`. Check the columns it reads, so a change in a later Effect
-     * fails loudly at start instead of silently losing wakes.
+     * fails loudly at start instead of silently losing wakes. An app that registered no
+     * entity code has no wake to lose, so it reads no table.
      */
     #checkClusterTables() {
+      if (this.#types.size === 0 && this.#crons.size === 0 && this.#startedWorkflows.length === 0)
+        return;
       const columns = new Set(
         [
           ...this.ctx.storage.sql.exec<{ name: string }>(
@@ -823,14 +827,37 @@ export const makeApp = (
     /**
      * The entity types this version's code registers, kept in the app's database so that
      * even a copy that has not started its runner can tell parked work from due work. Replaced
-     * at every start.
+     * at every start; a start that would record the same types writes nothing, so a restart of
+     * an app with no cluster work does not dirty its storage.
      */
     #storeTypes() {
       const sql = this.ctx.storage.sql;
+      const stored = this.#storedTypes();
+      if (
+        stored !== undefined &&
+        stored.size === this.#types.size &&
+        [...this.#types].every((type) => stored.has(type))
+      )
+        return;
+      if (stored === undefined && this.#types.size === 0) return;
       sql.exec("CREATE TABLE IF NOT EXISTS apps_entity_types (entity_type TEXT PRIMARY KEY)");
       sql.exec("DELETE FROM apps_entity_types");
       for (const type of this.#types)
         sql.exec("INSERT OR IGNORE INTO apps_entity_types (entity_type) VALUES (?)", type);
+    }
+
+    /** The entity types a previous start recorded, or `undefined` when the table is not there. */
+    #storedTypes(): Set<string> | undefined {
+      try {
+        return new Set(
+          this.ctx.storage.sql
+            .exec<{ entity_type: string }>("SELECT entity_type FROM apps_entity_types")
+            .toArray()
+            .map((row) => row.entity_type),
+        );
+      } catch {
+        return undefined;
+      }
     }
 
     #storeType(type: string) {
@@ -1318,6 +1345,8 @@ export const makeApp = (
         // external: until a ClusterCron's next run is stored, its schedule exists only in memory and an abort loses it.
         if (jobGuard && this.#unscheduledJobs() > 0) reasons.push("scheduling");
         if (now - this.#lastWrite < QUIET_MS) reasons.push("writing");
+        // external: a catalog refreshed after its listing answered runs in no request, so only this count keeps the host from stopping the app under it.
+        if (CatalogStore.backgroundRefreshes() > 0) reasons.push("refreshing");
       }
       const due = this.#due();
       const resume = resident === undefined && pending > 0 ? now : null;
@@ -1358,6 +1387,9 @@ export const makeApp = (
      */
     #schedule() {
       if (this.#active > 0) return;
+      // external: workerd may drop the pending timers of a call that has ended, so a catalog refresh a listing left running is waited on past the call that left it.
+      if (CatalogStore.backgroundRefreshes() > 0)
+        this.ctx.waitUntil(Effect.runPromise(CatalogStore.backgroundSettled));
       if (this.#pagesOwed) {
         this.#pagesOwed = false;
         this.#pagesChanged();

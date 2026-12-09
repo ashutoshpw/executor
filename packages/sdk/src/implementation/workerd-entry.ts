@@ -44,7 +44,7 @@ import {
 } from "./app-worker-residency.ts";
 import { isPrivateHostname } from "@executor-js/utils/url-policy";
 import { defaultNpmRegistry } from "@executor-js/utils/release-version";
-import { compileWorkerApp, type WorkerHost } from "../workerd-build.ts";
+import { compileWorkerApp } from "../workerd-build.ts";
 import { assembleWorkerBundle } from "./worker-build-storage.ts";
 import { declarationFailed } from "./worker-source-map.ts";
 import {
@@ -123,11 +123,14 @@ interface Environment {
   readonly PUBLIC_FETCH: HttpService;
   readonly SELF_ORIGIN: string;
   readonly SELF?: HttpService;
-
   readonly NPM_REGISTRY: string;
-
-  readonly APPS_FRAMEWORK_VERSION: string;
-  readonly APPS_FRAMEWORK: HttpService;
+  /**
+   * The shipped `apps` framework version, its files served by `HOST` at `/framework`. The packaged
+   * self-host runtime instead binds a framework service here and names the version in
+   * `APPS_FRAMEWORK_VERSION`.
+   */
+  readonly APPS_FRAMEWORK: string | HttpService;
+  readonly APPS_FRAMEWORK_VERSION?: string;
   readonly LOADER: WorkerLoader;
   readonly APP_WORKERS?: number | null;
   readonly APP_WORKER_IDLE_SECONDS?: number | null;
@@ -191,36 +194,6 @@ const OutboundProps = Schema.Struct({
 });
 type OutboundProps = typeof OutboundProps.Type;
 
-const FrameworkFiles = Schema.fromJsonString(Schema.Record(Schema.String, Schema.String));
-
-const frameworkFiles = new WeakMap<Environment, Readonly<Record<string, string>>>();
-const compileHost = (env: Environment): WorkerHost => ({
-  ...(env.NPM_REGISTRY === "" ? {} : { registry: env.NPM_REGISTRY }),
-  ...(env.APPS_FRAMEWORK_VERSION === ""
-    ? {}
-    : {
-        apps: {
-          version: env.APPS_FRAMEWORK_VERSION,
-          files: Effect.gen(function* () {
-            const kept = frameworkFiles.get(env);
-            if (kept !== undefined) return kept;
-            const response = yield* Effect.tryPromise(() =>
-              env.APPS_FRAMEWORK.fetch(new Request("https://framework.invalid/framework.json")),
-            );
-            if (!response.ok) return yield* Effect.fail("unavailable");
-            const files = yield* Schema.decodeUnknownEffect(FrameworkFiles)(
-              yield* Effect.tryPromise(() => response.text()),
-            );
-            frameworkFiles.set(env, files);
-            return files;
-          }).pipe(
-            Effect.mapError(
-              () => new RuntimeBuildFailed({ stage: "dependencies", dependency: "apps" }),
-            ),
-          ),
-        },
-      }),
-});
 const credentials = (env: Environment) => credentialKey(env.CREDENTIAL_SECRET);
 export class AppOutbound extends WorkerEntrypoint<Environment> {
   async fetch(request: Request): Promise<Response> {
@@ -277,6 +250,60 @@ const hostRequest = (env: Environment, command: WorkflowHostCommand) =>
     Effect.mapError(failure),
     Effect.flatMap((reply) => (reply.ok ? Effect.succeed(reply.value) : Effect.fail(reply.error))),
   );
+
+const FrameworkFiles = Schema.fromJsonString(Schema.Record(Schema.String, Schema.String));
+// oxlint-disable-next-line executor/no-module-level-mutable-state -- the host's framework files never change while the runtime runs; only a finished read is kept
+let shippedFiles: Readonly<Record<string, string>> | undefined;
+// The host binding and the packaged self-host's framework service answer with
+// different Response types; only these members are read.
+type FrameworkResponse = {
+  readonly ok: boolean;
+  readonly status: number;
+  readonly text: () => Promise<string>;
+};
+const shippedFramework = (fetchFiles: () => Promise<FrameworkResponse>) =>
+  Effect.suspend(() =>
+    shippedFiles !== undefined
+      ? Effect.succeed(shippedFiles)
+      : Effect.tryPromise(async () => {
+          const response = await fetchFiles();
+          if (!response.ok) throw new Error(`framework ${response.status}`);
+          return response.text();
+        }).pipe(
+          Effect.flatMap(Schema.decodeUnknownEffect(FrameworkFiles)),
+          Effect.tap((files) =>
+            Effect.sync(() => {
+              shippedFiles = files;
+            }),
+          ),
+          Effect.mapError(
+            () => new RuntimeBuildFailed({ stage: "dependencies", dependency: "apps" }),
+          ),
+        ),
+  );
+const frameworkHost = (env: Environment) => {
+  const framework = env.APPS_FRAMEWORK;
+  if (typeof framework === "string")
+    return framework === ""
+      ? {}
+      : {
+          apps: {
+            version: framework,
+            files: shippedFramework(() => env.HOST.fetch("https://host.internal/framework")),
+          },
+        };
+  const version = env.APPS_FRAMEWORK_VERSION ?? "";
+  return version === ""
+    ? {}
+    : {
+        apps: {
+          version,
+          files: shippedFramework(() =>
+            framework.fetch(new Request("https://framework.invalid/framework.json")),
+          ),
+        },
+      };
+};
 
 // oxlint-disable-next-line executor/no-module-level-mutable-state -- one process-wide residency bounds loaded app Workers across requests
 let residency: AppWorkerResidency | undefined;
@@ -338,12 +365,19 @@ class AppApi extends RpcTarget {
       return Promise.reject(new Error("This app session already has an invocation"));
     const active = Effect.runPromise(work, { signal: this.#lifetime.signal });
     this.#active = active;
-    this.#context.waitUntil(
-      active.then(
-        () => undefined,
-        () => undefined,
-      ),
+    const settled = active.then(
+      () => {
+        if (this.#active === active) this.#active = undefined;
+      },
+      () => {
+        if (this.#active === active) this.#active = undefined;
+      },
     );
+    try {
+      this.#context.waitUntil(settled);
+    } catch {
+      // external: a finished workerd execution context may refuse more waitUntil work
+    }
     return active;
   }
   async cancel(): Promise<void> {
@@ -367,10 +401,11 @@ class AppApi extends RpcTarget {
         const compiled = yield* compileWorkerApp(
           request.files,
           {
-            ...compileHost(this.#env),
+            ...(this.#env.NPM_REGISTRY === "" ? {} : { registry: this.#env.NPM_REGISTRY }),
             ...(this.#env.APPS_PRIVATE_FETCH
               ? {}
               : { tarballFetch: publicTarballFetch(this.#env.PUBLIC_FETCH) }),
+            ...frameworkHost(this.#env),
           },
           request.public,
         );

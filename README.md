@@ -106,8 +106,10 @@ build one: it can read the same guide through the `skills` tool.
 
 ## Contributing
 
-Pull requests are welcome. [AGENTS.md](AGENTS.md) covers repository guidance.
-The public fork's default branch is `v2`. Use a registered task worktree under
+Issues and pull requests are welcome. [DEVELOPMENT.md](DEVELOPMENT.md) covers
+running Executor from source, the repository layout and how the pieces fit
+together; [AGENTS.md](AGENTS.md) gives the rules every change follows, including how it is tested
+and proven. The public fork's default branch is `v2`. Use a registered task worktree under
 `~/.worktrees/ashutoshpw/executor/<branch-name>`; PR worktrees use
 `~/.worktrees/ashutoshpw/executor/pr-<number>`. Check `git worktree list` before
 creating another checkout. Executor 1 remains on the upstream

@@ -18,6 +18,13 @@ import {
   deliverEvents,
 } from "@executor-js/sdk/scheduling";
 import { localScheduleHandlers } from "./schedules.ts";
+import {
+  localToolCallHandlers,
+  localToolCallLog,
+  localToolCallReads,
+  oauthAgentIcons,
+  oauthAgentLookup,
+} from "./tool-call-log.ts";
 import { localMcpApproval } from "./mcp-approvals.ts";
 import { makeLocalMcpOAuth, type LocalMcpOAuth } from "./mcp-oauth.ts";
 import { localEventAuthority } from "./events.ts";
@@ -43,6 +50,8 @@ import {
   toEffectRuntime,
   executorHandlers,
   webhookCallback,
+  EVENT_RELAY_PATH,
+  eventRelayCallback,
   CurrentActor,
   hostedExecutorOrigin,
   remoteRegistry,
@@ -85,8 +94,10 @@ import type { HostEgress } from "@executor-js/utils/url-policy";
 import { HttpApiBuilder } from "effect/http-api";
 import type { LocalServerOptions } from "../contracts/server.ts";
 import type { ServerConfig } from "../contracts/config.ts";
+import { StartupFailed } from "../contracts/startup.ts";
 import { openStorage } from "./storage.ts";
 import { installExecutorApp } from "./executor-app.ts";
+import { shippedFramework } from "./shipped-framework.ts";
 import { localSkills } from "./app-browser.ts";
 import { localMcp } from "./mcp.ts";
 import { dashboard } from "./dashboard.ts";
@@ -105,7 +116,6 @@ import { DesktopReturnApi } from "../contracts/desktop-return.ts";
 import { makeDesktopReturns } from "./desktop-return.ts";
 import { accountConnectHandlers, connectForApp } from "./account-connections.ts";
 import { localOwner, localOwners } from "./owners.ts";
-import { appGrant, appServedForOAuth, bindAppGrant } from "@executor-js/apps-host/mcp-grants";
 import { appUi } from "./app-ui.ts";
 import { appAuthentication, appRequest } from "./app-auth.ts";
 import { appFromHost } from "../contracts/app-ui.ts";
@@ -191,19 +201,39 @@ const installationIdentity = (directory: string) =>
 export const localApi = (
   config: ServerConfig,
   crypto: Crypto,
-  existingAuth: LocalAuth | undefined,
+  existingAuth: LocalAuth | Effect.Effect<LocalAuth, StartupFailed> | undefined,
   options: LocalServerOptions,
 ) =>
   Layer.unwrap(
     Effect.gen(function* () {
-      const auth = existingAuth ?? (yield* makeLocalAuth(crypto, config.directory));
       const path = yield* Path.Path;
       const directory = path.resolve(config.directory);
-      const serverId = yield* installationIdentity(directory);
-      const { storage, sql } = yield* openStorage(directory);
-      const appsPlatform = yield* appsPlatformOn;
+      const authWork =
+        existingAuth === undefined
+          ? makeLocalAuth(crypto, config.directory)
+          : Effect.isEffect(existingAuth)
+            ? existingAuth
+            : Effect.succeed(existingAuth);
+      const boot = yield* Effect.all(
+        {
+          auth: authWork,
+          serverId: installationIdentity(directory),
+          opened: openStorage(directory),
+          appsPlatform: appsPlatformOn,
+          httpClient: safeHttpClient(config.urlPolicy),
+          framework: shippedFramework.pipe(startupPhase("runtime")),
+          publicSkills: readExecutorSkills,
+        },
+        { concurrency: "unbounded" },
+      );
+      const auth = boot.auth;
+      const serverId = boot.serverId;
+      const { storage, sql } = boot.opened;
+      const appsPlatform = boot.appsPlatform;
+      const httpClient = boot.httpClient;
+      const framework = boot.framework;
+      const publicSkills = boot.publicSkills;
       const localAccounts = appsPlatform ? yield* localNewFormatAccounts(sql) : undefined;
-      const httpClient = yield* safeHttpClient(config.urlPolicy);
       const egress: HostEgress = { policy: config.urlPolicy, client: httpClient };
 
       const blobs = filesystemBlobStore({ directory: path.join(directory, "builds") });
@@ -212,26 +242,6 @@ export const localApi = (
         mode: 0o700,
       });
       const ready = yield* Deferred.make<Executor>();
-      const { runtime, workflows, declarations } = yield* workerdApps({
-        directory: path.join(directory, "workerd"),
-        blobs,
-        userContent,
-        executor: Deferred.await(ready),
-        legacyDataDirectories: [
-          path.join(directory, "app-data"),
-          path.join(directory, "workflow-engine"),
-        ],
-        allowPrivateAppFetch: true,
-        encryptionKey: config.encryptionKey,
-        ...Option.match(yield* Config.String("EXECUTOR_NPM_REGISTRY").pipe(Config.option), {
-          onNone: () => ({}),
-          onSome: (registry) => ({ npmRegistry: registry }),
-        }),
-        ...Option.match(Option.fromNullishOr(yield* localAppsFramework), {
-          onNone: () => ({}),
-          onSome: (framework) => ({ appsFramework: framework }),
-        }),
-      }).pipe(startupPhase("runtime"));
       const registry = remoteRegistry(
         yield* Config.String("EXECUTOR_REGISTRY_URL").pipe(
           Config.withDefault(hostedExecutorOrigin),
@@ -262,6 +272,55 @@ export const localApi = (
       };
       const evaluation = yield* declarationConfig;
       const grants = yield* Deferred.make<LocalMcpOAuth>();
+      // A checkout's built framework (or EXECUTOR_APPS_FRAMEWORK_DIR) takes precedence over the
+      // framework this install ships, so local framework changes are what apps build against.
+      const checkoutFramework = yield* localAppsFramework;
+      const booted = yield* Effect.all(
+        {
+          runtime: workerdApps({
+            directory: path.join(directory, "workerd"),
+            blobs,
+            userContent,
+            executor: Deferred.await(ready),
+            legacyDataDirectories: [
+              path.join(directory, "app-data"),
+              path.join(directory, "workflow-engine"),
+            ],
+            allowPrivateAppFetch: true,
+            encryptionKey: config.encryptionKey,
+            ...(checkoutFramework === undefined
+              ? Option.match(framework, {
+                  onNone: () => ({}),
+                  onSome: (shipped) => ({ framework: shipped }),
+                })
+              : { appsFramework: checkoutFramework }),
+            ...Option.match(yield* Config.String("EXECUTOR_NPM_REGISTRY").pipe(Config.option), {
+              onNone: () => ({}),
+              onSome: (registry) => ({ npmRegistry: registry }),
+            }),
+          }).pipe(startupPhase("runtime")),
+          oauth: makeLocalMcpOAuth(
+            config,
+            auth,
+            crypto,
+            profileAccounts.pipe(Effect.provideService(SqlClient.SqlClient, sql)),
+          ),
+          analytics: localAnalytics({
+            directory,
+            product: options.product,
+            platform: options.platform ?? { os: "unknown", arch: "unknown" },
+            sql,
+          }),
+          newFormatReference: appsPlatform ? readNewFormatReference : Effect.succeed(undefined),
+          web: options.web === undefined ? webFiles : Effect.succeed(options.web),
+          catalogFeedUrl: catalogFeedSetting,
+          desktopReturns: makeDesktopReturns(config),
+        },
+        { concurrency: "unbounded" },
+      );
+      const { runtime, workflows, declarations } = booted.runtime;
+      const oauth = booted.oauth;
+      const analytics = booted.analytics;
       const executor = yield* createExecutor({
         database: storage,
         secret: config.encryptionKey,
@@ -313,38 +372,8 @@ export const localApi = (
         ),
       );
       yield* Deferred.succeed(ready, executor);
-      const analytics = yield* localAnalytics({
-        directory,
-        product: options.product,
-        platform: options.platform ?? { os: "unknown", arch: "unknown" },
-        sql,
-      });
       const observed = (source: "mcp" | "api" | "dashboard" | "app_ui") =>
         observeLocalExecutor(executor, analytics, source);
-      const run = <A>(effect: Effect.Effect<A, unknown, SqlClient.SqlClient>) =>
-        Effect.runPromise(effect.pipe(Effect.provideService(SqlClient.SqlClient, sql)));
-      const oauth = yield* makeLocalMcpOAuth(
-        config,
-        auth,
-        crypto,
-        profileAccounts.pipe(Effect.provideService(SqlClient.SqlClient, sql)),
-        appsPlatform
-          ? (app) =>
-              run(
-                Effect.map(appServedForOAuth(app), (served) => ({
-                  anywhere: served,
-                  toCaller: served,
-                })),
-              )
-          : undefined,
-        appsPlatform
-          ? {
-              bindAppGrant: (input) =>
-                run(bindAppGrant({ grant: input.grant, slug: input.app, owner: localOwner })),
-              appGrant: (grant) => run(appGrant(grant)),
-            }
-          : undefined,
-      );
       const ownerMigration = yield* Ref.make<LocalOwnerMigration | null>(null);
       yield* runStartupDataSteps(
         {
@@ -431,7 +460,27 @@ export const localApi = (
       );
       yield* Deferred.succeed(grants, oauth);
       yield* Effect.forkScoped(deliverEvents(executor));
-      const mcp = yield* localMcp(sql, observed("mcp"), config.mcp, config, oauth, appsPlatform);
+      const toolCallLog = localToolCallLog(sql, () => Effect.succeed(undefined));
+      const agentLookup = oauthAgentLookup(oauth);
+      const agentToolCallLog = (grant: string) =>
+        Effect.map(Effect.cached(agentLookup(grant)), (agent) =>
+          localToolCallLog(sql, () => agent),
+        );
+      yield* Effect.forkScoped(
+        toolCallLog.prune.pipe(
+          Effect.catch(() => Effect.logWarning("Tool call log pruning failed")),
+          Effect.repeat(Schedule.spaced("1 day")),
+        ),
+      );
+      const mcp = yield* localMcp(
+        sql,
+        observed("mcp"),
+        config.mcp,
+        config,
+        oauth,
+        appsPlatform,
+        agentToolCallLog,
+      );
       const api = observed("api");
       const linked = linkedOperation(sql, api);
       const programmatic = Layer.mergeAll(
@@ -449,7 +498,14 @@ export const localApi = (
                 list: linked(api.tools.list),
                 index: linked(api.tools.index),
                 get: linked(api.tools.get),
-                call: linked(api.tools.call),
+                call: (input, options) =>
+                  toolCallLog
+                    .call({ source: "api-key" }, input, linked(api.tools.call)(input, options))
+                    .pipe(Effect.flatMap(({ exit }) => exit)),
+                resume: (input, options) =>
+                  toolCallLog
+                    .resume(input.requestId, api.tools.resume(input, options))
+                    .pipe(Effect.flatMap(({ exit }) => exit)),
               },
               skills: annotatedSkillReads(localSkills(sql, api)),
               appData: {
@@ -602,11 +658,12 @@ export const localApi = (
         auth,
         egress,
         {
-          catalogFeedUrl: yield* catalogFeedSetting,
+          catalogFeedUrl: booted.catalogFeedUrl,
           managedApp: managed.app,
           managedAccount: managed.account,
           ownerMigration: Ref.get(ownerMigration),
           wakeWebhookSources,
+          toolCallLog,
           ...(newFormat === undefined
             ? {}
             : { appsHost: { facts: newFormat.facts, setup: newFormat.setup } }),
@@ -614,16 +671,15 @@ export const localApi = (
           uiIcon: appsHostUiIcon(executor, ui.dashboardIcon),
         },
       );
-      const web = options.web ?? (yield* webFiles);
-      const desktopReturns = yield* makeDesktopReturns(config);
-      const publicSkills = yield* readExecutorSkills;
+      const web = booted.web;
+      const desktopReturns = booted.desktopReturns;
       const authoring = yield* localAppManagement(
         config,
         auth,
         managed.app,
         { executor: api },
         publicSkills,
-        appsPlatform ? yield* readNewFormatReference : undefined,
+        booted.newFormatReference,
       );
       const productRoutes = Layer.mergeAll(
         layerBuildHeader,
@@ -634,6 +690,7 @@ export const localApi = (
         HttpApiBuilder.layer(DesktopReturnApi).pipe(Layer.provide(desktopReturns.handlers)),
 
         HttpRouter.add("*", "/api/webhooks/:appId/:subscriptionId", webhookCallback(executor)),
+        HttpRouter.add("POST", `${EVENT_RELAY_PATH}/:subscriptionId`, eventRelayCallback(executor)),
         HttpRouter.add("*", "/api/file-links/*", localFileLink(executor)),
         authoring,
         options.devtools === undefined ? Layer.empty : options.devtools(auth, config),
@@ -646,16 +703,6 @@ export const localApi = (
         programmatic,
         records,
         HttpRouter.add("*", "/mcp", mcp.http),
-        ...(mcp.appMcp === undefined || mcp.appMcpResource === undefined
-          ? []
-          : [
-              HttpRouter.add("*", "/mcp/apps/:slug", mcp.appMcp),
-              HttpRouter.add(
-                "GET",
-                "/.well-known/oauth-protected-resource/mcp/apps/:slug",
-                mcp.appMcpResource,
-              ),
-            ]),
         HttpRouter.add("GET", mcpWhoamiPath, mcp.whoami),
         HttpRouter.add("*", "/api/auth/*", oauth.handler),
         HttpRouter.add(
@@ -707,6 +754,9 @@ export const localApi = (
           Layer.provide(localScheduleHandlers(shown(executor), sql, config, auth)),
           Layer.provide(localAppBrowserHandlers(shown(executor), sql)),
           Layer.provide(localMcpConnectionHandlers(executor, sql, oauth)),
+          Layer.provide(
+            localToolCallHandlers(localToolCallReads(sql, executor, oauthAgentIcons(oauth))),
+          ),
           Layer.provide(dashboardApi.access),
           HttpRouter.provideRequest(localSourceFormatter),
         ),
@@ -722,6 +772,7 @@ export const localApi = (
         HttpRouter.add("GET", "/apps/:app/delete", web.document),
         HttpRouter.add("GET", "/connections", web.document),
         HttpRouter.add("GET", "/connections/:connection", web.document),
+        HttpRouter.add("GET", "/activity", web.document),
         HttpRouter.add("GET", "/approvals", web.document),
         HttpRouter.add("GET", "/approvals/:run", web.document),
         HttpRouter.add("GET", "/account-connect/:connection", web.document),

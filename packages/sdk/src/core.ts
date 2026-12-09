@@ -3,11 +3,17 @@ export { createExecutor, createRemoteExecutor } from "./implementation/create.ts
 export { compiledFileFailure } from "./implementation/worker-compiled-files.ts";
 export { versionBuildFailed } from "./implementation/apps.ts";
 export { httpEventSender } from "./implementation/event-sender.ts";
+export {
+  EVENT_RELAY_PATH,
+  eventRelayCallback,
+  eventRelayUrl,
+} from "./implementation/event-relay-http.ts";
 export { makeDeclarationCache } from "./implementation/declarations.ts";
 export { declarationConfig } from "./implementation/declaration-config.ts";
 export { evaluatedDeclarations } from "./implementation/evaluated-declarations.ts";
 export { executorHandlers } from "./implementation/handlers.ts";
 export { DescribedAppList, shownApp } from "./implementation/shown-app.ts";
+export { AccountHealthReadAhead } from "./implementation/account-health.ts";
 export { rejectRequest, requestRejections } from "./implementation/request-rejection.ts";
 export { probeOAuthChallenge } from "./implementation/oauth-probe.ts";
 export { setupHelp, setupHelpProblems } from "./implementation/help-text.ts";
@@ -52,6 +58,7 @@ export {
 export { webhookCallback } from "./implementation/webhook-http.ts";
 
 export * from "./contracts/workflows.ts";
+export * from "./contracts/cache-prefetch.ts";
 export {
   WorkflowHost,
   WorkflowSeed,

@@ -41,7 +41,7 @@ export const defaultHostLimits: HostLimits = {
 export const cloudHostLimits: HostLimits = {
   ...defaultHostLimits,
   idleGapMs: 2_000,
-  idleHoldMs: 0,
+  idleHoldMs: 30_000,
 };
 
 export interface MemberListLimits {
@@ -122,3 +122,15 @@ export const cloudPublicRateLimits: PublicRateLimits = {
 };
 
 export const loadedCodeLimitBytes = 64 * MiB;
+
+export const suspendedHostRecheck = {
+  ms: 15 * 60_000,
+  reason:
+    "A suspended app host checks this often whether its organisation is named again: rarely enough that a suspended app costs next to nothing, while any call to it resumes it at once.",
+} as const;
+
+export const appLoadLimit = {
+  ms: 30_000,
+  reason:
+    "How long a deploy waits for the app host to read a build's code and vendor set, load it and describe it. A build whose load outlives it is refused by name, and the app host's process is restarted, so the next deploy does not wait on what is stuck.",
+} as const;

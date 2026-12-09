@@ -37,12 +37,13 @@ import {
 import { ConnectedAgent, ConnectedAgentNotFound } from "@executor-js/mcp-auth/agents";
 import {
   OrganizationId,
+  OrganizationMemberId,
   OrganizationReference,
   OrganizationRole,
   organizationOwner,
 } from "../contracts/organization.ts";
 import { resolveOrganizationReference } from "./organization-reference.ts";
-const Member = Schema.Struct({ role: OrganizationRole });
+const Member = Schema.Struct({ id: OrganizationMemberId, role: OrganizationRole });
 const membership = (
   context: GenericEndpointContext["context"],
   userId: string,
@@ -75,7 +76,7 @@ export type { RefreshRejection };
 
 export type GrantObservers = Pick<
   GrantOAuthOptions,
-  "onRefreshRejected" | "onGrantCreated" | "resolveResource" | "appResource"
+  "onRefreshRejected" | "onGrantCreated" | "resolveResource"
 >;
 
 export type HostedOAuthOptions = HostedOAuthOrigins & GrantObservers;
@@ -87,7 +88,6 @@ const hostedGrantOAuth = ({
   onRefreshRejected,
   onGrantCreated,
   resolveResource,
-  appResource,
 }: HostedOAuthOptions) =>
   grantOAuthPlugins({
     origin,
@@ -96,7 +96,6 @@ const hostedGrantOAuth = ({
     onRefreshRejected,
     onGrantCreated,
     resolveResource,
-    appResource,
     scopes: ["mcp", "executor", "desktop", "offline_access"],
     deviceAuthorization: true,
     resources: [
@@ -185,7 +184,12 @@ const projectPatAccess = (
         policy: { kind: "all" },
         target: { kind: "mcp", mode },
       },
-      access: { organization, owner: organizationOwner(organization), role: member.role },
+      access: {
+        organization,
+        owner: organizationOwner(organization),
+        role: member.role,
+        memberId: member.id,
+      },
     });
   });
 
@@ -212,7 +216,12 @@ export const mcpOAuthPlugins = (options: HostedOAuthOptions) => {
         userId: grant.userId,
         clientId: grant.clientId,
         grant: grant.grant,
-        access: { organization, owner: organizationOwner(organization), role: member.role },
+        access: {
+          organization,
+          owner: organizationOwner(organization),
+          role: member.role,
+          memberId: member.id,
+        },
       });
     });
   const hosted = {

@@ -88,9 +88,6 @@ export default Alchemy.Stack(
           "This fork CI stack may only manage the verified public repository ashutoshpw/executor.",
         ),
       );
-    const runnerMode = yield* Config.Literals(["blacksmith", "desktop"], "CI_RUNNER_MODE").pipe(
-      Config.withDefault("blacksmith" as const),
-    );
     const browserOrigin: BrowserOrigin = yield* browserOriginSetting;
     const productDomain = yield* configuredForkProductDomain;
     const executorSh: ExecutorShOwner = yield* executorShSetting;
@@ -240,12 +237,6 @@ export default Alchemy.Stack(
       ...target,
       name: "CLOUDFLARE_ACCOUNT_ID",
       value: accountId,
-    }).pipe(retain());
-
-    yield* GitHub.Variable("CiRunnerMode", {
-      ...target,
-      name: "CI_RUNNER_MODE",
-      value: runnerMode,
     }).pipe(retain());
 
     yield* Effect.forEach(secretValues, ({ secret, value }) =>
