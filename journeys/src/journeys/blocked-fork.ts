@@ -12,9 +12,26 @@ const on = (
     behaviors.map((behavior) => ({ behavior, surface, seam: notYetProven })),
   );
 
+const noRecords =
+  "map and product disagree: the map says an agent's calls appear in Tasks and Usage (and an unavailable store is a separate behavior of the web surfaces), but no hosted product in this fork keeps tool call records now. Cloud provides no UsageStore at all: its task insights settings answer available: false (recorded in fork-insights.settings-cloud) and GET /tasks and GET /usage answer available: false with nothing counted. Self-host provides one only as a DuckDB file opened with a native addon (apps/hosted/self-host/src/implementation/usage-store.ts), which a workerd runtime (where upstream's self-host now runs the product) cannot load, so by the code the store comes up undefined and the same answers follow; the running self-host image confirms it, logging Usage records are unavailable (No such module @w3devx/duckdb-node-api) at start. Unblock by giving the hosted products a store that runs there (and, for the recorded calls to be read at once, one that flushes before it answers: DuckDB's buffer is written once a second, and no journey may wait or poll for that)";
+
+const selfHostImage =
+  "harness cannot reach it on the machine this was written on: the self-host image builds and starts (the product answers its own health probe and first-run setup from inside its Docker network), but this host's firewall drops traffic from the host to Docker bridge addresses (an OUTPUT DROP for 172.16.0.0/12 ahead of the Docker rules), so the lab's proxy cannot reach the container and every self-host journey fails at first-run setup with a transport error. Unblock on a host that can reach its containers; then this behavior is proven the way fork-insights.settings-cloud and fork-insights.masked-names-cloud prove it on Cloud";
+
+const filesNeverExpired =
+  "harness cannot reach it: the behavior has two halves, a handle that names no file (404 BlobNotFound on the download, 404 FileNotFound on a link; fork-files.transfer-local and fork-files.transfer-cloud assert it) and a file whose lifetime has ended (410 BlobExpired, 410 FileExpired). The second cannot be set up through a public surface: a handle lives a week by default and an organization may shorten that to one hour at the least, no journey may wait or poll, and the clock control (lab/src/implementation/controlled-clock.ts) exists only for in-process tests. Moving a stored expiry into the past with the server stopped was tried on Local: after the restart the same request answered 404 instead of 410, so the server had already dropped the file, which is not the expired answer either. Unblock with a way to age a file that leaves it expired and unremoved (a clock the journey controls, or a host setting that stretches the removal delay)";
+
+const cliHasNoTerminal =
+  "harness cannot reach it: executor files get refuses to write bytes to stdout only when process.stdout.isTTY, and the CLI driver (lab/src/implementation/cli.ts) runs every command with piped stdout and stdin ignored, so a command never sees a terminal and fork-files.cli-put prints the bytes instead (the refusal's exit 1 cannot happen). Unblock with a CLI driver option that runs a command on a pseudo-terminal";
+
+const insightsBlocked = (
+  surfaces: ReadonlyArray<Surface>,
+  behaviors: ReadonlyArray<BehaviorId>,
+  seam: string = noRecords,
+): ReadonlyArray<Blocked> =>
+  surfaces.flatMap((surface) => behaviors.map((behavior) => ({ behavior, surface, seam })));
+
 const hostedWeb = ["cloud-web", "self-host-web"] as const;
-const hostedApi = ["cloud-api", "self-host-api"] as const;
-const everyApi = ["local-api", "cloud-api", "self-host-api"] as const;
 
 export const forkBlocked: ReadonlyArray<Blocked> = [
   ...on(hostedWeb, [
@@ -29,18 +46,23 @@ export const forkBlocked: ReadonlyArray<Blocked> = [
     "apps.fork-files/lifetime-admins-only",
     "apps.fork-files/lifetime-out-of-range",
   ]),
-  ...on(hostedApi, ["apps.fork-files/lifetime-out-of-range", "apps.fork-files/api-manage"]),
-  ...on(everyApi, [
-    "apps.fork-files/api-upload",
-    "apps.fork-files/api-download",
-    "apps.fork-files/api-links",
-    "apps.fork-files/api-unknown-file",
-  ]),
-  ...on(
-    ["cli"],
-    ["apps.fork-files/cli-put", "apps.fork-files/cli-get", "apps.fork-files/cli-get-terminal"],
+  ...insightsBlocked(
+    ["self-host-api"],
+    [
+      "apps.fork-files/lifetime-out-of-range",
+      "apps.fork-files/api-manage",
+      "apps.fork-files/api-upload",
+      "apps.fork-files/api-download",
+      "apps.fork-files/api-links",
+    ],
+    selfHostImage,
   ),
-  ...on(["mcp"], ["apps.fork-files/mcp-resource"]),
+  ...insightsBlocked(
+    ["local-api", "cloud-api", "self-host-api"],
+    ["apps.fork-files/api-unknown-file"],
+    filesNeverExpired,
+  ),
+  ...insightsBlocked(["cli"], ["apps.fork-files/cli-get-terminal"], cliHasNoTerminal),
   ...on(hostedWeb, [
     "activity.fork-task-insights/list",
     "activity.fork-task-insights/without-task-id",
@@ -53,23 +75,29 @@ export const forkBlocked: ReadonlyArray<Blocked> = [
     "activity.fork-task-insights/recording-off-deletes",
     "activity.fork-task-insights/invalid-masked-names",
   ]),
-  ...on(hostedApi, [
-    "activity.fork-task-insights/masked",
-    "activity.fork-task-insights/invalid-masked-names",
-    "activity.fork-task-insights/api-list",
-    "activity.fork-task-insights/api-settings",
-  ]),
-  ...on(["mcp"], ["activity.fork-task-insights/mcp-task-id"]),
+  ...insightsBlocked(
+    ["cloud-api", "self-host-api"],
+    ["activity.fork-task-insights/masked", "activity.fork-task-insights/api-list"],
+  ),
+  ...insightsBlocked(
+    ["self-host-api"],
+    [
+      "activity.fork-task-insights/api-settings",
+      "activity.fork-task-insights/invalid-masked-names",
+    ],
+    selfHostImage,
+  ),
+  ...insightsBlocked(["mcp"], ["activity.fork-task-insights/mcp-task-id"]),
   ...on(hostedWeb, [
     "activity.fork-usage-insights/overview",
     "activity.fork-usage-insights/members-see-own",
     "activity.fork-usage-insights/empty",
     "activity.fork-usage-insights/unavailable",
   ]),
-  ...on(hostedApi, [
-    "activity.fork-usage-insights/members-see-own",
-    "activity.fork-usage-insights/api-usage",
-  ]),
+  ...insightsBlocked(
+    ["cloud-api", "self-host-api"],
+    ["activity.fork-usage-insights/members-see-own", "activity.fork-usage-insights/api-usage"],
+  ),
   ...on(
     ["self-host-api"],
     [
@@ -81,12 +109,6 @@ export const forkBlocked: ReadonlyArray<Blocked> = [
   ...on(["local-api"], ["publishing.fork-own-catalog/layered-catalog"]),
   ...on(
     ["cli"],
-    [
-      "sign-in.fork-apps-login/code-approved-in-browser",
-      "sign-in.fork-apps-login/invalid-host",
-      "skills.fork-apps-skills/list-skills",
-      "skills.fork-apps-skills/read-skill",
-      "skills.fork-apps-skills/unknown-skill",
-    ],
+    ["sign-in.fork-apps-login/code-approved-in-browser", "sign-in.fork-apps-login/invalid-host"],
   ),
 ];

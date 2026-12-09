@@ -1,0 +1,4 @@
+{
+  "fails": "transcript",
+  "why": "A tool result that holds a file's handle carries no resource link, so the agent has nothing to read."
+}

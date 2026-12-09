@@ -1,0 +1,208 @@
+$ executor apps skills
+stdout:
+  {
+    "catalogs": [
+      {
+        "revision": "<id:1>",
+        "app": {
+          "id": "<id:2>",
+          "name": "Executor",
+          "slug": "executor"
+        },
+        "version": "<id:3>",
+        "deployment": "<id:3>",
+        "skills": [
+          {
+            "name": "app-authoring",
+            "description": "Build and deploy Executor apps with tools, storage, UI, accounts and background work. Read before creating or changing an app."
+          },
+          {
+            "name": "code-mode",
+            "description": "Call Executor app tools from execute. Search and signatures, slugs and accounts, unavailable apps, account connections, approvals and resume, limits and errors."
+          },
+          {
+            "name": "executor",
+            "description": "Start here. What Executor is, how to find and call app tools with search, call and execute, when to build an app, and when to send feedback."
+          }
+        ]
+      }
+    ],
+    "unavailable": []
+  }
+exit 0
+
+$ executor apps framework
+stdout:
+  {
+    "version": "0.0.1-beta.151-fork.1"
+  }
+exit 0
+
+$ executor apps create --name Greeter --files <journey>/work/greeter
+stdout:
+  {
+    "id": "<id:4>",
+    "slug": "greeter",
+    "code": "<id:5>",
+    "repository": null,
+    "owner": "local",
+    "name": "Greeter",
+    "activeVersion": null,
+    "activeDeployment": null,
+    "copiedFrom": null,
+    "requirements": {
+      "accounts": {}
+    },
+    "createdAt": "<time>"
+  }
+exit 0
+
+$ executor apps deploy --app <id:4> --files <journey>/work/greeter
+stdout:
+  {
+    "app": {
+      "id": "<id:4>",
+      "slug": "greeter",
+      "code": "<id:5>",
+      "repository": "<id:5>",
+      "owner": "local",
+      "name": "Greeter",
+      "activeVersion": "<id:6>",
+      "activeDeployment": "<id:6>",
+      "copiedFrom": null,
+      "requirements": {
+        "capabilities": {
+          "skills": true,
+          "toolIndex": true,
+          "skillSources": true,
+          "scheduledTools": true,
+          "sharedDefinitions": true
+        },
+        "accounts": {}
+      },
+      "createdAt": "<time>"
+    },
+    "version": {
+      "id": "<id:6>",
+      "code": "<id:5>",
+      "owner": "local",
+      "sourceCommit": "<id:7>",
+      "build": "<id:8>",
+      "createdAt": "<time>"
+    },
+    "deployment": {
+      "id": "<id:6>",
+      "code": "<id:5>",
+      "owner": "local",
+      "sourceCommit": "<id:7>",
+      "build": "<id:8>",
+      "createdAt": "<time>"
+    }
+  }
+exit 0
+
+$ executor apps skills --app <id:4>
+stdout:
+  {
+    "revision": "<id:9>",
+    "app": {
+      "id": "<id:4>",
+      "name": "Greeter",
+      "slug": "greeter"
+    },
+    "version": "<id:6>",
+    "deployment": "<id:6>",
+    "skills": [
+      {
+        "name": "greeting",
+        "description": "How to greet someone with the Greeter app."
+      }
+    ]
+  }
+exit 0
+
+$ executor apps skills --app <id:4> --name greeting
+stdout:
+  {
+    "name": "greeting",
+    "description": "How to greet someone with the Greeter app.",
+    "revision": "<id:9>",
+    "app": {
+      "id": "<id:4>",
+      "name": "Greeter",
+      "slug": "greeter"
+    },
+    "version": "<id:6>",
+    "deployment": "<id:6>",
+    "file": "SKILL.md",
+    "content": "---\nname: greeting\ndescription: How to greet someone with the Greeter app.\n---\n\n# Greeting\n\nCall the greet tool with the person's name.\n",
+    "files": [
+      "examples.md",
+      "SKILL.md"
+    ]
+  }
+exit 0
+
+$ executor apps skills --app <id:4> --name greeting --file examples.md
+stdout:
+  {
+    "name": "greeting",
+    "description": "How to greet someone with the Greeter app.",
+    "revision": "<id:9>",
+    "app": {
+      "id": "<id:4>",
+      "name": "Greeter",
+      "slug": "greeter"
+    },
+    "version": "<id:6>",
+    "deployment": "<id:6>",
+    "file": "examples.md",
+    "content": "# Examples\n\ngreet({ name: \"Ada\" })\n",
+    "files": [
+      "examples.md",
+      "SKILL.md"
+    ]
+  }
+exit 0
+
+$ executor apps skills --app no-such-app
+stdout:
+  {
+    "error": {
+      "code": "SkillLookupFailed",
+      "message": "No visible app has slug or ID no-such-app. Run executor apps list to see apps."
+    }
+  }
+stderr:
+  Error: No visible app has slug or ID no-such-app. Run executor apps list to see apps.
+  Code: SkillLookupFailed
+exit 1
+
+$ executor apps skills --app <id:4> --name farewell
+stdout:
+  {
+    "error": {
+      "code": "AppSkillNotFound",
+      "status": 404,
+      "message": "The app has no skill “farewell” with the file “SKILL.md”."
+    }
+  }
+stderr:
+  Error: The app has no skill “farewell” with the file “SKILL.md”.
+  Code: AppSkillNotFound (HTTP 404)
+exit 1
+
+$ executor apps skills --app <id:4> --name greeting --file no-such-file.md
+stdout:
+  {
+    "error": {
+      "code": "AppSkillNotFound",
+      "status": 404,
+      "message": "The app has no skill “greeting” with the file “no-such-file.md”."
+    }
+  }
+stderr:
+  Error: The app has no skill “greeting” with the file “no-such-file.md”.
+  Code: AppSkillNotFound (HTTP 404)
+exit 1
+

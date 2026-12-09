@@ -1,0 +1,12 @@
+diff --git a/packages/app-management/src/files-cli.ts b/packages/app-management/src/files-cli.ts
+--- a/packages/app-management/src/files-cli.ts
++++ b/packages/app-management/src/files-cli.ts
+@@ -151,7 +151,7 @@
+               const resumed = ok.status === 206 && offset > 0;
+               if (ok.headers.etag !== undefined)
+                 yield* fs.writeFileString(validatorPath, ok.headers.etag);
+-              yield* ok.stream.pipe(Stream.run(fs.sink(path, { flag: resumed ? "a" : "w" })));
++              yield* ok.stream.pipe(Stream.run(fs.sink(path, { flag: "w" })));
+               return ok;
+             });
+           const response = yield* download(exists ? yield* existingSize(path) : 0);

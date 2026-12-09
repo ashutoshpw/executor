@@ -1,0 +1,31 @@
+$ executor files put <journey>/work/report.txt --content-type text/plain
+stdout:
+  {
+    "id": "<id:1>",
+    "sha256": "<id:2>",
+    "size": 2040,
+    "contentType": "text/plain",
+    "expiresAt": "<time>"
+  }
+exit 0
+
+$ executor files get <id:1> --output <journey>/work/whole.txt
+stdout:
+  {
+    "id": "<id:1>",
+    "path": "<journey>/work/whole.txt",
+    "size": 2040,
+    "sha256": "<id:2>"
+  }
+exit 0
+
+$ executor files get <id:1> --output <journey>/work/partial.txt --resume
+stdout:
+  {
+    "id": "<id:1>",
+    "path": "<journey>/work/partial.txt",
+    "size": 2040,
+    "sha256": "<id:2>"
+  }
+exit 0
+

@@ -70,10 +70,30 @@ The retired `e2e/` scenarios covered these fork behaviours; port them as journey
 - Self-host publishing, own framework version, multi-organization, ownership transfer.
 - Release fail-closed guards and fork release-note rules.
 
-## Open decisions
+## Open decisions (recommendations, 2026-12-09)
 
-- **`executor apps login`**: the fork keeps a separate sign-in for `executor apps` commands.
-  Upstream's map (`sign-in.cli-sign-in/apps-use-login`) and its journeys
-  `cli-sign-in.approved-cloud` / `cli-sign-in.approved-self-host` expect app commands to use
-  `executor login`, so those journeys are expected to fail on the fork until it converges on
-  upstream's single sign-in or the disagreement is resolved another way.
+- **`executor apps login` → converge on upstream's single `executor login`.** Upstream retired the
+  separate app sign-in (`retiredAppSignInService`) before our merge base and migrates old
+  credentials; the fork's second OAuth resource (`/.well-known/oauth-protected-resource/api`,
+  `registrySession`) is the main conflict source in `node-auth.ts`/`cli.ts` each sync, and
+  upstream's `cli-sign-in.approved-*` journeys expect one sign-in. Keep `executor apps login` only
+  as an alias that runs `executor login`. Not yet done: needs the user's go-ahead.
+- **Task and usage insights → retire in favour of upstream's tool-call log.** After the sync no
+  product keeps the fork's records: Local and Cloud have no usage store, and self-host's DuckDB
+  store cannot load under workerd (it logs "Usage records are unavailable"). Upstream's tool-call
+  log (`apps/hosted/server/src/implementation/tool-call-log*.ts`, Local `4_tool_calls`) works on
+  every product. Port only what upstream lacks (argument masking settings, task IDs over MCP) onto
+  it, then drop the DuckDB store, `/tasks`, `/usage` and the Home insights. Not yet done.
+- **Keep** (no upstream equivalent, working and now covered): file handles / user content, release
+  fail-closed guards, self-host own catalog, `executor apps skills`, organization MCP URLs,
+  migration reconciliation.
+
+## Test coverage status (2026-12-09)
+
+- Journeys: `fork-files.*` (Local, Cloud, CLI, MCP), `fork-insights.*` (Cloud settings),
+  `fork-catalog-skills.apps-skills`. In-process: `local-storage-ledgers`,
+  `ci-hosted-migration-ledgers`, `ci-release-destinations`.
+- Still blocked, with seams in `journeys/src/journeys/blocked-fork.ts`: all web surfaces (browser
+  journeys need approval), self-host journeys (this host's firewall drops host-to-container
+  traffic), insights records (no store, above), expired-file and TTY CLI cases (harness), own
+  catalog's upstream layering (no registry stand-in; map names Local where only self-host layers).

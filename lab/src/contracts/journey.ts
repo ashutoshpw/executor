@@ -239,6 +239,25 @@ export interface McpCall {
   readonly isError: boolean;
   readonly result: unknown;
   readonly raw: unknown;
+  readonly links?: ReadonlyArray<unknown>;
+}
+
+export interface McpReadOptions {
+  readonly masked?: ReadonlyArray<{
+    readonly pattern: RegExp;
+    readonly as: string;
+    readonly because: string;
+  }>;
+}
+
+export interface McpResourceRead {
+  readonly uri: string;
+  readonly error?: {
+    readonly code: number | undefined;
+    readonly message: string;
+    readonly data?: unknown;
+  };
+  readonly contents: ReadonlyArray<unknown>;
 }
 
 export const agentApprovalModes = ["model", "browser", "native"] as const;
@@ -262,6 +281,10 @@ export interface McpDriver {
     input: Record<string, unknown>,
     options?: McpCallOptions,
   ) => Effect.Effect<McpCall, JourneyStepFailed>;
+  readonly read: (
+    uri: string,
+    options?: McpReadOptions,
+  ) => Effect.Effect<McpResourceRead, JourneyStepFailed>;
   readonly transcript: Effect.Effect<string>;
 }
 
@@ -308,6 +331,8 @@ export interface ApiRequestOptions extends ApiShaping {
   readonly text?: string;
   readonly credential?: "journey" | "none" | ApiCredential;
   readonly headers?: Readonly<Record<string, string>>;
+  readonly hides?: ReadonlyArray<ApiCredential>;
+  readonly showsHeaders?: ReadonlyArray<string>;
 }
 
 export interface ApiResponse {
@@ -315,6 +340,7 @@ export interface ApiResponse {
   readonly status: number;
   readonly text: string;
   readonly body: unknown;
+  readonly headers: Readonly<Record<string, string>>;
 }
 
 export const apiHosts = ["local", "cloud", "self-host"] as const;

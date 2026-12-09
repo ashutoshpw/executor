@@ -1,0 +1,157 @@
+→ PUT /api/organizations/<organization>/files
+  authorization: Bearer <this organization's token>
+  x-executor-content-type: text/plain
+  Quarterly notes
+  
+  The files an app keeps are named by handle.
+  A handle is the same for the same bytes.
+← 201
+  {
+    "id": "<id:1>",
+    "sha256": "<id:2>",
+    "size": 102,
+    "contentType": "text/plain",
+    "expiresAt": "<time>"
+  }
+
+→ PUT /api/organizations/<organization>/files
+  authorization: Bearer <this organization's token>
+  x-executor-content-type: text/plain
+  Quarterly notes
+  
+  The files an app keeps are named by handle.
+  A handle is the same for the same bytes.
+  Delete me.
+← 201
+  {
+    "id": "<id:3>",
+    "sha256": "<id:4>",
+    "size": 113,
+    "contentType": "text/plain",
+    "expiresAt": "<time>"
+  }
+
+→ GET /api/organizations/<organization>/files
+  authorization: Bearer <this organization's token>
+← 200
+(<left out: the organization's managed Executor app> stands in for it whether or not it is there yet: a new organization's managed Executor app and its account arrive in the background after the organization is created, at no fixed moment, and nothing in the product says when provisioning has finished)
+  {
+    "files": [
+      {
+        "id": "<id:3>",
+        "contentType": "text/plain",
+        "size": 113,
+        "sha256": "<id:4>",
+        "createdAt": "<time>",
+        "expiresAt": "<time>",
+        "app": null
+      },
+      {
+        "id": "<id:1>",
+        "contentType": "text/plain",
+        "size": 102,
+        "sha256": "<id:2>",
+        "createdAt": "<time>",
+        "expiresAt": "<time>",
+        "app": null
+      }
+    ],
+    "next": null,
+    "apps": [
+      "<left out: the organization's managed Executor app>"
+    ],
+    "canDelete": true
+  }
+
+→ GET /api/organizations/<organization>/files/<id:3>/details
+  authorization: Bearer <this organization's token>
+← 200
+  {
+    "id": "<id:3>",
+    "contentType": "text/plain",
+    "size": 113,
+    "sha256": "<id:4>",
+    "createdAt": "<time>",
+    "expiresAt": "<time>",
+    "app": null
+  }
+
+→ DELETE /api/organizations/<organization>/files/<id:3>
+  authorization: Bearer <this organization's token>
+← 204
+
+→ GET /api/organizations/<organization>/files
+  authorization: Bearer <this organization's token>
+← 200
+(<left out: the organization's managed Executor app> stands in for it whether or not it is there yet: a new organization's managed Executor app and its account arrive in the background after the organization is created, at no fixed moment, and nothing in the product says when provisioning has finished)
+  {
+    "files": [
+      {
+        "id": "<id:1>",
+        "contentType": "text/plain",
+        "size": 102,
+        "sha256": "<id:2>",
+        "createdAt": "<time>",
+        "expiresAt": "<time>",
+        "app": null
+      }
+    ],
+    "next": null,
+    "apps": [
+      "<left out: the organization's managed Executor app>"
+    ],
+    "canDelete": true
+  }
+
+→ GET /api/organizations/<organization>/files/<id:3>/details
+  authorization: Bearer <this organization's token>
+← 404
+  {
+    "_tag": "FileNotFound",
+    "message": "This file does not exist, or it has been removed."
+  }
+
+→ GET /api/organizations/<organization>/files/<id:3>
+  authorization: Bearer <this organization's token>
+← 404
+  {
+    "_tag": "BlobNotFound",
+    "message": "This file does not exist, or it has been removed."
+  }
+
+→ GET /api/organizations/<organization>/blob-settings
+  authorization: Bearer <this organization's token>
+← 200
+  {
+    "ttlSeconds": 604800,
+    "defaultTtlSeconds": 604800,
+    "minTtlSeconds": 3600,
+    "maxTtlSeconds": 31536000,
+    "canEdit": true
+  }
+
+→ PUT /api/organizations/<organization>/blob-settings
+  authorization: Bearer <this organization's token>
+  {
+    "ttlSeconds": 7200
+  }
+← 200
+  {
+    "ttlSeconds": 7200,
+    "defaultTtlSeconds": 604800,
+    "minTtlSeconds": 3600,
+    "maxTtlSeconds": 31536000,
+    "canEdit": true
+  }
+
+→ GET /api/organizations/<organization>/blob-settings
+  authorization: Bearer <this organization's token>
+← 200
+  {
+    "ttlSeconds": 7200,
+    "defaultTtlSeconds": 604800,
+    "minTtlSeconds": 3600,
+    "maxTtlSeconds": 31536000,
+    "canEdit": true
+  }
+

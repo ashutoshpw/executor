@@ -1,0 +1,50 @@
+→ GET /api/organizations/<organization>/task-insights-settings
+  authorization: Bearer <this organization's token>
+← 200
+  {
+    "recordArguments": true,
+    "recordResponses": true,
+    "retentionDays": 30,
+    "extraMaskedKeys": [],
+    "available": false
+  }
+
+→ PUT /api/organizations/<organization>/task-insights-settings
+  authorization: Bearer <this organization's token>
+  {
+    "recordArguments": false,
+    "recordResponses": true,
+    "retentionDays": 90,
+    "extraMaskedKeys": [
+      "nickname",
+      " Customer ID ",
+      "customer id",
+      ""
+    ]
+  }
+← 200
+  {
+    "recordArguments": false,
+    "recordResponses": true,
+    "retentionDays": 90,
+    "extraMaskedKeys": [
+      "nickname",
+      "Customer ID"
+    ],
+    "available": false
+  }
+
+→ GET /api/organizations/<organization>/task-insights-settings
+  authorization: Bearer <this organization's token>
+← 200
+  {
+    "recordArguments": false,
+    "recordResponses": true,
+    "retentionDays": 90,
+    "extraMaskedKeys": [
+      "nickname",
+      "Customer ID"
+    ],
+    "available": false
+  }
+

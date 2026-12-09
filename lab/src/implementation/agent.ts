@@ -12,6 +12,8 @@ import {
   type McpCall,
   type McpCallOptions,
   type McpDriver,
+  type McpReadOptions,
+  type McpResourceRead,
 } from "../contracts/journey.ts";
 import { freshConnectionFetch } from "./fresh-connections.ts";
 import type { Normaliser } from "./normalise.ts";
@@ -88,6 +90,7 @@ export const callLines = (
   ]),
   `← ${made.isError ? "error" : "ok"}`,
   ...indent(unsettled === undefined ? made.result : withUnsettled(made.result, unsettled.field)),
+  ...(made.links ?? []).flatMap((link) => ["← resource_link", ...indent(normaliser.value(link))]),
   "",
 ];
 
@@ -182,6 +185,67 @@ export const openAgent = (options: {
       ),
     );
 
+    const readResource = (uri: string, readOptions?: McpReadOptions) =>
+      Effect.gen(function* () {
+        const shownUri = options.normaliser.text(uri);
+        const masked = (text: string) =>
+          (readOptions?.masked ?? []).reduce(
+            (shown, entry) => shown.replace(entry.pattern, entry.as),
+            text,
+          );
+        const read = yield* Effect.tryPromise({
+          try: () => client.readResource({ uri }),
+          catch: (error) => error,
+        }).pipe(
+          Effect.map((result): McpResourceRead => ({ uri, contents: result.contents })),
+          Effect.catch((error) =>
+            typeof error === "object" && error !== null && "code" in error && "message" in error
+              ? Effect.succeed<McpResourceRead>({
+                  uri,
+                  contents: [],
+                  error: {
+                    code: typeof error.code === "number" ? error.code : undefined,
+                    message: String(error.message),
+                    ...("data" in error ? { data: error.data } : {}),
+                  },
+                })
+              : Effect.fail(
+                  new JourneyStepFailed({
+                    surface: "mcp",
+                    step: `resources/read ${shownUri}`,
+                    detail: error instanceof Error ? error.message : String(error),
+                  }),
+                ),
+          ),
+          Effect.timeoutOrElse({
+            duration: `${scaled(journeyDefaults.stepWithinSeconds)} seconds`,
+            orElse: () =>
+              Effect.fail(
+                new JourneyStepFailed({
+                  surface: "mcp",
+                  step: `resources/read ${shownUri}`,
+                  detail: `no answer within ${scaledText(journeyDefaults.stepWithinSeconds)}`,
+                }),
+              ),
+          }),
+        );
+        yield* Ref.update(lines, (all) => [
+          ...all,
+          `→ resources/read ${shownUri}`,
+          ...(readOptions?.masked ?? []).map(
+            (entry) => `(${entry.as} stands for ${entry.because})`,
+          ),
+          ...(read.error === undefined
+            ? ["← ok", ...indent(options.normaliser.value(read.contents))]
+            : [
+                `← error ${read.error.code ?? ""}`.trimEnd(),
+                ...indent(options.normaliser.text(masked(read.error.message))),
+              ]),
+          "",
+        ]);
+        return read;
+      });
+
     const callTool = (tool: string, input: Record<string, unknown>, callOptions?: McpCallOptions) =>
       Effect.gen(function* () {
         const answer = callOptions?.elicitation;
@@ -196,6 +260,9 @@ export const openAgent = (options: {
         const result = yield* call(`tools/call ${tool}`, () =>
           client.callTool({ name: tool, arguments: input }),
         ).pipe(Effect.ensuring(Ref.set(answering, undefined)));
+        const links = (Array.isArray(result.content) ? result.content : []).filter(
+          (part) => part.type === "resource_link",
+        );
         const made: McpCall = {
           tool,
           input,
@@ -203,6 +270,7 @@ export const openAgent = (options: {
           isError: result.isError === true,
           result: options.normaliser.value(structured(result)),
           raw: structured(result),
+          ...(links.length === 0 ? {} : { links }),
         };
         yield* Ref.update(lines, (all) => [
           ...all,
@@ -211,5 +279,5 @@ export const openAgent = (options: {
         return made;
       });
 
-    return { mode, tools, call: callTool, transcript } satisfies McpDriver;
+    return { mode, tools, call: callTool, read: readResource, transcript } satisfies McpDriver;
   });

@@ -1,0 +1,13 @@
+diff --git a/apps/hosted/server/src/implementation/migrations.ts b/apps/hosted/server/src/implementation/migrations.ts
+index 2bb889843..a1a361cd7 100644
+--- a/apps/hosted/server/src/implementation/migrations.ts
++++ b/apps/hosted/server/src/implementation/migrations.ts
+@@ -309,7 +309,7 @@ const makeHostedMigrationPlan = (
+     ["group_account_connections", 16],
+     ["tool_call_log", 17],
+     ["personal_accounts", 18],
+-    ["oauth_token_indexes", 20],
++    ["oauth_token_indexes", 21],
+   ]);
+   if (
+     (compatibility !== undefined && compatibility.migration_id !== 15) ||

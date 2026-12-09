@@ -1,0 +1,13 @@
+diff --git a/ci/src/implementation/publish.ts b/ci/src/implementation/publish.ts
+index 48fe8fc8d..2393af37c 100644
+--- a/ci/src/implementation/publish.ts
++++ b/ci/src/implementation/publish.ts
+@@ -71,7 +71,7 @@ export const publisher = (request: PublishRequest) =>
+     const path = yield* Path.Path;
+     const processes = yield* ChildProcessSpawner.ChildProcessSpawner;
+     const { manifest } = request;
+-    const destination = forkOwnedDestination(request.destination);
++    const destination = request.destination;
+     const version = manifest.version;
+     const channel = releaseChannel(version);
+     const tag = destination.releaseTag(version);

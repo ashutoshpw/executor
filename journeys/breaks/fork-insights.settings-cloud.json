@@ -1,0 +1,4 @@
+{
+  "fails": "transcript",
+  "why": "Saving the settings keeps the old retention, so the save answers and the read-back show 30 days instead of the 90 that was saved."
+}

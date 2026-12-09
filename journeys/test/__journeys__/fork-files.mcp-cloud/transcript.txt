@@ -1,0 +1,76 @@
+→ initialize
+← {"name":"Executor","version":"0.1.0"}
+
+→ tools/call call
+  {
+    "calls": {
+      "path": "tools.files.store",
+      "input": {
+        "text": "Quarterly notes\n\nThe files an app keeps are named by handle.\nA handle is the same for the same bytes.\n"
+      }
+    }
+  }
+← ok
+  {
+    "status": "completed",
+    "execution": {
+      "ok": true,
+      "value": {
+        "path": "tools.files.store",
+        "ok": true,
+        "value": {
+          "id": "<id:1>",
+          "sha256": "<id:2>",
+          "size": 102,
+          "contentType": "text/plain",
+          "expiresAt": "<time>"
+        }
+      },
+      "toolCalls": [
+        {
+          "name": "tools.files.store",
+          "outcome": "success",
+          "durationMs": "<duration>"
+        }
+      ]
+    },
+    "unavailableApps": []
+  }
+← resource_link
+  {
+    "name": "<id:1>",
+    "uri": "executor-file://<organization>/<id:1>",
+    "mimeType": "text/plain",
+    "size": 102,
+    "annotations": {
+      "audience": [
+        "assistant"
+      ]
+    },
+    "_meta": {
+      "sha256": "<id:2>",
+      "expiresAt": "<time>"
+    },
+    "type": "resource_link"
+  }
+
+→ resources/read executor-file://<organization>/<id:1>
+← ok
+  [
+    {
+      "uri": "executor-file://<organization>/<id:1>",
+      "mimeType": "text/plain",
+      "_meta": {
+        "sha256": "<id:2>",
+        "size": 102,
+        "expiresAt": "<time>"
+      },
+      "text": "Quarterly notes\n\nThe files an app keeps are named by handle.\nA handle is the same for the same bytes.\n"
+    }
+  ]
+
+→ resources/read executor-file://<organization>/<id:3>
+(file-links/<token> stands for the signed link's token, which differs every run)
+← error -32602
+  "MCP error -32602: File <id:3> is 9437184 bytes, over this server's resource read limit of 4194304 bytes. Download it from http://<loopback>/api/file-links/<token> (valid until <time>) or run: executor files get <id:3>"
+

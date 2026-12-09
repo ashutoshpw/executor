@@ -1,0 +1,4 @@
+{
+  "fails": "transcript",
+  "why": "executor files put ignores --content-type, so the file is stored as an opaque download."
+}

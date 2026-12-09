@@ -1,0 +1,19 @@
+$ executor files put <journey>/work/notes.txt --content-type text/plain
+stdout:
+  {
+    "id": "<id:1>",
+    "sha256": "<id:2>",
+    "size": 102,
+    "contentType": "text/plain",
+    "expiresAt": "<time>"
+  }
+exit 0
+
+$ executor files get <id:1>
+stdout:
+  Quarterly notes
+  
+  The files an app keeps are named by handle.
+  A handle is the same for the same bytes.
+exit 0
+

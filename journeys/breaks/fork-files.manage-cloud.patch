@@ -1,0 +1,12 @@
+diff --git a/apps/hosted/server/src/implementation/organization-files.ts b/apps/hosted/server/src/implementation/organization-files.ts
+--- a/apps/hosted/server/src/implementation/organization-files.ts
++++ b/apps/hosted/server/src/implementation/organization-files.ts
+@@ -221,7 +221,7 @@
+               }),
+             );
+           const claimed = yield* userContent.handles
+-            .retireAny({ owner: access.owner, id: params.handle })
++            .retireAny({ owner: access.owner, id: `${params.handle}-kept` })
+             .pipe(
+               Effect.catchTags({
+                 BlobNotFound: () => Effect.fail(new FileNotFound()),

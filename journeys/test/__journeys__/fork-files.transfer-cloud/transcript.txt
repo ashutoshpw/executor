@@ -1,0 +1,79 @@
+→ PUT /api/organizations/<organization>/files
+  authorization: Bearer <this organization's token>
+  x-executor-content-type: text/plain
+  Quarterly notes
+  
+  The files an app keeps are named by handle.
+  A handle is the same for the same bytes.
+← 201
+  {
+    "id": "<id:1>",
+    "sha256": "<id:2>",
+    "size": 102,
+    "contentType": "text/plain",
+    "expiresAt": "<time>"
+  }
+
+→ PUT /api/organizations/<organization>/files
+  authorization: Bearer <this organization's token>
+  x-executor-content-type: text/plain
+  Quarterly notes
+  
+  The files an app keeps are named by handle.
+  A handle is the same for the same bytes.
+← 201
+  {
+    "id": "<id:1>",
+    "sha256": "<id:2>",
+    "size": 102,
+    "contentType": "text/plain",
+    "expiresAt": "<time>"
+  }
+
+→ GET /api/organizations/<organization>/files/<id:1>
+  authorization: Bearer <this organization's token>
+← 200
+  etag: "sha256-48859c420a63f021e955ff82dc41825814bc33a0871ed5ce0b569ea8f7d66f04"
+  content-type: text/plain
+  accept-ranges: bytes
+  content-length: 102
+  Quarterly notes
+  
+  The files an app keeps are named by handle.
+  A handle is the same for the same bytes.
+
+→ GET /api/organizations/<organization>/files/<id:1>
+  authorization: Bearer <this organization's token>
+  range: bytes=16-30
+← 206
+  etag: "sha256-48859c420a63f021e955ff82dc41825814bc33a0871ed5ce0b569ea8f7d66f04"
+  content-range: bytes 16-30/102
+  content-length: 15
+  
+  The files an a
+
+→ PUT /api/organizations/<organization>/files
+  authorization: Bearer <this organization's token>
+  x-executor-content-type: text/plain
+  Quarterly notes
+  
+  The files an app keeps are named by handle.
+  A handle is the same for the same bytes.
+  One more line.
+← 201
+  {
+    "id": "<id:3>",
+    "sha256": "<id:4>",
+    "size": 117,
+    "contentType": "text/plain",
+    "expiresAt": "<time>"
+  }
+
+→ GET /api/organizations/<organization>/files/a-handle-no-file-has
+  authorization: Bearer <this organization's token>
+← 404
+  {
+    "_tag": "BlobNotFound",
+    "message": "This file does not exist, or it has been removed."
+  }
+

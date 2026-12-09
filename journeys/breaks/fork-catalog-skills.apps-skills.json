@@ -1,0 +1,4 @@
+{
+  "fails": "transcript",
+  "why": "executor apps skills with --file prints the skill's instructions instead of the file asked for."
+}

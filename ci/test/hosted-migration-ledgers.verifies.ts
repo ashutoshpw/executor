@@ -1,0 +1,18 @@
+import type { TestFile } from "@executor-js/test-policy";
+
+export default {
+  id: "ci-hosted-migration-ledgers",
+  kind: "invariant",
+  tests: {
+    "every-shipped-ledger-upgrades-keeping-its-data": {
+      title:
+        "a hosted database whose migration ledger was written by this fork, by its older layout or by upstream upgrades to one current ledger, keeps the rows the applied steps hold, and a second run changes nothing",
+      invariant: "hosted-ledgers-upgrade-keep-data-and-repeat-cleanly",
+    },
+    "unknown-ledger-changes-nothing": {
+      title:
+        "a hosted database whose migration ledger no shipped build wrote is refused as an unsupported ledger, with the ledger and the product's tables as they were",
+      invariant: "hosted-unknown-ledger-refused-untouched",
+    },
+  },
+} as const satisfies TestFile;

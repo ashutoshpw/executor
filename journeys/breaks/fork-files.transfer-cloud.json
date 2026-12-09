@@ -1,0 +1,4 @@
+{
+  "fails": "transcript",
+  "why": "a download's ETag names the handle instead of the SHA-256 of the bytes, so it no longer vouches for what was stored."
+}

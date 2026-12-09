@@ -1,0 +1,12 @@
+diff --git a/apps/local/server/src/implementation/storage.ts b/apps/local/server/src/implementation/storage.ts
+index 9ee0bae10..5ec04ee5f 100644
+--- a/apps/local/server/src/implementation/storage.ts
++++ b/apps/local/server/src/implementation/storage.ts
+@@ -72,6 +72,7 @@ const toolCallLogUnlessPresentWithForkFileHandles = Effect.gen(function* () {
+     readonly present: boolean;
+   }>`select to_regclass('local_tool_calls') is not null as present`;
+   if (existing?.present !== true) yield* migrateToolCallLog;
++  else return;
+   yield* fileHandles;
+ });
+ 

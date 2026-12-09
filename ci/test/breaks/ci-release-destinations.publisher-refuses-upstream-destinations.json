@@ -1,0 +1,4 @@
+{
+  "fails": "assertion",
+  "why": "If the publisher takes its destination without the fork-owned check, it goes on to publish to the upstream project's repositories, tap, image and feed."
+}

@@ -1,0 +1,58 @@
+→ PUT /api/organizations/<organization>/blob-settings
+  authorization: Bearer <this organization's token>
+  {
+    "ttlSeconds": 7200
+  }
+← 200
+  {
+    "ttlSeconds": 7200,
+    "defaultTtlSeconds": 604800,
+    "minTtlSeconds": 3600,
+    "maxTtlSeconds": 31536000,
+    "canEdit": true
+  }
+
+→ PUT /api/organizations/<organization>/blob-settings
+  authorization: Bearer <this organization's token>
+  {
+    "ttlSeconds": 3599
+  }
+← 400
+  {
+    "_tag": "BlobTtlOutOfRange",
+    "message": "File lifetime must be between 1 hour and 365 days."
+  }
+
+→ GET /api/organizations/<organization>/blob-settings
+  authorization: Bearer <this organization's token>
+← 200
+  {
+    "ttlSeconds": 7200,
+    "defaultTtlSeconds": 604800,
+    "minTtlSeconds": 3600,
+    "maxTtlSeconds": 31536000,
+    "canEdit": true
+  }
+
+→ PUT /api/organizations/<organization>/blob-settings
+  authorization: Bearer <this organization's token>
+  {
+    "ttlSeconds": 31536001
+  }
+← 400
+  {
+    "_tag": "BlobTtlOutOfRange",
+    "message": "File lifetime must be between 1 hour and 365 days."
+  }
+
+→ GET /api/organizations/<organization>/blob-settings
+  authorization: Bearer <this organization's token>
+← 200
+  {
+    "ttlSeconds": 7200,
+    "defaultTtlSeconds": 604800,
+    "minTtlSeconds": 3600,
+    "maxTtlSeconds": 31536000,
+    "canEdit": true
+  }
+

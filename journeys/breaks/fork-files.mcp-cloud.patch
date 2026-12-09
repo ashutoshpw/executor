@@ -1,0 +1,12 @@
+diff --git a/packages/mcp/src/implementation/file-resources.ts b/packages/mcp/src/implementation/file-resources.ts
+--- a/packages/mcp/src/implementation/file-resources.ts
++++ b/packages/mcp/src/implementation/file-resources.ts
+@@ -183,7 +183,7 @@
+       budget -= JSON.stringify(link).length;
+       return budget >= 0;
+     });
+-    return links.length === 0
++    return links.length >= 0
+       ? result
+       : new McpSchema.CallToolResult({ ...result, content: [...result.content, ...links] });
+   }).pipe(Effect.catchCause(recoverLogged(result)));

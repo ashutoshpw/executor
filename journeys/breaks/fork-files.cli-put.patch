@@ -1,0 +1,12 @@
+diff --git a/packages/app-management/src/files-cli.ts b/packages/app-management/src/files-cli.ts
+--- a/packages/app-management/src/files-cli.ts
++++ b/packages/app-management/src/files-cli.ts
+@@ -200,7 +200,7 @@
+             return yield* new FilesFailed({ reason: "not-a-file" });
+           const { client, files } = yield* target(host, args.organization);
+           const request = yield* HttpClientRequest.put(files, {
+-            headers: { "x-executor-content-type": args.contentType },
++            headers: {},
+           }).pipe(HttpClientRequest.bodyFile(args.path));
+           const response = yield* client
+             .execute(request)

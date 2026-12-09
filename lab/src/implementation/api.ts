@@ -77,6 +77,12 @@ export const openApi = (options: {
               ? all
               : [...all, credential],
           );
+        for (const secret of requestOptions.hides ?? [])
+          yield* Ref.update(known, (all) =>
+            all.some((entry) => Redacted.value(entry.value) === Redacted.value(secret.value))
+              ? all
+              : [...all, secret],
+          );
         const hidden = yield* secrets;
         const step = `${method} ${target}`;
         const requestText =
@@ -98,7 +104,18 @@ export const openApi = (options: {
             : HttpClientRequest.bodyText(base, requestText, "application/json");
         const answered = yield* client.execute(sent).pipe(
           Effect.flatMap((response) =>
-            response.text.pipe(Effect.map((text) => ({ status: response.status, text }))),
+            response.text.pipe(
+              Effect.map((text) => ({
+                status: response.status,
+                text,
+                headers: Object.fromEntries(
+                  Object.entries(response.headers).map(([name, value]) => [
+                    name.toLowerCase(),
+                    String(value),
+                  ]),
+                ),
+              })),
+            ),
           ),
           Effect.scoped,
           Effect.mapError((error) => failed(step, error.message)),
@@ -118,6 +135,12 @@ export const openApi = (options: {
           requestText,
           status: answered.status,
           responseText: answered.text,
+          responseHeaders: Object.fromEntries(
+            (requestOptions.showsHeaders ?? []).flatMap((name) => {
+              const value = answered.headers[name.toLowerCase()];
+              return value === undefined ? [] : [[name.toLowerCase(), value]];
+            }),
+          ),
         };
         const normaliser = options.normaliser();
         yield* Ref.update(lines, (all) => [
@@ -136,6 +159,7 @@ export const openApi = (options: {
           status: answered.status,
           text: answered.text,
           body,
+          headers: answered.headers,
         } satisfies ApiResponse;
       });
 

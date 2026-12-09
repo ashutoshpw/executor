@@ -1937,6 +1937,63 @@ export const invariants = {
       "A surface sees an invalid document fail to load either way; only the collected text shows whether escaping turned it into JSON that parses to something the document does not say.",
     imports: ["../src/implementation/document-text.ts"],
   },
+  "local-store-upgrades-keep-data-from-every-shipped-ledger": {
+    file: "apps/local/server/test/storage-ledgers.test.ts",
+    rule: "A Local store first migrated by this fork (file handles as migration 3), by upstream (the tool call log as migration 3) or not at all opens with both file handles and the tool call log present and usable, every row either build wrote still there, the ledger recording migrations 1 to 4 with the name its first build gave migration 3, and any later start changing nothing in the ledger or the data.",
+    whyNoSurface:
+      "A Local instance started by this checkout only ever finds the ledger it wrote itself; a store left by the other build's history exists only on a person's disk from before an upgrade, and no driver can start a product over a data directory in a past state.",
+    imports: ["../src/implementation/storage.ts", "@effect/platform-node/NodeServices"],
+  },
+  "hosted-ledgers-upgrade-keep-data-and-repeat-cleanly": {
+    file: "ci/test/hosted-migration-ledgers.test.ts",
+    rule: "A hosted database whose migration ledger was written by this fork (migrations 1 to 14, then 15 to 18), by the fork's older layout (15 to 19) or by upstream (its tenth migration is the group account connection cleanup) upgrades at whatever step it stopped: each step this build plans runs once under the ID and name its layout gives it, upstream's token indexes are recorded as 20 after a fork ledger and as 13 in upstream's, a fork step is recorded at 21 to 27 in upstream's ledger, no recorded ID is renumbered, the rows of every step already recorded are kept, and a second run changes neither the ledger nor the data.",
+    whyNoSurface:
+      "A hosted instance started by this checkout finds the ledger it wrote itself; a database left by the fork's earlier builds or by upstream, stopped at any step, exists only in an operator's Postgres from before an upgrade, and no driver can start a product over a database in a past state.",
+    imports: [
+      "@effect/platform-node/NodeServices",
+      "@executor-js/hosted-server/migrations",
+      "@executor-js/mcp-auth/node-database",
+      "fumadb-effect/pglite",
+      "../../apps/hosted/self-host/src/implementation/auth-options.ts",
+    ],
+  },
+  "hosted-unknown-ledger-refused-untouched": {
+    file: "ci/test/hosted-migration-ledgers.test.ts",
+    rule: "A hosted database whose migration ledger no shipped build wrote (a step under a name or ID no build gave it, a step whose predecessor is missing, or a step from a newer build) is refused as an unsupported ledger, and the refusal leaves the ledger and the product's tables as they were.",
+    whyNoSurface:
+      "No build writes such a ledger, so no product start reaches the refusal; it can only be set up in the database itself, and a migration that ran anyway would renumber or skip steps with no sign until data is missing.",
+    imports: [
+      "@effect/platform-node/NodeServices",
+      "@executor-js/hosted-server/migrations",
+      "@executor-js/mcp-auth/node-database",
+      "fumadb-effect/pglite",
+      "../../apps/hosted/self-host/src/implementation/auth-options.ts",
+    ],
+  },
+  "release-commands-refuse-upstream-destinations": {
+    file: "ci/test/release-destinations.test.ts",
+    rule: "Every ci release command that takes a destination (decide, finish, publish, job-report, record, records, due, unlock and next-version), given the public or the rehearsal destination, stops with an error that names the upstream-owned surfaces the destination targets and says this fork publishes nowhere until it has fork-owned destinations, before it reads a store, a repository or a registry or writes anything.",
+    whyNoSurface:
+      "The release commands are CI tooling, not the product, and run from the pipeline against surfaces only a release may touch; given a destination they accepted, they would read or write the upstream's repositories, so only the refusal can be exercised, and only through the command that makes it.",
+    imports: [
+      "@effect/platform-node",
+      "../src/contracts/release.ts",
+      "../src/contracts/products.ts",
+      "../src/implementation/publish.ts",
+    ],
+  },
+  "release-publisher-refuses-upstream-destinations": {
+    file: "ci/test/release-destinations.test.ts",
+    rule: "The publisher, before it runs any command or claims the publication, refuses a destination whose release repository, feed repository, feed address, Homebrew tap, container image or export repository belongs to UsefulSoftwareCo or executor.sh in any letter case, or whose npm registry does while the release publishes to npm, and goes on with a destination whose targets are all the fork's, or whose upstream registry the release does not publish to.",
+    whyNoSurface:
+      "The publisher writes the release's public surfaces; a run that got past the destination would publish to the upstream's, so no journey or surface test can run it, and which destinations it refuses shows only on the publisher's own entry point.",
+    imports: [
+      "@effect/platform-node",
+      "../src/contracts/release.ts",
+      "../src/contracts/products.ts",
+      "../src/implementation/publish.ts",
+    ],
+  },
 } as const satisfies Readonly<Record<string, Invariant>>;
 
 export type InvariantId = keyof typeof invariants;

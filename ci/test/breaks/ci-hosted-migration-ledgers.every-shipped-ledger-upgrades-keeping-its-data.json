@@ -1,0 +1,4 @@
+{
+  "fails": "assertion",
+  "why": "If upstream's token indexes are recorded under another ID than 20 in a fork ledger, the upgraded ledger no longer matches the IDs and names the layout gives its steps."
+}

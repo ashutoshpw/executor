@@ -1,0 +1,4 @@
+{
+  "fails": "assertion",
+  "why": "If the release commands take a destination without the fork-owned check, they read and write the upstream project's release surfaces instead of refusing."
+}

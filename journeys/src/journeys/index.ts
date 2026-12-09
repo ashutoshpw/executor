@@ -19,6 +19,9 @@ import * as editSkills from "./edit-skills.ts";
 import * as execute from "./execute.ts";
 import * as executorApp from "./executor-app.ts";
 import * as findAndCall from "./find-and-call.ts";
+import * as forkCatalogSkills from "./fork-catalog-skills.ts";
+import * as forkFiles from "./fork-files.ts";
+import * as forkInsights from "./fork-insights.ts";
 import * as groups from "./groups.ts";
 import * as hostedApp from "./hosted-app.ts";
 import * as hostedStandIns from "./hosted-stand-ins.ts";
@@ -236,6 +239,9 @@ export const journeys: ReadonlyArray<Journey> = [
   schedules.runNow,
   workflows.start,
   workflows.terminate,
+  ...Object.values(forkCatalogSkills),
+  ...Object.values(forkFiles),
+  ...Object.values(forkInsights),
   ...seamJourneys,
   ...apiJourneys,
   ...hostedPeopleJourneys,

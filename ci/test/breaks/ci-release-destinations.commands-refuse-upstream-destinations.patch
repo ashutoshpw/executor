@@ -1,0 +1,13 @@
+diff --git a/ci/src/commands/release.ts b/ci/src/commands/release.ts
+index 0fb5f521b..a00a5c9d2 100644
+--- a/ci/src/commands/release.ts
++++ b/ci/src/commands/release.ts
+@@ -65,7 +65,7 @@ const destinationFlag = Flag.Literals("destination", ["public", "rehearsal"]).pi
+ const runFlag = Flag.String("run").pipe(Flag.withDescription("An id for this release run"));
+ 
+ const destinationOf = (name: string): Destination =>
+-  forkOwnedDestination(destinations[Schema.decodeUnknownSync(DestinationName)(name)]);
++  destinations[Schema.decodeUnknownSync(DestinationName)(name)];
+ 
+ const client = () => remoteClient.pipe(Effect.provide(FetchHttpClient.layer));
+ 

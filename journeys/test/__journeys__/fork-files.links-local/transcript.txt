@@ -1,0 +1,70 @@
+→ PUT /api/files
+  authorization: Bearer <the server's API key>
+  x-executor-content-type: text/plain
+  Quarterly notes
+  
+  The files an app keeps are named by handle.
+  A handle is the same for the same bytes.
+← 201
+  {
+    "id": "<id:1>",
+    "sha256": "<id:2>",
+    "size": 102,
+    "contentType": "text/plain",
+    "expiresAt": "<time>"
+  }
+
+→ POST /api/files/<id:1>/download-url
+  authorization: Bearer <the server's API key>
+  {
+    "expiresInSeconds": 600,
+    "filename": "notes.txt"
+  }
+← 200
+(url is shown as <redacted>: a signed link is a bearer secret and differs every run)
+  {
+    "url": "<redacted>",
+    "expiresAt": "<time>"
+  }
+
+→ GET /api/file-links/<the download link's token>
+  (no authorization header)
+← 200
+  content-type: text/plain
+  content-disposition: attachment; filename*=UTF-8''notes.txt
+  etag: "sha256-48859c420a63f021e955ff82dc41825814bc33a0871ed5ce0b569ea8f7d66f04"
+  Quarterly notes
+  
+  The files an app keeps are named by handle.
+  A handle is the same for the same bytes.
+
+→ POST /api/files/upload-url
+  authorization: Bearer <the server's API key>
+  {
+    "expiresInSeconds": 600,
+    "contentType": "text/plain"
+  }
+← 200
+(url is shown as <redacted>: a signed link is a bearer secret and differs every run)
+  {
+    "url": "<redacted>",
+    "expiresAt": "<time>"
+  }
+
+→ PUT /api/file-links/<the upload link's token>
+  (no authorization header)
+  A file put through an upload link.
+← 201
+  {
+    "id": "<id:3>",
+    "sha256": "<id:4>",
+    "size": 35,
+    "contentType": "text/plain",
+    "expiresAt": "<time>"
+  }
+
+→ GET /api/files/<id:3>
+  authorization: Bearer <the server's API key>
+← 200
+  A file put through an upload link.
+

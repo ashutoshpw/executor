@@ -1,0 +1,4 @@
+{
+  "fails": "transcript",
+  "why": "A file lifetime shorter than 1 hour is saved instead of refused."
+}

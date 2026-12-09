@@ -1,0 +1,13 @@
+diff --git a/packages/app-management/src/cli.ts b/packages/app-management/src/cli.ts
+index 5990466ff..65ab958e5 100644
+--- a/packages/app-management/src/cli.ts
++++ b/packages/app-management/src/cli.ts
+@@ -344,7 +344,7 @@ const readSkills = (
+     return yield* skillRead(
+       skills.read({
+         params: { app: selected.id, name: args.name.value },
+-        query: { file: Option.getOrUndefined(args.file) },
++        query: { file: undefined },
+       }),
+     ).pipe(Effect.flatMap(print(AppSkillDocument)));
+   });

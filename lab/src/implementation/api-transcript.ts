@@ -16,6 +16,7 @@ export interface ApiExchange {
   readonly requestText: string | undefined;
   readonly status: number;
   readonly responseText: string;
+  readonly responseHeaders?: Readonly<Record<string, string>>;
 }
 
 const parseJson = (text: string): Option.Option<unknown> =>
@@ -189,6 +190,9 @@ export const exchangeLines = (
     ? []
     : shownBody(exchange.requestText, requestShaping(shaping), normaliser, secrets)),
   `← ${exchange.status}`,
+  ...Object.entries(exchange.responseHeaders ?? {}).map(
+    ([name, value]) => `  ${name}: ${normaliser.text(hideSecrets(value, secrets))}`,
+  ),
   ...shapingNotes(shaping),
   ...shownBody(exchange.responseText, shaping, normaliser, secrets),
   "",

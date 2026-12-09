@@ -1,0 +1,4 @@
+{
+  "fails": "assertion",
+  "why": "If a fork ledger whose fifteenth step is missing but whose later steps are recorded is no longer refused, the database is migrated from a history no build wrote instead of being refused untouched."
+}

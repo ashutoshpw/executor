@@ -1,0 +1,4 @@
+{
+  "fails": "transcript",
+  "why": "executor files get --resume overwrites the partial file with the rest of the download instead of appending to it."
+}

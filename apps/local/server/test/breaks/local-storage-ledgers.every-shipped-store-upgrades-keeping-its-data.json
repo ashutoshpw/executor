@@ -1,0 +1,4 @@
+{
+  "fails": "assertion",
+  "why": "If a store whose tool call log already exists is no longer given the file handle tables, an upstream-first store opens without file handles and loses that feature."
+}
