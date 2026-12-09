@@ -110,6 +110,7 @@ const packageRuntime = Effect.gen(function* () {
         "executor:pglite.wasm",
         "executor:initdb.wasm",
         "executor:pglite.data",
+        "@w3devx/duckdb-node-api",
       ],
       plugins: [
         {
@@ -294,7 +295,7 @@ const config :Workerd.Config = (
   (name="builds",disk=(path="/app/data/builds",writable=true)),
   (name="apps-host-data",disk=(path="/app/data/apps-host/data",writable=true,allowDotfiles=true)),
   (name="apps-host-shipped",disk=(path="@@APPS_HOST_SHIPPED@@")),
-  (name="apps-host-objects",disk=(path="/app/data/apps-host/objects",writable=true,allowDotfiles=true))
+  (name="apps-host-objects",disk=(path="/app/data/apps-host/objects",writable=true,allowDotfiles=true)),
   (name="user-content",disk=(path="/app/data/user-content",writable=true))
  ],
  sockets=[(name="http",address="0.0.0.0:4400",http=(),service=@@PRODUCT_SERVICE@@)]

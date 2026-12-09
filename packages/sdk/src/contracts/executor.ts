@@ -361,6 +361,11 @@ export interface ExecutorInputs {
    * of them together; 5 minutes by default. Only a test host shortens it.
    */
   readonly ownerRevocationBudget?: Duration.Input;
+  /**
+   * The key that signs file upload and download links. Defaults to `secret`; a host that passes
+   * its own `credentials` store gives one here, or it mints no file links.
+   */
+  readonly fileLinkSecret?: Redacted.Redacted<string>;
 }
 
 /** A hex-encoded 256-bit key encrypts saved credentials with AES-GCM; a custom store replaces that. */

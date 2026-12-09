@@ -183,6 +183,7 @@ export const cloudExecutor = Effect.fn(function* (
       const executor = yield* createExecutor({
         database: storage,
         credentials: yield* isolateCredentials(key),
+        fileLinkSecret: key,
         origin,
         webhookOrigin,
         git: appSources(background),

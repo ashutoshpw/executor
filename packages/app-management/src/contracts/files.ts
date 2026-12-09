@@ -26,6 +26,57 @@ export const FilesUnavailable = ApiError.define({
   message: "This host cannot store or link files right now.",
 });
 
+const TransferNotFound = ApiError.define({
+  tag: "BlobNotFound",
+  status: 404,
+  message: "This file does not exist, or it has been removed.",
+});
+const TransferExpired = ApiError.define({
+  tag: "BlobExpired",
+  status: 410,
+  message: "This file has expired.",
+});
+const TransferTooLarge = ApiError.define({
+  tag: "BlobTooLarge",
+  status: 413,
+  fields: { maximum: Schema.Number, requested: Schema.optional(Schema.Number) },
+  message: "This file is larger than this host stores.",
+});
+const TransferLengthRequired = ApiError.define({
+  tag: "FileLengthRequired",
+  status: 411,
+  message: "This host needs the size of an upload before it starts: send a Content-Length header.",
+});
+const TransferIntegrity = ApiError.define({
+  tag: "BlobIntegrityError",
+  status: 400,
+  fields: { reason: Schema.String },
+  message: "The uploaded bytes do not match what the request declared.",
+});
+const TransferRangeInvalid = ApiError.define({
+  tag: "BlobRangeInvalid",
+  status: 416,
+  message: "That range cannot be read.",
+});
+const TransferUnreadable = ApiError.define({
+  tag: "BlobUpstreamFailed",
+  status: 400,
+  message: "The upload could not be read.",
+});
+const TransferUnavailable = ApiError.define({
+  tag: "BlobUnavailable",
+  status: 503,
+  message: "This host cannot store files right now.",
+});
+
+export const FileUploaded = Schema.Struct({
+  id: Schema.String,
+  sha256: Schema.String,
+  size: Schema.Number,
+  contentType: Schema.String,
+  expiresAt: Schema.String,
+}).annotate({ httpApiStatus: 201 });
+
 export const FileDownloadLinkRequest = Schema.Struct({
   expiresInSeconds: Schema.optional(Schema.Int),
   filename: Schema.optional(Schema.String),
@@ -57,11 +108,24 @@ const fileTransferGroup = <I extends HttpApiMiddleware.AnyId, S, T extends Schem
   return HttpApi.make("file-transfer").add(
     HttpApiGroup.make("files")
       .add(
-        HttpApiEndpoint.get("download", "/files/:handle", { params: file }).annotate(
+        HttpApiEndpoint.get("download", "/files/:handle", {
+          params: file,
+          error: [TransferNotFound, TransferExpired, TransferRangeInvalid, TransferUnavailable],
+        }).annotate(
           OpenApi.Description,
           "Download a file's bytes. Supports single byte ranges, so an interrupted download resumes. The answer's ETag is quoted sha256-<hex>, naming the exact bytes.",
         ),
-        HttpApiEndpoint.put("upload", "/files", { params: tenant }).annotate(
+        HttpApiEndpoint.put("upload", "/files", {
+          params: tenant,
+          success: FileUploaded,
+          error: [
+            TransferTooLarge,
+            TransferLengthRequired,
+            TransferIntegrity,
+            TransferUnreadable,
+            TransferUnavailable,
+          ],
+        }).annotate(
           OpenApi.Description,
           `Store the request body as a new file. Name its type in ${fileContentTypeHeader} or Content-Type. Answers 201 with the file's handle; identical bytes already stored answer with that file's handle. Answers 413 above the host's limit and 411 when this host needs a Content-Length.`,
         ),

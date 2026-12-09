@@ -91,10 +91,11 @@ export const createExecutor = (
 
     const userContent = options.userContent;
 
+    const linkSecret = options.fileLinkSecret ?? options.secret;
     const links =
-      userContent === undefined || options.secret === undefined
+      userContent === undefined || linkSecret === undefined
         ? undefined
-        : yield* makeFileLinks({ secret: options.secret, origin });
+        : yield* makeFileLinks({ secret: linkSecret, origin });
     const fileTransfer: FileTransfer | undefined =
       userContent === undefined ? undefined : { userContent, links };
     const fileControl: typeof InvocationBlobs.Service =

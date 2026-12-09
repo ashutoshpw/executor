@@ -3954,6 +3954,7 @@
 @executor-js/sdk  ExecutorInputs.cache?: ExecutorCache | undefined
 @executor-js/sdk  ExecutorInputs.database: ExecutorDatabase
 @executor-js/sdk  ExecutorInputs.events?: EventOptions | undefined
+@executor-js/sdk  ExecutorInputs.fileLinkSecret?: Redacted<string> | undefined
 @executor-js/sdk  ExecutorInputs.git: RepositoryBackend
 @executor-js/sdk  ExecutorInputs.hooks?: ResourceLifecycle | undefined
 @executor-js/sdk  ExecutorInputs.hostApi?: HostApi | undefined

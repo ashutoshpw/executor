@@ -7,7 +7,10 @@ GET /api/organizations/:organization/files/:handle  description: Download a file
 GET /api/organizations/:organization/files/:handle  endpoint files.download
 GET /api/organizations/:organization/files/:handle  error 401: Unauthorized
 GET /api/organizations/:organization/files/:handle  error 403: Forbidden | OrganizationForbidden
-GET /api/organizations/:organization/files/:handle  error 503: AuthenticationUnavailable
+GET /api/organizations/:organization/files/:handle  error 404: BlobNotFound
+GET /api/organizations/:organization/files/:handle  error 410: BlobExpired
+GET /api/organizations/:organization/files/:handle  error 416: BlobRangeInvalid
+GET /api/organizations/:organization/files/:handle  error 503: AuthenticationUnavailable | BlobUnavailable
 GET /api/organizations/:organization/files/:handle  path handle: string (minLength 1)
 GET /api/organizations/:organization/files/:handle  path organization: string (minLength 1)
 POST /api/organizations/:organization/files/:handle/download-url  200 Success
@@ -44,11 +47,20 @@ POST /api/organizations/:organization/files/upload-url  error 404: FileNotFound
 POST /api/organizations/:organization/files/upload-url  error 410: FileExpired
 POST /api/organizations/:organization/files/upload-url  error 503: AuthenticationUnavailable | FilesUnavailable
 POST /api/organizations/:organization/files/upload-url  path organization: string (minLength 1)
-PUT /api/organizations/:organization/files  204 <No Content>
+PUT /api/organizations/:organization/files  201 Success
+PUT /api/organizations/:organization/files  201 application/json.contentType: string
+PUT /api/organizations/:organization/files  201 application/json.expiresAt: string
+PUT /api/organizations/:organization/files  201 application/json.id: string
+PUT /api/organizations/:organization/files  201 application/json.sha256: string
+PUT /api/organizations/:organization/files  201 application/json.size: number | "Infinity" | "-Infinity" | "NaN"
+PUT /api/organizations/:organization/files  201 application/json: closed object
 PUT /api/organizations/:organization/files  api middleware hosted/AppAccess
 PUT /api/organizations/:organization/files  description: Store the request body as a new file. Name its type in x-executor-content-type or Content-Type. Answers 201 with the file's handle; identical bytes already stored answer with that file's handle. Answers 413 above the host's limit and 411 when this host needs a Content-Length.
 PUT /api/organizations/:organization/files  endpoint files.upload
+PUT /api/organizations/:organization/files  error 400: BlobIntegrityError | BlobUpstreamFailed
 PUT /api/organizations/:organization/files  error 401: Unauthorized
 PUT /api/organizations/:organization/files  error 403: Forbidden | OrganizationForbidden
-PUT /api/organizations/:organization/files  error 503: AuthenticationUnavailable
+PUT /api/organizations/:organization/files  error 411: FileLengthRequired
+PUT /api/organizations/:organization/files  error 413: BlobTooLarge
+PUT /api/organizations/:organization/files  error 503: AuthenticationUnavailable | BlobUnavailable
 PUT /api/organizations/:organization/files  path organization: string (minLength 1)

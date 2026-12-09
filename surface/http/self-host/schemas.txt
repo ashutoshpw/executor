@@ -435,10 +435,41 @@ AuthenticationUnavailableEncoded.recovery.action: string
 AuthenticationUnavailableEncoded.recovery.instructions: string
 AuthenticationUnavailableEncoded.recovery: closed object
 AuthenticationUnavailableEncoded: closed object
+BlobExpiredEncoded description: This file has expired.
+BlobExpiredEncoded._tag: "BlobExpired"
+BlobExpiredEncoded.message: string
+BlobExpiredEncoded: closed object
+BlobIntegrityErrorEncoded description: The uploaded bytes do not match what the request declared.
+BlobIntegrityErrorEncoded._tag: "BlobIntegrityError"
+BlobIntegrityErrorEncoded.message: string
+BlobIntegrityErrorEncoded.reason: string
+BlobIntegrityErrorEncoded: closed object
+BlobNotFoundEncoded description: This file does not exist, or it has been removed.
+BlobNotFoundEncoded._tag: "BlobNotFound"
+BlobNotFoundEncoded.message: string
+BlobNotFoundEncoded: closed object
+BlobRangeInvalidEncoded description: That range cannot be read.
+BlobRangeInvalidEncoded._tag: "BlobRangeInvalid"
+BlobRangeInvalidEncoded.message: string
+BlobRangeInvalidEncoded: closed object
+BlobTooLargeEncoded description: This file is larger than this host stores.
+BlobTooLargeEncoded._tag: "BlobTooLarge"
+BlobTooLargeEncoded.maximum: number | "Infinity" | "-Infinity" | "NaN"
+BlobTooLargeEncoded.message: string
+BlobTooLargeEncoded.requested?: number | "Infinity" | "-Infinity" | "NaN" | null
+BlobTooLargeEncoded: closed object
 BlobTtlOutOfRangeEncoded description: File lifetime must be between 1 hour and 365 days.
 BlobTtlOutOfRangeEncoded._tag: "BlobTtlOutOfRange"
 BlobTtlOutOfRangeEncoded.message: string
 BlobTtlOutOfRangeEncoded: closed object
+BlobUnavailableEncoded description: This host cannot store files right now.
+BlobUnavailableEncoded._tag: "BlobUnavailable"
+BlobUnavailableEncoded.message: string
+BlobUnavailableEncoded: closed object
+BlobUpstreamFailedEncoded description: The upload could not be read.
+BlobUpstreamFailedEncoded._tag: "BlobUpstreamFailed"
+BlobUpstreamFailedEncoded.message: string
+BlobUpstreamFailedEncoded: closed object
 BuildMemoryExceededEncoded description: This app's build needed more memory than Executor currently allows. No new version was activated. This is a current platform limit, and we plan to raise it. Until then, fewer or smaller dependencies can help the build fit.
 BuildMemoryExceededEncoded._tag: "BuildMemoryExceeded"
 BuildMemoryExceededEncoded.message: string
@@ -902,6 +933,10 @@ FileExpiredEncoded description: This file has expired.
 FileExpiredEncoded._tag: "FileExpired"
 FileExpiredEncoded.message: string
 FileExpiredEncoded: closed object
+FileLengthRequiredEncoded description: This host needs the size of an upload before it starts: send a Content-Length header.
+FileLengthRequiredEncoded._tag: "FileLengthRequired"
+FileLengthRequiredEncoded.message: string
+FileLengthRequiredEncoded: closed object
 FileNotFoundEncoded description: This file does not exist, or it has been removed.
 FileNotFoundEncoded._tag: "FileNotFound"
 FileNotFoundEncoded.message: string
