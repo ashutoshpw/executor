@@ -2,8 +2,8 @@
 
 Every intentional difference between `ashutoshpw/executor` (`v2`) and upstream
 `UsefulSoftwareCo/executor` (`v2`). Review this list at each upstream sync: drop an
-entry when upstream ships the same behaviour, and send generic fixes upstream with
-`Public-PR:` so they leave the fork. `bun run upstream:report` shows the current gap.
+entry when upstream ships the same behaviour. The fork maintains its own work and does
+not send changes upstream. `bun run upstream:report` shows the current gap.
 
 Last reviewed: 2026-12-12, sync of upstream export `39fbe4c1b` (betas 84–89).
 
@@ -40,7 +40,7 @@ Last reviewed: 2026-12-12, sync of upstream export `39fbe4c1b` (betas 84–89).
 - **Task insights**: task and run IDs through MCP calls, argument/response recording with credential masking, admin Tasks view, Home usage insights. Kept (decided 2026-12-09): upstream's tool-call log and Activity page run side by side but lack task IDs, arguments, responses and schedule or workflow calls. See "Task and usage insights store" below.
 - **Organization MCP URLs**: `/org/<handle>/mcp` with OAuth discovery, grants and pinned-organization consent. Upstream retired per-app MCP pass-through; the fork followed that on 2026-12-09.
 - **Self-host**: multiple organizations, ownership transfer, publishing apps to the host's own catalog beside the upstream registry, serving the checkout's built apps framework, update notices from fork releases.
-- **Flat app hostnames** (2026-12-24, self-host only): `EXECUTOR_APP_UI_HOST_FORMAT=flat` serves app pages at `<app>--<org>.<base>` so one wildcard certificate covers every organization; unset or `nested` keeps upstream's `<app>.<org>.<base>`. `appAddresses` (`apps/hosted/server/src/implementation/app-addresses.ts`) takes the format as an optional third argument that Cloud never passes, and `selfHostAppAddresses` (`apps/hosted/self-host/src/implementation/app-addresses.ts`) reads it for both self-host callers. Test: `apps/hosted/server/test/app-addresses.{test,verifies}.ts`. Generic: offer upstream, then drop.
+- **Flat app hostnames** (2026-12-24, self-host only): `EXECUTOR_APP_UI_HOST_FORMAT=flat` serves app pages at `<app>--<org>.<base>` so one wildcard certificate covers every organization; unset or `nested` keeps upstream's `<app>.<org>.<base>`. `appAddresses` (`apps/hosted/server/src/implementation/app-addresses.ts`) takes the format as an optional third argument that Cloud never passes, and `selfHostAppAddresses` (`apps/hosted/self-host/src/implementation/app-addresses.ts`) reads it for both self-host callers. Test: `apps/hosted/server/test/app-addresses.{test,verifies}.ts`. Drop if upstream ships the same setting.
 - **Service-account JWT bearer grant** (host protocol 14+).
 - **Dashboard**: command bar, theme choice, organization settings tabs (`?tab=`), retained app icons, public registry apps in Add app.
 - **API**: failed tool calls answer 422 so Cloudflare keeps the tool's message.
