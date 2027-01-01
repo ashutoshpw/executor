@@ -2,6 +2,7 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 import { expect, it } from "@effect/vitest";
 import {
   callsRecorded,
+  executorAppReady,
   type RecordedApp,
   type ApiDriver,
   type BrowserDriver,
@@ -116,6 +117,7 @@ export interface HostedPerson extends HostedVisitor {
   readonly inviteeEmail: string;
   readonly unique: string;
   readonly invite: (role: "member" | "admin") => Effect.Effect<HostedInvitation, JourneyStepFailed>;
+  readonly executorAppReady: Effect.Effect<void, JourneyStepFailed>;
   readonly callsRecorded: (
     app: RecordedApp,
     statuses: ReadonlyArray<ToolCallStatus>,
@@ -460,6 +462,10 @@ const run = <J extends Journey>(
                   session === undefined
                     ? Effect.die(new Error(`${declaration.id}'s person is not signed in`))
                     : callsRecorded({ baseUrl: recorder.url, session, app, statuses }),
+                executorAppReady:
+                  session === undefined
+                    ? Effect.die(new Error(`${declaration.id}'s person is not signed in`))
+                    : executorAppReady({ baseUrl: recorder.url, session }),
                 invite: (role) =>
                   session === undefined
                     ? Effect.die(new Error(`${declaration.id}'s person is not signed in`))
@@ -611,6 +617,10 @@ const run = <J extends Journey>(
                     session === undefined
                       ? Effect.die(new Error(`${declaration.id}'s person is not signed in`))
                       : callsRecorded({ baseUrl: cloud.url, session, app, statuses }),
+                  executorAppReady:
+                    session === undefined
+                      ? Effect.die(new Error(`${declaration.id}'s person is not signed in`))
+                      : executorAppReady({ baseUrl: cloud.url, session }),
                   invite: (role) =>
                     session === undefined
                       ? Effect.die(new Error(`${declaration.id}'s person is not signed in`))

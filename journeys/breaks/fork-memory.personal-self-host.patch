@@ -1,0 +1,11 @@
+diff --git a/apps/hosted/server/src/implementation/memories.ts b/apps/hosted/server/src/implementation/memories.ts
+--- a/apps/hosted/server/src/implementation/memories.ts
++++ b/apps/hosted/server/src/implementation/memories.ts
+@@ -390,7 +390,6 @@
+           Effect.gen(function* () {
+             const before = yield* findMemory(who, params.memory, agent, true);
+             yield* mayChange(who, before);
+-            if (before.version !== payload.version) return yield* new MemoryChanged();
+             const onlyHere =
+               before.scope === "organization" ||
+               (payload.thisOrganizationOnly ?? before.thisOrganizationOnly);

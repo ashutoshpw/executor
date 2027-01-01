@@ -1,0 +1,12 @@
+diff --git a/apps/hosted/server/src/implementation/usage.ts b/apps/hosted/server/src/implementation/usage.ts
+--- a/apps/hosted/server/src/implementation/usage.ts
++++ b/apps/hosted/server/src/implementation/usage.ts
+@@ -78,7 +78,7 @@
+             ];
+     const task = yield* CurrentTask;
+     const organizationId = organization.value.organization;
+-    const unrecorded = withheldTools.has(toolName);
++    const unrecorded = false;
+     const response = unrecorded ? undefined : call.response;
+     const input = unrecorded ? undefined : call.arguments;
+     const record = (storedResponse: string | undefined, args: string | undefined) =>

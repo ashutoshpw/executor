@@ -34,7 +34,7 @@ export const managePage = onBoth({
       caption: "The deleted memory is gone and the other one is still listed",
     },
   ],
-}).cloud;
+});
 
 export const agentsPage = onBoth({
   prefix: "fork-memory-web",
@@ -55,11 +55,11 @@ export const agentsPage = onBoth({
       caption: "Only the chosen agent's note",
     },
   ],
-}).cloud;
+});
 
 export const organizationPage = onBoth({
   prefix: "fork-memory-web",
-  name: "organization",
+  name: "shared",
   feature: "activity.fork-memory",
   title: (product) =>
     `On ${product}, organization memory is off for a member until the owner turns it on in Settings, and the member's suggestion is shared once the owner approves it`,
@@ -95,4 +95,4 @@ export const organizationPage = onBoth({
       caption: "The member sees the approved memory without Edit or Delete",
     },
   ],
-}).cloud;
+});

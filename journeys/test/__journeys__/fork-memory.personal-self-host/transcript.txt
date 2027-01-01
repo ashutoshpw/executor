@@ -1,0 +1,349 @@
+→ POST /api/organizations/<organization>/memories
+  authorization: Bearer <this organization's token>
+  {
+    "scope": "personal",
+    "type": "preference",
+    "content": "Prefers green tea in the morning"
+  }
+← 200
+(createdAt is shown as <unsettled>: when a memory was saved differs every run)
+(updatedAt is shown as <unsettled>: when a memory last changed differs every run)
+(id is shown as an <id:N>: memories, people and organizations get random IDs)
+  {
+    "id": "<id:1>",
+    "scope": "personal",
+    "agent": null,
+    "status": "active",
+    "type": "preference",
+    "content": "Prefers green tea in the morning",
+    "reviewOn": null,
+    "thisOrganizationOnly": false,
+    "savedIn": {
+      "id": "<id:2>",
+      "name": "Lab"
+    },
+    "source": "agent",
+    "sourceAgent": null,
+    "author": {
+      "id": "<id:3>",
+      "name": "Lab Administrator"
+    },
+    "version": 1,
+    "createdAt": "<unsettled>",
+    "updatedAt": "<unsettled>"
+  }
+
+→ POST /api/organizations/<organization>/memories
+  authorization: Bearer <this organization's token>
+  {
+    "scope": "personal",
+    "content": "The morning standup is at 9:30"
+  }
+← 200
+(createdAt is shown as <unsettled>: when a memory was saved differs every run)
+(updatedAt is shown as <unsettled>: when a memory last changed differs every run)
+(id is shown as an <id:N>: memories, people and organizations get random IDs)
+  {
+    "id": "<id:4>",
+    "scope": "personal",
+    "agent": null,
+    "status": "active",
+    "type": "fact",
+    "content": "The morning standup is at 9:30",
+    "reviewOn": null,
+    "thisOrganizationOnly": false,
+    "savedIn": {
+      "id": "<id:2>",
+      "name": "Lab"
+    },
+    "source": "agent",
+    "sourceAgent": null,
+    "author": {
+      "id": "<id:3>",
+      "name": "Lab Administrator"
+    },
+    "version": 1,
+    "createdAt": "<unsettled>",
+    "updatedAt": "<unsettled>"
+  }
+
+→ GET /api/organizations/<organization>/memories?search=tea%20morning
+  authorization: Bearer <this organization's token>
+← 200
+(createdAt is shown as <unsettled>: when a memory was saved differs every run)
+(updatedAt is shown as <unsettled>: when a memory last changed differs every run)
+(id is shown as an <id:N>: memories, people and organizations get random IDs)
+  {
+    "memories": [
+      {
+        "id": "<id:1>",
+        "scope": "personal",
+        "agent": null,
+        "status": "active",
+        "type": "preference",
+        "content": "Prefers green tea in the morning",
+        "reviewOn": null,
+        "thisOrganizationOnly": false,
+        "savedIn": {
+          "id": "<id:2>",
+          "name": "Lab"
+        },
+        "source": "agent",
+        "sourceAgent": null,
+        "author": {
+          "id": "<id:3>",
+          "name": "Lab Administrator"
+        },
+        "version": 1,
+        "createdAt": "<unsettled>",
+        "updatedAt": "<unsettled>"
+      },
+      {
+        "id": "<id:4>",
+        "scope": "personal",
+        "agent": null,
+        "status": "active",
+        "type": "fact",
+        "content": "The morning standup is at 9:30",
+        "reviewOn": null,
+        "thisOrganizationOnly": false,
+        "savedIn": {
+          "id": "<id:2>",
+          "name": "Lab"
+        },
+        "source": "agent",
+        "sourceAgent": null,
+        "author": {
+          "id": "<id:3>",
+          "name": "Lab Administrator"
+        },
+        "version": 1,
+        "createdAt": "<unsettled>",
+        "updatedAt": "<unsettled>"
+      }
+    ],
+    "next": null
+  }
+
+→ GET /api/organizations/<organization>/memories?search=STANDUP
+  authorization: Bearer <this organization's token>
+← 200
+(createdAt is shown as <unsettled>: when a memory was saved differs every run)
+(updatedAt is shown as <unsettled>: when a memory last changed differs every run)
+(id is shown as an <id:N>: memories, people and organizations get random IDs)
+  {
+    "memories": [
+      {
+        "id": "<id:4>",
+        "scope": "personal",
+        "agent": null,
+        "status": "active",
+        "type": "fact",
+        "content": "The morning standup is at 9:30",
+        "reviewOn": null,
+        "thisOrganizationOnly": false,
+        "savedIn": {
+          "id": "<id:2>",
+          "name": "Lab"
+        },
+        "source": "agent",
+        "sourceAgent": null,
+        "author": {
+          "id": "<id:3>",
+          "name": "Lab Administrator"
+        },
+        "version": 1,
+        "createdAt": "<unsettled>",
+        "updatedAt": "<unsettled>"
+      }
+    ],
+    "next": null
+  }
+
+→ GET /api/organizations/<organization>/memories?search=100%25
+  authorization: Bearer <this organization's token>
+← 200
+(createdAt is shown as <unsettled>: when a memory was saved differs every run)
+(updatedAt is shown as <unsettled>: when a memory last changed differs every run)
+(id is shown as an <id:N>: memories, people and organizations get random IDs)
+  {
+    "memories": [],
+    "next": null
+  }
+
+→ PATCH /api/organizations/<organization>/memories/<id:1>
+  authorization: Bearer <this organization's token>
+  {
+    "version": 1,
+    "content": "Prefers black tea in the morning"
+  }
+← 200
+(createdAt is shown as <unsettled>: when a memory was saved differs every run)
+(updatedAt is shown as <unsettled>: when a memory last changed differs every run)
+(id is shown as an <id:N>: memories, people and organizations get random IDs)
+  {
+    "id": "<id:1>",
+    "scope": "personal",
+    "agent": null,
+    "status": "active",
+    "type": "preference",
+    "content": "Prefers black tea in the morning",
+    "reviewOn": null,
+    "thisOrganizationOnly": false,
+    "savedIn": {
+      "id": "<id:2>",
+      "name": "Lab"
+    },
+    "source": "agent",
+    "sourceAgent": null,
+    "author": {
+      "id": "<id:3>",
+      "name": "Lab Administrator"
+    },
+    "version": 2,
+    "createdAt": "<unsettled>",
+    "updatedAt": "<unsettled>"
+  }
+
+→ PATCH /api/organizations/<organization>/memories/<id:1>
+  authorization: Bearer <this organization's token>
+  {
+    "version": 1,
+    "content": "Prefers coffee"
+  }
+← 409
+(createdAt is shown as <unsettled>: when a memory was saved differs every run)
+(updatedAt is shown as <unsettled>: when a memory last changed differs every run)
+(id is shown as an <id:N>: memories, people and organizations get random IDs)
+  {
+    "_tag": "MemoryChanged",
+    "message": "This memory changed since you read it. Read it again, then repeat the change."
+  }
+
+→ GET /api/organizations/<organization>/memories/<id:1>/versions
+  authorization: Bearer <this organization's token>
+← 200
+(createdAt is shown as <unsettled>: when a memory was saved differs every run)
+(updatedAt is shown as <unsettled>: when a memory last changed differs every run)
+(id is shown as an <id:N>: memories, people and organizations get random IDs)
+  {
+    "versions": [
+      {
+        "version": 2,
+        "type": "preference",
+        "content": "Prefers black tea in the morning",
+        "reviewOn": null,
+        "source": "agent",
+        "sourceAgent": null,
+        "editor": {
+          "id": "<id:3>",
+          "name": "Lab Administrator"
+        },
+        "createdAt": "<unsettled>"
+      },
+      {
+        "version": 1,
+        "type": "preference",
+        "content": "Prefers green tea in the morning",
+        "reviewOn": null,
+        "source": "agent",
+        "sourceAgent": null,
+        "editor": {
+          "id": "<id:3>",
+          "name": "Lab Administrator"
+        },
+        "createdAt": "<unsettled>"
+      }
+    ]
+  }
+
+→ DELETE /api/organizations/<organization>/memories/<id:1>
+  authorization: Bearer <this organization's token>
+← 200
+(createdAt is shown as <unsettled>: when a memory was saved differs every run)
+(updatedAt is shown as <unsettled>: when a memory last changed differs every run)
+(id is shown as an <id:N>: memories, people and organizations get random IDs)
+  {
+    "id": "<id:1>"
+  }
+
+→ GET /api/organizations/<organization>/memories/<id:1>/versions
+  authorization: Bearer <this organization's token>
+← 404
+(createdAt is shown as <unsettled>: when a memory was saved differs every run)
+(updatedAt is shown as <unsettled>: when a memory last changed differs every run)
+(id is shown as an <id:N>: memories, people and organizations get random IDs)
+  {
+    "_tag": "MemoryNotFound",
+    "message": "No such memory. It may have been deleted, or it belongs to another person, agent or organization."
+  }
+
+→ GET /api/organizations/<organization>/memories
+  authorization: Bearer <this organization's token>
+← 200
+(createdAt is shown as <unsettled>: when a memory was saved differs every run)
+(updatedAt is shown as <unsettled>: when a memory last changed differs every run)
+(id is shown as an <id:N>: memories, people and organizations get random IDs)
+  {
+    "memories": [
+      {
+        "id": "<id:4>",
+        "scope": "personal",
+        "agent": null,
+        "status": "active",
+        "type": "fact",
+        "content": "The morning standup is at 9:30",
+        "reviewOn": null,
+        "thisOrganizationOnly": false,
+        "savedIn": {
+          "id": "<id:2>",
+          "name": "Lab"
+        },
+        "source": "agent",
+        "sourceAgent": null,
+        "author": {
+          "id": "<id:3>",
+          "name": "Lab Administrator"
+        },
+        "version": 1,
+        "createdAt": "<unsettled>",
+        "updatedAt": "<unsettled>"
+      }
+    ],
+    "next": null
+  }
+
+→ GET /api/organizations/<organization>/memories/export
+  authorization: Bearer <this organization's token>
+← 200
+(createdAt is shown as <unsettled>: when a memory was saved differs every run)
+(updatedAt is shown as <unsettled>: when a memory last changed differs every run)
+(id is shown as an <id:N>: memories, people and organizations get random IDs)
+  {
+    "memories": [
+      {
+        "id": "<id:4>",
+        "scope": "personal",
+        "agent": null,
+        "status": "active",
+        "type": "fact",
+        "content": "The morning standup is at 9:30",
+        "reviewOn": null,
+        "thisOrganizationOnly": false,
+        "savedIn": {
+          "id": "<id:2>",
+          "name": "Lab"
+        },
+        "source": "agent",
+        "sourceAgent": null,
+        "author": {
+          "id": "<id:3>",
+          "name": "Lab Administrator"
+        },
+        "version": 1,
+        "createdAt": "<unsettled>",
+        "updatedAt": "<unsettled>"
+      }
+    ]
+  }
+

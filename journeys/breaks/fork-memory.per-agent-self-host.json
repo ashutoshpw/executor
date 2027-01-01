@@ -1,0 +1,4 @@
+{
+  "fails": "transcript",
+  "why": "An agent that gives its name finds every agent's private notes, not only its own."
+}

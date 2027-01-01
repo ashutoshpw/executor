@@ -40,41 +40,9 @@ const insightsBlocked = (
 ): ReadonlyArray<Blocked> =>
   surfaces.flatMap((surface) => behaviors.map((behavior) => ({ behavior, surface, seam })));
 
-const memoryNotRunOnSelfHost =
-  "not yet proven: the same pages, handlers, tables and rules run on self-host as on Cloud, where fork-memory.* and fork-memory-web.* prove this, but a self-host journey starts the product in Docker and none has been recorded for memory yet";
-
 const hostedWeb = ["cloud-web", "self-host-web"] as const;
 
 export const forkBlocked: ReadonlyArray<Blocked> = [
-  ...insightsBlocked(
-    ["self-host-web"],
-    [
-      "activity.fork-memory/manage-page",
-      "activity.fork-memory/export-page",
-      "activity.fork-memory/agents-page",
-      "activity.fork-memory/organization-page-off",
-      "activity.fork-memory/organization-page-settings",
-      "activity.fork-memory/organization-page-review",
-    ],
-    memoryNotRunOnSelfHost,
-  ),
-  ...insightsBlocked(
-    ["self-host-api"],
-    [
-      "activity.fork-memory/save-and-find",
-      "activity.fork-memory/correct-and-look-back",
-      "activity.fork-memory/outdated-change",
-      "activity.fork-memory/delete",
-      "activity.fork-memory/private-to-person",
-      "activity.fork-memory/private-to-agent",
-      "activity.fork-memory/follows-person",
-      "activity.fork-memory/organization-off",
-      "activity.fork-memory/organization-review",
-      "activity.fork-memory/organization-off-keeps",
-      "activity.fork-memory/no-secrets",
-    ],
-    memoryNotRunOnSelfHost,
-  ),
   {
     behavior: "apps.source/move-provider",
     surface: "self-host-api",

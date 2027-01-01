@@ -1,0 +1,4 @@
+{
+  "fails": "shared",
+  "why": "A member is offered Edit on an approved organization memory, which the server refuses."
+}

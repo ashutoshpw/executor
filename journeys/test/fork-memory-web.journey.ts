@@ -20,71 +20,72 @@ const fillMemory = async (page: Page, open: string, content: string, confirm: st
   await page.getByRole("listitem").filter({ hasText: content }).waitFor();
 };
 
-journey(managePage, ({ web, hosted }) =>
-  Effect.gen(function* () {
-    yield* openSignedIn(web, hosted, pathIn(hosted, "/memory"));
-    yield* web.act("see the Personal tab", (page) =>
-      page.getByRole("heading", { name: "No personal memories yet" }).waitFor(),
-    );
-    yield* web.checkpoint("empty");
-    yield* web.act("add two memories", async (page) => {
-      await fillMemory(page, "Add memory", "Prefers green tea in the morning", "Save");
-      await fillMemory(page, "Add memory", "The standup is at 9:30", "Save");
-    });
-    yield* web.act("search for tea", async (page) => {
-      await page.getByRole("searchbox", { name: "Search memories" }).fill("tea");
-      await page.getByRole("main").getByRole("button", { name: "Search", exact: true }).click();
-      await page
-        .getByRole("listitem")
-        .filter({ hasText: "standup" })
-        .waitFor({ state: "detached" });
-      await page.getByRole("listitem").filter({ hasText: "green tea" }).waitFor();
-    });
-    const found = yield* web.checkpoint("found");
-    expect(found).toContain("Prefers green tea in the morning");
-    expect(found).not.toContain("standup");
-
-    yield* web.act("correct it and open its versions", async (page) => {
-      await fillMemory(
-        page,
-        "Edit Prefers green tea in the morning",
-        "Prefers black tea in the morning",
-        "Save",
+for (const declaration of [managePage.selfHost, managePage.cloud])
+  journey(declaration, ({ web, hosted }) =>
+    Effect.gen(function* () {
+      yield* openSignedIn(web, hosted, pathIn(hosted, "/memory"));
+      yield* web.act("see the Personal tab", (page) =>
+        page.getByRole("heading", { name: "No personal memories yet" }).waitFor(),
       );
-      await page
-        .getByRole("button", { name: "Versions of Prefers black tea in the morning" })
-        .click();
-      await page.getByRole("dialog").getByText("Prefers green tea in the morning").waitFor();
-    });
-    const versions = yield* web.checkpoint("versions");
-    expect(versions.indexOf("black tea")).toBeLessThan(versions.indexOf("green tea"));
+      yield* web.checkpoint("empty");
+      yield* web.act("add two memories", async (page) => {
+        await fillMemory(page, "Add memory", "Prefers green tea in the morning", "Save");
+        await fillMemory(page, "Add memory", "The standup is at 9:30", "Save");
+      });
+      yield* web.act("search for tea", async (page) => {
+        await page.getByRole("searchbox", { name: "Search memories" }).fill("tea");
+        await page.getByRole("main").getByRole("button", { name: "Search", exact: true }).click();
+        await page
+          .getByRole("listitem")
+          .filter({ hasText: "standup" })
+          .waitFor({ state: "detached" });
+        await page.getByRole("listitem").filter({ hasText: "green tea" }).waitFor();
+      });
+      const found = yield* web.checkpoint("found");
+      expect(found).toContain("Prefers green tea in the morning");
+      expect(found).not.toContain("standup");
 
-    let file = "";
-    yield* web.act("close the versions, clear the search and export", async (page) => {
-      await page.getByRole("dialog").getByRole("button", { name: "Close" }).first().click();
-      await page.getByRole("searchbox", { name: "Search memories" }).fill("");
-      await page.getByRole("listitem").filter({ hasText: "standup" }).waitFor();
-      const downloading = page.waitForEvent("download");
-      await page.getByRole("button", { name: "Export" }).click();
-      const download = await downloading;
-      expect(download.suggestedFilename()).toBe("executor-personal-memories.json");
-      file = await readFile(await download.path(), "utf8");
-    });
-    expect(file).toContain("Prefers black tea in the morning");
-    expect(file).toContain("The standup is at 9:30");
-    yield* web.checkpoint("exported");
+      yield* web.act("correct it and open its versions", async (page) => {
+        await fillMemory(
+          page,
+          "Edit Prefers green tea in the morning",
+          "Prefers black tea in the morning",
+          "Save",
+        );
+        await page
+          .getByRole("button", { name: "Versions of Prefers black tea in the morning" })
+          .click();
+        await page.getByRole("dialog").getByText("Prefers green tea in the morning").waitFor();
+      });
+      const versions = yield* web.checkpoint("versions");
+      expect(versions.indexOf("black tea")).toBeLessThan(versions.indexOf("green tea"));
 
-    yield* web.act("delete the tea memory", async (page) => {
-      await page.getByRole("button", { name: "Delete Prefers black tea in the morning" }).click();
-      await page.getByRole("dialog").getByRole("button", { name: "Delete memory" }).click();
-      await page.getByRole("dialog").waitFor({ state: "detached" });
-      await page.getByRole("listitem").filter({ hasText: "standup" }).waitFor();
-    });
-    const deleted = yield* web.checkpoint("deleted");
-    expect(deleted).not.toContain("tea in the morning");
-    expect(deleted).toContain("The standup is at 9:30");
-  }),
-);
+      let file = "";
+      yield* web.act("close the versions, clear the search and export", async (page) => {
+        await page.getByRole("dialog").getByRole("button", { name: "Close" }).first().click();
+        await page.getByRole("searchbox", { name: "Search memories" }).fill("");
+        await page.getByRole("listitem").filter({ hasText: "standup" }).waitFor();
+        const downloading = page.waitForEvent("download");
+        await page.getByRole("button", { name: "Export" }).click();
+        const download = await downloading;
+        expect(download.suggestedFilename()).toBe("executor-personal-memories.json");
+        file = await readFile(await download.path(), "utf8");
+      });
+      expect(file).toContain("Prefers black tea in the morning");
+      expect(file).toContain("The standup is at 9:30");
+      yield* web.checkpoint("exported");
+
+      yield* web.act("delete the tea memory", async (page) => {
+        await page.getByRole("button", { name: "Delete Prefers black tea in the morning" }).click();
+        await page.getByRole("dialog").getByRole("button", { name: "Delete memory" }).click();
+        await page.getByRole("dialog").waitFor({ state: "detached" });
+        await page.getByRole("listitem").filter({ hasText: "standup" }).waitFor();
+      });
+      const deleted = yield* web.checkpoint("deleted");
+      expect(deleted).not.toContain("tea in the morning");
+      expect(deleted).toContain("The standup is at 9:30");
+    }),
+  );
 
 const note = (person: HostedVisitor, agent: string, content: string) =>
   Effect.gen(function* () {
@@ -100,80 +101,82 @@ const note = (person: HostedVisitor, agent: string, content: string) =>
     expect(saved.status).toBe(200);
   }).pipe(Effect.orDie);
 
-journey(agentsPage, ({ web, hosted }) =>
-  Effect.gen(function* () {
-    yield* note(hosted, "Claude Code", "Run the type checker before the tests");
-    yield* note(hosted, "Cursor", "Open the preview after a style change");
-    yield* openSignedIn(web, hosted, pathIn(hosted, "/memory"));
-    yield* web.act("open the Agents tab", async (page) => {
-      await page.getByRole("tab", { name: "Agents" }).click();
-      await page.getByRole("listitem").filter({ hasText: "type checker" }).waitFor();
-    });
-    const listed = yield* web.checkpoint("listed");
-    expect(listed).toContain("For claude-code");
-    expect(listed).toContain("For cursor");
-    yield* web.act("choose claude-code", async (page) => {
-      await page.getByRole("combobox", { name: "Filter by agent" }).click();
-      await page.getByRole("option", { name: "claude-code" }).click();
-      await page
-        .getByRole("listitem")
-        .filter({ hasText: "preview" })
-        .waitFor({ state: "detached" });
-      await page.getByRole("listitem").filter({ hasText: "type checker" }).waitFor();
-    });
-    const filtered = yield* web.checkpoint("filtered");
-    expect(filtered).toContain("Run the type checker before the tests");
-    expect(filtered).not.toContain("Open the preview after a style change");
-  }),
-);
+for (const declaration of [agentsPage.selfHost, agentsPage.cloud])
+  journey(declaration, ({ web, hosted }) =>
+    Effect.gen(function* () {
+      yield* note(hosted, "Claude Code", "Run the type checker before the tests");
+      yield* note(hosted, "Cursor", "Open the preview after a style change");
+      yield* openSignedIn(web, hosted, pathIn(hosted, "/memory"));
+      yield* web.act("open the Agents tab", async (page) => {
+        await page.getByRole("tab", { name: "Agents" }).click();
+        await page.getByRole("listitem").filter({ hasText: "type checker" }).waitFor();
+      });
+      const listed = yield* web.checkpoint("listed");
+      expect(listed).toContain("For claude-code");
+      expect(listed).toContain("For cursor");
+      yield* web.act("choose claude-code", async (page) => {
+        await page.getByRole("combobox", { name: "Filter by agent" }).click();
+        await page.getByRole("option", { name: "claude-code" }).click();
+        await page
+          .getByRole("listitem")
+          .filter({ hasText: "preview" })
+          .waitFor({ state: "detached" });
+        await page.getByRole("listitem").filter({ hasText: "type checker" }).waitFor();
+      });
+      const filtered = yield* web.checkpoint("filtered");
+      expect(filtered).toContain("Run the type checker before the tests");
+      expect(filtered).not.toContain("Open the preview after a style change");
+    }),
+  );
 
 const suggestion = "Releases go out on Tuesdays";
 
-journey(organizationPage, ({ web, hosted }) =>
-  Effect.gen(function* () {
-    const member = yield* hosted.invitee(yield* hosted.invite("member"), { join: true });
-    const organizationTab = "/memory?tab=organization";
-    yield* openSignedIn(web, member, pathIn(member, organizationTab));
-    yield* web.act("see that it is off", (page) =>
-      page.getByRole("heading", { name: "Organization memory is off" }).waitFor(),
-    );
-    const off = yield* web.checkpoint("off");
-    expect(off).toContain("An owner or admin can turn it on in Settings.");
-    expect(off).not.toMatch(/button "(?:Add|Suggest)/u);
+for (const declaration of [organizationPage.selfHost, organizationPage.cloud])
+  journey(declaration, ({ web, hosted }) =>
+    Effect.gen(function* () {
+      const member = yield* hosted.invitee(yield* hosted.invite("member"), { join: true });
+      const organizationTab = "/memory?tab=organization";
+      yield* openSignedIn(web, member, pathIn(member, organizationTab));
+      yield* web.act("see that it is off", (page) =>
+        page.getByRole("heading", { name: "Organization memory is off" }).waitFor(),
+      );
+      const off = yield* web.checkpoint("off");
+      expect(off).toContain("An owner or admin can turn it on in Settings.");
+      expect(off).not.toMatch(/button "(?:Add|Suggest)/u);
 
-    yield* openSignedIn(web, hosted, pathIn(hosted, "/settings?tab=memory"));
-    yield* web.act("turn it on and save", async (page) => {
-      await page.getByRole("checkbox", { name: "Organization memory" }).click();
-      await page.getByRole("button", { name: "Save" }).click();
-      await page.getByText("Saved", { exact: true }).waitFor();
-    });
-    const on = yield* web.checkpoint("turned-on");
-    expect(on).toContain('checkbox "Organization memory" [checked]');
+      yield* openSignedIn(web, hosted, pathIn(hosted, "/settings?tab=memory"));
+      yield* web.act("turn it on and save", async (page) => {
+        await page.getByRole("checkbox", { name: "Organization memory" }).click();
+        await page.getByRole("button", { name: "Save" }).click();
+        await page.getByText("Saved", { exact: true }).waitFor();
+      });
+      const on = yield* web.checkpoint("turned-on");
+      expect(on).toContain('checkbox "Organization memory" [checked]');
 
-    yield* openSignedIn(web, member, pathIn(member, organizationTab));
-    yield* web.act("suggest a memory", (page) =>
-      fillMemory(page, "Suggest a memory", suggestion, "Suggest"),
-    );
-    const suggested = yield* web.checkpoint("suggested");
-    expect(suggested).toContain('list "Your suggestions"');
+      yield* openSignedIn(web, member, pathIn(member, organizationTab));
+      yield* web.act("suggest a memory", (page) =>
+        fillMemory(page, "Suggest a memory", suggestion, "Suggest"),
+      );
+      const suggested = yield* web.checkpoint("suggested");
+      expect(suggested).toContain('list "Your suggestions"');
 
-    yield* openSignedIn(web, hosted, pathIn(hosted, organizationTab));
-    yield* web.act("see the suggestion", (page) =>
-      page.getByRole("button", { name: `Approve ${suggestion}` }).waitFor(),
-    );
-    const waiting = yield* web.checkpoint("waiting");
-    expect(waiting).toContain('list "Waiting for approval"');
-    yield* web.act("approve it", async (page) => {
-      await page.getByRole("button", { name: `Approve ${suggestion}` }).click();
-      await page.getByRole("list", { name: "Shared with every member" }).waitFor();
-    });
+      yield* openSignedIn(web, hosted, pathIn(hosted, organizationTab));
+      yield* web.act("see the suggestion", (page) =>
+        page.getByRole("button", { name: `Approve ${suggestion}` }).waitFor(),
+      );
+      const waiting = yield* web.checkpoint("waiting");
+      expect(waiting).toContain('list "Waiting for approval"');
+      yield* web.act("approve it", async (page) => {
+        await page.getByRole("button", { name: `Approve ${suggestion}` }).click();
+        await page.getByRole("list", { name: "Shared with every member" }).waitFor();
+      });
 
-    yield* openSignedIn(web, member, pathIn(member, organizationTab));
-    yield* web.act("see it shared", (page) =>
-      page.getByRole("list", { name: "Shared with every member" }).waitFor(),
-    );
-    const shared = yield* web.checkpoint("shared");
-    expect(shared).toContain(suggestion);
-    expect(shared).not.toMatch(/button "(?:Edit|Delete|Approve|Reject)/u);
-  }),
-);
+      yield* openSignedIn(web, member, pathIn(member, organizationTab));
+      yield* web.act("see it shared", (page) =>
+        page.getByRole("list", { name: "Shared with every member" }).waitFor(),
+      );
+      const shared = yield* web.checkpoint("shared");
+      expect(shared).toContain(suggestion);
+      expect(shared).not.toMatch(/button "(?:Edit|Delete|Approve|Reject)/u);
+    }),
+  );
