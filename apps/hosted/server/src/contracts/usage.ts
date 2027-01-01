@@ -47,6 +47,8 @@ export interface UsageToolCall {
   readonly arguments?: string;
 
   readonly response?: string;
+
+  readonly resultCount?: number;
 }
 
 export const UsageTotals = Schema.Struct({

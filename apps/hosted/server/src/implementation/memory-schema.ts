@@ -18,6 +18,7 @@ export const migrateMemories = Effect.gen(function* () {
     status text not null default 'active' check (status in ('active', 'suggested')),
     type text not null check (type in ('preference', 'fact', 'decision', 'procedure')),
     content text not null,
+    topic text,
     review_on date,
     source text not null check (source in ('dashboard', 'agent')),
     source_agent text,
@@ -44,6 +45,7 @@ export const migrateMemories = Effect.gen(function* () {
     version integer not null,
     type text not null,
     content text not null,
+    topic text,
     review_on date,
     source text not null,
     source_agent text,
@@ -53,4 +55,5 @@ export const migrateMemories = Effect.gen(function* () {
   )`;
   yield* sql`create index if not exists hosted_memory_versions_editor
     on hosted_memory_versions (editor_user_id) where editor_user_id is not null`;
+  yield* sql`alter table hosted_usage_tool_calls add column if not exists result_count integer`;
 });

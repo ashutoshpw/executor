@@ -166,11 +166,13 @@ The retired `e2e/` scenarios covered these fork behaviours; port them as journey
 - `reachable` in `implementation/memories.ts` is the only access rule. Every read and write
   goes through it.
 - `recordToolCall` (`usage.ts`) never records what `memories.*` tools are sent or answer, because
-  owners and admins read Tasks. Keep this if upstream starts storing arguments in its own log.
+  owners and admins read Tasks. It stores only how many memories a search returned
+  (`result_count`). Keep this if upstream starts storing arguments in its own log.
 - Migration step 30, `memories` (`memory-schema.ts`), belongs to the fork. Both hosted ledger
   planners run it after steps 28 and 29 (an upstream-origin ledger past step 15 has no 29). Like
   step 28 it ships in two releases: the first only accepts the row, the next adds the step.
-  Deploy the first before the second, so the second can be rolled back.
+  Deploy the first before the second, so the second can be rolled back. It also adds
+  `hosted_usage_tool_calls.result_count`, and the `topic` columns that nothing uses yet.
 - The skill agents load (`SKILL.md`) has a Remember section, with the detail in `memory.md`.
   Expect a conflict there when upstream edits the skill, which has a 48-line limit.
 - Proven on Cloud and self-host by `fork-memory.*` and by the memory endpoints in both
