@@ -1971,11 +1971,11 @@ export const invariants = {
       "../../apps/hosted/self-host/src/implementation/auth-options.ts",
     ],
   },
-  "hosted-usage-records-step-recorded-is-accepted-untouched": {
+  "hosted-usage-records-step-recorded-gains-only-memories": {
     file: "ci/test/hosted-migration-ledgers.test.ts",
-    rule: "A hosted database whose migration ledger already records the usage records step as 28, after a complete fork, older fork or upstream ledger, is accepted by the planner and changes nothing: the ledger keeps every row it had, no earlier step runs again and the data stays.",
+    rule: "A hosted database whose migration ledger already records the usage records step as 28 and the account access defaults as 29, after a complete fork, older fork or upstream ledger, gains row 30, memories, and the memory tables, and nothing else: every earlier row, table and kept record stays, and no earlier step runs again.",
     whyNoSurface:
-      "Only a build that ships the step writes that row; the build that must tolerate it is the earlier release an operator rolls back to, and no driver can start a product over a database left by a later release.",
+      "Only the release before memories leaves that ledger, and no driver can start a product over a database an earlier release left behind.",
     imports: [
       "@effect/platform-node/NodeServices",
       "@executor-js/hosted-server/migrations",

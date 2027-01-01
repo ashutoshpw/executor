@@ -1,0 +1,159 @@
+→ POST /api/organizations/<organization>/memories
+  authorization: Bearer <this organization's token>
+  {
+    "scope": "personal",
+    "content": "The staging key is in the team vault"
+  }
+← 200
+(createdAt is shown as <unsettled>: when a memory was saved differs every run)
+(updatedAt is shown as <unsettled>: when a memory last changed differs every run)
+(id is shown as an <id:N>: memories, people and organizations get random IDs)
+  {
+    "id": "<id:1>",
+    "scope": "personal",
+    "agent": null,
+    "status": "active",
+    "type": "fact",
+    "content": "The staging key is in the team vault",
+    "reviewOn": null,
+    "thisOrganizationOnly": false,
+    "savedIn": {
+      "id": "<id:2>",
+      "name": "<team>"
+    },
+    "source": "agent",
+    "sourceAgent": null,
+    "author": {
+      "id": "<id:3>",
+      "name": ""
+    },
+    "version": 1,
+    "createdAt": "<unsettled>",
+    "updatedAt": "<unsettled>"
+  }
+
+→ POST /api/organizations/<organization>/memories
+  authorization: Bearer <this organization's token>
+  {
+    "scope": "personal",
+    "content": "The key is <id:4>"
+  }
+← 400
+(createdAt is shown as <unsettled>: when a memory was saved differs every run)
+(updatedAt is shown as <unsettled>: when a memory last changed differs every run)
+(id is shown as an <id:N>: memories, people and organizations get random IDs)
+  {
+    "_tag": "MemoryHasSecret",
+    "message": "This looks like it contains a password, key or token. Memories cannot hold credentials; remove it and save again."
+  }
+
+→ PATCH /api/organizations/<organization>/memories/<id:1>
+  authorization: Bearer <this organization's token>
+  {
+    "version": 1,
+    "content": "The key is <id:4>"
+  }
+← 400
+(createdAt is shown as <unsettled>: when a memory was saved differs every run)
+(updatedAt is shown as <unsettled>: when a memory last changed differs every run)
+(id is shown as an <id:N>: memories, people and organizations get random IDs)
+  {
+    "_tag": "MemoryHasSecret",
+    "message": "This looks like it contains a password, key or token. Memories cannot hold credentials; remove it and save again."
+  }
+
+→ POST /api/organizations/<organization>/memories
+  authorization: Bearer <this organization's token>
+  {
+    "scope": "personal",
+    "content": "Send Authorization: Bearer abcdef0123456789"
+  }
+← 400
+(createdAt is shown as <unsettled>: when a memory was saved differs every run)
+(updatedAt is shown as <unsettled>: when a memory last changed differs every run)
+(id is shown as an <id:N>: memories, people and organizations get random IDs)
+  {
+    "_tag": "MemoryHasSecret",
+    "message": "This looks like it contains a password, key or token. Memories cannot hold credentials; remove it and save again."
+  }
+
+→ PATCH /api/organizations/<organization>/memories/<id:1>
+  authorization: Bearer <this organization's token>
+  {
+    "version": 1,
+    "content": "Send Authorization: Bearer abcdef0123456789"
+  }
+← 400
+(createdAt is shown as <unsettled>: when a memory was saved differs every run)
+(updatedAt is shown as <unsettled>: when a memory last changed differs every run)
+(id is shown as an <id:N>: memories, people and organizations get random IDs)
+  {
+    "_tag": "MemoryHasSecret",
+    "message": "This looks like it contains a password, key or token. Memories cannot hold credentials; remove it and save again."
+  }
+
+→ POST /api/organizations/<organization>/memories
+  authorization: Bearer <this organization's token>
+  {
+    "scope": "personal",
+    "content": "Connect to postgres://admin:hunter2@db.example.com/app"
+  }
+← 400
+(createdAt is shown as <unsettled>: when a memory was saved differs every run)
+(updatedAt is shown as <unsettled>: when a memory last changed differs every run)
+(id is shown as an <id:N>: memories, people and organizations get random IDs)
+  {
+    "_tag": "MemoryHasSecret",
+    "message": "This looks like it contains a password, key or token. Memories cannot hold credentials; remove it and save again."
+  }
+
+→ PATCH /api/organizations/<organization>/memories/<id:1>
+  authorization: Bearer <this organization's token>
+  {
+    "version": 1,
+    "content": "Connect to postgres://admin:hunter2@db.example.com/app"
+  }
+← 400
+(createdAt is shown as <unsettled>: when a memory was saved differs every run)
+(updatedAt is shown as <unsettled>: when a memory last changed differs every run)
+(id is shown as an <id:N>: memories, people and organizations get random IDs)
+  {
+    "_tag": "MemoryHasSecret",
+    "message": "This looks like it contains a password, key or token. Memories cannot hold credentials; remove it and save again."
+  }
+
+→ GET /api/organizations/<organization>/memories
+  authorization: Bearer <this organization's token>
+← 200
+(createdAt is shown as <unsettled>: when a memory was saved differs every run)
+(updatedAt is shown as <unsettled>: when a memory last changed differs every run)
+(id is shown as an <id:N>: memories, people and organizations get random IDs)
+  {
+    "memories": [
+      {
+        "id": "<id:1>",
+        "scope": "personal",
+        "agent": null,
+        "status": "active",
+        "type": "fact",
+        "content": "The staging key is in the team vault",
+        "reviewOn": null,
+        "thisOrganizationOnly": false,
+        "savedIn": {
+          "id": "<id:2>",
+          "name": "<team>"
+        },
+        "source": "agent",
+        "sourceAgent": null,
+        "author": {
+          "id": "<id:3>",
+          "name": ""
+        },
+        "version": 1,
+        "createdAt": "<unsettled>",
+        "updatedAt": "<unsettled>"
+      }
+    ],
+    "next": null
+  }
+

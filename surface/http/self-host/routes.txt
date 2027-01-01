@@ -1,5 +1,5 @@
-# Every HTTP route the self-hosted server serves to requests for its product host: 186 routes,
-# 157 of them typed endpoints described in the API group file of the same name.
+# Every HTTP route the self-hosted server serves to requests for its product host: 196 routes,
+# 167 of them typed endpoints described in the API group file of the same name.
 # Recorded from the router table of a real in-process boot on a fresh data directory, by `bun run surface`.
 # Who gets in: each route got one request with no credentials, cookies or Origin header (`anonymous`),
 # and each GET, HEAD or any-method route also got one request as each of these callers: signed-in member, organization API key.
@@ -64,6 +64,9 @@ DELETE /api/organizations/:organization/files/:handle  router middleware layers 
 DELETE /api/organizations/:organization/groups/:group  anonymous: rejected 403 Forbidden
 DELETE /api/organizations/:organization/groups/:group  endpoint groups.remove
 DELETE /api/organizations/:organization/groups/:group  router middleware layers 6
+DELETE /api/organizations/:organization/memories/:memory  anonymous: rejected 403 Forbidden
+DELETE /api/organizations/:organization/memories/:memory  endpoint memories.delete
+DELETE /api/organizations/:organization/memories/:memory  router middleware layers 6
 DELETE /api/organizations/:organization/oauth-clients/:client  anonymous: rejected 403 Forbidden
 DELETE /api/organizations/:organization/oauth-clients/:client  endpoint oauthClients.remove
 DELETE /api/organizations/:organization/oauth-clients/:client  router middleware layers 6
@@ -450,6 +453,31 @@ GET /api/organizations/:organization/mcp-connections  endpoint mcpConnections.li
 GET /api/organizations/:organization/mcp-connections  organization API key: admitted 200
 GET /api/organizations/:organization/mcp-connections  router middleware layers 6
 GET /api/organizations/:organization/mcp-connections  signed-in member: admitted 200
+GET /api/organizations/:organization/memories  anonymous: rejected 401 Unauthorized
+GET /api/organizations/:organization/memories  endpoint memories.search
+GET /api/organizations/:organization/memories  organization API key: admitted 200
+GET /api/organizations/:organization/memories  router middleware layers 6
+GET /api/organizations/:organization/memories  signed-in member: admitted 200
+GET /api/organizations/:organization/memories/:memory/versions  anonymous: rejected 401 Unauthorized
+GET /api/organizations/:organization/memories/:memory/versions  endpoint memories.versions
+GET /api/organizations/:organization/memories/:memory/versions  organization API key: admitted 400 RequestInvalid
+GET /api/organizations/:organization/memories/:memory/versions  router middleware layers 6
+GET /api/organizations/:organization/memories/:memory/versions  signed-in member: admitted 400 RequestInvalid
+GET /api/organizations/:organization/memories/agents  anonymous: rejected 401 Unauthorized
+GET /api/organizations/:organization/memories/agents  endpoint memories.agents
+GET /api/organizations/:organization/memories/agents  organization API key: rejected 403 Forbidden
+GET /api/organizations/:organization/memories/agents  router middleware layers 6
+GET /api/organizations/:organization/memories/agents  signed-in member: admitted 200
+GET /api/organizations/:organization/memories/export  anonymous: rejected 401 Unauthorized
+GET /api/organizations/:organization/memories/export  endpoint memories.export
+GET /api/organizations/:organization/memories/export  organization API key: admitted 200
+GET /api/organizations/:organization/memories/export  router middleware layers 6
+GET /api/organizations/:organization/memories/export  signed-in member: admitted 200
+GET /api/organizations/:organization/memories/settings  anonymous: rejected 401 Unauthorized
+GET /api/organizations/:organization/memories/settings  endpoint memories.settings
+GET /api/organizations/:organization/memories/settings  organization API key: admitted 200
+GET /api/organizations/:organization/memories/settings  router middleware layers 6
+GET /api/organizations/:organization/memories/settings  signed-in member: admitted 200
 GET /api/organizations/:organization/oauth-clients  anonymous: rejected 401 Unauthorized
 GET /api/organizations/:organization/oauth-clients  endpoint oauthClients.list
 GET /api/organizations/:organization/oauth-clients  organization API key: admitted 200
@@ -591,6 +619,9 @@ PATCH /api/organizations/:organization/apps/:app/schedules/:name/copies/:copy  r
 PATCH /api/organizations/:organization/groups/:group  anonymous: rejected 403 Forbidden
 PATCH /api/organizations/:organization/groups/:group  endpoint groups.update
 PATCH /api/organizations/:organization/groups/:group  router middleware layers 6
+PATCH /api/organizations/:organization/memories/:memory  anonymous: rejected 403 Forbidden
+PATCH /api/organizations/:organization/memories/:memory  endpoint memories.update
+PATCH /api/organizations/:organization/memories/:memory  router middleware layers 6
 PATCH /api/organizations/:organization/oauth-clients/:client  anonymous: rejected 403 Forbidden
 PATCH /api/organizations/:organization/oauth-clients/:client  endpoint oauthClients.update
 PATCH /api/organizations/:organization/oauth-clients/:client  router middleware layers 6
@@ -729,6 +760,12 @@ POST /api/organizations/:organization/mcp-connections  router middleware layers 
 POST /api/organizations/:organization/mcp-connections/:connection/revoke  anonymous: rejected 403 Forbidden
 POST /api/organizations/:organization/mcp-connections/:connection/revoke  endpoint mcpConnections.revoke
 POST /api/organizations/:organization/mcp-connections/:connection/revoke  router middleware layers 6
+POST /api/organizations/:organization/memories  anonymous: rejected 403 Forbidden
+POST /api/organizations/:organization/memories  endpoint memories.save
+POST /api/organizations/:organization/memories  router middleware layers 6
+POST /api/organizations/:organization/memories/:memory/review  anonymous: rejected 403 Forbidden
+POST /api/organizations/:organization/memories/:memory/review  endpoint memories.review
+POST /api/organizations/:organization/memories/:memory/review  router middleware layers 6
 POST /api/organizations/:organization/oauth-clients  anonymous: rejected 403 Forbidden
 POST /api/organizations/:organization/oauth-clients  endpoint oauthClients.register
 POST /api/organizations/:organization/oauth-clients  router middleware layers 6
@@ -774,6 +811,9 @@ PUT /api/organizations/:organization/files  router middleware layers 6
 PUT /api/organizations/:organization/mcp-connections/:connection  anonymous: rejected 403 Forbidden
 PUT /api/organizations/:organization/mcp-connections/:connection  endpoint mcpConnections.update
 PUT /api/organizations/:organization/mcp-connections/:connection  router middleware layers 6
+PUT /api/organizations/:organization/memories/settings  anonymous: rejected 403 Forbidden
+PUT /api/organizations/:organization/memories/settings  endpoint memories.updateSettings
+PUT /api/organizations/:organization/memories/settings  router middleware layers 6
 PUT /api/organizations/:organization/task-insights-settings  anonymous: rejected 403 Forbidden
 PUT /api/organizations/:organization/task-insights-settings  endpoint taskInsightsSettings.update
 PUT /api/organizations/:organization/task-insights-settings  router middleware layers 6

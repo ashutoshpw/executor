@@ -42,6 +42,7 @@ import { HostedWebhooks } from "./webhooks.ts";
 import { HostedTools } from "./tools.ts";
 import { HostedSkills } from "./skills.ts";
 import { HostedFeedback } from "./feedback.ts";
+import { HostedMemories } from "./memories.ts";
 import { HostedUsage } from "./usage.ts";
 import { HostedToolCalls } from "./tool-call-log.ts";
 
@@ -192,6 +193,7 @@ export const HostedApi = HttpApi.make("executor-hosted")
     HostedAppData,
     HostedMcpConnections,
     HostedFeedback,
+    HostedMemories,
     HostedUsage,
     HostedTasks,
     HostedTaskInsightsSettings,

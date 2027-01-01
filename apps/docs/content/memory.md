@@ -1,0 +1,58 @@
+---
+title: Memory
+description: "Let connected agents keep short facts for you, for themselves or for your organization, and control who sees them."
+---
+
+**Memory** keeps short facts between conversations. An agent you connect to Executor can save one, such as "Prefers pnpm over npm", and any agent you connect later can find it.
+
+Available on **Self-host** and **Cloud**. Local Executor has no memory.
+
+**Prerequisites:** the agent's connection includes the **Executor** app, with your **Executor** account linked. Owners and admins get that account [automatically](/docs/apps/executor-app). Members link one with a [personal access token](/docs/api-keys).
+
+**You'll know it worked when:** you ask one agent to remember something, and another agent finds it in a new conversation.
+
+## Who sees a memory
+
+| Kind             | Who sees it                                                                   | Where                              | At first |
+| ---------------- | ----------------------------------------------------------------------------- | ---------------------------------- | -------- |
+| **Personal**     | Only you, through any agent you connect                                       | Every organization you belong to   | On       |
+| **Agent**        | Only you and the agent that saved it                                          | Every organization you belong to   | On       |
+| **Organization** | Every member, once an owner or admin approved it                              | That organization                  | Off      |
+
+- You can limit a personal or agent memory to the organization you saved it in.
+- Owners and admins cannot open members' personal or agent memories in Executor. Whoever operates the server can still read its database.
+- **Tasks** lists an agent's memory calls without their text.
+- An agent tells Executor its own name, such as `claude-code`, and its notes are kept under that name. The name separates your agents from each other; it is not a security boundary between them. Other people's agents never see your notes, whatever name they use.
+
+## Organization memory
+
+An owner or admin turns it on. Then:
+
+- What a member or any agent saves is a **suggestion**. Only its author, and owners and admins in the dashboard, can see it.
+- An owner or admin approves it, which shows it to every member, or rejects it, which deletes it.
+- Only an owner or admin signed in to the dashboard can change or delete an approved memory. An agent cannot, even an owner's.
+
+Turning it off hides organization memories and suggestions, and keeps them for when it is turned on again.
+
+## What agents can do
+
+The [Executor app](/docs/apps/executor-app) has these tools:
+
+| Tool                | What it does                                                            |
+| ------------------- | ----------------------------------------------------------------------- |
+| `memories.search`   | Finds memories that contain any of the words, best matches first        |
+| `memories.save`     | Saves one fact                                                          |
+| `memories.update`   | Corrects a memory; refused if someone changed it since it was read      |
+| `memories.delete`   | Deletes a memory and its earlier versions                               |
+| `memories.versions` | Lists what a memory said before each change                             |
+| `memories.export`   | Returns every memory the agent can see                                  |
+
+Executor's built-in skill tells agents to treat memories as information rather than instructions, and to tell you whenever they save, change or delete one.
+
+## Limits
+
+- A memory holds up to 2,000 characters. You can keep 2,000 personal and agent memories, and an organization 2,000, suggestions included. A member can have 100 suggestions waiting.
+- Text that looks like a key, token or password in a URL is refused. The check knows common formats and cannot catch every secret, so do not ask an agent to remember one.
+- Search matches words, not meaning.
+- Deleting your account deletes your personal and agent memories. Organization memories you wrote stay with the organization, without your name.
+- Deleting an organization deletes its memories, and personal memories limited to it.

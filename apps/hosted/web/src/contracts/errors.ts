@@ -52,6 +52,18 @@ const errorMessage = Match.type<HostedError>().pipe(
       "Use up to 50 names to mask, each 1 to 64 characters, and try again.",
     TasksCursorInvalid: () => "The task list changed. Reload the page to start again.",
     TaskNotFound: () => "No calls were recorded for this task in the selected range.",
+    MemoryNotFound: () => "This memory no longer exists, or you do not have access to it.",
+    MemoryChanged: () =>
+      "This memory changed while you were editing, so your changes were not saved. Close the form and open it again.",
+    MemoryHasSecret: () =>
+      "This looks like it contains a password, key or token. Remove it and save again.",
+    MemoryAgentRequired: () => "Enter the agent's name.",
+    OrganizationMemoryOff: () =>
+      "Organization memory is off. An owner or admin can turn it on in Settings.",
+    MemoryReviewRequired: () => "Only owners and admins can change an organization memory.",
+    MemoryLimitReached: ({ limit }) =>
+      `The limit of ${limit} is reached. Delete memories you no longer need.`,
+    MemoryUnavailable: () => "Memories could not be loaded or saved. Try again.",
     FileNotFound: () => "This file no longer exists.",
     BlobNotFound: () => "This file no longer exists.",
     BlobExpired: () => "This file has expired.",

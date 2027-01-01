@@ -1,0 +1,12 @@
+diff --git a/apps/hosted/server/src/implementation/memories.ts b/apps/hosted/server/src/implementation/memories.ts
+--- a/apps/hosted/server/src/implementation/memories.ts
++++ b/apps/hosted/server/src/implementation/memories.ts
+@@ -98,7 +98,7 @@
+       : sql`(m.scope <> 'agent' or m.agent = ${agent})`;
+   const suggestions = who.reviewer ? sql`true` : sql`m.author_user_id = ${user}`;
+   return sql`(
+-    (m.owner_user_id = ${user}
++    (m.owner_user_id is not null
+       and (m.only_organization_id is null or m.only_organization_id = ${organization})
+       and ${agents})
+     or (m.scope = 'organization' and m.only_organization_id = ${organization}

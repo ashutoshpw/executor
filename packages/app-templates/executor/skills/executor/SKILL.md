@@ -1,6 +1,6 @@
 ---
 name: executor
-description: Start here. What Executor is, how to find and call app tools with search, call and execute, when to build an app, and when to send feedback.
+description: Start here. What Executor is, how to find and call app tools with search, call and execute, when to build an app, what to remember, and when to send feedback.
 ---
 
 # Executor
@@ -35,14 +35,14 @@ Build an app when no existing app provides what the user needs. For known servic
 `organization.catalog({ query: { search: "gmail", limit: "20" } })` and install with `apps.install`
 or `apps.importCustom`. With a shell, deploy a source directory using `executor apps`; otherwise
 build through `execute`. Read `app-authoring` first, and `app-publishing` before publishing to Explore.
+Dashboard pages are under `/org/<slug>`, never bare `/apps/<id>`; prefer tool-returned URLs.
 
-## Dashboard links
+## Remember
 
-Every dashboard page is under `/org/<slug>`, such as `/org/<slug>/apps/<appId>`; bare `/apps/<id>`
-does not exist. Prefer tool-returned URLs; see the docs' "Dashboard URLs" table.
+On hosted Executor, `memories.search` finds what the user, you or the organization saved: search at
+the start of a task. Save lasting facts with `memories.save` and tell the user (`memory.md`).
 
 ## Send feedback
 
-Send `feedback.submit` when Executor gets in the user's way, fails, works especially well or the user
-has feedback. Before replying, check whether to report anything; be specific and never include
-credentials or user data (`feedback.md`).
+Before replying, send `feedback.submit` if Executor got in the user's way, failed, worked especially
+well or the user has feedback. Be specific; never include credentials or user data (`feedback.md`).

@@ -25,6 +25,7 @@ import {
   migrateTaskInsightsResponses,
 } from "./task-insights-schema.ts";
 import { migrateUsageRecords } from "./usage-schema.ts";
+import { migrateMemories } from "./memory-schema.ts";
 import {
   buildOAuthTokenIndexesConcurrently,
   migrateOAuthTokenIndexes,
@@ -209,6 +210,11 @@ const accountAccessDefaultsStep: PlannedMigration = {
 
 const memoriesId = 30;
 const memoriesName = "memories";
+const memoriesStep: PlannedMigration = {
+  id: memoriesId,
+  name: memoriesName,
+  effect: migrateMemories,
+};
 
 const upstreamDropNames = new Map([
   [14, "drop_account_groups"],
@@ -289,6 +295,7 @@ const makeUpstreamLedgerPlan = (
   steps.push(...forkSteps.filter((step) => !byId.has(step.id)));
   if (usageRecords === undefined) steps.push(usageRecordsStep);
   if (accountAccessDefaults === undefined && !byId.has(15)) steps.push(accountAccessDefaultsStep);
+  if (memories === undefined) steps.push(memoriesStep);
   return { prefix: hostedBaseMigrations, steps };
 };
 
@@ -387,6 +394,7 @@ const makeHostedMigrationPlan = (
     if (oauthTokenIndexes === undefined) steps.push({ id: 20, ...oauthTokenIndexesMigration });
     if (usageRecords === undefined) steps.push(usageRecordsStep);
     if (accountAccessDefaults === undefined) steps.push(accountAccessDefaultsStep);
+    if (memories === undefined) steps.push(memoriesStep);
     return { prefix: hostedForkPrefix, steps };
   }
 
@@ -420,7 +428,8 @@ const makeHostedMigrationPlan = (
         ...migration,
       }))
       .concat(usageRecords === undefined ? [usageRecordsStep] : [])
-      .concat(accountAccessDefaults === undefined ? [accountAccessDefaultsStep] : []),
+      .concat(accountAccessDefaults === undefined ? [accountAccessDefaultsStep] : [])
+      .concat(memories === undefined ? [memoriesStep] : []),
   };
 };
 

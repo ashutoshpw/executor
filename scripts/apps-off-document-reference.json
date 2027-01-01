@@ -162,7 +162,15 @@
         "BlobUpstreamFailedEncoded": "Fork-owned organization file transfer: the streamed upload and download routes declare the answers their handlers already send (upload 201 handle, Blob* refusals).",
         "BlobUnavailableEncoded": "Fork-owned organization file transfer: the streamed upload and download routes declare the answers their handlers already send (upload 201 handle, Blob* refusals).",
         "OrganizationForbiddenEncoded": "OrganizationForbidden gained the optional archived field, the name of the archived organization a bearer credential was refused for",
-        "OrganizationForbiddenWithReference": "OrganizationForbidden gained the optional archived field, the name of the archived organization a bearer credential was refused for"
+        "OrganizationForbiddenWithReference": "OrganizationForbidden gained the optional archived field, the name of the archived organization a bearer credential was refused for",
+        "MemoryAgentRequiredEncoded": "the MemoryAgentRequired answer of the fork's memory operations",
+        "MemoryChangedEncoded": "the MemoryChanged answer of the fork's memory operations",
+        "MemoryHasSecretEncoded": "the MemoryHasSecret answer of the fork's memory operations",
+        "MemoryLimitReachedEncoded": "the MemoryLimitReached answer of the fork's memory operations",
+        "MemoryNotFoundEncoded": "the MemoryNotFound answer of the fork's memory operations",
+        "MemoryReviewRequiredEncoded": "the MemoryReviewRequired answer of the fork's memory operations",
+        "MemoryUnavailableEncoded": "the MemoryUnavailable answer of the fork's memory operations",
+        "OrganizationMemoryOffEncoded": "the OrganizationMemoryOff answer of the fork's memory operations"
       },
       "operations": [
         "delete /api/organizations/{organization}/accounts/{account}",
@@ -175,6 +183,7 @@
         "delete /api/organizations/{organization}/archive",
         "delete /api/organizations/{organization}/files/{handle}",
         "delete /api/organizations/{organization}/groups/{group}",
+        "delete /api/organizations/{organization}/memories/{memory}",
         "delete /api/organizations/{organization}/oauth-clients/{client}",
         "delete /api/organizations/{organization}/webhook-setup/{app}/{subscription}",
         "get /api/context",
@@ -239,6 +248,11 @@
         "get /api/organizations/{organization}/inventory",
         "get /api/organizations/{organization}/mcp-agents",
         "get /api/organizations/{organization}/mcp-connections",
+        "get /api/organizations/{organization}/memories",
+        "get /api/organizations/{organization}/memories/agents",
+        "get /api/organizations/{organization}/memories/export",
+        "get /api/organizations/{organization}/memories/settings",
+        "get /api/organizations/{organization}/memories/{memory}/versions",
         "get /api/organizations/{organization}/oauth-clients",
         "get /api/organizations/{organization}/providers/{provider}/oauth/{method}/setup",
         "get /api/organizations/{organization}/resources",
@@ -257,6 +271,7 @@
         "patch /api/organizations/{organization}/apps/{app}/schedules/{name}",
         "patch /api/organizations/{organization}/apps/{app}/schedules/{name}/copies/{copy}",
         "patch /api/organizations/{organization}/groups/{group}",
+        "patch /api/organizations/{organization}/memories/{memory}",
         "patch /api/organizations/{organization}/oauth-clients/{client}",
         "post /api/oauth/callback/resolve",
         "post /api/organizations/{organization}/accounts/{account}/health",
@@ -300,6 +315,8 @@
         "post /api/organizations/{organization}/mcp-agents/{agent}/revoke",
         "post /api/organizations/{organization}/mcp-connections",
         "post /api/organizations/{organization}/mcp-connections/{connection}/revoke",
+        "post /api/organizations/{organization}/memories",
+        "post /api/organizations/{organization}/memories/{memory}/review",
         "post /api/organizations/{organization}/oauth-clients",
         "post /api/organizations/{organization}/scheduled-runs/{run}/approval",
         "post /api/organizations/{organization}/webhook-setup/{app}/{subscription}",
@@ -311,6 +328,7 @@
         "put /api/organizations/{organization}/blob-settings",
         "put /api/organizations/{organization}/files",
         "put /api/organizations/{organization}/mcp-connections/{connection}",
+        "put /api/organizations/{organization}/memories/settings",
         "put /api/organizations/{organization}/task-insights-settings"
       ],
       "operationsWhy": "each names one of the schemas above in its responses, or the optional hostDeployment field (part 1); no description differs from the base",
@@ -389,6 +407,22 @@
             "put /api/organizations/{organization}/archive"
           ],
           "why": "its error answers name OrganizationForbidden, which gained the optional archived field (the name of the archived organization a bearer credential was refused for); the archive and unarchive operations and the onboarding organizations' archivedAt are the fork's organization archive"
+        },
+        {
+          "name": "memory operations",
+          "in": [
+            "delete /api/organizations/{organization}/memories/{memory}",
+            "get /api/organizations/{organization}/memories",
+            "get /api/organizations/{organization}/memories/agents",
+            "get /api/organizations/{organization}/memories/export",
+            "get /api/organizations/{organization}/memories/settings",
+            "get /api/organizations/{organization}/memories/{memory}/versions",
+            "patch /api/organizations/{organization}/memories/{memory}",
+            "post /api/organizations/{organization}/memories",
+            "post /api/organizations/{organization}/memories/{memory}/review",
+            "put /api/organizations/{organization}/memories/settings"
+          ],
+          "why": "the fork's memory: new operations under /memories, which no existing operation names"
         }
       ],
       "deleteWhileOff": "the 409 NewFormatAppsOff answer to deleting an app deployed while new-format apps were on: only an installation that had the setting on can reach it, so today's product never sees it; with them off, local and self-host keep such an app (refusingNewFormat's held check, packages/sdk/src/contracts/apps-platform.ts) and refuse its removal until they are on again. Cloud's off executor has no such check, so its document lists no such answer",
@@ -436,7 +470,15 @@
         "BlobUpstreamFailedEncoded": "Fork-owned organization file transfer: the streamed upload and download routes declare the answers their handlers already send (upload 201 handle, Blob* refusals).",
         "BlobUnavailableEncoded": "Fork-owned organization file transfer: the streamed upload and download routes declare the answers their handlers already send (upload 201 handle, Blob* refusals).",
         "OrganizationForbiddenEncoded": "OrganizationForbidden gained the optional archived field, the name of the archived organization a bearer credential was refused for",
-        "OrganizationForbiddenWithReference": "OrganizationForbidden gained the optional archived field, the name of the archived organization a bearer credential was refused for"
+        "OrganizationForbiddenWithReference": "OrganizationForbidden gained the optional archived field, the name of the archived organization a bearer credential was refused for",
+        "MemoryAgentRequiredEncoded": "the MemoryAgentRequired answer of the fork's memory operations",
+        "MemoryChangedEncoded": "the MemoryChanged answer of the fork's memory operations",
+        "MemoryHasSecretEncoded": "the MemoryHasSecret answer of the fork's memory operations",
+        "MemoryLimitReachedEncoded": "the MemoryLimitReached answer of the fork's memory operations",
+        "MemoryNotFoundEncoded": "the MemoryNotFound answer of the fork's memory operations",
+        "MemoryReviewRequiredEncoded": "the MemoryReviewRequired answer of the fork's memory operations",
+        "MemoryUnavailableEncoded": "the MemoryUnavailable answer of the fork's memory operations",
+        "OrganizationMemoryOffEncoded": "the OrganizationMemoryOff answer of the fork's memory operations"
       },
       "operations": [
         "delete /api/organizations/{organization}",
@@ -450,6 +492,7 @@
         "delete /api/organizations/{organization}/archive",
         "delete /api/organizations/{organization}/files/{handle}",
         "delete /api/organizations/{organization}/groups/{group}",
+        "delete /api/organizations/{organization}/memories/{memory}",
         "delete /api/organizations/{organization}/oauth-clients/{client}",
         "delete /api/organizations/{organization}/webhook-setup/{app}/{subscription}",
         "get /api/context",
@@ -516,6 +559,11 @@
         "get /api/organizations/{organization}/inventory",
         "get /api/organizations/{organization}/mcp-agents",
         "get /api/organizations/{organization}/mcp-connections",
+        "get /api/organizations/{organization}/memories",
+        "get /api/organizations/{organization}/memories/agents",
+        "get /api/organizations/{organization}/memories/export",
+        "get /api/organizations/{organization}/memories/settings",
+        "get /api/organizations/{organization}/memories/{memory}/versions",
         "get /api/organizations/{organization}/oauth-clients",
         "get /api/organizations/{organization}/providers/{provider}/oauth/{method}/setup",
         "get /api/organizations/{organization}/removal",
@@ -537,6 +585,7 @@
         "patch /api/organizations/{organization}/apps/{app}/schedules/{name}",
         "patch /api/organizations/{organization}/apps/{app}/schedules/{name}/copies/{copy}",
         "patch /api/organizations/{organization}/groups/{group}",
+        "patch /api/organizations/{organization}/memories/{memory}",
         "patch /api/organizations/{organization}/oauth-clients/{client}",
         "post /api/oauth/callback/resolve",
         "post /api/onboarding/create",
@@ -584,6 +633,8 @@
         "post /api/organizations/{organization}/mcp-agents/{agent}/revoke",
         "post /api/organizations/{organization}/mcp-connections",
         "post /api/organizations/{organization}/mcp-connections/{connection}/revoke",
+        "post /api/organizations/{organization}/memories",
+        "post /api/organizations/{organization}/memories/{memory}/review",
         "post /api/organizations/{organization}/oauth-clients",
         "post /api/organizations/{organization}/scheduled-runs/{run}/approval",
         "post /api/organizations/{organization}/webhook-setup/{app}/{subscription}",
@@ -595,6 +646,7 @@
         "put /api/organizations/{organization}/blob-settings",
         "put /api/organizations/{organization}/files",
         "put /api/organizations/{organization}/mcp-connections/{connection}",
+        "put /api/organizations/{organization}/memories/settings",
         "put /api/organizations/{organization}/task-insights-settings"
       ],
       "operationsWhy": "each names one of the schemas above in its responses, or the optional hostDeployment field (part 1); no description differs from the base",
@@ -681,6 +733,22 @@
             "put /api/organizations/{organization}/archive"
           ],
           "why": "its error answers name OrganizationForbidden, which gained the optional archived field (the name of the archived organization a bearer credential was refused for); the archive and unarchive operations and the onboarding organizations' archivedAt are the fork's organization archive"
+        },
+        {
+          "name": "memory operations",
+          "in": [
+            "delete /api/organizations/{organization}/memories/{memory}",
+            "get /api/organizations/{organization}/memories",
+            "get /api/organizations/{organization}/memories/agents",
+            "get /api/organizations/{organization}/memories/export",
+            "get /api/organizations/{organization}/memories/settings",
+            "get /api/organizations/{organization}/memories/{memory}/versions",
+            "patch /api/organizations/{organization}/memories/{memory}",
+            "post /api/organizations/{organization}/memories",
+            "post /api/organizations/{organization}/memories/{memory}/review",
+            "put /api/organizations/{organization}/memories/settings"
+          ],
+          "why": "the fork's memory: new operations under /memories, which no existing operation names"
         }
       ],
       "accountRoutes": "the account routes listed above no longer name NewFormatAppAccounts among their errors: a new-format app is served through the app host instead of refused, which narrows these operations toward the base; the schema stays for the MCP connection refusal",
@@ -1669,6 +1737,16 @@
         "get /api/organizations/{organization}/mcp-agents": "ba7af6be2afd5cf402f7a53e7438672dcde4bf7bef1501129a5dd436ed6f6db1",
         "post /api/organizations/{organization}/mcp-agents/{agent}/revoke": "3a3e0110bfa2e2303668ca72022d4c76c3b4dc9791f6cbc2065e2bb0d69128e0",
         "post /api/organizations/{organization}/feedback": "ce9c4797339be8be59e16d8ca8c61782d752659e4702754bbafd0561a7bf1f79",
+        "get /api/organizations/{organization}/memories": "568069fbf097399c628b15e86fa0f9dc7e6487d55f224cb6a4dae5fb69935b40",
+        "post /api/organizations/{organization}/memories": "46acf7b3eff5a4bba29a4a343dd01e59d3ff3fcfd41964b02bf683f5f19d21a4",
+        "get /api/organizations/{organization}/memories/export": "ffdbdf9da4cc7f0571357613b2873980e720baf21e7b01974dfe17a0f81213c3",
+        "get /api/organizations/{organization}/memories/agents": "d106b11b360d17f9b36d9b6e1a65f001941e72283ed31482b64176040938140c",
+        "get /api/organizations/{organization}/memories/settings": "509c7d6906c4e196038d27a84d5ac64a132b72bf072134521ecb53b52aef0906",
+        "put /api/organizations/{organization}/memories/settings": "4740df3bbabf24b6eb8f35fb4e99ecde08c0ba4f030b885be6282b5126286d68",
+        "delete /api/organizations/{organization}/memories/{memory}": "b5e4bd066e5cea96459edde42a628ba043b2f75e7b7445b78eee317c2c69eb90",
+        "patch /api/organizations/{organization}/memories/{memory}": "f5007bef552d59d9717fccf4259575b4fb15610694f2c695d40376ef1cb2db29",
+        "get /api/organizations/{organization}/memories/{memory}/versions": "bd2c62cbdcc9669ed0ff883e3088ea09d7c68cd7d419cf0e8949903062825d2d",
+        "post /api/organizations/{organization}/memories/{memory}/review": "ed32f1fa34076d6b24b3acb1502d6496cb622339314ea93a7500229b8f6b21d7",
         "get /api/organizations/{organization}/usage": "37f01238d81fd07478514fc2ab84fc29d7199ae5e9523cb0e2daab806275c59c",
         "get /api/organizations/{organization}/tasks": "dfc1b25993fd56057e285ca7f733847c28d8515732985171f9dc79de11a8cf21",
         "get /api/organizations/{organization}/tasks/detail": "7adf009c72fae0ea792e5e3ed0017cd32c67c883afcc84cc220fe5168ad0713d",
@@ -1766,6 +1844,14 @@
         "GroupsUnavailableEncoded": "400373aea4f6c2a8e5ebe95e844e260e9c59aa21ae8ad4861f03ca35a6135035",
         "TaskNotFoundEncoded": "681ca330f4c9fc6c0910078f05e82a1791b12b964018fc17a28c38c90f43fe55",
         "TasksCursorInvalidEncoded": "b3119cb3849a79e898c8fcd01ec6b6aa5ab88b4e8042716509c092efef7c9bf6",
+        "MemoryChangedEncoded": "465dbf9e92cb50d7c18b25c6b70252671f8d9be2e1cd2cc9be5e155725024e79",
+        "MemoryNotFoundEncoded": "ea11197f6fa0c037fedc9a37e3e0cb2136faa2da1cb7a25c585830a65bc4df2e",
+        "MemoryUnavailableEncoded": "7c37fa12274342613883be627a13d0cc0bf2f3f46d6a7b3af56fa69650b10abd",
+        "MemoryReviewRequiredEncoded": "f00c998599f62b6d9312da03422d6ebda8a42e8b32bcdb3f0ef6c7929e56c1a1",
+        "MemoryHasSecretEncoded": "ec7c314b5f8ec458893a44c39ae39355a764be7b2a7d8338b17317bffc802bf3",
+        "MemoryLimitReachedEncoded": "d474f40241f0205d0286f7e428a42d64f9f791c7dbb0f00cce964e79fd993f51",
+        "MemoryAgentRequiredEncoded": "67a6809a964e7b040a10f87902c8aaf6fb63392e9b74c866b3bba58817152ac7",
+        "OrganizationMemoryOffEncoded": "74192544ba78deca2da8a279c530634546c919fd7d3124553b7627da48c16136",
         "FeedbackDisabledEncoded": "73ba7c9fa297c5fbcf862f71cd8c58a0bf6bad1b608254406436c0526b5d4784",
         "FeedbackUnavailableEncoded": "acb5cf97ee99ca47661c3a455af568f36c7b0f8c68a02c15f5d6c84cf9fe7107",
         "ConnectedAgentNotFoundEncoded": "1943506a937f60a171a92b35c7739fbb2c6315468cf01248ff51a8726ae7a0a7",
@@ -1861,7 +1947,7 @@
         "WebhookFailedEncoded": "f0692898d0ece22d5919fe670899327c061bdd45967f0c2c8ed2dab34b6d6362",
         "RequirementMismatchEncoded": "fb7614761fbb97d9c71cbb8be411be687dc9daa403c9fd2d9b5ec37bb9db44f8"
       },
-      "rest": "51edc29531e6836880ad33426bc8e4b8e33ca8c9e9385666e7d1968fd4ef7147"
+      "rest": "811f62636b82f846cadb885b2c13cc8d0e5770f8b23cf2bc8fe53084f7a7ed73"
     },
     "cloud": {
       "operations": {
@@ -1972,6 +2058,16 @@
         "get /api/organizations/{organization}/mcp-agents": "ba7af6be2afd5cf402f7a53e7438672dcde4bf7bef1501129a5dd436ed6f6db1",
         "post /api/organizations/{organization}/mcp-agents/{agent}/revoke": "3a3e0110bfa2e2303668ca72022d4c76c3b4dc9791f6cbc2065e2bb0d69128e0",
         "post /api/organizations/{organization}/feedback": "ce9c4797339be8be59e16d8ca8c61782d752659e4702754bbafd0561a7bf1f79",
+        "get /api/organizations/{organization}/memories": "568069fbf097399c628b15e86fa0f9dc7e6487d55f224cb6a4dae5fb69935b40",
+        "post /api/organizations/{organization}/memories": "46acf7b3eff5a4bba29a4a343dd01e59d3ff3fcfd41964b02bf683f5f19d21a4",
+        "get /api/organizations/{organization}/memories/export": "ffdbdf9da4cc7f0571357613b2873980e720baf21e7b01974dfe17a0f81213c3",
+        "get /api/organizations/{organization}/memories/agents": "d106b11b360d17f9b36d9b6e1a65f001941e72283ed31482b64176040938140c",
+        "get /api/organizations/{organization}/memories/settings": "509c7d6906c4e196038d27a84d5ac64a132b72bf072134521ecb53b52aef0906",
+        "put /api/organizations/{organization}/memories/settings": "4740df3bbabf24b6eb8f35fb4e99ecde08c0ba4f030b885be6282b5126286d68",
+        "delete /api/organizations/{organization}/memories/{memory}": "b5e4bd066e5cea96459edde42a628ba043b2f75e7b7445b78eee317c2c69eb90",
+        "patch /api/organizations/{organization}/memories/{memory}": "f5007bef552d59d9717fccf4259575b4fb15610694f2c695d40376ef1cb2db29",
+        "get /api/organizations/{organization}/memories/{memory}/versions": "bd2c62cbdcc9669ed0ff883e3088ea09d7c68cd7d419cf0e8949903062825d2d",
+        "post /api/organizations/{organization}/memories/{memory}/review": "ed32f1fa34076d6b24b3acb1502d6496cb622339314ea93a7500229b8f6b21d7",
         "get /api/organizations/{organization}/usage": "37f01238d81fd07478514fc2ab84fc29d7199ae5e9523cb0e2daab806275c59c",
         "get /api/organizations/{organization}/tasks": "dfc1b25993fd56057e285ca7f733847c28d8515732985171f9dc79de11a8cf21",
         "get /api/organizations/{organization}/tasks/detail": "7adf009c72fae0ea792e5e3ed0017cd32c67c883afcc84cc220fe5168ad0713d",
@@ -2091,6 +2187,14 @@
         "GroupsUnavailableEncoded": "400373aea4f6c2a8e5ebe95e844e260e9c59aa21ae8ad4861f03ca35a6135035",
         "TaskNotFoundEncoded": "681ca330f4c9fc6c0910078f05e82a1791b12b964018fc17a28c38c90f43fe55",
         "TasksCursorInvalidEncoded": "b3119cb3849a79e898c8fcd01ec6b6aa5ab88b4e8042716509c092efef7c9bf6",
+        "MemoryChangedEncoded": "465dbf9e92cb50d7c18b25c6b70252671f8d9be2e1cd2cc9be5e155725024e79",
+        "MemoryNotFoundEncoded": "ea11197f6fa0c037fedc9a37e3e0cb2136faa2da1cb7a25c585830a65bc4df2e",
+        "MemoryUnavailableEncoded": "7c37fa12274342613883be627a13d0cc0bf2f3f46d6a7b3af56fa69650b10abd",
+        "MemoryReviewRequiredEncoded": "f00c998599f62b6d9312da03422d6ebda8a42e8b32bcdb3f0ef6c7929e56c1a1",
+        "MemoryHasSecretEncoded": "ec7c314b5f8ec458893a44c39ae39355a764be7b2a7d8338b17317bffc802bf3",
+        "MemoryLimitReachedEncoded": "d474f40241f0205d0286f7e428a42d64f9f791c7dbb0f00cce964e79fd993f51",
+        "MemoryAgentRequiredEncoded": "67a6809a964e7b040a10f87902c8aaf6fb63392e9b74c866b3bba58817152ac7",
+        "OrganizationMemoryOffEncoded": "74192544ba78deca2da8a279c530634546c919fd7d3124553b7627da48c16136",
         "FeedbackDisabledEncoded": "73ba7c9fa297c5fbcf862f71cd8c58a0bf6bad1b608254406436c0526b5d4784",
         "FeedbackUnavailableEncoded": "acb5cf97ee99ca47661c3a455af568f36c7b0f8c68a02c15f5d6c84cf9fe7107",
         "ConnectedAgentNotFoundEncoded": "1943506a937f60a171a92b35c7739fbb2c6315468cf01248ff51a8726ae7a0a7",
@@ -2181,7 +2285,7 @@
         "WebhookFailedEncoded": "f0692898d0ece22d5919fe670899327c061bdd45967f0c2c8ed2dab34b6d6362",
         "RequirementMismatchEncoded": "fb7614761fbb97d9c71cbb8be411be687dc9daa403c9fd2d9b5ec37bb9db44f8"
       },
-      "rest": "886ef6e6195409c0c020b49484b055d47c5fd149369acba7ea67eb3781477e1b"
+      "rest": "587a0f0cce5064a2bff161a80107f51a3ba9f552aa0513aea7e7c4c001570e7d"
     }
   }
 }

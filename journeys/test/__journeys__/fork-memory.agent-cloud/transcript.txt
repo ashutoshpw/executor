@@ -1,0 +1,120 @@
+→ initialize
+← {"name":"Executor","version":"0.1.0"}
+
+→ tools/call call
+  {
+    "calls": {
+      "path": "tools.executor.memories.save",
+      "input": {
+        "body": {
+          "scope": "personal",
+          "content": "The user's cat is called Biscuit"
+        }
+      }
+    },
+    "taskId": "REMEMBER-1"
+  }
+← ok
+  {
+    "status": "completed",
+    "execution": {
+      "ok": true,
+      "value": {
+        "path": "tools.executor.memories.save",
+        "ok": true,
+        "value": {
+          "id": "<id:1>",
+          "scope": "personal",
+          "agent": null,
+          "status": "active",
+          "type": "fact",
+          "content": "The user's cat is called Biscuit",
+          "reviewOn": null,
+          "thisOrganizationOnly": false,
+          "savedIn": {
+            "id": "<organization>",
+            "name": "<team>"
+          },
+          "source": "agent",
+          "sourceAgent": null,
+          "author": {
+            "id": "<id:2>",
+            "name": ""
+          },
+          "version": 1,
+          "createdAt": "<time>",
+          "updatedAt": "<time>"
+        }
+      },
+      "toolCalls": [
+        {
+          "name": "tools.executor.memories.save",
+          "outcome": "success",
+          "durationMs": "<duration>"
+        }
+      ]
+    },
+    "unavailableApps": []
+  }
+
+→ tools/call call
+  {
+    "calls": {
+      "path": "tools.executor.memories.search",
+      "input": {
+        "query": {
+          "search": "cat",
+          "agent": "claude-code"
+        }
+      }
+    },
+    "taskId": "REMEMBER-1"
+  }
+← ok
+  {
+    "status": "completed",
+    "execution": {
+      "ok": true,
+      "value": {
+        "path": "tools.executor.memories.search",
+        "ok": true,
+        "value": {
+          "memories": [
+            {
+              "id": "<id:1>",
+              "scope": "personal",
+              "agent": null,
+              "status": "active",
+              "type": "fact",
+              "content": "The user's cat is called Biscuit",
+              "reviewOn": null,
+              "thisOrganizationOnly": false,
+              "savedIn": {
+                "id": "<organization>",
+                "name": "<team>"
+              },
+              "source": "agent",
+              "sourceAgent": null,
+              "author": {
+                "id": "<id:2>",
+                "name": ""
+              },
+              "version": 1,
+              "createdAt": "<time>",
+              "updatedAt": "<time>"
+            }
+          ],
+          "next": null
+        }
+      },
+      "toolCalls": [
+        {
+          "name": "tools.executor.memories.search",
+          "outcome": "success",
+          "durationMs": "<duration>"
+        }
+      ]
+    },
+    "unavailableApps": []
+  }
+

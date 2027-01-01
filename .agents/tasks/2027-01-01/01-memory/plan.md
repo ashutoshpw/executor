@@ -1,6 +1,6 @@
 # Memory for people, agents and organizations
 
-Status: PR 1 in progress. Approved by the owner on 2027-01-01.
+Status: PR 1 open (#26), PR 2 in review, PR 3 next. Approved by the owner on 2027-01-01.
 
 ## Goal
 
@@ -23,6 +23,8 @@ manage all of them in the web UI.
 - Tasks must not record the text of memory tool calls, because admins can read Tasks.
 - Nothing personal becomes organization memory automatically.
 - Turning organization memory off hides its entries and keeps them.
+- An agent sends its own name; the Executor app calls the API with the user's key, so the server
+  cannot see which agent asked. The name separates one user's agents and is not a security boundary.
 - Text matching the credential patterns Tasks masks is refused.
 - Deleting a memory deletes its history. Deleting a user or organization deletes theirs.
 - One fact per record, with type, author, source, status and review date. Edits name the

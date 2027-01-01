@@ -19,7 +19,7 @@ The app exposes management tools and skills on all targets, while authentication
 
 - **Managed API key:** on Cloud and Self-host, Executor automatically creates and links a managed API key named `Executor app (created automatically)` for eligible organization owners and admins (on Cloud, verified email is also required; Self-host does not require email verification). The key is scoped to that user and organization and checked against their role. With that account linked on the default **Executor** app, Executor injects the organization header and path parameter default automatically so callers do not need to pass the organization ID manually.
 - **Automatic key renewal.** After an HTTP `401`, Executor can replace an eligible managed key if the old key record is gone and the account still matches the managed link. If a failed call reports that access was restored, check for earlier effects before deciding whether to retry.
-- **Tools available:** covers `apps`, `appAccounts`, `accounts`, `skills`, `tools`, `schedules`, `webhooks`, `workflows`, `appData`, `organization`, `groups`, `oauthClients`, `mcpConnections`, `toolCalls`, `context.get` (returns your current `organization`, `slug`, `role`, and `gitOrigins`), and `feedback.submit`.
+- **Tools available:** covers `apps`, `appAccounts`, `accounts`, `skills`, `tools`, `schedules`, `webhooks`, `workflows`, `appData`, `organization`, `groups`, `oauthClients`, `mcpConnections`, `toolCalls`, `context.get` (returns your current `organization`, `slug`, `role`, and `gitOrigins`), [`memories`](/docs/memory), and `feedback.submit`.
 
 ### Local
 

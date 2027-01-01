@@ -48,17 +48,17 @@ instructions 029: (`/org/<slug>/apps/add`) for published apps and remote MCP ser
 instructions 030: `organization.catalog({ query: { search: "gmail", limit: "20" } })` and install with `apps.install`
 instructions 031: or `apps.importCustom`. With a shell, deploy a source directory using `executor apps`; otherwise
 instructions 032: build through `execute`. Read `app-authoring` first, and `app-publishing` before publishing to Explore.
-instructions 033: 
-instructions 034: ## Dashboard links
-instructions 035: 
-instructions 036: Every dashboard page is under `/org/<slug>`, such as `/org/<slug>/apps/<appId>`; bare `/apps/<id>`
-instructions 037: does not exist. Prefer tool-returned URLs; see the docs' "Dashboard URLs" table.
-instructions 038: 
-instructions 039: ## Send feedback
-instructions 040: 
-instructions 041: Send `feedback.submit` when Executor gets in the user's way, fails, works especially well or the user
-instructions 042: has feedback. Before replying, check whether to report anything; be specific and never include
-instructions 043: credentials or user data (`feedback.md`).
+instructions 033: Dashboard pages are under `/org/<slug>`, never bare `/apps/<id>`; prefer tool-returned URLs.
+instructions 034: 
+instructions 035: ## Remember
+instructions 036: 
+instructions 037: On hosted Executor, `memories.search` finds what the user, you or the organization saved: search at
+instructions 038: the start of a task. Save lasting facts with `memories.save` and tell the user (`memory.md`).
+instructions 039: 
+instructions 040: ## Send feedback
+instructions 041: 
+instructions 042: Before replying, send `feedback.submit` if Executor got in the user's way, failed, worked especially
+instructions 043: well or the user has feedback. Be specific; never include credentials or user data (`feedback.md`).
 negotiated protocol "2025-03-26"  [only model at 2025-03-26; browser at 2025-03-26; automatic at 2025-03-26]
 negotiated protocol "2025-06-18"  [only at 2025-06-18]
 negotiated protocol "2025-11-25"  [only model at 2025-11-25; native at 2025-11-25, 2025-03-26; browser at 2025-11-25; automatic at 2025-11-25]

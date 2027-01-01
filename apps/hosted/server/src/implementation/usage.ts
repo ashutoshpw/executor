@@ -8,6 +8,7 @@ import { CurrentMcpGrant } from "../contracts/mcp.ts";
 import { HostedExecutor } from "../contracts/executor.ts";
 import { CurrentOrganization } from "../contracts/organization.ts";
 import { patGrantOf } from "./pat-grants.ts";
+import { HostedMemories } from "../contracts/memories.ts";
 import { CurrentUsage, usageFailure } from "../contracts/product-analytics.ts";
 import { CurrentApiKey, UsageStore, type UsageOutcome } from "../contracts/usage.ts";
 import { recordingSettings } from "./task-insights-settings.ts";
@@ -22,6 +23,17 @@ const sourceLabels: Record<string, string> = {
   schedule: "Schedule",
   workflow: "Workflow",
 };
+
+/**
+ * Owners and admins read recorded calls, and a memory can be private to one person, so what a
+ * memory tool is sent and answers is never recorded. Matched by name in every app: the Executor
+ * app can be installed under any app ID.
+ */
+const withheldTools = new Set(
+  Object.keys(HostedMemories.endpoints).map(
+    (endpoint) => `${HostedMemories.identifier}.${endpoint}`,
+  ),
+);
 
 export const recordToolCall = (call: {
   readonly appId: string | undefined;
@@ -66,7 +78,9 @@ export const recordToolCall = (call: {
             ];
     const task = yield* CurrentTask;
     const organizationId = organization.value.organization;
-    const response = call.response;
+    const unrecorded = withheldTools.has(toolName);
+    const response = unrecorded ? undefined : call.response;
+    const input = unrecorded ? undefined : call.arguments;
     const record = (storedResponse: string | undefined, args: string | undefined) =>
       store.record({
         at: new Date(call.startedAt ?? Date.now()),
@@ -87,7 +101,7 @@ export const recordToolCall = (call: {
         ...(storedResponse === undefined ? {} : { response: storedResponse }),
       });
 
-    if (task === undefined || (call.arguments === undefined && response === undefined))
+    if (task === undefined || (input === undefined && response === undefined))
       return yield* record(undefined, undefined);
     const initialSettings = yield* store.withRecordingLock(
       organizationId,
@@ -96,7 +110,7 @@ export const recordToolCall = (call: {
         if (response !== undefined && settings.recordResponses) return settings;
         const args =
           settings.recordArguments === true
-            ? storedArguments(call.arguments, settings.extraMaskedKeys)
+            ? storedArguments(input, settings.extraMaskedKeys)
             : undefined;
         yield* record(undefined, args);
         return undefined;
@@ -126,7 +140,7 @@ export const recordToolCall = (call: {
           const current = yield* recordingSettings(organizationId);
           const args =
             current.recordArguments === true
-              ? storedArguments(call.arguments, current.extraMaskedKeys)
+              ? storedArguments(input, current.extraMaskedKeys)
               : undefined;
           let storedResponse: string | undefined;
           if (current.recordResponses) {

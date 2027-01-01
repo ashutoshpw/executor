@@ -1,0 +1,11 @@
+diff --git a/apps/hosted/server/src/implementation/memories.ts b/apps/hosted/server/src/implementation/memories.ts
+--- a/apps/hosted/server/src/implementation/memories.ts
++++ b/apps/hosted/server/src/implementation/memories.ts
+@@ -99,7 +99,6 @@
+   const suggestions = who.reviewer ? sql`true` : sql`m.author_user_id = ${user}`;
+   return sql`(
+     (m.owner_user_id = ${user}
+-      and (m.only_organization_id is null or m.only_organization_id = ${organization})
+       and ${agents})
+     or (m.scope = 'organization' and m.only_organization_id = ${organization}
+       and ${organizationMemoryOn(who)}

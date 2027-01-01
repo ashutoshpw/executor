@@ -264,6 +264,7 @@ export default defineConfig({
           "/organizations/members",
           "/organizations/groups",
           "/organizations/settings",
+          "/memory",
           "/cloud/billing",
           "/account",
           "/activity",

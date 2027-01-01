@@ -104,6 +104,7 @@ const nameOf = (layout: Layout) => {
   );
   known.set(28, "usage_records");
   known.set(29, "account_access_defaults");
+  known.set(30, "memories");
   return (id: number) => known.get(id) ?? `unknown ${id}`;
 };
 
@@ -111,10 +112,10 @@ const finishedLedger = (layout: Layout, applied: number) => {
   const ids = new Set(ledgerAt(layout, applied).map((row) => row.id));
   const planned =
     layout === "fork"
-      ? [10, 11, 12, 13, 14, 15, 16, 17, 18, 20, 28, 29]
+      ? [10, 11, 12, 13, 14, 15, 16, 17, 18, 20, 28, 29, 30]
       : layout === "origin"
-        ? [16, 18, 19, 20, 28, 29]
-        : [11, 13, 21, 22, 23, 24, 25, 26, 27, 28, 29];
+        ? [16, 18, 19, 20, 28, 29, 30]
+        : [11, 13, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30];
   for (const id of planned) ids.add(id);
   const name = nameOf(layout);
   return [...ids].toSorted((a, b) => a - b).map((id) => `${id}_${name(id)}`);
@@ -220,6 +221,12 @@ const kept = Effect.gen(function* () {
   };
 });
 
+const memoryTables = [
+  "hosted_memory_versions",
+  "hosted_memories",
+  "hosted_organization_memory_settings",
+];
+
 const leftBehind = (rows: ReadonlyArray<Step>) =>
   Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient;
@@ -237,6 +244,8 @@ const leftBehind = (rows: ReadonlyArray<Step>) =>
       yield* sql`drop table hosted_organization_setting_audit`;
     }
     if (!recorded.has("usage_records")) yield* sql`drop table if exists hosted_usage_tool_calls`;
+    if (!recorded.has("memories"))
+      for (const table of memoryTables) yield* sql.unsafe(`drop table if exists ${table}`);
     if (!recorded.has("oauth_token_indexes"))
       for (const index of tokenIndexes) yield* sql.unsafe(`drop index if exists "${index}"`);
     yield* sql`delete from private_hosted_migrations`;
@@ -360,6 +369,7 @@ tests(declarations, {
                     "hosted_organization_blob_settings",
                     "hosted_organization_task_settings",
                     "hosted_organization_setting_audit",
+                    ...memoryTables,
                   ],
                   present,
                 ),
@@ -369,7 +379,7 @@ tests(declarations, {
           expect(upgraded.outcome).toEqual("upgraded");
           expect(upgraded.names).toEqual(finishedLedger(layout, applied));
           expect(upgraded.tokens).toEqual(tokenIndexes.map(() => true));
-          expect(upgraded.tables).toEqual([true, true, true, true, true, true]);
+          expect(upgraded.tables).toEqual(Array.from({ length: 9 }, () => true));
           const recorded = new Set(start.map((row) => row.name));
           expect(upgraded.kept).toEqual({
             groups: ["group-kept"],
@@ -397,17 +407,32 @@ tests(declarations, {
       ),
     { runs: 12, mustReach: [...layouts], setup: template },
   ),
-  "usage-records-step-recorded-is-accepted-untouched": property(
+  "usage-records-step-recorded-gains-only-memories": property(
     { layout: Schema.Literals(layouts) },
     ({ layout }, { reached, setup }) =>
       withNodeServices(
         Effect.gen(function* () {
           reached(layout);
-          yield* acceptedUntouched(yield* copyOfTemplate(setup), [
-            ...ledgerAt(layout, chains[layout].later.length),
-            step(28, "usage_records"),
-            step(29, "account_access_defaults"),
-          ]);
+          const directory = yield* copyOfTemplate(setup);
+          yield* onDatabase(
+            directory,
+            leftBehind([
+              ...ledgerAt(layout, chains[layout].later.length),
+              step(28, "usage_records"),
+              step(29, "account_access_defaults"),
+            ]),
+          );
+          const state = Effect.gen(function* () {
+            return { rows: yield* ledger, kept: yield* kept, tables: yield* tables };
+          });
+          const before = yield* onDatabase(directory, state);
+          const outcome = yield* onDatabase(directory, attempt);
+          const after = yield* onDatabase(directory, state);
+          expect(outcome).toEqual("upgraded");
+          expect(after.rows.slice(0, -1)).toEqual(before.rows);
+          expect(after.rows.at(-1)).toMatchObject({ migration_id: 30, name: "memories" });
+          expect(after.kept).toEqual(before.kept);
+          expect(after.tables).toEqual([...before.tables, ...memoryTables].toSorted());
         }),
       ),
     { runs: 6, mustReach: [...layouts], setup: template },

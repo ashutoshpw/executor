@@ -76,6 +76,7 @@ import { feature as desktopRunLocally } from "./desktop/run-locally.ts";
 import { feature as desktopUpdates } from "./desktop/updates.ts";
 import { feature as forkFiles } from "./apps/fork-files.ts";
 import { feature as forkTaskInsights } from "./activity/fork-task-insights.ts";
+import { feature as forkMemory } from "./activity/fork-memory.ts";
 import { feature as forkUsageInsights } from "./activity/fork-usage-insights.ts";
 import { feature as forkOwnCatalog } from "./publishing/fork-own-catalog.ts";
 import { feature as forkAppsSkills } from "./skills/fork-apps-skills.ts";
@@ -155,7 +156,7 @@ export const featureMap: FeatureMap = {
     connectionsStdio,
     forkArchivedOrganization,
   ],
-  activity: [activityToolCalls, forkTaskInsights, forkUsageInsights],
+  activity: [activityToolCalls, forkTaskInsights, forkUsageInsights, forkMemory],
   desktop: [
     desktopAccounts,
     desktopAppPermissions,

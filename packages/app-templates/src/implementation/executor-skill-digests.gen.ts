@@ -17,8 +17,9 @@ export const executorSkillDigests: Readonly<Record<string, string>> = {
   "app-authoring/workflows.md": "96f6e59d62314916d8a06f7063e5966ba506340cfff82c2648166006d0058669",
   "app-publishing/SKILL.md": "6cac5d90ca82e2f5e83141ac39250051205317d2398af2658cf0a7eeab3ca87e",
   "code-mode/SKILL.md": "f1243c3690a1dcd8ee4ae3a018df1633a96593c91b92592113e1ab0e061d6565",
-  "executor/SKILL.md": "198435c842ba36239cd3a28891c8ea57e6e1835d877c202ebd8cf5e0f08ec1d0",
+  "executor/SKILL.md": "d34a62a11e6de4a31d0284c17e03b26c80a542e0d51dd9aef85fbe5db65ff1e8",
   "executor/dashboard.md": "f83ff38e33a402c1cb5584ae69414341a612905b4e9103ee28d9c9070c85c72a",
   "executor/feedback.md": "11397bd260917e5a21e92897a19368d0426bf5944a7c081adc2c061d1ea797cd",
-  "executor/files.md": "0d5e6b1d35d942e1cb631aef97b5f8960933d74ee0ca07d7470fa152ac7ea411"
+  "executor/files.md": "0d5e6b1d35d942e1cb631aef97b5f8960933d74ee0ca07d7470fa152ac7ea411",
+  "executor/memory.md": "2b9b6eba5248e12839497c6530656a611f325af868c6bd975b910adc777dbda2"
 };
