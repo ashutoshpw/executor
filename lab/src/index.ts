@@ -44,6 +44,7 @@ export type { CloudInstance, CloudOptions, CloudStandInName } from "./contracts/
 export { cloudTemplateName, createCloudTemplate, startCloud } from "./implementation/cloud.ts";
 export { hostedHost, signInCloudByEmail, type HostedSession } from "./implementation/hosted.ts";
 export { callsRecorded, type RecordedApp } from "./implementation/tool-calls-recorded.ts";
+export { executorAppReady } from "./implementation/executor-app-ready.ts";
 export {
   actAtStandIn,
   mintOAuthClient,

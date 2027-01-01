@@ -71,7 +71,7 @@
     "updatedAt": "<unsettled>"
   }
 
-→ GET /api/organizations/second-aa4af447f833/memories
+→ GET /api/organizations/second/memories
   (no authorization header)
   cookie: <the person's session cookie>
   origin: http://<loopback>

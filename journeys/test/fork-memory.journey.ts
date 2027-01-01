@@ -224,7 +224,7 @@ for (const declaration of [secondOrganization.selfHost, secondOrganization.cloud
         content: "Their desk is on the third floor",
         thisOrganizationOnly: true,
       });
-      const second = `second-${hosted.unique}`;
+      const second = declaration.instance === "cloud" ? `second-${hosted.unique}` : "second";
       yield* createOrganization(hosted, "Second", second);
       expect(yield* found(ask, `/api/organizations/${second}`)).toEqual(["Lives in Lisbon"]);
       expect(yield* found(ask, api.base)).toEqual([
@@ -334,6 +334,7 @@ for (const declaration of [agent.selfHost, agent.cloud])
           Effect.flatMap((made) => Schema.decodeUnknownEffect(Called)(made.raw)),
           Effect.map((made) => made.execution.value),
         );
+      yield* hosted.executorAppReady;
       const saved = yield* call("tools.executor.memories.save", {
         body: { scope: "personal", content: remembered },
       });
