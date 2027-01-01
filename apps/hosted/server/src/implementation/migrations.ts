@@ -207,6 +207,9 @@ const accountAccessDefaultsStep: PlannedMigration = {
   }),
 };
 
+const memoriesId = 30;
+const memoriesName = "memories";
+
 const upstreamDropNames = new Map([
   [14, "drop_account_groups"],
   [15, "drop_personal_accounts_backup"],
@@ -263,10 +266,17 @@ const makeUpstreamLedgerPlan = (
   const accountAccessDefaults = byId.get(accountAccessDefaultsId);
   if (accountAccessDefaults !== undefined && accountAccessDefaults !== accountAccessDefaultsName)
     return undefined;
+  const memories = byId.get(memoriesId);
+  if (memories !== undefined) {
+    if (memories !== memoriesName) return undefined;
+    if (usageRecords === undefined) return undefined;
+    if (accountAccessDefaults === undefined && !byId.has(15)) return undefined;
+  }
   for (const row of forkRows.filter(
     (candidate) =>
       candidate.migration_id !== usageRecordsId &&
-      candidate.migration_id !== accountAccessDefaultsId,
+      candidate.migration_id !== accountAccessDefaultsId &&
+      candidate.migration_id !== memoriesId,
   )) {
     const index = forkSteps.findIndex((step) => step.id === row.migration_id);
     if (index === -1 || forkSteps[index]!.name !== row.name) return undefined;
@@ -300,12 +310,21 @@ const makeHostedMigrationPlan = (
     accountAccessDefaults.name !== accountAccessDefaultsName
   )
     return undefined;
+  const memories = rows.find((row) => row.migration_id === memoriesId);
+  if (
+    memories !== undefined &&
+    (memories.name !== memoriesName ||
+      usageRecords === undefined ||
+      accountAccessDefaults === undefined)
+  )
+    return undefined;
   if (
     rows.some(
       (row) =>
         row.migration_id > 20 &&
         row.migration_id !== usageRecordsId &&
-        row.migration_id !== accountAccessDefaultsId,
+        row.migration_id !== accountAccessDefaultsId &&
+        row.migration_id !== memoriesId,
     )
   )
     return undefined;

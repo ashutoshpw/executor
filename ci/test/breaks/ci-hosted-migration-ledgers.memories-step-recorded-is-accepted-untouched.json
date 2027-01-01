@@ -1,0 +1,4 @@
+{
+  "fails": "assertion",
+  "why": "If a ledger that already records the memories step as 30 is refused as an unsupported ledger, an operator who upgraded to the release with memories cannot roll back to this one: the server stops at start."
+}
