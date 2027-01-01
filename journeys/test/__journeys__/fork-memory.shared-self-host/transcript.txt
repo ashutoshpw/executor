@@ -1,0 +1,470 @@
+→ POST /api/organizations/<organization>/memories
+  authorization: Bearer <this organization's token>
+  {
+    "scope": "organization",
+    "type": "decision",
+    "content": "Releases go out on Tuesdays"
+  }
+← 403
+(createdAt is shown as <unsettled>: when a memory was saved differs every run)
+(updatedAt is shown as <unsettled>: when a memory last changed differs every run)
+(id is shown as an <id:N>: memories, people and organizations get random IDs)
+  {
+    "_tag": "OrganizationMemoryOff",
+    "message": "Organization memory is off. An owner or admin can turn it on in the organization's settings."
+  }
+
+→ PUT /api/organizations/<organization>/memories/settings
+  authorization: Bearer <this organization's token>
+  {
+    "organizationMemory": true
+  }
+← 403
+(createdAt is shown as <unsettled>: when a memory was saved differs every run)
+(updatedAt is shown as <unsettled>: when a memory last changed differs every run)
+(id is shown as an <id:N>: memories, people and organizations get random IDs)
+  {
+    "_tag": "Forbidden",
+    "message": "This request did not meet Executor’s access checks.",
+    "recovery": {
+      "action": "Open Executor directly in your browser and try again. If it still fails, copy the fix prompt into your agent to investigate.",
+      "instructions": "Check the request’s browser origin and the access requirements for the failed operation. Correct a wrong origin or context through the supported configuration. Preserve server authorization and origin validation."
+    }
+  }
+
+→ PUT /api/organizations/<organization>/memories/settings
+  (no authorization header)
+  cookie: <the member's session cookie>
+  origin: http://<loopback>
+  {
+    "organizationMemory": true
+  }
+← 403
+(createdAt is shown as <unsettled>: when a memory was saved differs every run)
+(updatedAt is shown as <unsettled>: when a memory last changed differs every run)
+(id is shown as an <id:N>: memories, people and organizations get random IDs)
+  {
+    "_tag": "OrganizationForbidden",
+    "message": "Your current membership or role does not allow this action in this organization.",
+    "recovery": {
+      "action": "Check that you’re using the right account and organization. Copy the fix prompt into your agent to investigate the missing access.",
+      "instructions": "Check the signed-in identity, organization, and permission required for the failed operation. Identify a wrong context or a missing access grant and the supported way to resolve it. Do not bypass authorization or assume changing integration code can grant access."
+    }
+  }
+
+→ GET /api/organizations/<organization>/memories/settings
+  (no authorization header)
+  cookie: <the owner's session cookie>
+  origin: http://<loopback>
+← 200
+(createdAt is shown as <unsettled>: when a memory was saved differs every run)
+(updatedAt is shown as <unsettled>: when a memory last changed differs every run)
+(id is shown as an <id:N>: memories, people and organizations get random IDs)
+  {
+    "organizationMemory": false
+  }
+
+→ PUT /api/organizations/<organization>/memories/settings
+  (no authorization header)
+  cookie: <the owner's session cookie>
+  origin: http://<loopback>
+  {
+    "organizationMemory": true
+  }
+← 200
+(createdAt is shown as <unsettled>: when a memory was saved differs every run)
+(updatedAt is shown as <unsettled>: when a memory last changed differs every run)
+(id is shown as an <id:N>: memories, people and organizations get random IDs)
+  {
+    "organizationMemory": true
+  }
+
+→ POST /api/organizations/<organization>/memories
+  authorization: Bearer <this organization's token>
+  {
+    "scope": "organization",
+    "type": "decision",
+    "content": "Releases go out on Tuesdays"
+  }
+← 200
+(createdAt is shown as <unsettled>: when a memory was saved differs every run)
+(updatedAt is shown as <unsettled>: when a memory last changed differs every run)
+(id is shown as an <id:N>: memories, people and organizations get random IDs)
+  {
+    "id": "<id:1>",
+    "scope": "organization",
+    "agent": null,
+    "status": "suggested",
+    "type": "decision",
+    "content": "Releases go out on Tuesdays",
+    "reviewOn": null,
+    "thisOrganizationOnly": true,
+    "savedIn": {
+      "id": "<id:2>",
+      "name": "Lab"
+    },
+    "source": "agent",
+    "sourceAgent": null,
+    "author": {
+      "id": "<id:3>",
+      "name": "Lab Administrator"
+    },
+    "version": 1,
+    "createdAt": "<unsettled>",
+    "updatedAt": "<unsettled>"
+  }
+
+→ POST /api/organizations/<organization>/memories
+  (no authorization header)
+  cookie: <the member's session cookie>
+  origin: http://<loopback>
+  {
+    "scope": "organization",
+    "type": "decision",
+    "content": "Fridays are quiet"
+  }
+← 200
+(createdAt is shown as <unsettled>: when a memory was saved differs every run)
+(updatedAt is shown as <unsettled>: when a memory last changed differs every run)
+(id is shown as an <id:N>: memories, people and organizations get random IDs)
+  {
+    "id": "<id:4>",
+    "scope": "organization",
+    "agent": null,
+    "status": "suggested",
+    "type": "decision",
+    "content": "Fridays are quiet",
+    "reviewOn": null,
+    "thisOrganizationOnly": true,
+    "savedIn": {
+      "id": "<id:2>",
+      "name": "Lab"
+    },
+    "source": "dashboard",
+    "sourceAgent": null,
+    "author": {
+      "id": "<id:5>",
+      "name": "Lab Member"
+    },
+    "version": 1,
+    "createdAt": "<unsettled>",
+    "updatedAt": "<unsettled>"
+  }
+
+→ GET /api/organizations/<organization>/memories
+  (no authorization header)
+  cookie: <the member's session cookie>
+  origin: http://<loopback>
+← 200
+(createdAt is shown as <unsettled>: when a memory was saved differs every run)
+(updatedAt is shown as <unsettled>: when a memory last changed differs every run)
+(id is shown as an <id:N>: memories, people and organizations get random IDs)
+  {
+    "memories": [],
+    "next": null
+  }
+
+→ GET /api/organizations/<organization>/memories?status=suggested
+  (no authorization header)
+  cookie: <the member's session cookie>
+  origin: http://<loopback>
+← 200
+(createdAt is shown as <unsettled>: when a memory was saved differs every run)
+(updatedAt is shown as <unsettled>: when a memory last changed differs every run)
+(id is shown as an <id:N>: memories, people and organizations get random IDs)
+  {
+    "memories": [
+      {
+        "id": "<id:4>",
+        "scope": "organization",
+        "agent": null,
+        "status": "suggested",
+        "type": "decision",
+        "content": "Fridays are quiet",
+        "reviewOn": null,
+        "thisOrganizationOnly": true,
+        "savedIn": {
+          "id": "<id:2>",
+          "name": "Lab"
+        },
+        "source": "dashboard",
+        "sourceAgent": null,
+        "author": {
+          "id": "<id:5>",
+          "name": "Lab Member"
+        },
+        "version": 1,
+        "createdAt": "<unsettled>",
+        "updatedAt": "<unsettled>"
+      }
+    ],
+    "next": null
+  }
+
+→ GET /api/organizations/<organization>/memories?status=suggested
+  authorization: Bearer <this organization's token>
+← 200
+(createdAt is shown as <unsettled>: when a memory was saved differs every run)
+(updatedAt is shown as <unsettled>: when a memory last changed differs every run)
+(id is shown as an <id:N>: memories, people and organizations get random IDs)
+  {
+    "memories": [
+      {
+        "id": "<id:1>",
+        "scope": "organization",
+        "agent": null,
+        "status": "suggested",
+        "type": "decision",
+        "content": "Releases go out on Tuesdays",
+        "reviewOn": null,
+        "thisOrganizationOnly": true,
+        "savedIn": {
+          "id": "<id:2>",
+          "name": "Lab"
+        },
+        "source": "agent",
+        "sourceAgent": null,
+        "author": {
+          "id": "<id:3>",
+          "name": "Lab Administrator"
+        },
+        "version": 1,
+        "createdAt": "<unsettled>",
+        "updatedAt": "<unsettled>"
+      }
+    ],
+    "next": null
+  }
+
+→ POST /api/organizations/<organization>/memories/<id:1>/review
+  authorization: Bearer <this organization's token>
+  {
+    "version": 1,
+    "decision": "approve"
+  }
+← 403
+(createdAt is shown as <unsettled>: when a memory was saved differs every run)
+(updatedAt is shown as <unsettled>: when a memory last changed differs every run)
+(id is shown as an <id:N>: memories, people and organizations get random IDs)
+  {
+    "_tag": "Forbidden",
+    "message": "This request did not meet Executor’s access checks.",
+    "recovery": {
+      "action": "Open Executor directly in your browser and try again. If it still fails, copy the fix prompt into your agent to investigate.",
+      "instructions": "Check the request’s browser origin and the access requirements for the failed operation. Correct a wrong origin or context through the supported configuration. Preserve server authorization and origin validation."
+    }
+  }
+
+→ POST /api/organizations/<organization>/memories/<id:1>/review
+  (no authorization header)
+  cookie: <the member's session cookie>
+  origin: http://<loopback>
+  {
+    "version": 1,
+    "decision": "approve"
+  }
+← 403
+(createdAt is shown as <unsettled>: when a memory was saved differs every run)
+(updatedAt is shown as <unsettled>: when a memory last changed differs every run)
+(id is shown as an <id:N>: memories, people and organizations get random IDs)
+  {
+    "_tag": "OrganizationForbidden",
+    "message": "Your current membership or role does not allow this action in this organization.",
+    "recovery": {
+      "action": "Check that you’re using the right account and organization. Copy the fix prompt into your agent to investigate the missing access.",
+      "instructions": "Check the signed-in identity, organization, and permission required for the failed operation. Identify a wrong context or a missing access grant and the supported way to resolve it. Do not bypass authorization or assume changing integration code can grant access."
+    }
+  }
+
+→ POST /api/organizations/<organization>/memories/<id:1>/review
+  (no authorization header)
+  cookie: <the owner's session cookie>
+  origin: http://<loopback>
+  {
+    "version": 1,
+    "decision": "approve"
+  }
+← 200
+(createdAt is shown as <unsettled>: when a memory was saved differs every run)
+(updatedAt is shown as <unsettled>: when a memory last changed differs every run)
+(id is shown as an <id:N>: memories, people and organizations get random IDs)
+  {
+    "id": "<id:1>",
+    "decision": "approve"
+  }
+
+→ GET /api/organizations/<organization>/memories
+  (no authorization header)
+  cookie: <the member's session cookie>
+  origin: http://<loopback>
+← 200
+(createdAt is shown as <unsettled>: when a memory was saved differs every run)
+(updatedAt is shown as <unsettled>: when a memory last changed differs every run)
+(id is shown as an <id:N>: memories, people and organizations get random IDs)
+  {
+    "memories": [
+      {
+        "id": "<id:1>",
+        "scope": "organization",
+        "agent": null,
+        "status": "active",
+        "type": "decision",
+        "content": "Releases go out on Tuesdays",
+        "reviewOn": null,
+        "thisOrganizationOnly": true,
+        "savedIn": {
+          "id": "<id:2>",
+          "name": "Lab"
+        },
+        "source": "agent",
+        "sourceAgent": null,
+        "author": {
+          "id": "<id:3>",
+          "name": "Lab Administrator"
+        },
+        "version": 2,
+        "createdAt": "<unsettled>",
+        "updatedAt": "<unsettled>"
+      }
+    ],
+    "next": null
+  }
+
+→ PATCH /api/organizations/<organization>/memories/<id:1>
+  authorization: Bearer <this organization's token>
+  {
+    "version": 2,
+    "content": "Releases go out daily"
+  }
+← 403
+(createdAt is shown as <unsettled>: when a memory was saved differs every run)
+(updatedAt is shown as <unsettled>: when a memory last changed differs every run)
+(id is shown as an <id:N>: memories, people and organizations get random IDs)
+  {
+    "_tag": "MemoryReviewRequired",
+    "message": "Only an owner or admin signed in to the dashboard can change an approved organization memory. Save a new suggestion instead."
+  }
+
+→ PATCH /api/organizations/<organization>/memories/<id:1>
+  (no authorization header)
+  cookie: <the member's session cookie>
+  origin: http://<loopback>
+  {
+    "version": 2,
+    "content": "Releases go out daily"
+  }
+← 403
+(createdAt is shown as <unsettled>: when a memory was saved differs every run)
+(updatedAt is shown as <unsettled>: when a memory last changed differs every run)
+(id is shown as an <id:N>: memories, people and organizations get random IDs)
+  {
+    "_tag": "MemoryReviewRequired",
+    "message": "Only an owner or admin signed in to the dashboard can change an approved organization memory. Save a new suggestion instead."
+  }
+
+→ PUT /api/organizations/<organization>/memories/settings
+  (no authorization header)
+  cookie: <the owner's session cookie>
+  origin: http://<loopback>
+  {
+    "organizationMemory": false
+  }
+← 200
+(createdAt is shown as <unsettled>: when a memory was saved differs every run)
+(updatedAt is shown as <unsettled>: when a memory last changed differs every run)
+(id is shown as an <id:N>: memories, people and organizations get random IDs)
+  {
+    "organizationMemory": false
+  }
+
+→ GET /api/organizations/<organization>/memories
+  (no authorization header)
+  cookie: <the member's session cookie>
+  origin: http://<loopback>
+← 200
+(createdAt is shown as <unsettled>: when a memory was saved differs every run)
+(updatedAt is shown as <unsettled>: when a memory last changed differs every run)
+(id is shown as an <id:N>: memories, people and organizations get random IDs)
+  {
+    "memories": [],
+    "next": null
+  }
+
+→ GET /api/organizations/<organization>/memories
+  (no authorization header)
+  cookie: <the owner's session cookie>
+  origin: http://<loopback>
+← 200
+(createdAt is shown as <unsettled>: when a memory was saved differs every run)
+(updatedAt is shown as <unsettled>: when a memory last changed differs every run)
+(id is shown as an <id:N>: memories, people and organizations get random IDs)
+  {
+    "memories": [],
+    "next": null
+  }
+
+→ GET /api/organizations/<organization>/memories/<id:1>/versions
+  (no authorization header)
+  cookie: <the member's session cookie>
+  origin: http://<loopback>
+← 404
+(createdAt is shown as <unsettled>: when a memory was saved differs every run)
+(updatedAt is shown as <unsettled>: when a memory last changed differs every run)
+(id is shown as an <id:N>: memories, people and organizations get random IDs)
+  {
+    "_tag": "MemoryNotFound",
+    "message": "No such memory. It may have been deleted, or it belongs to another person, agent or organization."
+  }
+
+→ PUT /api/organizations/<organization>/memories/settings
+  (no authorization header)
+  cookie: <the owner's session cookie>
+  origin: http://<loopback>
+  {
+    "organizationMemory": true
+  }
+← 200
+(createdAt is shown as <unsettled>: when a memory was saved differs every run)
+(updatedAt is shown as <unsettled>: when a memory last changed differs every run)
+(id is shown as an <id:N>: memories, people and organizations get random IDs)
+  {
+    "organizationMemory": true
+  }
+
+→ GET /api/organizations/<organization>/memories
+  (no authorization header)
+  cookie: <the member's session cookie>
+  origin: http://<loopback>
+← 200
+(createdAt is shown as <unsettled>: when a memory was saved differs every run)
+(updatedAt is shown as <unsettled>: when a memory last changed differs every run)
+(id is shown as an <id:N>: memories, people and organizations get random IDs)
+  {
+    "memories": [
+      {
+        "id": "<id:1>",
+        "scope": "organization",
+        "agent": null,
+        "status": "active",
+        "type": "decision",
+        "content": "Releases go out on Tuesdays",
+        "reviewOn": null,
+        "thisOrganizationOnly": true,
+        "savedIn": {
+          "id": "<id:2>",
+          "name": "Lab"
+        },
+        "source": "agent",
+        "sourceAgent": null,
+        "author": {
+          "id": "<id:3>",
+          "name": "Lab Administrator"
+        },
+        "version": 2,
+        "createdAt": "<unsettled>",
+        "updatedAt": "<unsettled>"
+      }
+    ],
+    "next": null
+  }
+

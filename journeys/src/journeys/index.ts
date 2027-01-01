@@ -250,7 +250,7 @@ export const journeys: ReadonlyArray<Journey> = [
   workflows.start,
   workflows.terminate,
   ...Object.values(forkCatalogSkills),
-  ...Object.values(forkMemory),
+  ...Object.values(forkMemory).flatMap(({ cloud, selfHost }) => [cloud, selfHost]),
   ...Object.values(forkFiles),
   ...Object.values(forkInsights).flatMap((entry): ReadonlyArray<Journey> =>
     "selfHost" in entry ? [entry.selfHost, entry.cloud] : [entry],

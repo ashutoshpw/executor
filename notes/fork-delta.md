@@ -173,9 +173,8 @@ The retired `e2e/` scenarios covered these fork behaviours; port them as journey
   Deploy the first before the second, so the second can be rolled back.
 - The skill agents load (`SKILL.md`) has a Remember section, with the detail in `memory.md`.
   Expect a conflict there when upstream edits the skill, which has a 48-line limit.
-- Self-host is not proven yet: its journeys and `test:hosted` need Docker. The behaviors are
-  blocked in `journeys/src/journeys/blocked-fork.ts`, and the self-host snapshot of
-  `hosted-api-conformance` must be recorded again with the memory endpoints.
+- Proven on Cloud and self-host by `fork-memory.*` and by the memory endpoints in both
+  `hosted-api-conformance` snapshots.
 
 ## Test coverage status (2026-12-09)
 

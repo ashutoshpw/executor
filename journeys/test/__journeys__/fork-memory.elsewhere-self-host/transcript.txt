@@ -1,0 +1,170 @@
+→ POST /api/organizations/<organization>/memories
+  (no authorization header)
+  cookie: <the person's session cookie>
+  origin: http://<loopback>
+  {
+    "scope": "personal",
+    "content": "Lives in Lisbon"
+  }
+← 200
+(createdAt is shown as <unsettled>: when a memory was saved differs every run)
+(updatedAt is shown as <unsettled>: when a memory last changed differs every run)
+(id is shown as an <id:N>: memories, people and organizations get random IDs)
+  {
+    "id": "<id:1>",
+    "scope": "personal",
+    "agent": null,
+    "status": "active",
+    "type": "fact",
+    "content": "Lives in Lisbon",
+    "reviewOn": null,
+    "thisOrganizationOnly": false,
+    "savedIn": {
+      "id": "<id:2>",
+      "name": "Lab"
+    },
+    "source": "dashboard",
+    "sourceAgent": null,
+    "author": {
+      "id": "<id:3>",
+      "name": "Lab Administrator"
+    },
+    "version": 1,
+    "createdAt": "<unsettled>",
+    "updatedAt": "<unsettled>"
+  }
+
+→ POST /api/organizations/<organization>/memories
+  (no authorization header)
+  cookie: <the person's session cookie>
+  origin: http://<loopback>
+  {
+    "scope": "personal",
+    "content": "Their desk is on the third floor",
+    "thisOrganizationOnly": true
+  }
+← 200
+(createdAt is shown as <unsettled>: when a memory was saved differs every run)
+(updatedAt is shown as <unsettled>: when a memory last changed differs every run)
+(id is shown as an <id:N>: memories, people and organizations get random IDs)
+  {
+    "id": "<id:4>",
+    "scope": "personal",
+    "agent": null,
+    "status": "active",
+    "type": "fact",
+    "content": "Their desk is on the third floor",
+    "reviewOn": null,
+    "thisOrganizationOnly": true,
+    "savedIn": {
+      "id": "<id:2>",
+      "name": "Lab"
+    },
+    "source": "dashboard",
+    "sourceAgent": null,
+    "author": {
+      "id": "<id:3>",
+      "name": "Lab Administrator"
+    },
+    "version": 1,
+    "createdAt": "<unsettled>",
+    "updatedAt": "<unsettled>"
+  }
+
+→ GET /api/organizations/second-aa4af447f833/memories
+  (no authorization header)
+  cookie: <the person's session cookie>
+  origin: http://<loopback>
+← 200
+(createdAt is shown as <unsettled>: when a memory was saved differs every run)
+(updatedAt is shown as <unsettled>: when a memory last changed differs every run)
+(id is shown as an <id:N>: memories, people and organizations get random IDs)
+  {
+    "memories": [
+      {
+        "id": "<id:1>",
+        "scope": "personal",
+        "agent": null,
+        "status": "active",
+        "type": "fact",
+        "content": "Lives in Lisbon",
+        "reviewOn": null,
+        "thisOrganizationOnly": false,
+        "savedIn": {
+          "id": "<id:2>",
+          "name": "Lab"
+        },
+        "source": "dashboard",
+        "sourceAgent": null,
+        "author": {
+          "id": "<id:3>",
+          "name": "Lab Administrator"
+        },
+        "version": 1,
+        "createdAt": "<unsettled>",
+        "updatedAt": "<unsettled>"
+      }
+    ],
+    "next": null
+  }
+
+→ GET /api/organizations/<organization>/memories
+  (no authorization header)
+  cookie: <the person's session cookie>
+  origin: http://<loopback>
+← 200
+(createdAt is shown as <unsettled>: when a memory was saved differs every run)
+(updatedAt is shown as <unsettled>: when a memory last changed differs every run)
+(id is shown as an <id:N>: memories, people and organizations get random IDs)
+  {
+    "memories": [
+      {
+        "id": "<id:4>",
+        "scope": "personal",
+        "agent": null,
+        "status": "active",
+        "type": "fact",
+        "content": "Their desk is on the third floor",
+        "reviewOn": null,
+        "thisOrganizationOnly": true,
+        "savedIn": {
+          "id": "<id:2>",
+          "name": "Lab"
+        },
+        "source": "dashboard",
+        "sourceAgent": null,
+        "author": {
+          "id": "<id:3>",
+          "name": "Lab Administrator"
+        },
+        "version": 1,
+        "createdAt": "<unsettled>",
+        "updatedAt": "<unsettled>"
+      },
+      {
+        "id": "<id:1>",
+        "scope": "personal",
+        "agent": null,
+        "status": "active",
+        "type": "fact",
+        "content": "Lives in Lisbon",
+        "reviewOn": null,
+        "thisOrganizationOnly": false,
+        "savedIn": {
+          "id": "<id:2>",
+          "name": "Lab"
+        },
+        "source": "dashboard",
+        "sourceAgent": null,
+        "author": {
+          "id": "<id:3>",
+          "name": "Lab Administrator"
+        },
+        "version": 1,
+        "createdAt": "<unsettled>",
+        "updatedAt": "<unsettled>"
+      }
+    ],
+    "next": null
+  }
+
