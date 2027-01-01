@@ -1,0 +1,67 @@
+- link "Skip to content":
+  - /url: "#main"
+- complementary:
+  - link "executor":
+    - /url: /org/executor
+  - button "Search"
+  - navigation "Main navigation":
+    - link "Home":
+      - /url: /org/executor
+    - link "Apps":
+      - /url: /org/executor/apps
+    - link "Connections":
+      - /url: /org/executor/connect
+    - link "Accounts":
+      - /url: /org/executor/accounts
+    - link "Approvals":
+      - /url: /org/executor/approvals
+    - link "Files":
+      - /url: /org/executor/files
+    - link "Memory":
+      - /url: /org/executor/memory
+    - link "Groups":
+      - /url: /org/executor/groups
+    - link "Activity":
+      - /url: /org/executor/activity
+    - link "Tasks":
+      - /url: /org/executor/tasks
+    - link "Settings":
+      - /url: /org/executor/settings
+  - link "Docs":
+    - /url: https://github.com/ashutoshpw/executor/tree/v2/apps/docs/
+  - link "Source repository":
+    - /url: https://github.com/ashutoshpw/executor
+  - link "Star on GitHub":
+    - /url: https://github.com/ashutoshpw/executor
+  - 'button "Organization: Lab"': Lab
+  - 'button "Account: Lab Administrator"': Lab Administrator
+- main:
+  - heading "Memory" [level=1]
+  - paragraph: Short facts your connected agents can find in later conversations.
+  - tablist "Memory":
+    - tab "Personal"
+    - tab "Agents" [selected]
+    - tab "Organization"
+  - tabpanel "Agents":
+    - search:
+      - searchbox "Search memories"
+      - button "Search"
+    - combobox "Filter by type": All types
+    - combobox "Filter by agent": All agents
+    - button "Export"
+    - button "Add memory"
+    - list "Memories":
+      - listitem:
+        - paragraph: Open the preview after a style change
+        - paragraph:
+          - text: Fact · For cursor · Saved by cursor in Lab · Updated
+          - time: <time>
+        - button "Edit Open the preview after a style change": Edit
+        - button "Delete Open the preview after a style change": Delete
+      - listitem:
+        - paragraph: Run the type checker before the tests
+        - paragraph:
+          - text: Fact · For claude-code · Saved by claude-code in Lab · Updated
+          - time: <time>
+        - button "Edit Run the type checker before the tests": Edit
+        - button "Delete Run the type checker before the tests": Delete
