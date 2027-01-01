@@ -17,6 +17,8 @@
       - /url: /org/no-such-organization/approvals
     - link "Files":
       - /url: /org/no-such-organization/files
+    - link "Memory":
+      - /url: /org/no-such-organization/memory
     - link "Groups":
       - /url: /org/no-such-organization/groups
     - link "Activity":

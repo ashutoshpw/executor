@@ -37,9 +37,9 @@ Out of scope: group memories, semantic search, automatic summaries from Tasks, L
 
 Stacked PRs to `ashutoshpw/executor`, base `v2`. Nothing is merged or deployed by the agent.
 
-1. `feat-memory-groundwork`: both hosted ledger planners accept row 30 `memories`.
+1. `feat-memory-groundwork` (#26): both hosted ledger planners accept row 30 `memories`.
    It must be deployed before PR 2, so PR 2 can be rolled back.
-2. `feat-memory`: tables, permissions, settings, API, agent tools, skill and docs.
+2. `feat-memory` (#27): tables, permissions, settings, API, agent tools, skill and docs.
 3. `feat-memory-ui`: Memory page (Personal, Agents, Organization) and Memory settings tab.
 
 ## Checks

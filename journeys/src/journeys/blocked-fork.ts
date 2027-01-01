@@ -41,11 +41,23 @@ const insightsBlocked = (
   surfaces.flatMap((surface) => behaviors.map((behavior) => ({ behavior, surface, seam })));
 
 const memoryNotRunOnSelfHost =
-  "not yet proven: the same handlers, tables and rules run on self-host as on Cloud, where fork-memory.* proves this, but a self-host journey starts the product in Docker and none has been recorded for memory yet";
+  "not yet proven: the same pages, handlers, tables and rules run on self-host as on Cloud, where fork-memory.* and fork-memory-web.* prove this, but a self-host journey starts the product in Docker and none has been recorded for memory yet";
 
 const hostedWeb = ["cloud-web", "self-host-web"] as const;
 
 export const forkBlocked: ReadonlyArray<Blocked> = [
+  ...insightsBlocked(
+    ["self-host-web"],
+    [
+      "activity.fork-memory/manage-page",
+      "activity.fork-memory/export-page",
+      "activity.fork-memory/agents-page",
+      "activity.fork-memory/organization-page-off",
+      "activity.fork-memory/organization-page-settings",
+      "activity.fork-memory/organization-page-review",
+    ],
+    memoryNotRunOnSelfHost,
+  ),
   ...insightsBlocked(
     ["self-host-api"],
     [

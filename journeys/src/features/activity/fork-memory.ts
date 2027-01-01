@@ -1,5 +1,5 @@
 import type { Feature } from "../../contracts/feature.ts";
-import { hostedApi, orgApi, reach, tool } from "../../implementation/build.ts";
+import { hosted, hostedApi, orgApi, orgRoute, reach, tool } from "../../implementation/build.ts";
 
 export const feature: Feature = {
   id: "activity.fork-memory",
@@ -7,6 +7,29 @@ export const feature: Feature = {
   summary:
     "Keep short facts for one person, for one of their agents or for the organization, so a later conversation with any connected agent can find them.",
   reaches: [
+    ...hosted(
+      ["Sidebar", "Memory", "Personal, Agents or Organization"],
+      [
+        orgRoute("/memory"),
+        orgApi("GET", "/memories"),
+        orgApi("POST", "/memories"),
+        orgApi("GET", "/memories/export"),
+        orgApi("GET", "/memories/agents"),
+        orgApi("GET", "/memories/settings"),
+        orgApi("PATCH", "/memories/:memory"),
+        orgApi("DELETE", "/memories/:memory"),
+        orgApi("GET", "/memories/:memory/versions"),
+        orgApi("POST", "/memories/:memory/review"),
+      ],
+    ),
+    ...hosted(
+      ["Sidebar", "Settings", "Memory"],
+      [
+        orgRoute("/settings"),
+        orgApi("GET", "/memories/settings"),
+        orgApi("PUT", "/memories/settings"),
+      ],
+    ),
     ...hostedApi(
       ["Call the organization's HTTP API"],
       [
@@ -25,6 +48,54 @@ export const feature: Feature = {
     reach("mcp", ["Call the Executor app's memories tools"], [tool("call"), tool("execute")]),
   ],
   behaviors: [
+    {
+      id: "manage-page",
+      outcome: "works",
+      observed:
+        "The Memory page's Personal tab adds a memory, finds it by a word, corrects it, shows what it said before and deletes it.",
+      proof:
+        "The list shows the new text after each change, Versions shows both texts, and the list no longer has the deleted memory.",
+      surfaces: ["cloud-web", "self-host-web"],
+    },
+    {
+      id: "export-page",
+      outcome: "works",
+      observed: "Export downloads the tab's memories as a JSON file.",
+      proof: "The downloaded file holds the memory's text.",
+      surfaces: ["cloud-web", "self-host-web"],
+    },
+    {
+      id: "agents-page",
+      outcome: "works",
+      observed:
+        "The Agents tab lists the private notes of each of the person's agents and filters them by agent.",
+      proof: "With one agent chosen, the list has that agent's note and not the other's.",
+      surfaces: ["cloud-web", "self-host-web"],
+    },
+    {
+      id: "organization-page-off",
+      outcome: "refuses",
+      observed:
+        "While organization memory is off, a member's Organization tab says so and offers no way to add one.",
+      proof: "The tab says an owner or admin can turn it on, and has no add button.",
+      surfaces: ["cloud-web", "self-host-web"],
+    },
+    {
+      id: "organization-page-settings",
+      outcome: "works",
+      observed: "An owner or admin turns organization memory on in Settings, on the Memory tab.",
+      proof: "The tab shows Saved with the box checked.",
+      surfaces: ["cloud-web", "self-host-web"],
+    },
+    {
+      id: "organization-page-review",
+      outcome: "works",
+      observed:
+        "A member's suggestion waits under Your suggestions, and an owner or admin approves it on the same tab.",
+      proof:
+        "After the approval the member sees it shared with every member, without Edit or Delete.",
+      surfaces: ["cloud-web", "self-host-web"],
+    },
     {
       id: "save-and-find",
       outcome: "works",

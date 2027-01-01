@@ -38,6 +38,7 @@ import {
 import { ArchiveOrganization } from "../components/organization-archive.tsx";
 import { OrganizationMembers, type MemberLimit } from "../components/organization-members.tsx";
 import { OrganizationBlobSettings } from "../components/organization-blob-settings.tsx";
+import { OrganizationMemorySettings } from "../components/organization-memory-settings.tsx";
 import { OrganizationTaskInsightsSettings } from "../components/organization-task-insights-settings.tsx";
 import { productTitle, useDocumentTitle } from "@executor-js/ui/hooks/document-title";
 import type { OrganizationTab } from "../../contracts/navigation.ts";
@@ -129,6 +130,8 @@ function OrganizationSettings({
         return <OrganizationBlobSettings disabled={pending} />;
       case "task-insights":
         return <OrganizationTaskInsightsSettings disabled={pending} />;
+      case "memory":
+        return <OrganizationMemorySettings disabled={pending} />;
       default:
         return extraTabs.find((item) => item.id === id)?.content;
     }

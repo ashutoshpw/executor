@@ -1,0 +1,16 @@
+- dialog "Versions":
+  - heading "Versions" [level=2]
+  - paragraph: What this memory said before each change.
+  - list "Versions":
+    - listitem:
+      - paragraph: Prefers black tea in the morning
+      - paragraph:
+        - text: Current · Fact · Dashboard ·
+        - time: <time>
+    - listitem:
+      - paragraph: Prefers green tea in the morning
+      - paragraph:
+        - text: Version 1 · Fact · Dashboard ·
+        - time: <time>
+  - button "Close"
+  - button "Close"

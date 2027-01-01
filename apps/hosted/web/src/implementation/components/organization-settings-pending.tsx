@@ -28,7 +28,12 @@ export function organizationTabList(
     { id: "general", label: "General" },
     { id: "members", label: "Members" },
     { id: "files", label: "Files" },
-    ...(administrator ? [{ id: "task-insights" as const, label: "Task insights" }] : []),
+    ...(administrator
+      ? [
+          { id: "task-insights" as const, label: "Task insights" },
+          { id: "memory" as const, label: "Memory" },
+        ]
+      : []),
     ...extraTabs.map(({ id, label }) => ({ id, label })),
   ];
 }
@@ -184,6 +189,8 @@ export function OrganizationSettingsPending({
               return <OrganizationBlobSettingsPending />;
             case "task-insights":
               return <TaskInsightsSettingsPending />;
+            case "memory":
+              return <MemorySettingsPending />;
             default:
               return extraTabs.find((item) => item.id === id)?.content;
           }
@@ -217,6 +224,38 @@ export function OrganizationBlobSettingsPending() {
       </CardContent>
       <CardFooter>
         <p>Between 1 hour and 365 days · default 7 days</p>
+        <div className="flex items-center [&_>_button]:h-7.5 [&_>_button]:px-3 [&_>_button]:text-xs max-[640px]:[&_>_button]:min-h-10">
+          <Button variant="outline" disabled>
+            Save
+          </Button>
+        </div>
+      </CardFooter>
+    </Card>
+  );
+}
+
+export function MemoryHeading() {
+  return (
+    <CardHeader>
+      <CardTitle>
+        <h2>Memory</h2>
+      </CardTitle>
+      <CardDescription>
+        Whether this organization keeps facts that every member&apos;s agents can find.
+      </CardDescription>
+    </CardHeader>
+  );
+}
+
+export function MemorySettingsPending() {
+  return (
+    <Card className={organizationSettingClass}>
+      <MemoryHeading />
+      <CardContent>
+        <Skeleton className="h-4 w-44" aria-label="Loading memory settings" />
+      </CardContent>
+      <CardFooter>
+        <p>Personal memories and agent notes stay private to each member.</p>
         <div className="flex items-center [&_>_button]:h-7.5 [&_>_button]:px-3 [&_>_button]:text-xs max-[640px]:[&_>_button]:min-h-10">
           <Button variant="outline" disabled>
             Save
