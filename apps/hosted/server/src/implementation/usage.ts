@@ -30,6 +30,12 @@ const withheldTools = new Set(
   ),
 );
 
+const Found = Schema.Struct({ memories: Schema.Array(Schema.Unknown) });
+const resultCountOf = (toolName: string, value: unknown) =>
+  toolName === `${HostedMemories.identifier}.${HostedMemories.endpoints.search.identifier}`
+    ? Option.map(Schema.decodeUnknownOption(Found)(value), (found) => found.memories.length)
+    : Option.none<number>();
+
 export const recordToolCall = (call: {
   readonly appId: string | undefined;
   readonly toolName: string | undefined;
@@ -76,6 +82,7 @@ export const recordToolCall = (call: {
     const unrecorded = withheldTools.has(toolName);
     const response = unrecorded ? undefined : call.response;
     const input = unrecorded ? undefined : call.arguments;
+    const resultCount = resultCountOf(toolName, call.response?.value);
     const record = (storedResponse: string | undefined, args: string | undefined) =>
       store.record({
         at: new Date(call.startedAt ?? Date.now()),
@@ -94,6 +101,7 @@ export const recordToolCall = (call: {
         ...(task === undefined ? {} : { runId: task.runId }),
         ...(args === undefined ? {} : { arguments: args }),
         ...(storedResponse === undefined ? {} : { response: storedResponse }),
+        ...(Option.isNone(resultCount) ? {} : { resultCount: resultCount.value }),
       });
 
     if (task === undefined || (input === undefined && response === undefined))

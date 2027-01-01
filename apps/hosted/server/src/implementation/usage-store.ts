@@ -137,13 +137,13 @@ export const makeSqlUsageStore = (
       const sql = yield* database;
       yield* sql`insert into hosted_usage_tool_calls
         (at, organization_id, user_id, agent_key, agent_label, source, app_id, tool_name, outcome,
-          error_type, duration_ms, task_id, mcp_session_id, run_id, arguments, response)
+          error_type, duration_ms, task_id, mcp_session_id, run_id, arguments, response, result_count)
         values (${call.at.toISOString()}, ${call.organizationId}, ${call.userId}, ${call.agentKey},
           ${call.agentLabel}, ${call.source}, ${call.appId}, ${call.toolName}, ${call.outcome},
           ${call.errorType ?? null},
           ${Math.min(Math.max(Math.round(call.durationMs), 0), maxDuration)},
           ${call.taskId ?? null}, ${call.mcpSessionId ?? null}, ${call.runId ?? null},
-          ${call.arguments ?? null}, ${call.response ?? null})`;
+          ${call.arguments ?? null}, ${call.response ?? null}, ${call.resultCount ?? null})`;
     }).pipe(
       Effect.catchCause((cause) =>
         Cause.hasInterrupts(cause)
