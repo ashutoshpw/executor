@@ -150,7 +150,8 @@ Refusing the save instead could lose a fact when an agent gives up.
 
 - How: split the text into normalised words, take the 10 longest, let SQL pick the 50 memories that
   contain most of them, then score those by the share of words in common. Return a fact when at least
-  half of the shorter text's words match, and at least 3 words do.
+  60% of the shorter text's words match, and at least 2 words do. Filler words such as "the" and
+  "user" do not count, and a plural "s" is ignored.
 - The limits are starting values. Tests fix them with example pairs: changed dates and reworded
   facts must match, and different facts about one subject must not.
 - No model and no Postgres extension, so Cloud and self-host behave the same.
@@ -159,7 +160,7 @@ Refusing the save instead could lose a fact when an agent gives up.
   match it left out, so saving cannot be used to probe for memories the caller cannot reach.
 - The lookup runs inside the save's existing per-owner lock, so two saves at once still see each other.
 
-**Past the check date.** Search, brief and export add `needsChecking`, true from the `reviewOn` day
+**Past the check date.** Search (`group=needs-checking` lists them), brief and export add `needsChecking`, true from the `reviewOn` day
 on, in UTC. A memory without a date is never marked. The skill tells agents to ask the user, and to
 set a date on facts that are expected to change.
 

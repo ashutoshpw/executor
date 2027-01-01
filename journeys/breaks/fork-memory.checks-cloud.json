@@ -1,0 +1,4 @@
+{
+  "fails": "transcript",
+  "why": "Every memory with a check date is marked, also when the date is ahead."
+}

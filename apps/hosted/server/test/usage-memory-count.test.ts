@@ -39,7 +39,9 @@ tests(declarations, {
                   value:
                     toolName === "memories.brief"
                       ? { preferences: { memories }, profile: { memories: [] } }
-                      : { memories },
+                      : toolName === "memories.save"
+                        ? { content: text, similar: memories }
+                        : { memories },
                 },
               }
             : {}),
@@ -60,9 +62,7 @@ tests(declarations, {
           }),
         );
         expect(calls.map((call) => call.resultCount)).toEqual([
-          ["memories.search", "memories.brief"].includes(toolName) && outcome === "success"
-            ? found
-            : undefined,
+          toolName !== "memories.export" && outcome === "success" ? found : undefined,
         ]);
         expect(JSON.stringify(calls)).not.toContain(text);
       }),
@@ -72,6 +72,7 @@ tests(declarations, {
         "memories.brief success",
         "memories.search failure",
         "memories.save success",
+        "memories.export success",
       ],
     },
   ),

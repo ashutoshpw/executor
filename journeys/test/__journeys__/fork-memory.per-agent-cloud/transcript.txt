@@ -33,6 +33,7 @@
     "topic": null,
     "content": "Run the type checker before the tests",
     "reviewOn": null,
+    "needsChecking": false,
     "thisOrganizationOnly": false,
     "savedIn": {
       "id": "<id:2>",
@@ -46,7 +47,8 @@
     },
     "version": 1,
     "createdAt": "<unsettled>",
-    "updatedAt": "<unsettled>"
+    "updatedAt": "<unsettled>",
+    "similar": []
   }
 
 → GET /api/organizations/<organization>/memories?agent=claude-code
@@ -66,6 +68,7 @@
         "topic": null,
         "content": "Run the type checker before the tests",
         "reviewOn": null,
+        "needsChecking": false,
         "thisOrganizationOnly": false,
         "savedIn": {
           "id": "<id:2>",
@@ -153,6 +156,7 @@
         "topic": null,
         "content": "Run the type checker before the tests",
         "reviewOn": null,
+        "needsChecking": false,
         "thisOrganizationOnly": false,
         "savedIn": {
           "id": "<id:2>",

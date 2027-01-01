@@ -37,6 +37,7 @@ import {
 import type { MemoryTab } from "../../contracts/navigation.ts";
 import { HostedFailure } from "../components/dashboard-bindings.tsx";
 import {
+  MemoryCheck,
   MemoryEditor,
   MemoryHistory,
   MemoryRemoval,
@@ -55,6 +56,7 @@ const tabs = [
 ] as const satisfies ReadonlyArray<{ readonly id: MemoryTab; readonly label: string }>;
 
 const everything = "all";
+const needsChecking = "Needs checking";
 
 const emptyStates = {
   personal: {
@@ -147,7 +149,7 @@ function OrganizationMemories() {
 
 type Opened =
   | { readonly kind: "add" }
-  | { readonly kind: "edit" | "history" | "delete" | "reject"; readonly memory: Memory };
+  | { readonly kind: "check" | "edit" | "history" | "delete" | "reject"; readonly memory: Memory };
 
 function MemoryBrowser({
   scope,
@@ -162,6 +164,7 @@ function MemoryBrowser({
   const [type, setType] = useState<MemoryType>();
   const [agent, setAgent] = useState<string>();
   const [topic, setTopic] = useState<string>();
+  const [checking, setChecking] = useState(false);
   const [opened, setOpened] = useState<Opened>();
   const [failure, setFailure] = useState<Cause.Cause<HostedError>>();
   const review = useSettled(useAtomSet(reviewMemoryAtom(organization), { mode: "promiseExit" }));
@@ -169,13 +172,14 @@ function MemoryBrowser({
   const shared = scope === "organization";
   const suggesting = shared && !reviewer;
   const filtered =
-    search !== "" || type !== undefined || agent !== undefined || topic !== undefined;
+    search !== "" || type !== undefined || agent !== undefined || topic !== undefined || checking;
   const clear = () => {
     setTyped("");
     setSearch("");
     setType(undefined);
     setAgent(undefined);
     setTopic(undefined);
+    setChecking(false);
   };
   const close = () => setOpened(undefined);
   const approve = async (memory: Memory) => {
@@ -188,7 +192,8 @@ function MemoryBrowser({
     if (Exit.isFailure(result)) setFailure(result.cause);
   };
   const query = { organization, scope, search, type, agent, topic, group: undefined };
-  const open = (kind: "edit" | "history" | "delete" | "reject") => (memory: Memory) =>
+  const filters = `${search}:${type ?? ""}:${agent ?? ""}:${topic ?? ""}`;
+  const open = (kind: "check" | "edit" | "history" | "delete" | "reject") => (memory: Memory) =>
     setOpened({ kind, memory });
   const actions = {
     edit: suggesting ? undefined : open("edit"),
@@ -254,9 +259,19 @@ function MemoryBrowser({
         </div>
       )}
       {failure && <HostedFailure cause={failure} />}
-      {shared && (
+      {checking && (
+        <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+          <span>
+            The date to check these memories has passed. Agents ask before relying on them.
+          </span>
+          <Button variant="ghost" size="sm" onClick={() => setChecking(false)}>
+            Show all memories
+          </Button>
+        </div>
+      )}
+      {shared && !checking && (
         <MemoryList
-          key={`suggested:${search}:${type ?? ""}:${topic ?? ""}`}
+          key={`suggested:${filters}`}
           query={{ ...query, status: "suggested" }}
           title={reviewer ? "Waiting for approval" : "Your suggestions"}
           approve={reviewer ? approve : undefined}
@@ -268,25 +283,37 @@ function MemoryBrowser({
       )}
       {filtered ? (
         <MemoryList
-          key={`active:${search}:${type ?? ""}:${agent ?? ""}:${topic ?? ""}`}
-          query={{ ...query, status: "active" }}
-          title={shared ? "Shared with every member" : undefined}
+          key={`active:${filters}:${checking}`}
+          query={{
+            ...query,
+            status: "active",
+            group: checking ? "needs-checking" : undefined,
+          }}
+          title={checking ? needsChecking : shared ? "Shared with every member" : undefined}
           {...actions}
+          check={checking && !suggesting ? open("check") : undefined}
           empty={
             <EmptyState
-              title="No matching memories"
+              title={checking ? "Nothing needs checking" : "No matching memories"}
               action={
                 <Button variant="outline" onClick={clear}>
-                  Clear filters
+                  {checking ? "Show all memories" : "Clear filters"}
                 </Button>
               }
             >
-              Search finds memories that contain any of the words.
+              {checking
+                ? "Memories appear here when the date to check them has passed."
+                : "Search finds memories that contain any of the words."}
             </EmptyState>
           }
         />
       ) : (
-        <MemoryGroups scope={scope} openTopic={setTopic} {...actions} />
+        <MemoryGroups
+          scope={scope}
+          openTopic={setTopic}
+          openChecks={() => setChecking(true)}
+          {...actions}
+        />
       )}
       {opened?.kind === "add" && (
         <MemoryEditor
@@ -309,6 +336,7 @@ function MemoryBrowser({
           saved={close}
         />
       )}
+      {opened?.kind === "check" && <MemoryCheck memory={opened.memory} close={close} />}
       {opened?.kind === "history" && <MemoryHistory memory={opened.memory} close={close} />}
       {(opened?.kind === "delete" || opened?.kind === "reject") && (
         <MemoryRemoval
@@ -325,10 +353,12 @@ function MemoryBrowser({
 function MemoryGroups({
   scope,
   openTopic,
+  openChecks,
   ...actions
 }: MemoryActions & {
   readonly scope: MemoryScope;
   readonly openTopic: (topic: string) => void;
+  readonly openChecks: () => void;
 }) {
   const { organization } = useOrganizationRoute();
   const query = {
@@ -358,11 +388,39 @@ function MemoryGroups({
       {scope === "organization" && (
         <p className="text-sm text-muted-foreground">Shared with every member.</p>
       )}
+      <ChecksNotice query={{ ...query, group: "needs-checking" }} open={openChecks} />
       <MemoryList query={{ ...query, group: "preferences" }} title="Preferences" {...actions} />
       <MemoryList query={{ ...query, topic: profileTopic }} title="Profile" {...actions} />
       <TopicList scope={scope} open={openTopic} />
       <MemoryList query={{ ...query, group: "other" }} title="Other" {...actions} />
     </>
+  );
+}
+
+function ChecksNotice({
+  query,
+  open,
+}: {
+  readonly query: Omit<MemoriesQuery, "offset">;
+  readonly open: () => void;
+}) {
+  const atom = memoriesAtom({ ...query, offset: 0 });
+  const result = useAtomValue(atom);
+  const retry = useAtomRefresh(atom);
+  const found = AsyncResult.value(result);
+  if (Option.isNone(found))
+    return AsyncResult.isFailure(result) ? (
+      <HostedFailure cause={result.cause} retry={retry} />
+    ) : null;
+  const { memories, next } = found.value;
+  if (memories.length === 0) return null;
+  return (
+    <div>
+      <Button variant="outline" size="sm" onClick={open}>
+        {needsChecking} ({memories.length}
+        {next === null ? "" : "+"})
+      </Button>
+    </div>
   );
 }
 
@@ -482,6 +540,7 @@ function ExportButton({
 interface MemoryActions {
   readonly approve?: ((memory: Memory) => Promise<void>) | undefined;
   readonly reviewing?: boolean | undefined;
+  readonly check?: ((memory: Memory) => void) | undefined;
   readonly edit?: ((memory: Memory) => void) | undefined;
   readonly history: (memory: Memory) => void;
   readonly remove?: ((memory: Memory) => void) | undefined;
@@ -580,6 +639,7 @@ function MemoryRow({
   memory,
   approve,
   reviewing,
+  check,
   edit,
   history,
   remove,
@@ -593,7 +653,9 @@ function MemoryRow({
     ...(memory.scope !== "organization" && memory.thisOrganizationOnly
       ? ["Only in this organization"]
       : []),
-    ...(memory.reviewOn === null ? [] : [`Check again on ${memory.reviewOn}`]),
+    ...(memory.reviewOn === null
+      ? []
+      : [`${memory.needsChecking ? "Needs checking since" : "Check again on"} ${memory.reviewOn}`]),
   ];
   return (
     <li className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 px-4 py-3">
@@ -613,6 +675,16 @@ function MemoryRow({
             onClick={() => void approve(memory)}
           >
             Approve
+          </Button>
+        )}
+        {check && (
+          <Button
+            variant="outline"
+            size="sm"
+            aria-label={`Still correct: ${name}`}
+            onClick={() => check(memory)}
+          >
+            Still correct
           </Button>
         )}
         {edit && (

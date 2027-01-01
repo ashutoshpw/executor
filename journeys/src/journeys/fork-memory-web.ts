@@ -117,3 +117,29 @@ export const groupsPage = onBoth({
     },
   ],
 });
+
+export const checksPage = onBoth({
+  prefix: "fork-memory-web",
+  name: "checks",
+  feature: "activity.fork-memory",
+  title: (product) =>
+    `On ${product}, a person opens the memories that need checking, confirms one with a new date, corrects one and deletes one, and a member only sees the organization's`,
+  proves: ["activity.fork-memory/checks-page", "activity.fork-memory/checks-page-member"],
+  checkpoints: [
+    {
+      id: "due",
+      behavior: "activity.fork-memory/checks-page",
+      caption: "The memories whose check date has passed, oldest date first",
+    },
+    {
+      id: "checked",
+      behavior: "activity.fork-memory/checks-page",
+      caption: "The confirmed memory has its new date, the other one its corrected text",
+    },
+    {
+      id: "member",
+      behavior: "activity.fork-memory/checks-page-member",
+      caption: "A member sees that an organization memory needs checking, without buttons",
+    },
+  ],
+});

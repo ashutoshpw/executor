@@ -1,0 +1,12 @@
+diff --git a/apps/hosted/web/src/implementation/pages/memory.tsx b/apps/hosted/web/src/implementation/pages/memory.tsx
+--- a/apps/hosted/web/src/implementation/pages/memory.tsx
++++ b/apps/hosted/web/src/implementation/pages/memory.tsx
+@@ -287,7 +287,7 @@
+           query={{
+             ...query,
+             status: "active",
+-            group: checking ? "needs-checking" : undefined,
++            group: undefined,
+           }}
+           title={checking ? needsChecking : shared ? "Shared with every member" : undefined}
+           {...actions}

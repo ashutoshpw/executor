@@ -1,0 +1,4 @@
+{
+  "fails": "assertion",
+  "why": "A memory is marked only from the day after the one chosen."
+}

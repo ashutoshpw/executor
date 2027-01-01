@@ -5,11 +5,11 @@ Generated from `journeys/src/journeys` and the feature map by `bun run features`
 | Surface         | Behaviors | With a journey | Blocked | Without |
 | --------------- | --------- | -------------- | ------- | ------- |
 | `local-web`     | 137       | 107            | 23      | 7       |
-| `cloud-web`     | 265       | 164            | 93      | 8       |
-| `self-host-web` | 237       | 151            | 78      | 8       |
+| `cloud-web`     | 267       | 166            | 93      | 8       |
+| `self-host-web` | 239       | 153            | 78      | 8       |
 | `local-api`     | 32        | 22             | 9       | 1       |
-| `cloud-api`     | 68        | 44             | 10      | 14      |
-| `self-host-api` | 57        | 44             | 10      | 3       |
+| `cloud-api`     | 71        | 47             | 10      | 14      |
+| `self-host-api` | 60        | 47             | 10      | 3       |
 | `desktop`       | 36        | 0              | 1       | 35      |
 | `cli`           | 88        | 71             | 14      | 3       |
 | `mcp`           | 30        | 28             | 2       | 0       |
@@ -190,6 +190,8 @@ Generated from `journeys/src/journeys` and the feature map by `bun run features`
 - `accounts.oauth-clients/register` (works): journey `hosted-oauth-clients.register-cloud`
 - `accounts.oauth-clients/who-can-use` (works): journey `hosted-oauth-clients.who-can-use-cloud`
 - `activity.fork-memory/agents-page` (works): journey `fork-memory-web.agents-cloud`
+- `activity.fork-memory/checks-page` (works): journey `fork-memory-web.checks-cloud`
+- `activity.fork-memory/checks-page-member` (refuses): journey `fork-memory-web.checks-cloud`
 - `activity.fork-memory/export-page` (works): journey `fork-memory-web.manage-cloud`
 - `activity.fork-memory/groups-page` (works): journey `fork-memory-web.groups-cloud`
 - `activity.fork-memory/manage-page` (works): journey `fork-memory-web.manage-cloud`
@@ -458,6 +460,8 @@ Generated from `journeys/src/journeys` and the feature map by `bun run features`
 - `accounts.oauth-clients/register` (works): journey `hosted-oauth-clients.register-self-host`
 - `accounts.oauth-clients/who-can-use` (works): journey `hosted-oauth-clients.who-can-use-self-host`
 - `activity.fork-memory/agents-page` (works): journey `fork-memory-web.agents-self-host`
+- `activity.fork-memory/checks-page` (works): journey `fork-memory-web.checks-self-host`
+- `activity.fork-memory/checks-page-member` (refuses): journey `fork-memory-web.checks-self-host`
 - `activity.fork-memory/export-page` (works): journey `fork-memory-web.manage-self-host`
 - `activity.fork-memory/groups-page` (works): journey `fork-memory-web.groups-self-host`
 - `activity.fork-memory/manage-page` (works): journey `fork-memory-web.manage-self-host`
@@ -712,6 +716,7 @@ Generated from `journeys/src/journeys` and the feature map by `bun run features`
 - `activity.fork-memory/correct-and-look-back` (works): journey `fork-memory.personal-cloud`
 - `activity.fork-memory/delete` (works): journey `fork-memory.personal-cloud`
 - `activity.fork-memory/follows-person` (works): journey `fork-memory.elsewhere-cloud`
+- `activity.fork-memory/needs-checking` (works): journey `fork-memory.checks-cloud`
 - `activity.fork-memory/no-secrets` (refuses): journey `fork-memory.secrets-cloud`
 - `activity.fork-memory/organization-off` (refuses): journey `fork-memory.shared-cloud`
 - `activity.fork-memory/organization-off-keeps` (works): journey `fork-memory.shared-cloud`
@@ -720,6 +725,8 @@ Generated from `journeys/src/journeys` and the feature map by `bun run features`
 - `activity.fork-memory/private-to-agent` (works): journey `fork-memory.per-agent-cloud`
 - `activity.fork-memory/private-to-person` (refuses): journey `fork-memory.private-cloud`
 - `activity.fork-memory/save-and-find` (works): journey `fork-memory.personal-cloud`
+- `activity.fork-memory/similar` (works): journey `fork-memory.similar-cloud`
+- `activity.fork-memory/similar-reach` (refuses): journey `fork-memory.similar-to-cloud`
 - `activity.fork-memory/topics` (works): journey `fork-memory.topics-cloud`
 - `activity.fork-task-insights/api-list` (works): journey `fork-insights.tasks-cloud`
 - `activity.fork-task-insights/api-settings` (works): journey `fork-insights.settings-cloud`
@@ -783,6 +790,7 @@ Generated from `journeys/src/journeys` and the feature map by `bun run features`
 - `activity.fork-memory/correct-and-look-back` (works): journey `fork-memory.personal-self-host`
 - `activity.fork-memory/delete` (works): journey `fork-memory.personal-self-host`
 - `activity.fork-memory/follows-person` (works): journey `fork-memory.elsewhere-self-host`
+- `activity.fork-memory/needs-checking` (works): journey `fork-memory.checks-self-host`
 - `activity.fork-memory/no-secrets` (refuses): journey `fork-memory.secrets-self-host`
 - `activity.fork-memory/organization-off` (refuses): journey `fork-memory.shared-self-host`
 - `activity.fork-memory/organization-off-keeps` (works): journey `fork-memory.shared-self-host`
@@ -791,6 +799,8 @@ Generated from `journeys/src/journeys` and the feature map by `bun run features`
 - `activity.fork-memory/private-to-agent` (works): journey `fork-memory.per-agent-self-host`
 - `activity.fork-memory/private-to-person` (refuses): journey `fork-memory.private-self-host`
 - `activity.fork-memory/save-and-find` (works): journey `fork-memory.personal-self-host`
+- `activity.fork-memory/similar` (works): journey `fork-memory.similar-self-host`
+- `activity.fork-memory/similar-reach` (refuses): journey `fork-memory.similar-to-self-host`
 - `activity.fork-memory/topics` (works): journey `fork-memory.topics-self-host`
 - `activity.fork-task-insights/api-list` (works): journey `fork-insights.tasks-self-host`
 - `activity.fork-task-insights/api-settings` (works): journey `fork-insights.settings-self-host`

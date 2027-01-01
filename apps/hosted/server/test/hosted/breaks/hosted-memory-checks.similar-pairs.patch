@@ -1,0 +1,12 @@
+diff --git a/apps/hosted/server/src/implementation/memory-similarity.ts b/apps/hosted/server/src/implementation/memory-similarity.ts
+--- a/apps/hosted/server/src/implementation/memory-similarity.ts
++++ b/apps/hosted/server/src/implementation/memory-similarity.ts
+@@ -8,7 +8,7 @@
+ );
+ const lookupWords = 10;
+ const minimumShared = 2;
+-const minimumShare = 0.6;
++const minimumShare = 0.2;
+ 
+ const stem = (word: string) =>
+   word.length > 3 && word.endsWith("s") && !word.endsWith("ss") ? word.slice(0, -1) : word;

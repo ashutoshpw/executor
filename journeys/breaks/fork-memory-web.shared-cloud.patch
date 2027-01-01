@@ -1,8 +1,8 @@
 diff --git a/apps/hosted/web/src/implementation/pages/memory.tsx b/apps/hosted/web/src/implementation/pages/memory.tsx
 --- a/apps/hosted/web/src/implementation/pages/memory.tsx
 +++ b/apps/hosted/web/src/implementation/pages/memory.tsx
-@@ -191,7 +191,7 @@
-   const open = (kind: "edit" | "history" | "delete" | "reject") => (memory: Memory) =>
+@@ -196,7 +196,7 @@
+   const open = (kind: "check" | "edit" | "history" | "delete" | "reject") => (memory: Memory) =>
      setOpened({ kind, memory });
    const actions = {
 -    edit: suggesting ? undefined : open("edit"),
