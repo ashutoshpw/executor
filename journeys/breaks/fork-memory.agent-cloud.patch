@@ -1,7 +1,8 @@
 diff --git a/apps/hosted/server/src/implementation/usage.ts b/apps/hosted/server/src/implementation/usage.ts
+index 6034bcd94..ed4374244 100644
 --- a/apps/hosted/server/src/implementation/usage.ts
 +++ b/apps/hosted/server/src/implementation/usage.ts
-@@ -78,7 +78,7 @@
+@@ -79,7 +79,7 @@ export const recordToolCall = (call: {
              ];
      const task = yield* CurrentTask;
      const organizationId = organization.value.organization;
@@ -9,4 +10,4 @@ diff --git a/apps/hosted/server/src/implementation/usage.ts b/apps/hosted/server
 +    const unrecorded = false;
      const response = unrecorded ? undefined : call.response;
      const input = unrecorded ? undefined : call.arguments;
-     const record = (storedResponse: string | undefined, args: string | undefined) =>
+     const resultCount = resultCountOf(toolName, call.response?.value);
