@@ -50,4 +50,5 @@ Stacked PRs to `ashutoshpw/executor`, base `v2`. Nothing is merged or deployed b
 - Suggestions stay hidden from other members until approved.
 - Ledger: fork, older-fork and upstream-origin databases reach step 30, and repeat runs change nothing.
 - `bun run format`, `bun run check`, targeted tests and journeys. Self-host journeys and
-  `test:hosted` need Docker, which needs the owner's approval first.
+  `test:hosted` need Docker; the owner approved it for these runs on 2027-01-01, with the images
+  they create deleted afterwards.
