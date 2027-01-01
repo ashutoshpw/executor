@@ -882,6 +882,7 @@ cloud public.hosted_memories  column scope: text not null
 cloud public.hosted_memories  column source: text not null
 cloud public.hosted_memories  column source_agent: text
 cloud public.hosted_memories  column status: text not null default 'active'::text
+cloud public.hosted_memories  column topic: text
 cloud public.hosted_memories  column type: text not null
 cloud public.hosted_memories  column updated_at: timestamp with time zone not null default now()
 cloud public.hosted_memories  column version: integer not null default 1
@@ -920,6 +921,7 @@ cloud public.hosted_memory_versions  column memory_id: text not null
 cloud public.hosted_memory_versions  column review_on: date
 cloud public.hosted_memory_versions  column source: text not null
 cloud public.hosted_memory_versions  column source_agent: text
+cloud public.hosted_memory_versions  column topic: text
 cloud public.hosted_memory_versions  column type: text not null
 cloud public.hosted_memory_versions  column version: integer not null
 cloud public.hosted_memory_versions  constraint hosted_memory_versions_content_not_null: NOT NULL content
@@ -1158,6 +1160,7 @@ cloud public.hosted_usage_tool_calls  column mcp_session_id: text
 cloud public.hosted_usage_tool_calls  column organization_id: text not null
 cloud public.hosted_usage_tool_calls  column outcome: text not null
 cloud public.hosted_usage_tool_calls  column response: text
+cloud public.hosted_usage_tool_calls  column result_count: integer
 cloud public.hosted_usage_tool_calls  column run_id: text
 cloud public.hosted_usage_tool_calls  column source: text not null
 cloud public.hosted_usage_tool_calls  column task_id: text
