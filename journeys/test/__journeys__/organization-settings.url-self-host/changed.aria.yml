@@ -17,6 +17,8 @@
       - /url: /org/acme-team/approvals
     - link "Files":
       - /url: /org/acme-team/files
+    - link "Memory":
+      - /url: /org/acme-team/memory
     - link "Groups":
       - /url: /org/acme-team/groups
     - link "Activity":
@@ -40,6 +42,7 @@
     - tab "Members"
     - tab "Files"
     - tab "Task insights"
+    - tab "Memory"
   - tabpanel "General":
     - heading "Organization name" [level=2]
     - text: Shown across Executor.
