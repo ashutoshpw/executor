@@ -24,11 +24,6 @@ const sourceLabels: Record<string, string> = {
   workflow: "Workflow",
 };
 
-/**
- * Owners and admins read recorded calls, and a memory can be private to one person, so what a
- * memory tool is sent and answers is never recorded. Matched by name in every app: the Executor
- * app can be installed under any app ID.
- */
 const withheldTools = new Set(
   Object.keys(HostedMemories.endpoints).map(
     (endpoint) => `${HostedMemories.identifier}.${endpoint}`,

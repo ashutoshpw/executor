@@ -36,9 +36,7 @@ interface Caller {
   readonly sql: SqlClient.SqlClient;
   readonly user: string;
   readonly organization: string;
-  /** Signed in to the dashboard. Every other caller is an agent or a script with a token. */
   readonly dashboard: boolean;
-  /** An owner or admin signed in to the dashboard. An admin's agent is not one. */
   readonly reviewer: boolean;
 }
 
@@ -85,10 +83,6 @@ const organizationMemoryOn = ({ sql, organization }: Caller) =>
   sql`exists (select 1 from hosted_organization_memory_settings
     where organization_id = ${organization} and enabled)`;
 
-/**
- * The only rule for who can reach a memory. Every read and write goes through it, so a memory
- * outside it is not found, whatever ID the caller sends.
- */
 const reachable = (who: Caller, agent: string | undefined): Statement.Fragment => {
   const { sql, user, organization } = who;
   const agents = who.dashboard
@@ -195,7 +189,6 @@ const findMemory = (who: Caller, id: MemoryId, agent: string | undefined, lock =
     ),
   );
 
-/** Approved organization memories change only through a reviewer; a suggestion also through its author. */
 const mayChange = (who: Caller, memory: Memory) =>
   memory.scope !== "organization" || memory.status === "suggested" || who.reviewer
     ? Effect.void

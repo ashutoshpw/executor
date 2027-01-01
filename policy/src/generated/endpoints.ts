@@ -940,6 +940,7 @@ export const endpointIds = [
   "web docs /docs/mcp/code-mode",
   "web docs /docs/mcp/events",
   "web docs /docs/mcp/scoped-connections",
+  "web docs /docs/memory",
   "web docs /docs/organizations/groups",
   "web docs /docs/organizations/members",
   "web docs /docs/organizations/settings",

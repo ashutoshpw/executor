@@ -951,6 +951,7 @@ web docs /docs/mcp/approval-modes  not a feature, content: Documentation pages.
 web docs /docs/mcp/code-mode  not a feature, content: Documentation pages.
 web docs /docs/mcp/events  not a feature, content: Documentation pages.
 web docs /docs/mcp/scoped-connections  not a feature, content: Documentation pages.
+web docs /docs/memory  not a feature, content: Documentation pages.
 web docs /docs/organizations/groups  not a feature, content: Documentation pages.
 web docs /docs/organizations/members  not a feature, content: Documentation pages.
 web docs /docs/organizations/settings  not a feature, content: Documentation pages.

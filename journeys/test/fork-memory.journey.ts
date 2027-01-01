@@ -53,7 +53,6 @@ const withToken =
   (method, path, options) =>
     api.request(method, path, { ...shaping, ...options });
 
-/** The dashboard's own requests: a session cookie and the page's origin. */
 const inDashboard =
   (api: ApiDriver, visitor: HostedVisitor, who: string): Ask =>
   (method, path, options) => {

@@ -429,6 +429,7 @@ export const unclaimedEntrypoints: ReadonlyArray<Unclaimed> = [
     "/docs/mcp/code-mode",
     "/docs/mcp/events",
     "/docs/mcp/scoped-connections",
+    "/docs/memory",
     "/docs/organizations/groups",
     "/docs/organizations/members",
     "/docs/organizations/settings",

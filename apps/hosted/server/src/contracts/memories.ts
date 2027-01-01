@@ -35,13 +35,13 @@ export const ReviewDate = Schema.String.check(
   Schema.isPattern(/^\d{4}-\d{2}-\d{2}$/u),
   Schema.makeFilter((value: string) => isCalendarDate(value) || "Use a real date, YYYY-MM-DD."),
 );
-const isStorable = (value: string) => !/[\p{Surrogate}\u0000]/u.test(value) || "Use plain text.";
+const isStorable = (value: string) =>
+  (!/\p{Surrogate}/u.test(value) && !value.includes("\u0000")) || "Use plain text.";
 const Content = Schema.String.check(
   Schema.isMaxLength(maxMemoryLength),
   Schema.isPattern(/\S/u),
   Schema.makeFilter(isStorable),
 );
-/** Spelling variants of one agent's name, such as "Claude Code" and "claude-code", share notes. */
 export const agentKey = (name: string) =>
   name
     .normalize("NFKC")
