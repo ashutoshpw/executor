@@ -40,9 +40,9 @@
     "why": "Size when sizes began to be recorded in the repository; no growth allowed since."
   },
   "dashboard": {
-    "bytes": 4016931,
-    "staticBytes": 421851,
-    "why": "Fork-only features (file handles and previews, task insights, usage insights, organization MCP URLs, self-host publishing) on top of upstream's size; see notes/fork-delta.md."
+    "bytes": 4074403,
+    "staticBytes": 420846,
+    "why": "Fork-only features (file handles and previews, task insights, usage insights, organization MCP URLs, self-host publishing, and the Memory page and settings tab, which load with their own route and leave startup imports as they were) on top of upstream's size; see notes/fork-delta.md."
   },
   "edge": {
     "bytes": 257893,

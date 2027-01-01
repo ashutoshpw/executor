@@ -1,4 +1,4 @@
-# Routes of the cloud dashboard (apps/hosted/cloud/web): 42 route files.
+# Routes of the cloud dashboard (apps/hosted/cloud/web): 43 route files.
 # Read with TanStack Router's own generator over its routes directory, the way the dashboard build reads it.
 # Each line is `ROUTE ID  fact`. Search parameters, loaders and components live in route code and are not listed.
 /  file index.tsx
@@ -106,6 +106,9 @@
 /org/$organizationSlug/groups/$groupId  file org.$organizationSlug.groups.$groupId.tsx
 /org/$organizationSlug/groups/$groupId  kind static
 /org/$organizationSlug/groups/$groupId  url /org/$organizationSlug/groups/$groupId
+/org/$organizationSlug/memory/  file org.$organizationSlug.memory.index.tsx
+/org/$organizationSlug/memory/  kind static
+/org/$organizationSlug/memory/  url /org/$organizationSlug/memory/
 /org/$organizationSlug/settings  file org.$organizationSlug.settings.tsx
 /org/$organizationSlug/settings  kind static
 /org/$organizationSlug/settings  url /org/$organizationSlug/settings
