@@ -32,6 +32,8 @@ Open **Memory** in the sidebar (`/org/<slug>/memory`). It has three tabs:
 - **Agents**: the private notes of each agent. Choose one under **Filter by agent**.
 - **Organization**: what every member shares, when it is turned on.
 
+Each tab shows **Preferences** that apply everywhere, your **Profile**, your **Topics** and **Other** memories. Choose a topic to open it. To file a memory, set its **Topic** when you add or edit it: `Profile` for who you are, or any subject, such as `Deploys`. A memory has one topic or none, and a preference with a topic is listed under that topic.
+
 On each tab you can search, filter by type, add, edit and delete memories. **Versions** shows what a changed memory said before. **Export** downloads the tab's memories as a JSON file, whatever the filters; suggestions are left out. **Check again on** is a reminder for you and your agents; nothing happens to the memory on that date.
 
 ## Organization memory
@@ -50,7 +52,9 @@ The [Executor app](/docs/apps/executor-app) has these tools:
 
 | Tool                | What it does                                                            |
 | ------------------- | ----------------------------------------------------------------------- |
-| `memories.search`   | Finds memories that contain any of the words, best matches first        |
+| `memories.brief`    | Returns general preferences, the profile and the list of topics          |
+| `memories.topics`   | Lists topics with their number of memories                              |
+| `memories.search`   | Finds memories that contain any of the words, or opens one topic        |
 | `memories.save`     | Saves one fact                                                          |
 | `memories.update`   | Corrects a memory; refused if someone changed it since it was read      |
 | `memories.delete`   | Deletes a memory and its earlier versions                               |
@@ -63,6 +67,7 @@ Executor's built-in skill tells agents to treat memories as information rather t
 
 - A memory holds up to 2,000 characters. You can keep 2,000 personal and agent memories, and an organization 2,000, suggestions included. A member can have 100 suggestions waiting.
 - Text that looks like a key, token or password in a URL is refused. The check knows common formats and cannot catch every secret, so do not ask an agent to remember one.
+- The brief an agent starts with holds up to 25 preferences and 25 profile facts, each part up to 3,000 characters, and 30 topics, latest first. It says when there is more.
 - Search matches words, not meaning.
 - Deleting your account deletes your personal and agent memories. Organization memories you wrote stay with the organization, without your name.
 - Deleting an organization deletes its memories, and personal memories limited to it.

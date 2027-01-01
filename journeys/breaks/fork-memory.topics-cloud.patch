@@ -1,0 +1,12 @@
+diff --git a/apps/hosted/server/src/implementation/memories.ts b/apps/hosted/server/src/implementation/memories.ts
+--- a/apps/hosted/server/src/implementation/memories.ts
++++ b/apps/hosted/server/src/implementation/memories.ts
+@@ -483,7 +483,7 @@
+             yield* written(sql`update hosted_memories set
+                 content = ${payload.content?.trim() ?? before.content},
+                 type = ${payload.type ?? before.type},
+-                topic = ${payload.topic === undefined ? before.topic : topicOf(payload.topic)},
++                topic = ${(payload.topic ?? undefined) === undefined ? before.topic : topicOf(payload.topic)},
+                 review_on = ${reviewOn}::date,
+                 only_organization_id = ${onlyHere ? organization : null},
+                 version = version + 1,

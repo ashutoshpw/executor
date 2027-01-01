@@ -1,8 +1,8 @@
 diff --git a/apps/hosted/server/src/implementation/memories.ts b/apps/hosted/server/src/implementation/memories.ts
 --- a/apps/hosted/server/src/implementation/memories.ts
 +++ b/apps/hosted/server/src/implementation/memories.ts
-@@ -286,7 +286,7 @@
-         yield* refuseSecrets(content);
+@@ -330,7 +330,7 @@
+         yield* refuseSecrets(payload.topic ?? "");
          if (shared && !(yield* readSettings(who)).organizationMemory)
            return yield* new OrganizationMemoryOff();
 -        const suggested = shared && !who.reviewer;

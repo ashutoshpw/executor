@@ -50,8 +50,9 @@
     - combobox "Filter by type": All types
     - button "Export"
     - button "Suggest a memory"
-    - heading "Shared with every member" [level=2]
-    - list "Shared with every member":
+    - paragraph: Shared with every member.
+    - heading "Other" [level=2]
+    - list "Other":
       - listitem:
         - paragraph: Releases go out on Tuesdays
         - paragraph:

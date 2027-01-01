@@ -68,6 +68,27 @@ export const organization = onBothApis({
   ],
 });
 
+export const topics = onBothApis({
+  name: "topics",
+  title: (product) =>
+    `The ${product} API files memories under one topic in any spelling, lists and opens it, and keeps the topic in each version when one moves out`,
+  proves: ["activity.fork-memory/topics"],
+});
+
+export const brief = onBothApis({
+  name: "brief",
+  title: (product) =>
+    `The ${product} API's starting brief holds general preferences, the profile, the topics and how many other memories there are, and says when a part has more`,
+  proves: ["activity.fork-memory/brief"],
+});
+
+export const briefReach = onBothApis({
+  name: "brief-reach",
+  title: (product) =>
+    `On ${product}, neither the starting brief nor the topics name or count what belongs to another person, another agent or another organization, waits for approval, or is turned off`,
+  proves: ["activity.fork-memory/brief-reach"],
+});
+
 export const secrets = onBothApis({
   name: "secrets",
   title: (product) =>
@@ -80,11 +101,15 @@ const agentOn = <const I extends "cloud" | "self-host">(instance: I) =>
     id: `fork-memory.agent-${instance}`,
     feature: "activity.fork-memory",
     surface: "mcp",
-    title: `On ${productName[instance]}, an agent saves a memory with the Executor app's tools and finds it in a later call, and the owner's Tasks shows both calls without the text`,
+    title: `On ${productName[instance]}, an agent saves a memory with the Executor app's tools, finds it in a later call and in the starting brief, and the owner's Tasks shows the calls without the text`,
     instance,
     person: "signed-in",
     ...(instance === "self-host" ? { npmRegistry: "stand-in" as const } : {}),
-    proves: ["activity.fork-memory/agent-remembers", "activity.fork-memory/not-in-tasks"],
+    proves: [
+      "activity.fork-memory/agent-remembers",
+      "activity.fork-memory/agent-brief",
+      "activity.fork-memory/not-in-tasks",
+    ],
     checkpoints: [],
   }) as const satisfies Journey;
 

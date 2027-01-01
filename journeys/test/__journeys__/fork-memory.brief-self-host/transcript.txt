@@ -1,0 +1,215 @@
+→ POST /api/organizations/<organization>/memories
+  authorization: Bearer <this organization's token>
+  {
+    "scope": "personal",
+    "type": "preference",
+    "content": "Prefers short answers"
+  }
+← 200
+(createdAt is shown as <unsettled>: when a memory was saved differs every run)
+(updatedAt is shown as <unsettled>: when a memory last changed differs every run)
+(id is shown as an <id:N>: memories, people and organizations get random IDs)
+  {
+    "id": "<id:1>",
+    "scope": "personal",
+    "agent": null,
+    "status": "active",
+    "type": "preference",
+    "topic": null,
+    "content": "Prefers short answers",
+    "reviewOn": null,
+    "thisOrganizationOnly": false,
+    "savedIn": {
+      "id": "<id:2>",
+      "name": "Lab"
+    },
+    "source": "agent",
+    "sourceAgent": null,
+    "author": {
+      "id": "<id:3>",
+      "name": "Lab Administrator"
+    },
+    "version": 1,
+    "createdAt": "<unsettled>",
+    "updatedAt": "<unsettled>"
+  }
+
+→ POST /api/organizations/<organization>/memories
+  authorization: Bearer <this organization's token>
+  {
+    "scope": "personal",
+    "type": "preference",
+    "topic": "deploys",
+    "content": "Prefers to deploy before noon"
+  }
+← 200
+(createdAt is shown as <unsettled>: when a memory was saved differs every run)
+(updatedAt is shown as <unsettled>: when a memory last changed differs every run)
+(id is shown as an <id:N>: memories, people and organizations get random IDs)
+  {
+    "id": "<id:4>",
+    "scope": "personal",
+    "agent": null,
+    "status": "active",
+    "type": "preference",
+    "topic": "deploys",
+    "content": "Prefers to deploy before noon",
+    "reviewOn": null,
+    "thisOrganizationOnly": false,
+    "savedIn": {
+      "id": "<id:2>",
+      "name": "Lab"
+    },
+    "source": "agent",
+    "sourceAgent": null,
+    "author": {
+      "id": "<id:3>",
+      "name": "Lab Administrator"
+    },
+    "version": 1,
+    "createdAt": "<unsettled>",
+    "updatedAt": "<unsettled>"
+  }
+
+→ POST /api/organizations/<organization>/memories
+  authorization: Bearer <this organization's token>
+  {
+    "scope": "personal",
+    "topic": "profile",
+    "content": "First: The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned."
+  }
+← 200
+(createdAt is shown as <unsettled>: when a memory was saved differs every run)
+(updatedAt is shown as <unsettled>: when a memory last changed differs every run)
+(id is shown as an <id:N>: memories, people and organizations get random IDs)
+  {
+    "id": "<id:5>",
+    "scope": "personal",
+    "agent": null,
+    "status": "active",
+    "type": "fact",
+    "topic": "profile",
+    "content": "First: The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned.",
+    "reviewOn": null,
+    "thisOrganizationOnly": false,
+    "savedIn": {
+      "id": "<id:2>",
+      "name": "Lab"
+    },
+    "source": "agent",
+    "sourceAgent": null,
+    "author": {
+      "id": "<id:3>",
+      "name": "Lab Administrator"
+    },
+    "version": 1,
+    "createdAt": "<unsettled>",
+    "updatedAt": "<unsettled>"
+  }
+
+→ POST /api/organizations/<organization>/memories
+  authorization: Bearer <this organization's token>
+  {
+    "scope": "personal",
+    "topic": "profile",
+    "content": "Second: The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned."
+  }
+← 200
+(createdAt is shown as <unsettled>: when a memory was saved differs every run)
+(updatedAt is shown as <unsettled>: when a memory last changed differs every run)
+(id is shown as an <id:N>: memories, people and organizations get random IDs)
+  {
+    "id": "<id:6>",
+    "scope": "personal",
+    "agent": null,
+    "status": "active",
+    "type": "fact",
+    "topic": "profile",
+    "content": "Second: The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned.",
+    "reviewOn": null,
+    "thisOrganizationOnly": false,
+    "savedIn": {
+      "id": "<id:2>",
+      "name": "Lab"
+    },
+    "source": "agent",
+    "sourceAgent": null,
+    "author": {
+      "id": "<id:3>",
+      "name": "Lab Administrator"
+    },
+    "version": 1,
+    "createdAt": "<unsettled>",
+    "updatedAt": "<unsettled>"
+  }
+
+→ POST /api/organizations/<organization>/memories
+  authorization: Bearer <this organization's token>
+  {
+    "scope": "personal",
+    "content": "The office has a piano"
+  }
+← 200
+(createdAt is shown as <unsettled>: when a memory was saved differs every run)
+(updatedAt is shown as <unsettled>: when a memory last changed differs every run)
+(id is shown as an <id:N>: memories, people and organizations get random IDs)
+  {
+    "id": "<id:7>",
+    "scope": "personal",
+    "agent": null,
+    "status": "active",
+    "type": "fact",
+    "topic": null,
+    "content": "The office has a piano",
+    "reviewOn": null,
+    "thisOrganizationOnly": false,
+    "savedIn": {
+      "id": "<id:2>",
+      "name": "Lab"
+    },
+    "source": "agent",
+    "sourceAgent": null,
+    "author": {
+      "id": "<id:3>",
+      "name": "Lab Administrator"
+    },
+    "version": 1,
+    "createdAt": "<unsettled>",
+    "updatedAt": "<unsettled>"
+  }
+
+→ GET /api/organizations/<organization>/memories/brief
+  authorization: Bearer <this organization's token>
+← 200
+(createdAt is shown as <unsettled>: when a memory was saved differs every run)
+(updatedAt is shown as <unsettled>: when a memory last changed differs every run)
+(id is shown as an <id:N>: memories, people and organizations get random IDs)
+  {
+    "preferences": {
+      "memories": [
+        {
+          "scope": "personal",
+          "content": "Prefers short answers"
+        }
+      ],
+      "more": false
+    },
+    "profile": {
+      "memories": [
+        {
+          "scope": "personal",
+          "content": "Second: The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned."
+        }
+      ],
+      "more": true
+    },
+    "topics": [
+      {
+        "name": "deploys",
+        "memories": 1
+      }
+    ],
+    "moreTopics": false,
+    "otherMemories": 1
+  }
+

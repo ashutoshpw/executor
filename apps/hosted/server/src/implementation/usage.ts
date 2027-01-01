@@ -31,10 +31,17 @@ const withheldTools = new Set(
 );
 
 const Found = Schema.Struct({ memories: Schema.Array(Schema.Unknown) });
+const Brief = Schema.Struct({ preferences: Found, profile: Found });
+const { brief, search } = HostedMemories.endpoints;
 const resultCountOf = (toolName: string, value: unknown) =>
-  toolName === `${HostedMemories.identifier}.${HostedMemories.endpoints.search.identifier}`
+  toolName === `${HostedMemories.identifier}.${search.identifier}`
     ? Option.map(Schema.decodeUnknownOption(Found)(value), (found) => found.memories.length)
-    : Option.none<number>();
+    : toolName === `${HostedMemories.identifier}.${brief.identifier}`
+      ? Option.map(
+          Schema.decodeUnknownOption(Brief)(value),
+          ({ preferences, profile }) => preferences.memories.length + profile.memories.length,
+        )
+      : Option.none<number>();
 
 export const recordToolCall = (call: {
   readonly appId: string | undefined;

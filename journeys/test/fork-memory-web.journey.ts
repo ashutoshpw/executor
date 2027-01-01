@@ -4,7 +4,12 @@ import type { Page } from "@executor-js/lab";
 import { Effect } from "effect";
 import { HttpClient, HttpClientRequest } from "effect/http";
 import { journey, type HostedVisitor } from "../src/implementation/harness.ts";
-import { agentsPage, managePage, organizationPage } from "../src/journeys/fork-memory-web.ts";
+import {
+  agentsPage,
+  groupsPage,
+  managePage,
+  organizationPage,
+} from "../src/journeys/fork-memory-web.ts";
 import { openSignedIn } from "./support/hosted.ts";
 import { personToken } from "./support/people.ts";
 
@@ -87,7 +92,7 @@ for (const declaration of [managePage.selfHost, managePage.cloud])
     }),
   );
 
-const note = (person: HostedVisitor, agent: string, content: string) =>
+const remember = (person: HostedVisitor, memory: Record<string, string>) =>
   Effect.gen(function* () {
     const client = yield* HttpClient.HttpClient;
     const saved = yield* client.execute(
@@ -95,11 +100,44 @@ const note = (person: HostedVisitor, agent: string, content: string) =>
         `${person.url}/api/organizations/${person.organization?.id ?? ""}/memories`,
       ).pipe(
         HttpClientRequest.setHeaders({ authorization: `Bearer ${personToken(person)}` }),
-        HttpClientRequest.bodyJsonUnsafe({ scope: "agent", agent, content }),
+        HttpClientRequest.bodyJsonUnsafe(memory),
       ),
     );
     expect(saved.status).toBe(200);
   }).pipe(Effect.orDie);
+
+for (const declaration of [groupsPage.selfHost, groupsPage.cloud])
+  journey(declaration, ({ web, hosted }) =>
+    Effect.gen(function* () {
+      for (const memory of [
+        { type: "preference", content: "Prefers short answers" },
+        { topic: "profile", content: "Leads the design team" },
+        { topic: "deploys", content: "Deploys stop on Fridays" },
+        { topic: "deploys", type: "preference", content: "Prefers to deploy before noon" },
+        { content: "The office has a piano" },
+      ])
+        yield* remember(hosted, { scope: "personal", ...memory });
+      yield* openSignedIn(web, hosted, pathIn(hosted, "/memory"));
+      yield* web.act("see the groups", async (page) => {
+        for (const name of ["Preferences", "Profile", "Topics", "Other"])
+          await page.getByRole("list", { name, exact: true }).waitFor();
+      });
+      const grouped = yield* web.checkpoint("grouped");
+      expect(grouped).toContain("Deploys (2)");
+      expect(grouped).not.toContain("Prefers to deploy before noon");
+      yield* web.act("open the Deploys topic", async (page) => {
+        await page.getByRole("button", { name: "Deploys (2)" }).click();
+        await page.getByRole("listitem").filter({ hasText: "before noon" }).waitFor();
+      });
+      const opened = yield* web.checkpoint("opened");
+      expect(opened).toContain("Deploys stop on Fridays");
+      expect(opened).not.toContain("The office has a piano");
+      expect(opened).not.toContain("Prefers short answers");
+    }),
+  );
+
+const note = (person: HostedVisitor, agent: string, content: string) =>
+  remember(person, { scope: "agent", agent, content });
 
 for (const declaration of [agentsPage.selfHost, agentsPage.cloud])
   journey(declaration, ({ web, hosted }) =>
@@ -168,12 +206,12 @@ for (const declaration of [organizationPage.selfHost, organizationPage.cloud])
       expect(waiting).toContain('list "Waiting for approval"');
       yield* web.act("approve it", async (page) => {
         await page.getByRole("button", { name: `Approve ${suggestion}` }).click();
-        await page.getByRole("list", { name: "Shared with every member" }).waitFor();
+        await page.getByRole("list", { name: "Other" }).waitFor();
       });
 
       yield* openSignedIn(web, member, pathIn(member, organizationTab));
       yield* web.act("see it shared", (page) =>
-        page.getByRole("list", { name: "Shared with every member" }).waitFor(),
+        page.getByRole("list", { name: "Other" }).waitFor(),
       );
       const shared = yield* web.checkpoint("shared");
       expect(shared).toContain(suggestion);

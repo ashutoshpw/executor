@@ -1,0 +1,12 @@
+diff --git a/apps/hosted/web/src/implementation/pages/memory.tsx b/apps/hosted/web/src/implementation/pages/memory.tsx
+--- a/apps/hosted/web/src/implementation/pages/memory.tsx
++++ b/apps/hosted/web/src/implementation/pages/memory.tsx
+@@ -358,7 +358,7 @@
+       {scope === "organization" && (
+         <p className="text-sm text-muted-foreground">Shared with every member.</p>
+       )}
+-      <MemoryList query={{ ...query, group: "preferences" }} title="Preferences" {...actions} />
++      <MemoryList query={{ ...query }} title="Preferences" {...actions} />
+       <MemoryList query={{ ...query, topic: profileTopic }} title="Profile" {...actions} />
+       <TopicList scope={scope} open={openTopic} />
+       <MemoryList query={{ ...query, group: "other" }} title="Other" {...actions} />

@@ -1,0 +1,12 @@
+diff --git a/apps/hosted/server/src/implementation/memories.ts b/apps/hosted/server/src/implementation/memories.ts
+--- a/apps/hosted/server/src/implementation/memories.ts
++++ b/apps/hosted/server/src/implementation/memories.ts
+@@ -244,7 +244,7 @@
+ };
+ 
+ const groups = ({ sql }: Caller) => ({
+-  preferences: sql`(m.type = 'preference' and m.topic is null)`,
++  preferences: sql`(m.type = 'preference')`,
+   other: sql`(m.type <> 'preference' and m.topic is null)`,
+   profile: sql`m.topic = ${profileTopic}`,
+ });

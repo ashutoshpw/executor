@@ -1058,7 +1058,7 @@ export const invariants = {
   },
   "hosted-usage-memory-search-stores-only-the-number": {
     file: "apps/hosted/server/test/usage-memory-count.test.ts",
-    rule: "The usage record of a memory search that succeeded holds the number of memories it returned, 0 included; a failed search and every other memory tool leave it empty; no record of a memory tool holds a memory's text or the words searched for.",
+    rule: "The usage record of a memory search or starting brief that succeeded holds the number of memories it returned, 0 included; a failed one and every other memory tool leave it empty; no record of a memory tool holds a memory's text or the words searched for.",
     whyNoSurface:
       "The number is only written to the database for whoever runs Executor; no API, tool or page returns it.",
     imports: [

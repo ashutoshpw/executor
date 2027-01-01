@@ -5,12 +5,15 @@ import { HttpClient, HttpClientRequest } from "effect/http";
 import { journey, type HostedPerson, type HostedVisitor } from "../src/implementation/harness.ts";
 import {
   agent,
+  brief,
+  briefReach,
   organization,
   otherAgents,
   otherPeople,
   personal,
   secondOrganization,
   secrets,
+  topics,
 } from "../src/journeys/fork-memory.ts";
 import { answers, decoded } from "./support/api-apps.ts";
 import { createOrganization } from "./support/people.ts";
@@ -22,6 +25,7 @@ const Memory = Schema.Struct({
   agent: Schema.NullOr(Schema.String),
   status: Schema.String,
   type: Schema.String,
+  topic: Schema.NullOr(Schema.String),
   content: Schema.String,
   thisOrganizationOnly: Schema.Boolean,
   source: Schema.String,
@@ -30,6 +34,20 @@ const Memory = Schema.Struct({
 const Memories = Schema.Struct({ memories: Schema.Array(Memory) });
 const Versions = Schema.Struct({
   versions: Schema.Array(Schema.Struct({ version: Schema.Number, content: Schema.String })),
+});
+const Topics = Schema.Struct({
+  topics: Schema.Array(Schema.Struct({ name: Schema.String, memories: Schema.Number })),
+});
+const BriefPart = Schema.Struct({
+  memories: Schema.Array(Schema.Struct({ scope: Schema.String, content: Schema.String })),
+  more: Schema.Boolean,
+});
+const Brief = Schema.Struct({
+  preferences: BriefPart,
+  profile: BriefPart,
+  ...Topics.fields,
+  moreTopics: Schema.Boolean,
+  otherMemories: Schema.Number,
 });
 const Settings = Schema.Struct({ organizationMemory: Schema.Boolean });
 const Tagged = Schema.Struct({ _tag: Schema.String });
@@ -79,6 +97,18 @@ const found = (ask: Ask, base: string, query = "") =>
     const listed = yield* ask("GET", `${memoriesIn(base)}${query}`);
     yield* answers(listed, 200);
     return (yield* decoded(listed, Memories)).memories.map((memory) => memory.content);
+  });
+const topicsIn = (ask: Ask, base: string, query = "") =>
+  Effect.gen(function* () {
+    const listed = yield* ask("GET", `${memoriesIn(base)}/topics${query}`);
+    yield* answers(listed, 200);
+    return (yield* decoded(listed, Topics)).topics;
+  });
+const briefIn = (ask: Ask, base: string, query = "") =>
+  Effect.gen(function* () {
+    const loaded = yield* ask("GET", `${memoriesIn(base)}/brief${query}`);
+    yield* answers(loaded, 200);
+    return yield* decoded(loaded, Brief);
   });
 const refused = (asked: ReturnType<Ask>, status: number, tag: string) =>
   Effect.gen(function* () {
@@ -293,6 +323,145 @@ for (const declaration of [organization.selfHost, organization.cloud])
     }),
   );
 
+for (const declaration of [topics.selfHost, topics.cloud])
+  journey(declaration, ({ api }) =>
+    Effect.gen(function* () {
+      const ask = withToken(api);
+      const friday = yield* save(ask, api.base, {
+        scope: "personal",
+        topic: "Team Deploys",
+        content: "Deploys stop on Fridays",
+      });
+      expect(friday.topic).toBe("team-deploys");
+      yield* save(ask, api.base, {
+        scope: "personal",
+        topic: "team-deploys",
+        content: "Deploys need a second reviewer",
+      });
+      yield* save(ask, api.base, { scope: "personal", content: "The office has a piano" });
+      expect(yield* topicsIn(ask, api.base)).toEqual([{ name: "team-deploys", memories: 2 }]);
+      expect(yield* found(ask, api.base, "?topic=TEAM%20deploys")).toEqual([
+        "Deploys need a second reviewer",
+        "Deploys stop on Fridays",
+      ]);
+      expect(yield* found(ask, api.base, "?group=other")).toEqual(["The office has a piano"]);
+
+      const path = `${memoriesIn(api.base)}/${friday.id}`;
+      yield* answers(yield* ask("PATCH", path, { body: { version: 1, topic: null } }), 200);
+      expect(yield* topicsIn(ask, api.base)).toEqual([{ name: "team-deploys", memories: 1 }]);
+      const history = yield* ask("GET", `${path}/versions`);
+      yield* answers(history, 200);
+      expect(
+        (yield* decoded(
+          history,
+          Schema.Struct({
+            versions: Schema.Array(Schema.Struct({ topic: Schema.NullOr(Schema.String) })),
+          }),
+        )).versions,
+      ).toEqual([{ topic: null }, { topic: "team-deploys" }]);
+    }),
+  );
+
+const sentence = "The user keeps long notes about how their week is planned. ";
+
+for (const declaration of [brief.selfHost, brief.cloud])
+  journey(declaration, ({ api }) =>
+    Effect.gen(function* () {
+      const ask = withToken(api);
+      const long = sentence.repeat(30).trim();
+      for (const memory of [
+        { type: "preference", content: "Prefers short answers" },
+        { type: "preference", topic: "deploys", content: "Prefers to deploy before noon" },
+        { topic: "profile", content: `First: ${long}` },
+        { topic: "profile", content: `Second: ${long}` },
+        { content: "The office has a piano" },
+      ])
+        yield* save(ask, api.base, { scope: "personal", ...memory });
+      expect(yield* briefIn(ask, api.base)).toEqual({
+        preferences: {
+          memories: [{ scope: "personal", content: "Prefers short answers" }],
+          more: false,
+        },
+        profile: { memories: [{ scope: "personal", content: `Second: ${long}` }], more: true },
+        topics: [{ name: "deploys", memories: 1 }],
+        moreTopics: false,
+        otherMemories: 1,
+      });
+    }),
+  );
+
+const emptyBrief = {
+  preferences: { memories: [], more: false },
+  profile: { memories: [], more: false },
+  topics: [],
+  moreTopics: false,
+  otherMemories: 0,
+};
+
+for (const declaration of [briefReach.selfHost, briefReach.cloud])
+  journey(declaration, ({ api, hosted }) =>
+    Effect.gen(function* () {
+      const agents = withToken(api);
+      const owner = inDashboard(api, hosted, "the owner");
+      const member = inDashboard(api, yield* joined(hosted), "the member");
+      const turn = (organizationMemory: boolean) =>
+        owner("PUT", `${memoriesIn(api.base)}/settings`, { body: { organizationMemory } });
+      yield* answers(yield* turn(true), 200);
+      for (const memory of [
+        { scope: "personal", type: "preference", content: "Prefers short answers" },
+        { scope: "personal", topic: "profile", content: "Lives in Lisbon" },
+        {
+          scope: "personal",
+          topic: "third-floor",
+          content: "Their desk is by the window",
+          thisOrganizationOnly: true,
+        },
+        {
+          scope: "agent",
+          agent: "claude-code",
+          topic: "claude-setup",
+          content: "Tests need the network off",
+        },
+        { scope: "personal", content: "Plans a surprise party" },
+      ])
+        yield* save(agents, api.base, memory);
+      yield* save(member, api.base, {
+        scope: "organization",
+        topic: "waiting-topic",
+        content: "Fridays are quiet",
+      });
+
+      expect(yield* briefIn(member, api.base)).toEqual(emptyBrief);
+      expect(yield* topicsIn(member, api.base)).toEqual([]);
+
+      const owners = yield* briefIn(agents, api.base, "?agent=cursor");
+      expect(owners.topics).toEqual([{ name: "third-floor", memories: 1 }]);
+      expect(owners.otherMemories).toBe(1);
+      expect(
+        (yield* topicsIn(agents, api.base, "?agent=claude-code")).map((topic) => topic.name),
+      ).toEqual(["claude-setup", "third-floor", "profile"]);
+
+      yield* save(owner, api.base, {
+        scope: "organization",
+        topic: "releases",
+        content: "Releases go out on Tuesdays",
+      });
+      expect((yield* briefIn(member, api.base)).topics).toEqual([
+        { name: "releases", memories: 1 },
+      ]);
+      yield* answers(yield* turn(false), 200);
+      expect(yield* briefIn(member, api.base)).toEqual(emptyBrief);
+
+      const second = declaration.instance === "cloud" ? `second-${hosted.unique}` : "second";
+      yield* createOrganization(hosted, "Second", second);
+      const elsewhere = yield* briefIn(owner, `/api/organizations/${second}`, "?agent=cursor");
+      expect(elsewhere.topics).toEqual([]);
+      expect(elsewhere.profile.memories).toEqual([
+        { scope: "personal", content: "Lives in Lisbon" },
+      ]);
+    }),
+  );
+
 for (const declaration of [secrets.selfHost, secrets.cloud])
   journey(declaration, ({ api }) =>
     Effect.gen(function* () {
@@ -336,7 +505,7 @@ for (const declaration of [agent.selfHost, agent.cloud])
         );
       yield* hosted.executorAppReady;
       const saved = yield* call("tools.executor.memories.save", {
-        body: { scope: "personal", content: remembered },
+        body: { scope: "personal", type: "preference", content: remembered },
       });
       expect(saved.ok).toBe(true);
       const search = yield* call("tools.executor.memories.search", {
@@ -348,6 +517,13 @@ for (const declaration of [agent.selfHost, agent.cloud])
           (memory) => memory.content,
         ),
       ).toEqual([remembered]);
+
+      const loaded = yield* call("tools.executor.memories.brief", {
+        query: { agent: "claude-code" },
+      });
+      expect(loaded.ok).toBe(true);
+      const start = yield* Schema.decodeUnknownEffect(Brief)(loaded.value);
+      expect(start.preferences.memories).toEqual([{ scope: "personal", content: remembered }]);
 
       const client = yield* HttpClient.HttpClient;
       const read = <A, I>(path: string, schema: Schema.Codec<A, I>) =>
@@ -366,11 +542,12 @@ for (const declaration of [agent.selfHost, agent.cloud])
             Effect.flatMap(Schema.decodeUnknownEffect(schema)),
           );
       const tasks = yield* read("/tasks", TaskList);
-      expect(tasks.tasks.map((task) => [task.key, task.calls])).toEqual([["task:REMEMBER-1", 2]]);
+      expect(tasks.tasks.map((task) => [task.key, task.calls])).toEqual([["task:REMEMBER-1", 3]]);
       const detail = yield* read("/tasks/detail?key=task%3AREMEMBER-1", TaskDetail);
       expect(detail.calls.map((made) => [made.toolName, made.arguments, made.response])).toEqual([
         ["memories.save", null, null],
         ["memories.search", null, null],
+        ["memories.brief", null, null],
       ]);
       expect(JSON.stringify(detail)).not.toContain("Biscuit");
     }),

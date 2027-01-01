@@ -8,7 +8,9 @@ import {
   agentKey,
   maxMemoriesPerOwner,
   maxPendingSuggestions,
+  maxTopicsListed,
   MemoryAgentRequired,
+  memoryBrief,
   MemoryChanged,
   MemoryHasSecret,
   MemoryId,
@@ -22,7 +24,10 @@ import {
   MemoryType,
   MemoryUnavailable,
   OrganizationMemoryOff,
+  profileTopic,
+  topicKey,
   type Memory,
+  type MemoryBrief,
   type MemoryPage,
   type MemoryVersion,
 } from "../contracts/memories.ts";
@@ -107,6 +112,7 @@ const MemoryRow = Schema.Struct({
   agent: Schema.NullOr(Schema.String),
   status: MemoryStatus,
   type: MemoryType,
+  topic: Schema.NullOr(Schema.String),
   content: Schema.String,
   review_on: Schema.NullOr(Schema.String),
   only_here: Schema.Boolean,
@@ -123,6 +129,7 @@ const MemoryRow = Schema.Struct({
 const VersionRow = Schema.Struct({
   version: Schema.Int,
   type: MemoryType,
+  topic: Schema.NullOr(Schema.String),
   content: Schema.String,
   review_on: Schema.NullOr(Schema.String),
   source: MemorySource,
@@ -141,6 +148,7 @@ const memoryOf = (row: typeof MemoryRow.Type): Memory => ({
   agent: row.agent,
   status: row.status,
   type: row.type,
+  topic: row.topic,
   content: row.content,
   reviewOn: row.review_on,
   thisOrganizationOnly: row.only_here,
@@ -155,6 +163,7 @@ const memoryOf = (row: typeof MemoryRow.Type): Memory => ({
 const versionOf = (row: typeof VersionRow.Type): MemoryVersion => ({
   version: row.version,
   type: row.type,
+  topic: row.topic,
   content: row.content,
   reviewOn: row.review_on,
   source: row.source,
@@ -164,7 +173,7 @@ const versionOf = (row: typeof VersionRow.Type): MemoryVersion => ({
 });
 
 const memoriesWhere = ({ sql }: Caller, where: Statement.Fragment, rest: Statement.Fragment) =>
-  sql`select m.id, m.scope, m.agent, m.status, m.type, m.content, m.review_on::text as review_on,
+  sql`select m.id, m.scope, m.agent, m.status, m.type, m.topic, m.content, m.review_on::text as review_on,
       m.only_organization_id is not null as only_here,
       saved.id as saved_id, saved.name as saved_name, m.source, m.source_agent,
       author.id as author_id, author.name as author_name, m.version,
@@ -217,12 +226,54 @@ const readSettings = (who: Caller) =>
 
 const recordVersion = (who: Caller, id: MemoryId, source: { readonly agent: string | null }) =>
   written(who.sql`insert into hosted_memory_versions
-    (memory_id, version, type, content, review_on, source, source_agent, editor_user_id)
-    select id, version, type, content, review_on,
+    (memory_id, version, type, topic, content, review_on, source, source_agent, editor_user_id)
+    select id, version, type, topic, content, review_on,
       ${who.dashboard ? "dashboard" : "agent"}, ${source.agent}, ${who.user}
     from hosted_memories where id = ${id}`);
 
 const keyOf = (agent: string | undefined) => (agent === undefined ? undefined : agentKey(agent));
+const topicOf = (topic: string | null | undefined) =>
+  topic === null || topic === undefined ? null : topicKey(topic);
+
+const listable = (who: Caller, agent: string | undefined) => {
+  const { sql } = who;
+  const key = keyOf(agent);
+  return who.dashboard && key !== undefined
+    ? sql`(${reachable(who, key)} and (m.scope <> 'agent' or m.agent = ${key}))`
+    : reachable(who, key);
+};
+
+const groups = ({ sql }: Caller) => ({
+  preferences: sql`(m.type = 'preference' and m.topic is null)`,
+  other: sql`(m.type <> 'preference' and m.topic is null)`,
+  profile: sql`m.topic = ${profileTopic}`,
+});
+
+const topicsWhere = ({ sql }: Caller, where: Statement.Fragment, limit: number) =>
+  sql`select m.topic as name, count(*)::int as memories from hosted_memories m
+    where m.topic is not null and m.status = 'active' and ${where}
+    group by m.topic order by max(m.updated_at) desc, m.topic limit ${limit + 1}`.pipe(
+    rowsOf(Schema.Struct({ name: Schema.String, memories: Schema.Int })),
+    Effect.map((rows) => ({ topics: rows.slice(0, limit), more: rows.length > limit })),
+  );
+
+const briefPart = (who: Caller, where: Statement.Fragment) =>
+  memoriesWhere(
+    who,
+    who.sql`m.status = 'active' and ${where}`,
+    who.sql`order by m.updated_at desc, m.id limit ${memoryBrief.memories + 1}`,
+  ).pipe(
+    Effect.map((found) => {
+      const kept: Array<Pick<Memory, "scope" | "content">> = [];
+      let characters = 0;
+      for (const { scope, content } of found.slice(0, memoryBrief.memories)) {
+        characters += content.length;
+        if (characters > memoryBrief.characters) break;
+        kept.push({ scope, content });
+      }
+      return { memories: kept, more: found.length > kept.length };
+    }),
+  );
 
 const newMemoryId = Effect.sync(() =>
   MemoryId.make(`mem_${crypto.randomUUID().replaceAll("-", "")}`),
@@ -243,13 +294,12 @@ export const hostedMemoryHandlers = HttpApiBuilder.group(HostedApi, "memories", 
         const found = yield* memoriesWhere(
           who,
           sql.and([
-            reachable(who, keyOf(query.agent)),
+            listable(who, query.agent),
             sql`m.status = ${query.status ?? "active"}`,
             ...(query.scope === undefined ? [] : [sql`m.scope = ${query.scope}`]),
             ...(query.type === undefined ? [] : [sql`m.type = ${query.type}`]),
-            ...(who.dashboard && query.agent !== undefined
-              ? [sql`(m.scope <> 'agent' or m.agent = ${agentKey(query.agent)})`]
-              : []),
+            ...(query.topic === undefined ? [] : [sql`m.topic = ${topicKey(query.topic)}`]),
+            ...(query.group === undefined ? [] : [groups(who)[query.group]]),
             ...(words.length === 0
               ? []
               : [sql.or(words.map((word) => sql`m.content ilike ${word}`))]),
@@ -277,6 +327,7 @@ export const hostedMemoryHandlers = HttpApiBuilder.group(HostedApi, "memories", 
           return yield* new MemoryAgentRequired();
         const content = payload.content.trim();
         yield* refuseSecrets(content);
+        yield* refuseSecrets(payload.topic ?? "");
         if (shared && !(yield* readSettings(who)).organizationMemory)
           return yield* new OrganizationMemoryOff();
         const suggested = shared && !who.reviewer;
@@ -303,10 +354,11 @@ export const hostedMemoryHandlers = HttpApiBuilder.group(HostedApi, "memories", 
             const only = shared || payload.thisOrganizationOnly === true ? organization : null;
             yield* written(sql`insert into hosted_memories
               (id, scope, owner_user_id, agent, only_organization_id, saved_organization_id, status,
-                type, content, review_on, source, source_agent, author_user_id)
+                type, topic, content, review_on, source, source_agent, author_user_id)
               values (${id}, ${payload.scope}, ${shared ? null : user},
                 ${payload.scope === "agent" ? (agent ?? null) : null}, ${only}, ${organization},
-                ${suggested ? "suggested" : "active"}, ${payload.type ?? "fact"}, ${content},
+                ${suggested ? "suggested" : "active"}, ${payload.type ?? "fact"},
+                ${topicOf(payload.topic)}, ${content},
                 ${payload.reviewOn ?? null}::date, ${who.dashboard ? "dashboard" : "agent"},
                 ${agent ?? null}, ${user})`);
             yield* recordVersion(who, id, { agent: agent ?? null });
@@ -314,6 +366,45 @@ export const hostedMemoryHandlers = HttpApiBuilder.group(HostedApi, "memories", 
               Effect.catchTag("MemoryNotFound", () => Effect.fail(new OrganizationMemoryOff())),
             );
           }),
+        );
+      }),
+    )
+    .handle("brief", ({ query }) =>
+      Effect.gen(function* () {
+        const who = yield* caller;
+        const { sql } = who;
+        const mine = listable(who, query.agent);
+        const { preferences, profile, other } = groups(who);
+        const listed = yield* topicsWhere(
+          who,
+          sql`${mine} and m.topic <> ${profileTopic}`,
+          memoryBrief.topics,
+        );
+        const [rest] = yield* sql`select count(*)::int as total from hosted_memories m
+          where m.status = 'active' and ${mine} and ${other}`.pipe(
+          rowsOf(Schema.Struct({ total: Schema.Int })),
+        );
+        const brief: MemoryBrief = {
+          preferences: yield* briefPart(who, sql`${mine} and ${preferences}`),
+          profile: yield* briefPart(who, sql`${mine} and ${profile}`),
+          topics: listed.topics,
+          moreTopics: listed.more,
+          otherMemories: rest?.total ?? 0,
+        };
+        return brief;
+      }),
+    )
+    .handle("topics", ({ query }) =>
+      Effect.gen(function* () {
+        const who = yield* caller;
+        const { sql } = who;
+        return yield* topicsWhere(
+          who,
+          sql.and([
+            listable(who, query.agent),
+            ...(query.scope === undefined ? [] : [sql`m.scope = ${query.scope}`]),
+          ]),
+          maxTopicsListed,
         );
       }),
     )
@@ -378,6 +469,7 @@ export const hostedMemoryHandlers = HttpApiBuilder.group(HostedApi, "memories", 
         const { sql, organization } = who;
         const agent = keyOf(payload.agent);
         if (payload.content !== undefined) yield* refuseSecrets(payload.content.trim());
+        yield* refuseSecrets(payload.topic ?? "");
         return yield* inTransaction(
           sql,
           Effect.gen(function* () {
@@ -391,6 +483,7 @@ export const hostedMemoryHandlers = HttpApiBuilder.group(HostedApi, "memories", 
             yield* written(sql`update hosted_memories set
                 content = ${payload.content?.trim() ?? before.content},
                 type = ${payload.type ?? before.type},
+                topic = ${payload.topic === undefined ? before.topic : topicOf(payload.topic)},
                 review_on = ${reviewOn}::date,
                 only_organization_id = ${onlyHere ? organization : null},
                 version = version + 1,
@@ -423,15 +516,16 @@ export const hostedMemoryHandlers = HttpApiBuilder.group(HostedApi, "memories", 
         const { sql } = who;
         yield* findMemory(who, params.memory, keyOf(query.agent));
         return {
-          versions: yield* sql`select v.version, v.type, v.content, v.review_on::text as review_on,
+          versions:
+            yield* sql`select v.version, v.type, v.topic, v.content, v.review_on::text as review_on,
               v.source, v.source_agent, editor.id as editor_id, editor.name as editor_name,
               floor(extract(epoch from v.created_at) * 1000)::float8 as created_ms
             from hosted_memory_versions v
             left join "user" editor on editor.id = v.editor_user_id
             where v.memory_id = ${params.memory} order by v.version desc`.pipe(
-            rowsOf(VersionRow),
-            Effect.map((rows) => rows.map(versionOf)),
-          ),
+              rowsOf(VersionRow),
+              Effect.map((rows) => rows.map(versionOf)),
+            ),
         };
       }),
     )

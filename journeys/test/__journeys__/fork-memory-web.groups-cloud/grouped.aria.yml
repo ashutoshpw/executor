@@ -1,0 +1,85 @@
+- link "Skip to content":
+  - /url: "#main"
+- complementary:
+  - link "executor":
+    - /url: /org/<team-slug>
+  - button "Search"
+  - navigation "Main navigation":
+    - link "Home":
+      - /url: /org/<team-slug>
+    - link "Apps":
+      - /url: /org/<team-slug>/apps
+    - link "Connections":
+      - /url: /org/<team-slug>/connect
+    - link "Accounts":
+      - /url: /org/<team-slug>/accounts
+    - link "Approvals":
+      - /url: /org/<team-slug>/approvals
+    - link "Files":
+      - /url: /org/<team-slug>/files
+    - link "Memory":
+      - /url: /org/<team-slug>/memory
+    - link "Groups":
+      - /url: /org/<team-slug>/groups
+    - link "Activity":
+      - /url: /org/<team-slug>/activity
+    - link "Tasks":
+      - /url: /org/<team-slug>/tasks
+    - link "Billing":
+      - /url: /org/<team-slug>/billing
+    - link "Settings":
+      - /url: /org/<team-slug>/settings
+  - link "Docs":
+    - /url: http://<loopback>/docs/
+  - link "Source repository":
+    - /url: https://github.com/ashutoshpw/executor
+  - link "Star on GitHub":
+    - /url: https://github.com/ashutoshpw/executor
+  - button "Get support"
+  - 'button "Organization: <team>"': <team>
+  - 'button "Account: <person>"': <person>
+- main:
+  - heading "Memory" [level=1]
+  - paragraph: Short facts your connected agents can find in later conversations.
+  - tablist "Memory":
+    - tab "Personal" [selected]
+    - tab "Agents"
+    - tab "Organization"
+  - tabpanel "Personal":
+    - search:
+      - searchbox "Search memories"
+      - button "Search"
+    - combobox "Filter by type": All types
+    - button "Export"
+    - button "Add memory"
+    - heading "Preferences" [level=2]
+    - list "Preferences":
+      - listitem:
+        - paragraph: Prefers short answers
+        - paragraph:
+          - text: Preference · Saved by an agent in <team> · Updated
+          - time: <time>
+        - button "Edit Prefers short answers": Edit
+        - button "Delete Prefers short answers": Delete
+    - heading "Profile" [level=2]
+    - list "Profile":
+      - listitem:
+        - paragraph: Leads the design team
+        - paragraph:
+          - text: "Fact · Topic: Profile · Saved by an agent in <team> · Updated"
+          - time: <time>
+        - button "Edit Leads the design team": Edit
+        - button "Delete Leads the design team": Delete
+    - heading "Topics" [level=2]
+    - list "Topics":
+      - listitem:
+        - button "Deploys (2)"
+    - heading "Other" [level=2]
+    - list "Other":
+      - listitem:
+        - paragraph: The office has a piano
+        - paragraph:
+          - text: Fact · Saved by an agent in <team> · Updated
+          - time: <time>
+        - button "Edit The office has a piano": Edit
+        - button "Delete The office has a piano": Delete
