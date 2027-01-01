@@ -1,12 +1,12 @@
 diff --git a/apps/hosted/server/src/implementation/migrations.ts b/apps/hosted/server/src/implementation/migrations.ts
-index ca830d9..644620f 100644
+index 1af7cc597..a0f910291 100644
 --- a/apps/hosted/server/src/implementation/migrations.ts
 +++ b/apps/hosted/server/src/implementation/migrations.ts
-@@ -314,7 +314,6 @@ const makeHostedMigrationPlan = (
+@@ -322,7 +322,6 @@ const makeHostedMigrationPlan = (
      rows.some(
        (row) =>
          row.migration_id > 20 &&
 -        row.migration_id !== usageRecordsId &&
-         row.migration_id !== accountAccessDefaultsId,
+         row.migration_id !== accountAccessDefaultsId &&
+         row.migration_id !== memoriesId,
      )
-   )

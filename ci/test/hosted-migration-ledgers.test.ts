@@ -295,7 +295,37 @@ const unknownLedgers: Record<string, ReadonlyArray<Step>> = {
     ...ledgerAt("upstream", 5),
     step(28, "usage_records"),
   ],
+  "memories-under-another-name": [
+    ...ledgerAt("fork", chains.fork.later.length),
+    step(28, "usage_records"),
+    step(29, "account_access_defaults"),
+    step(30, "written_by_nobody"),
+  ],
+  "memories-without-usage-records-in-a-fork-ledger": [
+    ...ledgerAt("fork", chains.fork.later.length),
+    step(30, "memories"),
+  ],
+  "memories-without-usage-records-in-an-upstream-ledger": [
+    ...ledgerAt("upstream", chains.upstream.later.length),
+    step(30, "memories"),
+  ],
 };
+
+const acceptedUntouched = (directory: string, rows: ReadonlyArray<Step>) =>
+  Effect.gen(function* () {
+    const state = Effect.gen(function* () {
+      return { rows: yield* ledger, kept: yield* kept, tables: yield* tables };
+    });
+    yield* onDatabase(directory, leftBehind(rows));
+    const before = yield* onDatabase(directory, state);
+    const outcome = yield* onDatabase(directory, attempt);
+    const after = yield* onDatabase(directory, state);
+    expect(outcome).toEqual("upgraded");
+    expect(after).toEqual(before);
+    expect(after.rows.map((row) => `${row.migration_id}_${row.name}`)).toEqual(
+      rows.map((row) => `${row.id}_${row.name}`),
+    );
+  });
 
 tests(declarations, {
   "every-shipped-ledger-upgrades-keeping-its-data": property(
@@ -373,31 +403,27 @@ tests(declarations, {
       withNodeServices(
         Effect.gen(function* () {
           reached(layout);
-          const rows = [
+          yield* acceptedUntouched(yield* copyOfTemplate(setup), [
             ...ledgerAt(layout, chains[layout].later.length),
             step(28, "usage_records"),
             step(29, "account_access_defaults"),
-          ];
-          const directory = yield* copyOfTemplate(setup);
-          yield* onDatabase(directory, leftBehind(rows));
-          const before = yield* onDatabase(
-            directory,
-            Effect.gen(function* () {
-              return { rows: yield* ledger, kept: yield* kept, tables: yield* tables };
-            }),
-          );
-          const outcome = yield* onDatabase(directory, attempt);
-          const after = yield* onDatabase(
-            directory,
-            Effect.gen(function* () {
-              return { rows: yield* ledger, kept: yield* kept, tables: yield* tables };
-            }),
-          );
-          expect(outcome).toEqual("upgraded");
-          expect(after).toEqual(before);
-          expect(after.rows.map((row) => `${row.migration_id}_${row.name}`)).toEqual(
-            rows.map((row) => `${row.id}_${row.name}`),
-          );
+          ]);
+        }),
+      ),
+    { runs: 6, mustReach: [...layouts], setup: template },
+  ),
+  "memories-step-recorded-is-accepted-untouched": property(
+    { layout: Schema.Literals(layouts) },
+    ({ layout }, { reached, setup }) =>
+      withNodeServices(
+        Effect.gen(function* () {
+          reached(layout);
+          yield* acceptedUntouched(yield* copyOfTemplate(setup), [
+            ...ledgerAt(layout, chains[layout].later.length),
+            step(28, "usage_records"),
+            step(29, "account_access_defaults"),
+            step(30, "memories"),
+          ]);
         }),
       ),
     { runs: 6, mustReach: [...layouts], setup: template },
@@ -435,6 +461,6 @@ tests(declarations, {
           expect(after).toEqual(before);
         }),
       ),
-    { runs: 20, mustReach: Object.keys(unknownLedgers), setup: template },
+    { runs: 40, mustReach: Object.keys(unknownLedgers), setup: template },
   ),
 });

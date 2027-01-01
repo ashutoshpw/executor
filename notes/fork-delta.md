@@ -156,6 +156,14 @@ The retired `e2e/` scenarios covered these fork behaviours; port them as journey
 - Upstream does not have these columns in `hosted_tool_calls`; re-check at each sync whether
   upstream's log gains task IDs, arguments, responses or schedule and workflow calls.
 
+## Memory
+
+- Migration step 30, `memories`, belongs to the fork. Both hosted ledger planners in
+  `migrations.ts` accept a row 30 only under that name and after steps 28 and 29 (an
+  upstream-origin ledger past step 15 has no 29). It ships in two releases, like step 28: this
+  release only accepts the row, and the next adds the step. Deploy the first before the second,
+  so the second can be rolled back.
+
 ## Test coverage status (2026-12-09)
 
 - Journeys: `fork-files.*` (Local, Cloud, self-host, CLI on Local and self-host, MCP), `fork-files-web.*` (Files page and
