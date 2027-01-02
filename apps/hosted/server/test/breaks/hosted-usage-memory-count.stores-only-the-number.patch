@@ -1,0 +1,13 @@
+diff --git a/apps/hosted/server/src/implementation/usage.ts b/apps/hosted/server/src/implementation/usage.ts
+index 6034bcd94..a8e2cdf35 100644
+--- a/apps/hosted/server/src/implementation/usage.ts
++++ b/apps/hosted/server/src/implementation/usage.ts
+@@ -33,7 +33,7 @@ const withheldTools = new Set(
+ const Found = Schema.Struct({ memories: Schema.Array(Schema.Unknown) });
+ const resultCountOf = (toolName: string, value: unknown) =>
+   toolName === `${HostedMemories.identifier}.${HostedMemories.endpoints.search.identifier}`
+-    ? Option.map(Schema.decodeUnknownOption(Found)(value), (found) => found.memories.length)
++    ? Option.map(Schema.decodeUnknownOption(Found)(value), (found) => found.memories.length || undefined)
+     : Option.none<number>();
+ 
+ export const recordToolCall = (call: {

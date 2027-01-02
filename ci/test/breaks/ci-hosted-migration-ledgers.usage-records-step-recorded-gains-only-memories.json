@@ -1,0 +1,4 @@
+{
+  "fails": "assertion",
+  "why": "If a fork ledger that already records the usage records step as 28 is refused as an unsupported ledger, the release with memories stops at start on every database the previous release left."
+}

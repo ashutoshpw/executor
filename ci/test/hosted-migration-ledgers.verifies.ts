@@ -9,10 +9,10 @@ export default {
         "a hosted database whose migration ledger was written by this fork, by its older layout or by upstream upgrades to one current ledger, keeps the rows the applied steps hold, and a second run changes nothing",
       invariant: "hosted-ledgers-upgrade-keep-data-and-repeat-cleanly",
     },
-    "usage-records-step-recorded-is-accepted-untouched": {
+    "usage-records-step-recorded-gains-only-memories": {
       title:
-        "a hosted database whose ledger already records the usage records step after a complete ledger is accepted and left as it was",
-      invariant: "hosted-usage-records-step-recorded-is-accepted-untouched",
+        "a hosted database whose ledger already records the usage records step after a complete ledger gains only the memories step and its tables",
+      invariant: "hosted-usage-records-step-recorded-gains-only-memories",
     },
     "memories-step-recorded-is-accepted-untouched": {
       title:

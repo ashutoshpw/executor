@@ -35,6 +35,7 @@ import { hostedGroupHandlers } from "./groups.ts";
 import { hostedBlobSettingsHandlers } from "./blob-settings.ts";
 import { fileCreatorsOf, hostedOrganizationFilesHandlers } from "./organization-files.ts";
 import { hostedMcpConnectionHandlers } from "./mcp-connections.ts";
+import { hostedMemoryHandlers } from "./memories.ts";
 import { hostedFeedbackHandlers } from "./feedback.ts";
 import { hostedUsageHandlers } from "./usage-report.ts";
 import { hostedTasksHandlers } from "./tasks.ts";
@@ -108,6 +109,7 @@ export const hostedHandlers = Layer.mergeAll(
   hostedAppDataHandlers,
   hostedMcpConnectionHandlers,
   hostedFeedbackHandlers,
+  hostedMemoryHandlers,
   hostedUsageHandlers,
   hostedTasksHandlers,
   hostedTaskInsightsSettingsHandlers,

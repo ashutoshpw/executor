@@ -1,0 +1,12 @@
+diff --git a/apps/hosted/server/src/implementation/memories.ts b/apps/hosted/server/src/implementation/memories.ts
+--- a/apps/hosted/server/src/implementation/memories.ts
++++ b/apps/hosted/server/src/implementation/memories.ts
+@@ -95,7 +95,7 @@
+     ? sql`true`
+     : agent === undefined
+       ? sql`m.scope <> 'agent'`
+-      : sql`(m.scope <> 'agent' or m.agent = ${agent})`;
++      : sql`true`;
+   const suggestions = who.reviewer ? sql`true` : sql`m.author_user_id = ${user}`;
+   return sql`(
+     (m.owner_user_id = ${user}

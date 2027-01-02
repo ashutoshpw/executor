@@ -18,17 +18,17 @@ Generated from the feature map in `journeys/src/features` by `bun run features`.
 
 ## Counts
 
-- features: 82
-- behaviors: 443
+- features: 83
+- behaviors: 456
 - features on `local-web`: 35
 - features on `cloud-web`: 61
 - features on `self-host-web`: 55
 - features on `local-api`: 29
-- features on `cloud-api`: 29
-- features on `self-host-api`: 30
+- features on `cloud-api`: 30
+- features on `self-host-api`: 31
 - features on `desktop`: 10
 - features on `cli`: 20
-- features on `mcp`: 8
+- features on `mcp`: 9
 - features on `docs`: 1
 - features on `marketing`: 2
 - claimed local web routes: 18
@@ -37,8 +37,8 @@ Generated from the feature map in `journeys/src/features` by `bun run features`.
 - claimed docs routes: 2
 - claimed marketing routes: 7
 - claimed local HTTP endpoints: 226
-- claimed Cloud HTTP endpoints: 215
-- claimed self-host HTTP endpoints: 170
+- claimed Cloud HTTP endpoints: 225
+- claimed self-host HTTP endpoints: 180
 - claimed CLI commands: 46
 - claimed MCP tools: 6
 - claimed IPC channels: 9
@@ -431,6 +431,76 @@ Generated from the feature map in `journeys/src/features` by `bun run features`.
 - behavior `api-register` works: The API registers, lists, updates and removes OAuth clients.
 - behavior `api-register` proof: A client registered through the API is offered when an account signs in with OAuth.
 - behavior `api-register` only on: `local-api`, `cloud-api`, `self-host-api`
+
+## activity.fork-memory
+
+- title: Memory
+- summary: Keep short facts for one person, for one of their agents or for the organization, so a later conversation with any connected agent can find them.
+- surfaces: `cloud-api`, `self-host-api`, `mcp`
+- reach `cloud-api` 1: Call the organization's HTTP API
+- reach `cloud-api` 1 http: `DELETE /api/organizations/:organization/memories/:memory`
+- reach `cloud-api` 1 http: `GET /api/organizations/:organization/memories`
+- reach `cloud-api` 1 http: `GET /api/organizations/:organization/memories/:memory/versions`
+- reach `cloud-api` 1 http: `GET /api/organizations/:organization/memories/agents`
+- reach `cloud-api` 1 http: `GET /api/organizations/:organization/memories/export`
+- reach `cloud-api` 1 http: `GET /api/organizations/:organization/memories/settings`
+- reach `cloud-api` 1 http: `PATCH /api/organizations/:organization/memories/:memory`
+- reach `cloud-api` 1 http: `POST /api/organizations/:organization/memories`
+- reach `cloud-api` 1 http: `POST /api/organizations/:organization/memories/:memory/review`
+- reach `cloud-api` 1 http: `PUT /api/organizations/:organization/memories/settings`
+- reach `self-host-api` 1: Call the organization's HTTP API
+- reach `self-host-api` 1 http: `DELETE /api/organizations/:organization/memories/:memory`
+- reach `self-host-api` 1 http: `GET /api/organizations/:organization/memories`
+- reach `self-host-api` 1 http: `GET /api/organizations/:organization/memories/:memory/versions`
+- reach `self-host-api` 1 http: `GET /api/organizations/:organization/memories/agents`
+- reach `self-host-api` 1 http: `GET /api/organizations/:organization/memories/export`
+- reach `self-host-api` 1 http: `GET /api/organizations/:organization/memories/settings`
+- reach `self-host-api` 1 http: `PATCH /api/organizations/:organization/memories/:memory`
+- reach `self-host-api` 1 http: `POST /api/organizations/:organization/memories`
+- reach `self-host-api` 1 http: `POST /api/organizations/:organization/memories/:memory/review`
+- reach `self-host-api` 1 http: `PUT /api/organizations/:organization/memories/settings`
+- reach `mcp` 1: Call the Executor app's memories tools
+- reach `mcp` 1 mcp-tool: `call`
+- reach `mcp` 1 mcp-tool: `execute`
+- behavior `save-and-find` works: A person's memory is saved with its type, where it was saved and who saved it, and a search for any word in it finds it, best matches first.
+- behavior `save-and-find` proof: The search lists the memory with the saved text.
+- behavior `save-and-find` only on: `cloud-api`, `self-host-api`
+- behavior `correct-and-look-back` works: A memory is corrected in place, and its versions list what it said before each change.
+- behavior `correct-and-look-back` proof: The search shows the new text and the versions list both texts, newest first.
+- behavior `correct-and-look-back` only on: `cloud-api`, `self-host-api`
+- behavior `outdated-change` refuses: A change that names an earlier version than the current one is refused.
+- behavior `outdated-change` proof: The memory keeps the text of the change that came first.
+- behavior `outdated-change` only on: `cloud-api`, `self-host-api`
+- behavior `delete` works: A deleted memory is gone with its earlier versions.
+- behavior `delete` proof: Neither the search, the export nor its versions answer with it.
+- behavior `delete` only on: `cloud-api`, `self-host-api`
+- behavior `private-to-person` refuses: Another member of the organization, an owner included, cannot find, read, change or delete a person's memories, even with the memory's ID.
+- behavior `private-to-person` proof: Each attempt answers as if the memory did not exist, and its owner still has it.
+- behavior `private-to-person` only on: `cloud-api`, `self-host-api`
+- behavior `private-to-agent` works: An agent's private note is found only under that agent's name, however the name is written, and by the person in the dashboard.
+- behavior `private-to-agent` proof: A search under another agent's name, or under none, does not list it, and the other agent cannot change it.
+- behavior `private-to-agent` only on: `cloud-api`, `self-host-api`
+- behavior `follows-person` works: A personal memory is found in every organization the person belongs to, unless it was saved for one organization only.
+- behavior `follows-person` proof: In the person's second organization the search lists the first memory and not the limited one.
+- behavior `follows-person` only on: `cloud-api`, `self-host-api`
+- behavior `organization-off` refuses: Organization memory is off until an owner or admin turns it on in the dashboard; until then nothing can be saved for the organization, and a token or a member cannot turn it on.
+- behavior `organization-off` proof: The save is refused and the setting still reads off.
+- behavior `organization-off` only on: `cloud-api`, `self-host-api`
+- behavior `organization-review` works: What a member or any agent saves for the organization waits as a suggestion that other members do not see, until an owner or admin approves it in the dashboard.
+- behavior `organization-review` proof: The member's search lists the suggestion only after the approval, and no agent can change it then.
+- behavior `organization-review` only on: `cloud-api`, `self-host-api`
+- behavior `organization-off-keeps` works: Turning organization memory off hides its memories and keeps them.
+- behavior `organization-off-keeps` proof: The search lists none while it is off and the same memory after it is on again.
+- behavior `organization-off-keeps` only on: `cloud-api`, `self-host-api`
+- behavior `no-secrets` refuses: Text that looks like it contains a key, token or password in a URL is refused.
+- behavior `no-secrets` proof: Nothing is saved, and a memory changed to such text keeps its earlier text.
+- behavior `no-secrets` only on: `cloud-api`, `self-host-api`
+- behavior `agent-remembers` works: An agent saves a memory with the Executor app's memories tools, and a later call finds it.
+- behavior `agent-remembers` proof: The later search answers with the saved text.
+- behavior `agent-remembers` only on: `mcp`
+- behavior `not-in-tasks` works: Tasks lists an agent's memory calls without the text they saved or found, because owners and admins read Tasks.
+- behavior `not-in-tasks` proof: The task's detail shows the calls and not the saved text.
+- behavior `not-in-tasks` only on: `mcp`
 
 ## activity.fork-task-insights
 

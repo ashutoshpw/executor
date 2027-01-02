@@ -869,6 +869,73 @@ cloud public.hosted_groups  index hosted_groups_org_name: CREATE UNIQUE INDEX ho
 cloud public.hosted_groups  index hosted_groups_organization_identity: CREATE UNIQUE INDEX hosted_groups_organization_identity ON public.hosted_groups USING btree (organization_id, id)
 cloud public.hosted_groups  index hosted_groups_pkey: CREATE UNIQUE INDEX hosted_groups_pkey ON public.hosted_groups USING btree (id)
 cloud public.hosted_groups  table
+cloud public.hosted_memories  column agent: text
+cloud public.hosted_memories  column author_user_id: text
+cloud public.hosted_memories  column content: text not null
+cloud public.hosted_memories  column created_at: timestamp with time zone not null default now()
+cloud public.hosted_memories  column id: text not null
+cloud public.hosted_memories  column only_organization_id: text
+cloud public.hosted_memories  column owner_user_id: text
+cloud public.hosted_memories  column review_on: date
+cloud public.hosted_memories  column saved_organization_id: text
+cloud public.hosted_memories  column scope: text not null
+cloud public.hosted_memories  column source: text not null
+cloud public.hosted_memories  column source_agent: text
+cloud public.hosted_memories  column status: text not null default 'active'::text
+cloud public.hosted_memories  column topic: text
+cloud public.hosted_memories  column type: text not null
+cloud public.hosted_memories  column updated_at: timestamp with time zone not null default now()
+cloud public.hosted_memories  column version: integer not null default 1
+cloud public.hosted_memories  constraint hosted_memories_author_user_id_fkey: FOREIGN KEY (author_user_id) REFERENCES "user"(id) ON DELETE SET NULL
+cloud public.hosted_memories  constraint hosted_memories_check1: CHECK (((scope = 'agent'::text) = (agent IS NOT NULL)))
+cloud public.hosted_memories  constraint hosted_memories_check2: CHECK (((scope <> 'organization'::text) OR (only_organization_id IS NOT NULL)))
+cloud public.hosted_memories  constraint hosted_memories_check3: CHECK (((scope = 'organization'::text) OR (status = 'active'::text)))
+cloud public.hosted_memories  constraint hosted_memories_check: CHECK (((scope = 'organization'::text) = (owner_user_id IS NULL)))
+cloud public.hosted_memories  constraint hosted_memories_content_not_null: NOT NULL content
+cloud public.hosted_memories  constraint hosted_memories_created_at_not_null: NOT NULL created_at
+cloud public.hosted_memories  constraint hosted_memories_id_not_null: NOT NULL id
+cloud public.hosted_memories  constraint hosted_memories_only_organization_id_fkey: FOREIGN KEY (only_organization_id) REFERENCES organization(id) ON DELETE CASCADE
+cloud public.hosted_memories  constraint hosted_memories_owner_user_id_fkey: FOREIGN KEY (owner_user_id) REFERENCES "user"(id) ON DELETE CASCADE
+cloud public.hosted_memories  constraint hosted_memories_pkey: PRIMARY KEY (id)
+cloud public.hosted_memories  constraint hosted_memories_saved_organization_id_fkey: FOREIGN KEY (saved_organization_id) REFERENCES organization(id) ON DELETE SET NULL
+cloud public.hosted_memories  constraint hosted_memories_scope_check: CHECK ((scope = ANY (ARRAY['personal'::text, 'agent'::text, 'organization'::text])))
+cloud public.hosted_memories  constraint hosted_memories_scope_not_null: NOT NULL scope
+cloud public.hosted_memories  constraint hosted_memories_source_check: CHECK ((source = ANY (ARRAY['dashboard'::text, 'agent'::text])))
+cloud public.hosted_memories  constraint hosted_memories_source_not_null: NOT NULL source
+cloud public.hosted_memories  constraint hosted_memories_status_check: CHECK ((status = ANY (ARRAY['active'::text, 'suggested'::text])))
+cloud public.hosted_memories  constraint hosted_memories_status_not_null: NOT NULL status
+cloud public.hosted_memories  constraint hosted_memories_type_check: CHECK ((type = ANY (ARRAY['preference'::text, 'fact'::text, 'decision'::text, 'procedure'::text])))
+cloud public.hosted_memories  constraint hosted_memories_type_not_null: NOT NULL type
+cloud public.hosted_memories  constraint hosted_memories_updated_at_not_null: NOT NULL updated_at
+cloud public.hosted_memories  constraint hosted_memories_version_not_null: NOT NULL version
+cloud public.hosted_memories  index hosted_memories_author: CREATE INDEX hosted_memories_author ON public.hosted_memories USING btree (author_user_id) WHERE (author_user_id IS NOT NULL)
+cloud public.hosted_memories  index hosted_memories_only_organization: CREATE INDEX hosted_memories_only_organization ON public.hosted_memories USING btree (only_organization_id, updated_at DESC) WHERE (only_organization_id IS NOT NULL)
+cloud public.hosted_memories  index hosted_memories_owner: CREATE INDEX hosted_memories_owner ON public.hosted_memories USING btree (owner_user_id, updated_at DESC) WHERE (owner_user_id IS NOT NULL)
+cloud public.hosted_memories  index hosted_memories_pkey: CREATE UNIQUE INDEX hosted_memories_pkey ON public.hosted_memories USING btree (id)
+cloud public.hosted_memories  index hosted_memories_saved_organization: CREATE INDEX hosted_memories_saved_organization ON public.hosted_memories USING btree (saved_organization_id) WHERE (saved_organization_id IS NOT NULL)
+cloud public.hosted_memories  table
+cloud public.hosted_memory_versions  column content: text not null
+cloud public.hosted_memory_versions  column created_at: timestamp with time zone not null default now()
+cloud public.hosted_memory_versions  column editor_user_id: text
+cloud public.hosted_memory_versions  column memory_id: text not null
+cloud public.hosted_memory_versions  column review_on: date
+cloud public.hosted_memory_versions  column source: text not null
+cloud public.hosted_memory_versions  column source_agent: text
+cloud public.hosted_memory_versions  column topic: text
+cloud public.hosted_memory_versions  column type: text not null
+cloud public.hosted_memory_versions  column version: integer not null
+cloud public.hosted_memory_versions  constraint hosted_memory_versions_content_not_null: NOT NULL content
+cloud public.hosted_memory_versions  constraint hosted_memory_versions_created_at_not_null: NOT NULL created_at
+cloud public.hosted_memory_versions  constraint hosted_memory_versions_editor_user_id_fkey: FOREIGN KEY (editor_user_id) REFERENCES "user"(id) ON DELETE SET NULL
+cloud public.hosted_memory_versions  constraint hosted_memory_versions_memory_id_fkey: FOREIGN KEY (memory_id) REFERENCES hosted_memories(id) ON DELETE CASCADE
+cloud public.hosted_memory_versions  constraint hosted_memory_versions_memory_id_not_null: NOT NULL memory_id
+cloud public.hosted_memory_versions  constraint hosted_memory_versions_pkey: PRIMARY KEY (memory_id, version)
+cloud public.hosted_memory_versions  constraint hosted_memory_versions_source_not_null: NOT NULL source
+cloud public.hosted_memory_versions  constraint hosted_memory_versions_type_not_null: NOT NULL type
+cloud public.hosted_memory_versions  constraint hosted_memory_versions_version_not_null: NOT NULL version
+cloud public.hosted_memory_versions  index hosted_memory_versions_editor: CREATE INDEX hosted_memory_versions_editor ON public.hosted_memory_versions USING btree (editor_user_id) WHERE (editor_user_id IS NOT NULL)
+cloud public.hosted_memory_versions  index hosted_memory_versions_pkey: CREATE UNIQUE INDEX hosted_memory_versions_pkey ON public.hosted_memory_versions USING btree (memory_id, version)
+cloud public.hosted_memory_versions  table
 cloud public.hosted_oauth_client_access  column audience: text not null
 cloud public.hosted_oauth_client_access  column client_id: text not null
 cloud public.hosted_oauth_client_access  column creator_id: text
@@ -909,6 +976,16 @@ cloud public.hosted_organization_blob_settings  constraint hosted_organization_b
 cloud public.hosted_organization_blob_settings  constraint hosted_organization_blob_settings_updated_at_not_null: NOT NULL updated_at
 cloud public.hosted_organization_blob_settings  index hosted_organization_blob_settings_pkey: CREATE UNIQUE INDEX hosted_organization_blob_settings_pkey ON public.hosted_organization_blob_settings USING btree (organization_id)
 cloud public.hosted_organization_blob_settings  table
+cloud public.hosted_organization_memory_settings  column enabled: boolean not null default false
+cloud public.hosted_organization_memory_settings  column organization_id: text not null
+cloud public.hosted_organization_memory_settings  column updated_at: timestamp with time zone not null default now()
+cloud public.hosted_organization_memory_settings  constraint hosted_organization_memory_settings_enabled_not_null: NOT NULL enabled
+cloud public.hosted_organization_memory_settings  constraint hosted_organization_memory_settings_organization_id_fkey: FOREIGN KEY (organization_id) REFERENCES organization(id) ON DELETE CASCADE
+cloud public.hosted_organization_memory_settings  constraint hosted_organization_memory_settings_organization_id_not_null: NOT NULL organization_id
+cloud public.hosted_organization_memory_settings  constraint hosted_organization_memory_settings_pkey: PRIMARY KEY (organization_id)
+cloud public.hosted_organization_memory_settings  constraint hosted_organization_memory_settings_updated_at_not_null: NOT NULL updated_at
+cloud public.hosted_organization_memory_settings  index hosted_organization_memory_settings_pkey: CREATE UNIQUE INDEX hosted_organization_memory_settings_pkey ON public.hosted_organization_memory_settings USING btree (organization_id)
+cloud public.hosted_organization_memory_settings  table
 cloud public.hosted_organization_removal  column finished_at: timestamp with time zone
 cloud public.hosted_organization_removal  column instance_id: text not null
 cloud public.hosted_organization_removal  column logo: text
@@ -1083,6 +1160,7 @@ cloud public.hosted_usage_tool_calls  column mcp_session_id: text
 cloud public.hosted_usage_tool_calls  column organization_id: text not null
 cloud public.hosted_usage_tool_calls  column outcome: text not null
 cloud public.hosted_usage_tool_calls  column response: text
+cloud public.hosted_usage_tool_calls  column result_count: integer
 cloud public.hosted_usage_tool_calls  column run_id: text
 cloud public.hosted_usage_tool_calls  column source: text not null
 cloud public.hosted_usage_tool_calls  column task_id: text

@@ -1016,6 +1016,34 @@ MarkdownUnavailableEncoded.recovery.action: string
 MarkdownUnavailableEncoded.recovery.instructions: string
 MarkdownUnavailableEncoded.recovery: closed object
 MarkdownUnavailableEncoded: closed object
+MemoryAgentRequiredEncoded description: Agent memories need the agent's name. Send it as agent, such as claude-code.
+MemoryAgentRequiredEncoded._tag: "MemoryAgentRequired"
+MemoryAgentRequiredEncoded.message: string
+MemoryAgentRequiredEncoded: closed object
+MemoryChangedEncoded description: This memory changed since you read it. Read it again, then repeat the change.
+MemoryChangedEncoded._tag: "MemoryChanged"
+MemoryChangedEncoded.message: string
+MemoryChangedEncoded: closed object
+MemoryHasSecretEncoded description: This looks like it contains a password, key or token. Memories cannot hold credentials; remove it and save again.
+MemoryHasSecretEncoded._tag: "MemoryHasSecret"
+MemoryHasSecretEncoded.message: string
+MemoryHasSecretEncoded: closed object
+MemoryLimitReachedEncoded._tag: "MemoryLimitReached"
+MemoryLimitReachedEncoded.limit: integer (minimum -9007199254740991, maximum 9007199254740991)
+MemoryLimitReachedEncoded.message: string
+MemoryLimitReachedEncoded: closed object
+MemoryNotFoundEncoded description: No such memory. It may have been deleted, or it belongs to another person, agent or organization.
+MemoryNotFoundEncoded._tag: "MemoryNotFound"
+MemoryNotFoundEncoded.message: string
+MemoryNotFoundEncoded: closed object
+MemoryReviewRequiredEncoded description: Only an owner or admin signed in to the dashboard can change an approved organization memory. Save a new suggestion instead.
+MemoryReviewRequiredEncoded._tag: "MemoryReviewRequired"
+MemoryReviewRequiredEncoded.message: string
+MemoryReviewRequiredEncoded: closed object
+MemoryUnavailableEncoded description: Memories are temporarily unavailable. Try again.
+MemoryUnavailableEncoded._tag: "MemoryUnavailable"
+MemoryUnavailableEncoded.message: string
+MemoryUnavailableEncoded: closed object
 NewFormatAppAccountsEncoded description: The app is built with apps 2 or later: it declares its accounts in its code, and they are linked on the app's Accounts page, not through today's account requirements. Open the app's Accounts page and link the account there.
 NewFormatAppAccountsEncoded._tag: "NewFormatAppAccounts"
 NewFormatAppAccountsEncoded.app description: App ID, such as app_…, from the app's `id`. An app's slug or name is not accepted.
@@ -1219,6 +1247,10 @@ OrganizationIconUnavailableEncoded description: Executor's image storage could n
 OrganizationIconUnavailableEncoded._tag: "OrganizationIconUnavailable"
 OrganizationIconUnavailableEncoded.message: string
 OrganizationIconUnavailableEncoded: closed object
+OrganizationMemoryOffEncoded description: Organization memory is off. An owner or admin can turn it on in the organization's settings.
+OrganizationMemoryOffEncoded._tag: "OrganizationMemoryOff"
+OrganizationMemoryOffEncoded.message: string
+OrganizationMemoryOffEncoded: closed object
 OrganizationRemovalUnavailableEncoded description: Executor could not start or read the organization's removal. Try again.
 OrganizationRemovalUnavailableEncoded._tag: "OrganizationRemovalUnavailable"
 OrganizationRemovalUnavailableEncoded.message: string

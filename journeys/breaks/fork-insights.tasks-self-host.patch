@@ -5,8 +5,8 @@ diff --git a/apps/hosted/server/src/implementation/usage.ts b/apps/hosted/server
            const current = yield* recordingSettings(organizationId);
            const args =
              current.recordArguments === true
--              ? storedArguments(call.arguments, current.extraMaskedKeys)
-+              ? storedArguments(call.arguments, [])
+-              ? storedArguments(input, current.extraMaskedKeys)
++              ? storedArguments(input, [])
                : undefined;
            let storedResponse: string | undefined;
            if (current.recordResponses) {

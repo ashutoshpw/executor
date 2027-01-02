@@ -9,6 +9,7 @@
     "./auth": "./src/contracts/auth.ts",
     "./usage": "./src/contracts/usage.ts",
     "./tasks": "./src/contracts/tasks.ts",
+    "./memories": "./src/contracts/memories.ts",
     "./task-insights-settings": "./src/contracts/task-insights-settings.ts",
     "./contracts": "./src/contracts/api.ts",
     "./catalog": "./src/contracts/catalog.ts",

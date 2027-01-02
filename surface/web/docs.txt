@@ -1,4 +1,4 @@
-# Pages and files of the docs site (apps/docs), served under /docs: 106 entries.
+# Pages and files of the docs site (apps/docs), served under /docs: 107 entries.
 # Each line is `URL  file`: content pages from content/ and files copied as they are from public/.
 # `URL  generated reference/pages.json` is a page the docs build writes; that file lists them, and a copy a build left in content/ is not listed twice.
 /docs  file content/index.mdx
@@ -48,6 +48,7 @@
 /docs/mcp/code-mode  file content/mcp/code-mode.md
 /docs/mcp/events  file content/mcp/events.md
 /docs/mcp/scoped-connections  file content/mcp/scoped-connections.md
+/docs/memory  file content/memory.md
 /docs/organizations/groups  file content/organizations/groups.md
 /docs/organizations/members  file content/organizations/members.md
 /docs/organizations/settings  file content/organizations/settings.md

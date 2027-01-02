@@ -1,0 +1,4 @@
+{
+  "fails": "assertion",
+  "why": "If a search that finds nothing is stored without a number, nobody can count empty searches, which is what the number is for."
+}

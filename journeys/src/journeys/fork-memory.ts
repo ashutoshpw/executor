@@ -1,0 +1,91 @@
+import type { BehaviorId, Journey } from "../contracts/journey.ts";
+
+const productName = { cloud: "Cloud", "self-host": "self-host" } as const;
+
+const onBothApis = <
+  const Name extends string,
+  const P extends readonly [BehaviorId, ...BehaviorId[]],
+>(spec: {
+  readonly name: Name;
+  readonly title: (product: string) => string;
+  readonly proves: P;
+}) => {
+  const make = <const I extends "cloud" | "self-host">(instance: I) =>
+    ({
+      id: `fork-memory.${spec.name}-${instance}`,
+      feature: "activity.fork-memory",
+      surface: `${instance}-api`,
+      title: spec.title(productName[instance]),
+      instance,
+      person: "signed-in",
+      proves: spec.proves,
+      checkpoints: [],
+    }) as const satisfies Journey;
+  return { cloud: make("cloud"), selfHost: make("self-host") } as const;
+};
+
+export const personal = onBothApis({
+  name: "personal",
+  title: (product) =>
+    `The ${product} API saves a person's memory, finds it by any word, corrects it, refuses a change made from an outdated version, lists what it said before, and deletes it with its history`,
+  proves: [
+    "activity.fork-memory/save-and-find",
+    "activity.fork-memory/correct-and-look-back",
+    "activity.fork-memory/outdated-change",
+    "activity.fork-memory/delete",
+  ],
+});
+
+export const otherPeople = onBothApis({
+  name: "private",
+  title: (product) =>
+    `On ${product}, neither a member nor the organization's owner can find, read, change or delete the other's memories, even with the memory's ID`,
+  proves: ["activity.fork-memory/private-to-person"],
+});
+
+export const otherAgents = onBothApis({
+  name: "per-agent",
+  title: (product) =>
+    `On ${product}, an agent's private note is found under that agent's name in any spelling, and not under another agent's name or none, while the person sees it in the dashboard`,
+  proves: ["activity.fork-memory/private-to-agent"],
+});
+
+export const secondOrganization = onBothApis({
+  name: "elsewhere",
+  title: (product) =>
+    `On ${product}, a person's memory is found in their second organization too, and one limited to the first organization is not`,
+  proves: ["activity.fork-memory/follows-person"],
+});
+
+export const organization = onBothApis({
+  name: "shared",
+  title: (product) =>
+    `On ${product}, organization memory refuses saves until an owner turns it on in the dashboard, holds what agents and members save until the owner approves it, and hides everything while it is off without losing it`,
+  proves: [
+    "activity.fork-memory/organization-off",
+    "activity.fork-memory/organization-review",
+    "activity.fork-memory/organization-off-keeps",
+  ],
+});
+
+export const secrets = onBothApis({
+  name: "secrets",
+  title: (product) =>
+    `The ${product} API refuses to save a memory with a key, a token or a password in a URL, and to change a memory into one`,
+  proves: ["activity.fork-memory/no-secrets"],
+});
+
+const agentOn = <const I extends "cloud" | "self-host">(instance: I) =>
+  ({
+    id: `fork-memory.agent-${instance}`,
+    feature: "activity.fork-memory",
+    surface: "mcp",
+    title: `On ${productName[instance]}, an agent saves a memory with the Executor app's tools and finds it in a later call, and the owner's Tasks shows both calls without the text`,
+    instance,
+    person: "signed-in",
+    ...(instance === "self-host" ? { npmRegistry: "stand-in" as const } : {}),
+    proves: ["activity.fork-memory/agent-remembers", "activity.fork-memory/not-in-tasks"],
+    checkpoints: [],
+  }) as const satisfies Journey;
+
+export const agent = { cloud: agentOn("cloud"), selfHost: agentOn("self-host") } as const;

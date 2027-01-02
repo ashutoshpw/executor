@@ -1056,6 +1056,19 @@ export const invariants = {
       "lab starts Cloud only as local development on loopback; production and deployed stages cannot be started by a test, so their limit cannot be reached through an endpoint.",
     imports: ["../src/infrastructure/stage.ts", "alchemy/Stage"],
   },
+  "hosted-usage-memory-search-stores-only-the-number": {
+    file: "apps/hosted/server/test/usage-memory-count.test.ts",
+    rule: "The usage record of a memory search that succeeded holds the number of memories it returned, 0 included; a failed search and every other memory tool leave it empty; no record of a memory tool holds a memory's text or the words searched for.",
+    whyNoSurface:
+      "The number is only written to the database for whoever runs Executor; no API, tool or page returns it.",
+    imports: [
+      "../src/contracts/auth.ts",
+      "../src/contracts/organization.ts",
+      "../src/contracts/usage.ts",
+      "../src/implementation/usage.ts",
+      "@executor-js/sdk/core",
+    ],
+  },
   "hosted-tool-call-log-writes-calls-together": {
     file: "apps/hosted/server/test/tool-call-log-batch.test.ts",
     rule: "The tool calls a request logs while one of its log writes is under way wait and go together in the next write, at most the insert's row limit per write; every call is written exactly once and in order, gets the ID the write returned for it or none, and a call logged after the writes finish starts a new one.",
@@ -1971,11 +1984,11 @@ export const invariants = {
       "../../apps/hosted/self-host/src/implementation/auth-options.ts",
     ],
   },
-  "hosted-usage-records-step-recorded-is-accepted-untouched": {
+  "hosted-usage-records-step-recorded-gains-only-memories": {
     file: "ci/test/hosted-migration-ledgers.test.ts",
-    rule: "A hosted database whose migration ledger already records the usage records step as 28, after a complete fork, older fork or upstream ledger, is accepted by the planner and changes nothing: the ledger keeps every row it had, no earlier step runs again and the data stays.",
+    rule: "A hosted database whose migration ledger already records the usage records step as 28 and the account access defaults as 29, after a complete fork, older fork or upstream ledger, gains row 30, memories, and the memory tables, and nothing else: every earlier row, table and kept record stays, and no earlier step runs again.",
     whyNoSurface:
-      "Only a build that ships the step writes that row; the build that must tolerate it is the earlier release an operator rolls back to, and no driver can start a product over a database left by a later release.",
+      "Only the release before memories leaves that ledger, and no driver can start a product over a database an earlier release left behind.",
     imports: [
       "@effect/platform-node/NodeServices",
       "@executor-js/hosted-server/migrations",

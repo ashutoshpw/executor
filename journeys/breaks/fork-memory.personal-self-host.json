@@ -1,0 +1,4 @@
+{
+  "fails": "transcript",
+  "why": "A change that names an outdated version is accepted, so it overwrites a change the person never saw."
+}
