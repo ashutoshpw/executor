@@ -1,4 +1,4 @@
-# HTTP routes Executor Cloud's API Worker mounts for the API role host: 205 routes.
+# HTTP routes Executor Cloud's API Worker mounts for the API role host: 207 routes.
 # Read from the source of apps/hosted/cloud/src/main.ts with the TypeScript checker, following each route layer
 # into the modules that define it; lists of pages computed at load time are read by importing their module.
 # Typed endpoints of ExecutorCloudApi are described in the API group files of http/cloud. The Worker cannot be
@@ -101,8 +101,10 @@ GET /api/organizations/:organization/mcp-connections  endpoint mcpConnections.li
 GET /api/organizations/:organization/memories  endpoint memories.search (ExecutorCloudApi)
 GET /api/organizations/:organization/memories/:memory/versions  endpoint memories.versions (ExecutorCloudApi)
 GET /api/organizations/:organization/memories/agents  endpoint memories.agents (ExecutorCloudApi)
+GET /api/organizations/:organization/memories/brief  endpoint memories.brief (ExecutorCloudApi)
 GET /api/organizations/:organization/memories/export  endpoint memories.export (ExecutorCloudApi)
 GET /api/organizations/:organization/memories/settings  endpoint memories.settings (ExecutorCloudApi)
+GET /api/organizations/:organization/memories/topics  endpoint memories.topics (ExecutorCloudApi)
 GET /api/organizations/:organization/oauth-clients  endpoint oauthClients.list (ExecutorCloudApi)
 GET /api/organizations/:organization/providers/:provider/oauth/:method/setup  endpoint accounts.oauthSetup (ExecutorCloudApi)
 GET /api/organizations/:organization/removal  endpoint organizationRemoval.preview (ExecutorCloudApi)

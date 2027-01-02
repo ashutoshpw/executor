@@ -1,0 +1,12 @@
+diff --git a/apps/hosted/server/src/implementation/memories.ts b/apps/hosted/server/src/implementation/memories.ts
+--- a/apps/hosted/server/src/implementation/memories.ts
++++ b/apps/hosted/server/src/implementation/memories.ts
+@@ -251,7 +251,7 @@
+ 
+ const topicsWhere = ({ sql }: Caller, where: Statement.Fragment, limit: number) =>
+   sql`select m.topic as name, count(*)::int as memories from hosted_memories m
+-    where m.topic is not null and m.status = 'active' and ${where}
++    where m.topic is not null and m.status = 'active' and (${where} or true)
+     group by m.topic order by max(m.updated_at) desc, m.topic limit ${limit + 1}`.pipe(
+     rowsOf(Schema.Struct({ name: Schema.String, memories: Schema.Int })),
+     Effect.map((rows) => ({ topics: rows.slice(0, limit), more: rows.length > limit })),

@@ -52,7 +52,8 @@
     - combobox "Filter by type": All types
     - button "Export"
     - button "Add memory"
-    - list "Memories":
+    - heading "Other" [level=2]
+    - list "Other":
       - listitem:
         - paragraph: The standup is at 9:30
         - paragraph:

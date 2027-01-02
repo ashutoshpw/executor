@@ -14,13 +14,19 @@ tests(declarations, {
   "stores-only-the-number": property(
     {
       found: Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 100 })),
-      toolName: Schema.Literals(["memories.search", "memories.export", "memories.save"]),
+      toolName: Schema.Literals([
+        "memories.search",
+        "memories.brief",
+        "memories.export",
+        "memories.save",
+      ]),
       outcome: Schema.Literals(["success", "failure"]),
     },
     ({ found, toolName, outcome }, { reached }) =>
       Effect.gen(function* () {
         reached(`${toolName} ${outcome}`);
         const calls: Array<UsageToolCall> = [];
+        const memories = Array.from({ length: found }, () => ({ content: text }));
         yield* recordToolCall({
           appId: "app_lab",
           toolName,
@@ -30,7 +36,10 @@ tests(declarations, {
           ...(outcome === "success"
             ? {
                 response: {
-                  value: { memories: Array.from({ length: found }, () => ({ content: text })) },
+                  value:
+                    toolName === "memories.brief"
+                      ? { preferences: { memories }, profile: { memories: [] } }
+                      : { memories },
                 },
               }
             : {}),
@@ -51,10 +60,19 @@ tests(declarations, {
           }),
         );
         expect(calls.map((call) => call.resultCount)).toEqual([
-          toolName === "memories.search" && outcome === "success" ? found : undefined,
+          ["memories.search", "memories.brief"].includes(toolName) && outcome === "success"
+            ? found
+            : undefined,
         ]);
         expect(JSON.stringify(calls)).not.toContain(text);
       }),
-    { mustReach: ["memories.search success", "memories.search failure", "memories.save success"] },
+    {
+      mustReach: [
+        "memories.search success",
+        "memories.brief success",
+        "memories.search failure",
+        "memories.save success",
+      ],
+    },
   ),
 });

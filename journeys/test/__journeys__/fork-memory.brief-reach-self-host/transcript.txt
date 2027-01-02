@@ -1,0 +1,462 @@
+→ PUT /api/organizations/<organization>/memories/settings
+  (no authorization header)
+  cookie: <the owner's session cookie>
+  origin: http://<loopback>
+  {
+    "organizationMemory": true
+  }
+← 200
+(createdAt is shown as <unsettled>: when a memory was saved differs every run)
+(updatedAt is shown as <unsettled>: when a memory last changed differs every run)
+(id is shown as an <id:N>: memories, people and organizations get random IDs)
+  {
+    "organizationMemory": true
+  }
+
+→ POST /api/organizations/<organization>/memories
+  authorization: Bearer <this organization's token>
+  {
+    "scope": "personal",
+    "type": "preference",
+    "content": "Prefers short answers"
+  }
+← 200
+(createdAt is shown as <unsettled>: when a memory was saved differs every run)
+(updatedAt is shown as <unsettled>: when a memory last changed differs every run)
+(id is shown as an <id:N>: memories, people and organizations get random IDs)
+  {
+    "id": "<id:1>",
+    "scope": "personal",
+    "agent": null,
+    "status": "active",
+    "type": "preference",
+    "topic": null,
+    "content": "Prefers short answers",
+    "reviewOn": null,
+    "thisOrganizationOnly": false,
+    "savedIn": {
+      "id": "<id:2>",
+      "name": "Lab"
+    },
+    "source": "agent",
+    "sourceAgent": null,
+    "author": {
+      "id": "<id:3>",
+      "name": "Lab Administrator"
+    },
+    "version": 1,
+    "createdAt": "<unsettled>",
+    "updatedAt": "<unsettled>"
+  }
+
+→ POST /api/organizations/<organization>/memories
+  authorization: Bearer <this organization's token>
+  {
+    "scope": "personal",
+    "topic": "profile",
+    "content": "Lives in Lisbon"
+  }
+← 200
+(createdAt is shown as <unsettled>: when a memory was saved differs every run)
+(updatedAt is shown as <unsettled>: when a memory last changed differs every run)
+(id is shown as an <id:N>: memories, people and organizations get random IDs)
+  {
+    "id": "<id:4>",
+    "scope": "personal",
+    "agent": null,
+    "status": "active",
+    "type": "fact",
+    "topic": "profile",
+    "content": "Lives in Lisbon",
+    "reviewOn": null,
+    "thisOrganizationOnly": false,
+    "savedIn": {
+      "id": "<id:2>",
+      "name": "Lab"
+    },
+    "source": "agent",
+    "sourceAgent": null,
+    "author": {
+      "id": "<id:3>",
+      "name": "Lab Administrator"
+    },
+    "version": 1,
+    "createdAt": "<unsettled>",
+    "updatedAt": "<unsettled>"
+  }
+
+→ POST /api/organizations/<organization>/memories
+  authorization: Bearer <this organization's token>
+  {
+    "scope": "personal",
+    "topic": "third-floor",
+    "content": "Their desk is by the window",
+    "thisOrganizationOnly": true
+  }
+← 200
+(createdAt is shown as <unsettled>: when a memory was saved differs every run)
+(updatedAt is shown as <unsettled>: when a memory last changed differs every run)
+(id is shown as an <id:N>: memories, people and organizations get random IDs)
+  {
+    "id": "<id:5>",
+    "scope": "personal",
+    "agent": null,
+    "status": "active",
+    "type": "fact",
+    "topic": "third-floor",
+    "content": "Their desk is by the window",
+    "reviewOn": null,
+    "thisOrganizationOnly": true,
+    "savedIn": {
+      "id": "<id:2>",
+      "name": "Lab"
+    },
+    "source": "agent",
+    "sourceAgent": null,
+    "author": {
+      "id": "<id:3>",
+      "name": "Lab Administrator"
+    },
+    "version": 1,
+    "createdAt": "<unsettled>",
+    "updatedAt": "<unsettled>"
+  }
+
+→ POST /api/organizations/<organization>/memories
+  authorization: Bearer <this organization's token>
+  {
+    "scope": "agent",
+    "agent": "claude-code",
+    "topic": "claude-setup",
+    "content": "Tests need the network off"
+  }
+← 200
+(createdAt is shown as <unsettled>: when a memory was saved differs every run)
+(updatedAt is shown as <unsettled>: when a memory last changed differs every run)
+(id is shown as an <id:N>: memories, people and organizations get random IDs)
+  {
+    "id": "<id:6>",
+    "scope": "agent",
+    "agent": "claude-code",
+    "status": "active",
+    "type": "fact",
+    "topic": "claude-setup",
+    "content": "Tests need the network off",
+    "reviewOn": null,
+    "thisOrganizationOnly": false,
+    "savedIn": {
+      "id": "<id:2>",
+      "name": "Lab"
+    },
+    "source": "agent",
+    "sourceAgent": "claude-code",
+    "author": {
+      "id": "<id:3>",
+      "name": "Lab Administrator"
+    },
+    "version": 1,
+    "createdAt": "<unsettled>",
+    "updatedAt": "<unsettled>"
+  }
+
+→ POST /api/organizations/<organization>/memories
+  authorization: Bearer <this organization's token>
+  {
+    "scope": "personal",
+    "content": "Plans a surprise party"
+  }
+← 200
+(createdAt is shown as <unsettled>: when a memory was saved differs every run)
+(updatedAt is shown as <unsettled>: when a memory last changed differs every run)
+(id is shown as an <id:N>: memories, people and organizations get random IDs)
+  {
+    "id": "<id:7>",
+    "scope": "personal",
+    "agent": null,
+    "status": "active",
+    "type": "fact",
+    "topic": null,
+    "content": "Plans a surprise party",
+    "reviewOn": null,
+    "thisOrganizationOnly": false,
+    "savedIn": {
+      "id": "<id:2>",
+      "name": "Lab"
+    },
+    "source": "agent",
+    "sourceAgent": null,
+    "author": {
+      "id": "<id:3>",
+      "name": "Lab Administrator"
+    },
+    "version": 1,
+    "createdAt": "<unsettled>",
+    "updatedAt": "<unsettled>"
+  }
+
+→ POST /api/organizations/<organization>/memories
+  (no authorization header)
+  cookie: <the member's session cookie>
+  origin: http://<loopback>
+  {
+    "scope": "organization",
+    "topic": "waiting-topic",
+    "content": "Fridays are quiet"
+  }
+← 200
+(createdAt is shown as <unsettled>: when a memory was saved differs every run)
+(updatedAt is shown as <unsettled>: when a memory last changed differs every run)
+(id is shown as an <id:N>: memories, people and organizations get random IDs)
+  {
+    "id": "<id:8>",
+    "scope": "organization",
+    "agent": null,
+    "status": "suggested",
+    "type": "fact",
+    "topic": "waiting-topic",
+    "content": "Fridays are quiet",
+    "reviewOn": null,
+    "thisOrganizationOnly": true,
+    "savedIn": {
+      "id": "<id:2>",
+      "name": "Lab"
+    },
+    "source": "dashboard",
+    "sourceAgent": null,
+    "author": {
+      "id": "<id:9>",
+      "name": "Lab Member"
+    },
+    "version": 1,
+    "createdAt": "<unsettled>",
+    "updatedAt": "<unsettled>"
+  }
+
+→ GET /api/organizations/<organization>/memories/brief
+  (no authorization header)
+  cookie: <the member's session cookie>
+  origin: http://<loopback>
+← 200
+(createdAt is shown as <unsettled>: when a memory was saved differs every run)
+(updatedAt is shown as <unsettled>: when a memory last changed differs every run)
+(id is shown as an <id:N>: memories, people and organizations get random IDs)
+  {
+    "preferences": {
+      "memories": [],
+      "more": false
+    },
+    "profile": {
+      "memories": [],
+      "more": false
+    },
+    "topics": [],
+    "moreTopics": false,
+    "otherMemories": 0
+  }
+
+→ GET /api/organizations/<organization>/memories/topics
+  (no authorization header)
+  cookie: <the member's session cookie>
+  origin: http://<loopback>
+← 200
+(createdAt is shown as <unsettled>: when a memory was saved differs every run)
+(updatedAt is shown as <unsettled>: when a memory last changed differs every run)
+(id is shown as an <id:N>: memories, people and organizations get random IDs)
+  {
+    "topics": [],
+    "more": false
+  }
+
+→ GET /api/organizations/<organization>/memories/brief?agent=cursor
+  authorization: Bearer <this organization's token>
+← 200
+(createdAt is shown as <unsettled>: when a memory was saved differs every run)
+(updatedAt is shown as <unsettled>: when a memory last changed differs every run)
+(id is shown as an <id:N>: memories, people and organizations get random IDs)
+  {
+    "preferences": {
+      "memories": [
+        {
+          "scope": "personal",
+          "content": "Prefers short answers"
+        }
+      ],
+      "more": false
+    },
+    "profile": {
+      "memories": [
+        {
+          "scope": "personal",
+          "content": "Lives in Lisbon"
+        }
+      ],
+      "more": false
+    },
+    "topics": [
+      {
+        "name": "third-floor",
+        "memories": 1
+      }
+    ],
+    "moreTopics": false,
+    "otherMemories": 1
+  }
+
+→ GET /api/organizations/<organization>/memories/topics?agent=claude-code
+  authorization: Bearer <this organization's token>
+← 200
+(createdAt is shown as <unsettled>: when a memory was saved differs every run)
+(updatedAt is shown as <unsettled>: when a memory last changed differs every run)
+(id is shown as an <id:N>: memories, people and organizations get random IDs)
+  {
+    "topics": [
+      {
+        "name": "claude-setup",
+        "memories": 1
+      },
+      {
+        "name": "third-floor",
+        "memories": 1
+      },
+      {
+        "name": "profile",
+        "memories": 1
+      }
+    ],
+    "more": false
+  }
+
+→ POST /api/organizations/<organization>/memories
+  (no authorization header)
+  cookie: <the owner's session cookie>
+  origin: http://<loopback>
+  {
+    "scope": "organization",
+    "topic": "releases",
+    "content": "Releases go out on Tuesdays"
+  }
+← 200
+(createdAt is shown as <unsettled>: when a memory was saved differs every run)
+(updatedAt is shown as <unsettled>: when a memory last changed differs every run)
+(id is shown as an <id:N>: memories, people and organizations get random IDs)
+  {
+    "id": "<id:10>",
+    "scope": "organization",
+    "agent": null,
+    "status": "active",
+    "type": "fact",
+    "topic": "releases",
+    "content": "Releases go out on Tuesdays",
+    "reviewOn": null,
+    "thisOrganizationOnly": true,
+    "savedIn": {
+      "id": "<id:2>",
+      "name": "Lab"
+    },
+    "source": "dashboard",
+    "sourceAgent": null,
+    "author": {
+      "id": "<id:3>",
+      "name": "Lab Administrator"
+    },
+    "version": 1,
+    "createdAt": "<unsettled>",
+    "updatedAt": "<unsettled>"
+  }
+
+→ GET /api/organizations/<organization>/memories/brief
+  (no authorization header)
+  cookie: <the member's session cookie>
+  origin: http://<loopback>
+← 200
+(createdAt is shown as <unsettled>: when a memory was saved differs every run)
+(updatedAt is shown as <unsettled>: when a memory last changed differs every run)
+(id is shown as an <id:N>: memories, people and organizations get random IDs)
+  {
+    "preferences": {
+      "memories": [],
+      "more": false
+    },
+    "profile": {
+      "memories": [],
+      "more": false
+    },
+    "topics": [
+      {
+        "name": "releases",
+        "memories": 1
+      }
+    ],
+    "moreTopics": false,
+    "otherMemories": 0
+  }
+
+→ PUT /api/organizations/<organization>/memories/settings
+  (no authorization header)
+  cookie: <the owner's session cookie>
+  origin: http://<loopback>
+  {
+    "organizationMemory": false
+  }
+← 200
+(createdAt is shown as <unsettled>: when a memory was saved differs every run)
+(updatedAt is shown as <unsettled>: when a memory last changed differs every run)
+(id is shown as an <id:N>: memories, people and organizations get random IDs)
+  {
+    "organizationMemory": false
+  }
+
+→ GET /api/organizations/<organization>/memories/brief
+  (no authorization header)
+  cookie: <the member's session cookie>
+  origin: http://<loopback>
+← 200
+(createdAt is shown as <unsettled>: when a memory was saved differs every run)
+(updatedAt is shown as <unsettled>: when a memory last changed differs every run)
+(id is shown as an <id:N>: memories, people and organizations get random IDs)
+  {
+    "preferences": {
+      "memories": [],
+      "more": false
+    },
+    "profile": {
+      "memories": [],
+      "more": false
+    },
+    "topics": [],
+    "moreTopics": false,
+    "otherMemories": 0
+  }
+
+→ GET /api/organizations/second/memories/brief?agent=cursor
+  (no authorization header)
+  cookie: <the owner's session cookie>
+  origin: http://<loopback>
+← 200
+(createdAt is shown as <unsettled>: when a memory was saved differs every run)
+(updatedAt is shown as <unsettled>: when a memory last changed differs every run)
+(id is shown as an <id:N>: memories, people and organizations get random IDs)
+  {
+    "preferences": {
+      "memories": [
+        {
+          "scope": "personal",
+          "content": "Prefers short answers"
+        }
+      ],
+      "more": false
+    },
+    "profile": {
+      "memories": [
+        {
+          "scope": "personal",
+          "content": "Lives in Lisbon"
+        }
+      ],
+      "more": false
+    },
+    "topics": [],
+    "moreTopics": false,
+    "otherMemories": 1
+  }
+

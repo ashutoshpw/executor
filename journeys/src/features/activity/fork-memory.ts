@@ -15,6 +15,7 @@ export const feature: Feature = {
         orgApi("POST", "/memories"),
         orgApi("GET", "/memories/export"),
         orgApi("GET", "/memories/agents"),
+        orgApi("GET", "/memories/topics"),
         orgApi("GET", "/memories/settings"),
         orgApi("PATCH", "/memories/:memory"),
         orgApi("DELETE", "/memories/:memory"),
@@ -37,6 +38,8 @@ export const feature: Feature = {
         orgApi("POST", "/memories"),
         orgApi("GET", "/memories/export"),
         orgApi("GET", "/memories/agents"),
+        orgApi("GET", "/memories/brief"),
+        orgApi("GET", "/memories/topics"),
         orgApi("GET", "/memories/settings"),
         orgApi("PUT", "/memories/settings"),
         orgApi("PATCH", "/memories/:memory"),
@@ -95,6 +98,42 @@ export const feature: Feature = {
       proof:
         "After the approval the member sees it shared with every member, without Edit or Delete.",
       surfaces: ["cloud-web", "self-host-web"],
+    },
+    {
+      id: "groups-page",
+      outcome: "works",
+      observed:
+        "The Memory page groups memories into Preferences, Profile, Topics and Other, and choosing a topic lists only its memories.",
+      proof:
+        "Each memory is in one group, the topic shows its number of memories, and the opened topic has no other memory.",
+      surfaces: ["cloud-web", "self-host-web"],
+    },
+    {
+      id: "topics",
+      outcome: "works",
+      observed:
+        "A memory can be filed under one topic, however the topic is written, moved to another or taken out of it, and the topics are listed with their number of memories.",
+      proof:
+        "Opening the topic lists the memories filed under both spellings, and the versions show the topic each one had.",
+      surfaces: ["cloud-api", "self-host-api"],
+    },
+    {
+      id: "brief",
+      outcome: "works",
+      observed:
+        "The starting brief answers with the preferences that apply everywhere, the profile, the topics and the number of other memories, latest first, in whole memories and within its size.",
+      proof:
+        "A preference with a topic is counted under its topic only, and a part that does not fit says there is more.",
+      surfaces: ["cloud-api", "self-host-api"],
+    },
+    {
+      id: "brief-reach",
+      outcome: "refuses",
+      observed:
+        "The brief and the topic list never hold, name or count a memory the caller cannot reach: another person's, another agent's, one limited to another organization, a suggestion that waits, or an organization's while its memory is off.",
+      proof:
+        "The member's brief is empty while the owner has memories, and no hidden topic is named in any answer.",
+      surfaces: ["cloud-api", "self-host-api"],
     },
     {
       id: "save-and-find",
@@ -189,6 +228,13 @@ export const feature: Feature = {
       observed:
         "An agent saves a memory with the Executor app's memories tools, and a later call finds it.",
       proof: "The later search answers with the saved text.",
+      surfaces: ["mcp"],
+    },
+    {
+      id: "agent-brief",
+      outcome: "works",
+      observed: "An agent loads the starting brief with the Executor app's memories tools.",
+      proof: "The brief answers with the preference saved earlier.",
       surfaces: ["mcp"],
     },
     {

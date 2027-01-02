@@ -5,14 +5,14 @@ Generated from `journeys/src/journeys` and the feature map by `bun run features`
 | Surface         | Behaviors | With a journey | Blocked | Without |
 | --------------- | --------- | -------------- | ------- | ------- |
 | `local-web`     | 137       | 107            | 23      | 7       |
-| `cloud-web`     | 264       | 163            | 93      | 8       |
-| `self-host-web` | 236       | 150            | 78      | 8       |
+| `cloud-web`     | 265       | 164            | 93      | 8       |
+| `self-host-web` | 237       | 151            | 78      | 8       |
 | `local-api`     | 32        | 22             | 9       | 1       |
-| `cloud-api`     | 65        | 41             | 10      | 14      |
-| `self-host-api` | 54        | 41             | 10      | 3       |
+| `cloud-api`     | 68        | 44             | 10      | 14      |
+| `self-host-api` | 57        | 44             | 10      | 3       |
 | `desktop`       | 36        | 0              | 1       | 35      |
 | `cli`           | 88        | 71             | 14      | 3       |
-| `mcp`           | 29        | 27             | 2       | 0       |
+| `mcp`           | 30        | 28             | 2       | 0       |
 | `docs`          | 4         | 0              | 0       | 4       |
 | `marketing`     | 11        | 0              | 1       | 10      |
 
@@ -191,6 +191,7 @@ Generated from `journeys/src/journeys` and the feature map by `bun run features`
 - `accounts.oauth-clients/who-can-use` (works): journey `hosted-oauth-clients.who-can-use-cloud`
 - `activity.fork-memory/agents-page` (works): journey `fork-memory-web.agents-cloud`
 - `activity.fork-memory/export-page` (works): journey `fork-memory-web.manage-cloud`
+- `activity.fork-memory/groups-page` (works): journey `fork-memory-web.groups-cloud`
 - `activity.fork-memory/manage-page` (works): journey `fork-memory-web.manage-cloud`
 - `activity.fork-memory/organization-page-off` (refuses): journey `fork-memory-web.shared-cloud`
 - `activity.fork-memory/organization-page-review` (works): journey `fork-memory-web.shared-cloud`
@@ -458,6 +459,7 @@ Generated from `journeys/src/journeys` and the feature map by `bun run features`
 - `accounts.oauth-clients/who-can-use` (works): journey `hosted-oauth-clients.who-can-use-self-host`
 - `activity.fork-memory/agents-page` (works): journey `fork-memory-web.agents-self-host`
 - `activity.fork-memory/export-page` (works): journey `fork-memory-web.manage-self-host`
+- `activity.fork-memory/groups-page` (works): journey `fork-memory-web.groups-self-host`
 - `activity.fork-memory/manage-page` (works): journey `fork-memory-web.manage-self-host`
 - `activity.fork-memory/organization-page-off` (refuses): journey `fork-memory-web.shared-self-host`
 - `activity.fork-memory/organization-page-review` (works): journey `fork-memory-web.shared-self-host`
@@ -705,6 +707,8 @@ Generated from `journeys/src/journeys` and the feature map by `bun run features`
 - `accounts.connect-oauth/api-oauth-start` (works): journey `api-connect.oauth-cloud`
 - `accounts.manage-account/api-manage` (works): journey `api-accounts.manage-cloud`
 - `accounts.oauth-clients/api-register` (works): journey `api-connect.clients-cloud`
+- `activity.fork-memory/brief` (works): journey `fork-memory.brief-cloud`
+- `activity.fork-memory/brief-reach` (refuses): journey `fork-memory.brief-reach-cloud`
 - `activity.fork-memory/correct-and-look-back` (works): journey `fork-memory.personal-cloud`
 - `activity.fork-memory/delete` (works): journey `fork-memory.personal-cloud`
 - `activity.fork-memory/follows-person` (works): journey `fork-memory.elsewhere-cloud`
@@ -716,6 +720,7 @@ Generated from `journeys/src/journeys` and the feature map by `bun run features`
 - `activity.fork-memory/private-to-agent` (works): journey `fork-memory.per-agent-cloud`
 - `activity.fork-memory/private-to-person` (refuses): journey `fork-memory.private-cloud`
 - `activity.fork-memory/save-and-find` (works): journey `fork-memory.personal-cloud`
+- `activity.fork-memory/topics` (works): journey `fork-memory.topics-cloud`
 - `activity.fork-task-insights/api-list` (works): journey `fork-insights.tasks-cloud`
 - `activity.fork-task-insights/api-settings` (works): journey `fork-insights.settings-cloud`
 - `activity.fork-task-insights/invalid-masked-names` (refuses): journey `fork-insights.mask-limits-cloud`
@@ -773,6 +778,8 @@ Generated from `journeys/src/journeys` and the feature map by `bun run features`
 - `accounts.connect-oauth/api-oauth-start` (works): journey `api-connect.oauth-self-host`
 - `accounts.manage-account/api-manage` (works): blocked: product defect: self-host gives a new app its repository on a 10-second background loop, so whether GET /apps/:app answers repository null depends on how long the journey takes, and in a CPU-starved admission run it read the repository set; nothing in the product says when that loop has given an app its repository
 - `accounts.oauth-clients/api-register` (works): journey `api-connect.clients-self-host`
+- `activity.fork-memory/brief` (works): journey `fork-memory.brief-self-host`
+- `activity.fork-memory/brief-reach` (refuses): journey `fork-memory.brief-reach-self-host`
 - `activity.fork-memory/correct-and-look-back` (works): journey `fork-memory.personal-self-host`
 - `activity.fork-memory/delete` (works): journey `fork-memory.personal-self-host`
 - `activity.fork-memory/follows-person` (works): journey `fork-memory.elsewhere-self-host`
@@ -784,6 +791,7 @@ Generated from `journeys/src/journeys` and the feature map by `bun run features`
 - `activity.fork-memory/private-to-agent` (works): journey `fork-memory.per-agent-self-host`
 - `activity.fork-memory/private-to-person` (refuses): journey `fork-memory.private-self-host`
 - `activity.fork-memory/save-and-find` (works): journey `fork-memory.personal-self-host`
+- `activity.fork-memory/topics` (works): journey `fork-memory.topics-self-host`
 - `activity.fork-task-insights/api-list` (works): journey `fork-insights.tasks-self-host`
 - `activity.fork-task-insights/api-settings` (works): journey `fork-insights.settings-self-host`
 - `activity.fork-task-insights/invalid-masked-names` (refuses): journey `fork-insights.mask-limits-self-host`
@@ -955,6 +963,7 @@ Generated from `journeys/src/journeys` and the feature map by `bun run features`
 ## `mcp`: MCP, as an agent uses it
 
 - `accounts.connect-from-link/connect-from-link` (works): journey `connect-from-link.connect-mcp`
+- `activity.fork-memory/agent-brief` (works): journey `fork-memory.agent-cloud`, `fork-memory.agent-self-host`
 - `activity.fork-memory/agent-remembers` (works): journey `fork-memory.agent-cloud`, `fork-memory.agent-self-host`
 - `activity.fork-memory/not-in-tasks` (works): journey `fork-memory.agent-cloud`, `fork-memory.agent-self-host`
 - `activity.fork-task-insights/mcp-task-id` (works): journey `fork-insights.mcp-task-cloud`, `fork-insights.mcp-task-self-host`

@@ -19,7 +19,7 @@ Generated from the feature map in `journeys/src/features` by `bun run features`.
 ## Counts
 
 - features: 83
-- behaviors: 462
+- behaviors: 467
 - features on `local-web`: 35
 - features on `cloud-web`: 62
 - features on `self-host-web`: 56
@@ -37,8 +37,8 @@ Generated from the feature map in `journeys/src/features` by `bun run features`.
 - claimed docs routes: 2
 - claimed marketing routes: 7
 - claimed local HTTP endpoints: 226
-- claimed Cloud HTTP endpoints: 225
-- claimed self-host HTTP endpoints: 180
+- claimed Cloud HTTP endpoints: 227
+- claimed self-host HTTP endpoints: 182
 - claimed CLI commands: 46
 - claimed MCP tools: 6
 - claimed IPC channels: 9
@@ -445,6 +445,7 @@ Generated from the feature map in `journeys/src/features` by `bun run features`.
 - reach `cloud-web` 1 http: `GET /api/organizations/:organization/memories/agents`
 - reach `cloud-web` 1 http: `GET /api/organizations/:organization/memories/export`
 - reach `cloud-web` 1 http: `GET /api/organizations/:organization/memories/settings`
+- reach `cloud-web` 1 http: `GET /api/organizations/:organization/memories/topics`
 - reach `cloud-web` 1 http: `PATCH /api/organizations/:organization/memories/:memory`
 - reach `cloud-web` 1 http: `POST /api/organizations/:organization/memories`
 - reach `cloud-web` 1 http: `POST /api/organizations/:organization/memories/:memory/review`
@@ -460,6 +461,7 @@ Generated from the feature map in `journeys/src/features` by `bun run features`.
 - reach `self-host-web` 1 http: `GET /api/organizations/:organization/memories/agents`
 - reach `self-host-web` 1 http: `GET /api/organizations/:organization/memories/export`
 - reach `self-host-web` 1 http: `GET /api/organizations/:organization/memories/settings`
+- reach `self-host-web` 1 http: `GET /api/organizations/:organization/memories/topics`
 - reach `self-host-web` 1 http: `PATCH /api/organizations/:organization/memories/:memory`
 - reach `self-host-web` 1 http: `POST /api/organizations/:organization/memories`
 - reach `self-host-web` 1 http: `POST /api/organizations/:organization/memories/:memory/review`
@@ -472,8 +474,10 @@ Generated from the feature map in `journeys/src/features` by `bun run features`.
 - reach `cloud-api` 1 http: `GET /api/organizations/:organization/memories`
 - reach `cloud-api` 1 http: `GET /api/organizations/:organization/memories/:memory/versions`
 - reach `cloud-api` 1 http: `GET /api/organizations/:organization/memories/agents`
+- reach `cloud-api` 1 http: `GET /api/organizations/:organization/memories/brief`
 - reach `cloud-api` 1 http: `GET /api/organizations/:organization/memories/export`
 - reach `cloud-api` 1 http: `GET /api/organizations/:organization/memories/settings`
+- reach `cloud-api` 1 http: `GET /api/organizations/:organization/memories/topics`
 - reach `cloud-api` 1 http: `PATCH /api/organizations/:organization/memories/:memory`
 - reach `cloud-api` 1 http: `POST /api/organizations/:organization/memories`
 - reach `cloud-api` 1 http: `POST /api/organizations/:organization/memories/:memory/review`
@@ -483,8 +487,10 @@ Generated from the feature map in `journeys/src/features` by `bun run features`.
 - reach `self-host-api` 1 http: `GET /api/organizations/:organization/memories`
 - reach `self-host-api` 1 http: `GET /api/organizations/:organization/memories/:memory/versions`
 - reach `self-host-api` 1 http: `GET /api/organizations/:organization/memories/agents`
+- reach `self-host-api` 1 http: `GET /api/organizations/:organization/memories/brief`
 - reach `self-host-api` 1 http: `GET /api/organizations/:organization/memories/export`
 - reach `self-host-api` 1 http: `GET /api/organizations/:organization/memories/settings`
+- reach `self-host-api` 1 http: `GET /api/organizations/:organization/memories/topics`
 - reach `self-host-api` 1 http: `PATCH /api/organizations/:organization/memories/:memory`
 - reach `self-host-api` 1 http: `POST /api/organizations/:organization/memories`
 - reach `self-host-api` 1 http: `POST /api/organizations/:organization/memories/:memory/review`
@@ -510,6 +516,18 @@ Generated from the feature map in `journeys/src/features` by `bun run features`.
 - behavior `organization-page-review` works: A member's suggestion waits under Your suggestions, and an owner or admin approves it on the same tab.
 - behavior `organization-page-review` proof: After the approval the member sees it shared with every member, without Edit or Delete.
 - behavior `organization-page-review` only on: `cloud-web`, `self-host-web`
+- behavior `groups-page` works: The Memory page groups memories into Preferences, Profile, Topics and Other, and choosing a topic lists only its memories.
+- behavior `groups-page` proof: Each memory is in one group, the topic shows its number of memories, and the opened topic has no other memory.
+- behavior `groups-page` only on: `cloud-web`, `self-host-web`
+- behavior `topics` works: A memory can be filed under one topic, however the topic is written, moved to another or taken out of it, and the topics are listed with their number of memories.
+- behavior `topics` proof: Opening the topic lists the memories filed under both spellings, and the versions show the topic each one had.
+- behavior `topics` only on: `cloud-api`, `self-host-api`
+- behavior `brief` works: The starting brief answers with the preferences that apply everywhere, the profile, the topics and the number of other memories, latest first, in whole memories and within its size.
+- behavior `brief` proof: A preference with a topic is counted under its topic only, and a part that does not fit says there is more.
+- behavior `brief` only on: `cloud-api`, `self-host-api`
+- behavior `brief-reach` refuses: The brief and the topic list never hold, name or count a memory the caller cannot reach: another person's, another agent's, one limited to another organization, a suggestion that waits, or an organization's while its memory is off.
+- behavior `brief-reach` proof: The member's brief is empty while the owner has memories, and no hidden topic is named in any answer.
+- behavior `brief-reach` only on: `cloud-api`, `self-host-api`
 - behavior `save-and-find` works: A person's memory is saved with its type, where it was saved and who saved it, and a search for any word in it finds it, best matches first.
 - behavior `save-and-find` proof: The search lists the memory with the saved text.
 - behavior `save-and-find` only on: `cloud-api`, `self-host-api`
@@ -546,6 +564,9 @@ Generated from the feature map in `journeys/src/features` by `bun run features`.
 - behavior `agent-remembers` works: An agent saves a memory with the Executor app's memories tools, and a later call finds it.
 - behavior `agent-remembers` proof: The later search answers with the saved text.
 - behavior `agent-remembers` only on: `mcp`
+- behavior `agent-brief` works: An agent loads the starting brief with the Executor app's memories tools.
+- behavior `agent-brief` proof: The brief answers with the preference saved earlier.
+- behavior `agent-brief` only on: `mcp`
 - behavior `not-in-tasks` works: Tasks lists an agent's memory calls without the text they saved or found, because owners and admins read Tasks.
 - behavior `not-in-tasks` proof: The task's detail shows the calls and not the saved text.
 - behavior `not-in-tasks` only on: `mcp`

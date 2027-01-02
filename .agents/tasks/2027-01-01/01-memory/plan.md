@@ -118,15 +118,16 @@ Every memory is in exactly one group:
 
 - `memories.brief`: the starting brief.
 - `memories.topics`: topic names with their number of memories, for agents, the page and the dialog.
-- `memories.search` takes `topic` to open one topic, and `noTopic` for memories without one.
+- `memories.search` takes `topic` to open one topic, and `group` (`preferences` or `other`) for memories without one.
 
 **The brief.** One call, with the agent's name, returns Preferences, Profile and the topic list.
 
 - Preferences and Profile each hold at most 3,000 characters of memory text. Topics lists at most 30
-  names. With IDs and labels that is roughly 2,500 tokens at most.
+  names. With labels that is roughly 2,500 tokens at most.
 - Most recently updated first. Only whole facts, never cut text. Each part says when there is more,
   and how many memories have no topic.
-- Each fact carries only its ID, text, scope and version. The full record comes from search.
+- Each fact carries only its text and scope, to keep the brief small. The full record, with the ID
+  and version a change needs, comes from search.
 - It uses `reachable` and active memories only, exactly like search. So it never includes another
   person's or agent's memories, one limited to another organization, a suggestion waiting for
   approval, or organization memory while that is off.

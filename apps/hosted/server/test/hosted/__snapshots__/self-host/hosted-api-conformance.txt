@@ -662,305 +662,319 @@
       "API key → 200 success": 1,
       "owner session → 400 RequestInvalid": 1,
       "API key → 400 MemoryAgentRequired": 1,
-      "owner session → 200 success": 1
+      "owner session → 400 MemoryAgentRequired": 1
     },
-    "GET /api/organizations/:organization/memories/export": {
+    "GET /api/organizations/:organization/memories/brief": {
       "anonymous → 401 Unauthorized": 2,
       "API key → 200 success": 2,
       "owner session → 200 success": 2,
       "foreign origin → 200 success": 2
     },
-    "GET /api/organizations/:organization/memories/agents": {
-      "API key → 403 Forbidden": 2,
+    "GET /api/organizations/:organization/memories/topics": {
+      "API key → 200 success": 2,
       "owner session → 200 success": 2,
       "foreign origin → 200 success": 2,
       "anonymous → 401 Unauthorized": 2
     },
-    "GET /api/organizations/:organization/memories/settings": {
+    "GET /api/organizations/:organization/memories/export": {
       "owner session → 200 success": 2,
       "foreign origin → 200 success": 2,
       "anonymous → 401 Unauthorized": 2,
       "API key → 200 success": 2
     },
-    "PUT /api/organizations/:organization/memories/settings": {
-      "foreign origin → 403 Forbidden": 2,
+    "GET /api/organizations/:organization/memories/agents": {
+      "foreign origin → 200 success": 2,
       "anonymous → 401 Unauthorized": 2,
-      "API key → 400 RequestInvalid": 2,
+      "API key → 403 Forbidden": 2,
       "owner session → 200 success": 2
     },
-    "PATCH /api/organizations/:organization/memories/:memory": {
-      "anonymous → 401 Unauthorized": 2,
-      "API key → 400 RequestInvalid": 2,
-      "owner session → 400 RequestInvalid": 2,
-      "foreign origin → 403 Forbidden": 2
-    },
-    "DELETE /api/organizations/:organization/memories/:memory": {
-      "API key → 400 RequestInvalid": 2,
-      "owner session → 400 RequestInvalid": 2,
-      "foreign origin → 403 Forbidden": 2,
-      "anonymous → 401 Unauthorized": 2
-    },
-    "GET /api/organizations/:organization/memories/:memory/versions": {
-      "owner session → 400 RequestInvalid": 2,
-      "foreign origin → 400 RequestInvalid": 2,
-      "anonymous → 401 Unauthorized": 2,
-      "API key → 400 RequestInvalid": 2
-    },
-    "POST /api/organizations/:organization/memories/:memory/review": {
-      "foreign origin → 403 Forbidden": 2,
-      "anonymous → 401 Unauthorized": 2,
-      "API key → 400 RequestInvalid": 2,
-      "owner session → 400 RequestInvalid": 2
-    },
-    "GET /api/organizations/:organization/usage": {
+    "GET /api/organizations/:organization/memories/settings": {
       "anonymous → 401 Unauthorized": 2,
       "API key → 200 success": 2,
       "owner session → 200 success": 2,
       "foreign origin → 200 success": 2
     },
-    "GET /api/organizations/:organization/tasks": {
-      "API key → 200 success": 2,
-      "owner session → 200 success": 2,
-      "foreign origin → 200 success": 2,
+    "PUT /api/organizations/:organization/memories/settings": {
+      "API key → 403 Forbidden": 2,
+      "owner session → 400 RequestInvalid": 2,
+      "foreign origin → 403 Forbidden": 2,
       "anonymous → 401 Unauthorized": 2
     },
-    "GET /api/organizations/:organization/tasks/detail": {
+    "PATCH /api/organizations/:organization/memories/:memory": {
       "owner session → 400 RequestInvalid": 2,
-      "foreign origin → 400 RequestInvalid": 2,
+      "foreign origin → 403 Forbidden": 2,
       "anonymous → 401 Unauthorized": 2,
       "API key → 400 RequestInvalid": 2
     },
-    "GET /api/organizations/:organization/task-insights-settings": {
+    "DELETE /api/organizations/:organization/memories/:memory": {
+      "foreign origin → 403 Forbidden": 2,
+      "anonymous → 401 Unauthorized": 2,
+      "API key → 400 RequestInvalid": 2,
+      "owner session → 400 RequestInvalid": 2
+    },
+    "GET /api/organizations/:organization/memories/:memory/versions": {
+      "anonymous → 401 Unauthorized": 2,
+      "API key → 400 RequestInvalid": 2,
+      "owner session → 400 RequestInvalid": 2,
+      "foreign origin → 400 RequestInvalid": 2
+    },
+    "POST /api/organizations/:organization/memories/:memory/review": {
+      "API key → 400 RequestInvalid": 2,
+      "owner session → 400 RequestInvalid": 2,
+      "foreign origin → 403 Forbidden": 2,
+      "anonymous → 401 Unauthorized": 2
+    },
+    "GET /api/organizations/:organization/usage": {
+      "owner session → 200 success": 2,
+      "foreign origin → 200 success": 2,
+      "anonymous → 401 Unauthorized": 2,
+      "API key → 200 success": 2
+    },
+    "GET /api/organizations/:organization/tasks": {
       "foreign origin → 200 success": 2,
       "anonymous → 401 Unauthorized": 2,
       "API key → 200 success": 2,
       "owner session → 200 success": 2
     },
+    "GET /api/organizations/:organization/tasks/detail": {
+      "anonymous → 401 Unauthorized": 2,
+      "API key → 400 RequestInvalid": 2,
+      "owner session → 400 RequestInvalid": 2,
+      "foreign origin → 400 RequestInvalid": 2
+    },
+    "GET /api/organizations/:organization/task-insights-settings": {
+      "API key → 200 success": 2,
+      "owner session → 200 success": 2,
+      "foreign origin → 200 success": 2,
+      "anonymous → 401 Unauthorized": 2
+    },
     "PUT /api/organizations/:organization/task-insights-settings": {
+      "owner session → 200 success": 2,
+      "foreign origin → 403 Forbidden": 2,
       "anonymous → 401 Unauthorized": 2,
       "API key → 400 RequestInvalid": 1,
-      "owner session → 400 RequestInvalid": 2,
-      "foreign origin → 403 Forbidden": 2,
       "API key → 200 success": 1
     },
     "GET /api/organizations/:organization/tool-calls": {
-      "API key → 200 success": 2,
-      "owner session → 200 success": 2,
-      "foreign origin → 200 success": 2,
-      "anonymous → 401 Unauthorized": 2
-    },
-    "GET /api/organizations/:organization/tool-calls/filters": {
-      "owner session → 200 success": 2,
-      "foreign origin → 200 success": 2,
-      "anonymous → 401 Unauthorized": 2,
-      "API key → 200 success": 2
-    },
-    "GET /api/context": {
-      "foreign origin → 401 Unauthorized": 2,
-      "anonymous → 401 Unauthorized": 2,
-      "API key → 200 success": 2,
-      "owner session → 401 Unauthorized": 2
-    },
-    "GET /health": {
-      "anonymous → 200 success": 2,
-      "API key → 200 success": 2,
-      "owner session → 200 success": 2,
-      "foreign origin → 200 success": 2
-    },
-    "GET /api/viewer": {
-      "API key → 401 Unauthorized": 2,
-      "owner session → 200 success": 2,
-      "foreign origin → 200 success": 2,
-      "anonymous → 401 Unauthorized": 2
-    },
-    "GET /api/catalog": {
-      "owner session → 200 success": 2,
-      "foreign origin → 200 success": 2,
-      "anonymous → 401 Unauthorized": 2,
-      "API key → 401 Unauthorized": 2
-    },
-    "GET /api/organizations/:organization/apps": {
       "foreign origin → 200 success": 2,
       "anonymous → 401 Unauthorized": 2,
       "API key → 200 success": 2,
       "owner session → 200 success": 2
     },
-    "POST /api/organizations/:organization/apps": {
+    "GET /api/organizations/:organization/tool-calls/filters": {
       "anonymous → 401 Unauthorized": 2,
-      "API key → 400 RequestInvalid": 2,
-      "owner session → 400 RequestInvalid": 2,
-      "foreign origin → 403 Forbidden": 2
+      "API key → 200 success": 2,
+      "owner session → 200 success": 2,
+      "foreign origin → 200 success": 2
     },
-    "GET /api/organizations/:organization/apps/:app/authoring": {
-      "API key → 403 OrganizationForbidden": 2,
-      "owner session → 400 RequestInvalid": 2,
-      "foreign origin → 400 RequestInvalid": 2,
+    "GET /api/context": {
+      "API key → 200 success": 2,
+      "owner session → 401 Unauthorized": 2,
+      "foreign origin → 401 Unauthorized": 2,
       "anonymous → 401 Unauthorized": 2
     },
-    "GET /api/organizations/:organization/apps/:app/workspace": {
-      "owner session → 400 RequestInvalid": 2,
-      "foreign origin → 400 RequestInvalid": 2,
-      "anonymous → 401 Unauthorized": 2,
-      "API key → 403 OrganizationForbidden": 2
+    "GET /health": {
+      "owner session → 200 success": 2,
+      "foreign origin → 200 success": 2,
+      "anonymous → 200 success": 2,
+      "API key → 200 success": 2
     },
-    "GET /api/organizations/:organization/apps/:app/workspace/display": {
+    "GET /api/viewer": {
+      "foreign origin → 200 success": 2,
+      "anonymous → 401 Unauthorized": 2,
+      "API key → 401 Unauthorized": 2,
+      "owner session → 200 success": 2
+    },
+    "GET /api/catalog": {
+      "anonymous → 401 Unauthorized": 2,
+      "API key → 401 Unauthorized": 2,
+      "owner session → 200 success": 2,
+      "foreign origin → 200 success": 2
+    },
+    "GET /api/organizations/:organization/apps": {
+      "API key → 200 success": 2,
+      "owner session → 200 success": 2,
+      "foreign origin → 200 success": 2,
+      "anonymous → 401 Unauthorized": 2
+    },
+    "POST /api/organizations/:organization/apps": {
+      "owner session → 400 RequestInvalid": 2,
+      "foreign origin → 403 Forbidden": 2,
+      "anonymous → 401 Unauthorized": 2,
+      "API key → 400 RequestInvalid": 2
+    },
+    "GET /api/organizations/:organization/apps/:app/authoring": {
       "foreign origin → 400 RequestInvalid": 2,
       "anonymous → 401 Unauthorized": 2,
       "API key → 403 OrganizationForbidden": 2,
       "owner session → 400 RequestInvalid": 2
     },
-    "GET /api/organizations/:organization/apps/:app/commits/:commit/display/file": {
+    "GET /api/organizations/:organization/apps/:app/workspace": {
       "anonymous → 401 Unauthorized": 2,
       "API key → 403 OrganizationForbidden": 2,
       "owner session → 400 RequestInvalid": 2,
       "foreign origin → 400 RequestInvalid": 2
     },
-    "POST /api/organizations/:organization/apps/:app/commits": {
+    "GET /api/organizations/:organization/apps/:app/workspace/display": {
       "API key → 403 OrganizationForbidden": 2,
-      "owner session → 400 RequestInvalid": 2,
-      "foreign origin → 403 Forbidden": 2,
-      "anonymous → 401 Unauthorized": 2
-    },
-    "POST /api/organizations/:organization/apps/:app/deploy": {
-      "owner session → 400 RequestInvalid": 2,
-      "foreign origin → 403 Forbidden": 2,
-      "anonymous → 401 Unauthorized": 2,
-      "API key → 403 OrganizationForbidden": 2
-    },
-    "POST /api/organizations/:organization/apps/copies": {
-      "foreign origin → 403 Forbidden": 2,
-      "anonymous → 401 Unauthorized": 2,
-      "API key → 400 RequestInvalid": 2,
-      "owner session → 400 RequestInvalid": 1,
-      "owner session → 404 AppNotFound": 1
-    },
-    "GET /api/organizations/:organization/apps/:app/git": {
-      "anonymous → 401 Unauthorized": 2,
-      "API key → 403 OrganizationForbidden": 2,
-      "owner session → 400 RequestInvalid": 2,
-      "foreign origin → 400 RequestInvalid": 2
-    },
-    "POST /api/organizations/:organization/apps/:app/publication": {
-      "API key → 403 OrganizationForbidden": 2,
-      "owner session → 400 RequestInvalid": 2,
-      "foreign origin → 403 Forbidden": 2,
-      "anonymous → 401 Unauthorized": 2
-    },
-    "POST /api/organizations/:organization/apps/:app/package-versions": {
-      "owner session → 400 RequestInvalid": 2,
-      "foreign origin → 403 Forbidden": 2,
-      "anonymous → 401 Unauthorized": 2,
-      "API key → 403 OrganizationForbidden": 2
-    },
-    "POST /api/organizations/:organization/app-packages/labels": {
-      "foreign origin → 403 Forbidden": 2,
-      "anonymous → 401 Unauthorized": 2,
-      "API key → 400 PackageRegistryError": 2,
-      "owner session → 400 PackageRegistryError": 2
-    },
-    "GET /api/organizations/:organization/app-packages/publisher": {
-      "anonymous → 401 Unauthorized": 2,
-      "API key → 400 PackageRegistryError": 2,
-      "owner session → 400 PackageRegistryError": 2,
-      "foreign origin → 400 PackageRegistryError": 2
-    },
-    "POST /api/organizations/:organization/app-packages/publisher/domain": {
-      "API key → 400 RequestInvalid": 2,
-      "owner session → 400 RequestInvalid": 2,
-      "foreign origin → 403 Forbidden": 2,
-      "anonymous → 401 Unauthorized": 2
-    },
-    "DELETE /api/organizations/:organization/app-packages/publisher/domain": {
-      "owner session → 400 PackageRegistryError": 2,
-      "foreign origin → 403 Forbidden": 2,
-      "anonymous → 401 Unauthorized": 2,
-      "API key → 400 PackageRegistryError": 2
-    },
-    "GET /api/organizations/:organization/app-packages": {
-      "foreign origin → 400 PackageRegistryError": 2,
-      "anonymous → 401 Unauthorized": 2,
-      "API key → 400 PackageRegistryError": 2,
-      "owner session → 400 PackageRegistryError": 2
-    },
-    "GET /api/organizations/:organization/app-packages/resolve": {
-      "anonymous → 401 Unauthorized": 2,
-      "API key → 400 RequestInvalid": 2,
-      "owner session → 400 RequestInvalid": 2,
-      "foreign origin → 400 RequestInvalid": 2
-    },
-    "GET /api/organizations/:organization/app-packages/bundle": {
-      "API key → 400 RequestInvalid": 2,
       "owner session → 400 RequestInvalid": 2,
       "foreign origin → 400 RequestInvalid": 2,
       "anonymous → 401 Unauthorized": 2
     },
-    "GET /api/organizations/:organization/apps/:app/history": {
-      "owner session → 200 success": 2,
-      "foreign origin → 200 success": 2,
+    "GET /api/organizations/:organization/apps/:app/commits/:commit/display/file": {
+      "owner session → 400 RequestInvalid": 2,
+      "foreign origin → 400 RequestInvalid": 2,
       "anonymous → 401 Unauthorized": 2,
-      "API key → 200 success": 2
+      "API key → 403 OrganizationForbidden": 2
     },
-    "GET /api/organizations/:organization/app-publications": {
-      "foreign origin → 200 success": 2,
+    "POST /api/organizations/:organization/apps/:app/commits": {
+      "foreign origin → 403 Forbidden": 2,
       "anonymous → 401 Unauthorized": 2,
-      "API key → 200 success": 2,
-      "owner session → 200 success": 2
+      "API key → 403 OrganizationForbidden": 2,
+      "owner session → 400 RequestInvalid": 2
     },
-    "GET /api/organizations/:organization/app-publications/published": {
+    "POST /api/organizations/:organization/apps/:app/deploy": {
       "anonymous → 401 Unauthorized": 2,
-      "API key → 200 success": 2,
-      "owner session → 200 success": 2,
-      "foreign origin → 200 success": 2
+      "API key → 403 OrganizationForbidden": 2,
+      "owner session → 400 RequestInvalid": 2,
+      "foreign origin → 403 Forbidden": 2
     },
-    "POST /api/organizations/:organization/app-publications/unpublish": {
+    "POST /api/organizations/:organization/apps/copies": {
       "API key → 400 RequestInvalid": 1,
-      "owner session → 400 RegistryError": 1,
+      "owner session → 404 AppNotFound": 1,
       "foreign origin → 403 Forbidden": 2,
       "anonymous → 401 Unauthorized": 2,
       "API key → 400 RegistryError": 1,
       "owner session → 400 RequestInvalid": 1
     },
-    "GET /api/organizations/:organization/framework/release": {
+    "GET /api/organizations/:organization/apps/:app/git": {
+      "owner session → 400 RequestInvalid": 2,
+      "foreign origin → 400 RequestInvalid": 2,
+      "anonymous → 401 Unauthorized": 2,
+      "API key → 403 OrganizationForbidden": 2
+    },
+    "POST /api/organizations/:organization/apps/:app/publication": {
+      "foreign origin → 403 Forbidden": 2,
+      "anonymous → 401 Unauthorized": 2,
+      "API key → 403 OrganizationForbidden": 2,
+      "owner session → 400 RequestInvalid": 2
+    },
+    "POST /api/organizations/:organization/apps/:app/package-versions": {
+      "anonymous → 401 Unauthorized": 2,
+      "API key → 403 OrganizationForbidden": 2,
+      "owner session → 400 RequestInvalid": 2,
+      "foreign origin → 403 Forbidden": 2
+    },
+    "POST /api/organizations/:organization/app-packages/labels": {
+      "API key → 400 RequestInvalid": 2,
+      "owner session → 400 RequestInvalid": 2,
+      "foreign origin → 403 Forbidden": 2,
+      "anonymous → 401 Unauthorized": 2
+    },
+    "GET /api/organizations/:organization/app-packages/publisher": {
+      "owner session → 400 PackageRegistryError": 2,
+      "foreign origin → 400 PackageRegistryError": 2,
+      "anonymous → 401 Unauthorized": 2,
+      "API key → 400 PackageRegistryError": 2
+    },
+    "POST /api/organizations/:organization/app-packages/publisher/domain": {
+      "foreign origin → 403 Forbidden": 2,
+      "anonymous → 401 Unauthorized": 2,
+      "API key → 400 PackageRegistryError": 2,
+      "owner session → 400 RequestInvalid": 2
+    },
+    "DELETE /api/organizations/:organization/app-packages/publisher/domain": {
+      "anonymous → 401 Unauthorized": 2,
+      "API key → 400 PackageRegistryError": 2,
+      "owner session → 400 PackageRegistryError": 2,
+      "foreign origin → 403 Forbidden": 2
+    },
+    "GET /api/organizations/:organization/app-packages": {
+      "API key → 400 PackageRegistryError": 2,
+      "owner session → 400 PackageRegistryError": 2,
+      "foreign origin → 400 PackageRegistryError": 2,
+      "anonymous → 401 Unauthorized": 2
+    },
+    "GET /api/organizations/:organization/app-packages/resolve": {
+      "owner session → 400 RequestInvalid": 2,
+      "foreign origin → 400 RequestInvalid": 2,
+      "anonymous → 401 Unauthorized": 2,
+      "API key → 400 RequestInvalid": 2
+    },
+    "GET /api/organizations/:organization/app-packages/bundle": {
+      "foreign origin → 400 RequestInvalid": 2,
+      "anonymous → 401 Unauthorized": 2,
+      "API key → 400 RequestInvalid": 2,
+      "owner session → 400 RequestInvalid": 2
+    },
+    "GET /api/organizations/:organization/apps/:app/history": {
+      "anonymous → 401 Unauthorized": 2,
+      "API key → 200 success": 2,
+      "owner session → 200 success": 2,
+      "foreign origin → 200 success": 2
+    },
+    "GET /api/organizations/:organization/app-publications": {
+      "API key → 200 success": 2,
+      "owner session → 200 success": 2,
+      "foreign origin → 200 success": 2,
+      "anonymous → 401 Unauthorized": 2
+    },
+    "GET /api/organizations/:organization/app-publications/published": {
       "owner session → 200 success": 2,
       "foreign origin → 200 success": 2,
       "anonymous → 401 Unauthorized": 2,
       "API key → 200 success": 2
     },
-    "GET /api/organizations/:organization/framework/search": {
-      "foreign origin → 200 success": 2,
-      "anonymous → 401 Unauthorized": 2,
-      "API key → 200 success": 2,
-      "owner session → 200 success": 2
-    },
-    "GET /api/organizations/:organization/framework/describe": {
-      "anonymous → 401 Unauthorized": 2,
-      "API key → 400 RequestInvalid": 2,
-      "owner session → 400 RequestInvalid": 2,
-      "foreign origin → 400 RequestInvalid": 2
-    },
-    "GET /api/organizations/:organization/files/:handle": {
-      "API key → 404 BlobNotFound": 2,
-      "owner session → 404 BlobNotFound": 2,
-      "foreign origin → 404 BlobNotFound": 2,
-      "anonymous → 401 Unauthorized": 2
-    },
-    "PUT /api/organizations/:organization/files": {
-      "owner session → 201 success": 2,
+    "POST /api/organizations/:organization/app-publications/unpublish": {
       "foreign origin → 403 Forbidden": 2,
       "anonymous → 401 Unauthorized": 2,
-      "API key → 201 success": 2
+      "API key → 400 RegistryError": 1,
+      "owner session → 400 RegistryError": 1,
+      "API key → 400 RequestInvalid": 1,
+      "owner session → 400 RequestInvalid": 1
     },
-    "POST /api/organizations/:organization/files/:handle/download-url": {
-      "foreign origin → 403 Forbidden": 2,
-      "anonymous → 401 Unauthorized": 2,
-      "API key → 404 FileNotFound": 2,
-      "owner session → 404 FileNotFound": 2
-    },
-    "POST /api/organizations/:organization/files/upload-url": {
+    "GET /api/organizations/:organization/framework/release": {
       "anonymous → 401 Unauthorized": 2,
       "API key → 200 success": 2,
       "owner session → 200 success": 2,
+      "foreign origin → 200 success": 2
+    },
+    "GET /api/organizations/:organization/framework/search": {
+      "API key → 200 success": 2,
+      "owner session → 200 success": 2,
+      "foreign origin → 200 success": 2,
+      "anonymous → 401 Unauthorized": 2
+    },
+    "GET /api/organizations/:organization/framework/describe": {
+      "owner session → 400 RequestInvalid": 2,
+      "foreign origin → 400 RequestInvalid": 2,
+      "anonymous → 401 Unauthorized": 2,
+      "API key → 400 RequestInvalid": 2
+    },
+    "GET /api/organizations/:organization/files/:handle": {
+      "foreign origin → 404 BlobNotFound": 2,
+      "anonymous → 401 Unauthorized": 2,
+      "API key → 404 BlobNotFound": 2,
+      "owner session → 404 BlobNotFound": 2
+    },
+    "PUT /api/organizations/:organization/files": {
+      "anonymous → 401 Unauthorized": 2,
+      "API key → 201 success": 2,
+      "owner session → 201 success": 2,
       "foreign origin → 403 Forbidden": 2
+    },
+    "POST /api/organizations/:organization/files/:handle/download-url": {
+      "API key → 404 FileNotFound": 2,
+      "owner session → 404 FileNotFound": 2,
+      "foreign origin → 403 Forbidden": 2,
+      "anonymous → 401 Unauthorized": 2
+    },
+    "POST /api/organizations/:organization/files/upload-url": {
+      "owner session → 200 success": 2,
+      "foreign origin → 403 Forbidden": 2,
+      "anonymous → 401 Unauthorized": 2,
+      "API key → 200 success": 1,
+      "API key → 400 schema rejected the request": 1
     }
   }
 }

@@ -4,6 +4,7 @@ import {
   type Memory,
   type MemoryScope,
   type MemoryType,
+  profileTopic,
 } from "@executor-js/hosted-server/memories";
 import { Button } from "@executor-js/ui/components/button";
 import { Input } from "@executor-js/ui/components/input";
@@ -30,6 +31,7 @@ import {
   type MemoriesQuery,
   memoryAgentsAtom,
   memorySettingsAtom,
+  memoryTopicsAtom,
   reviewMemoryAtom,
 } from "../../contracts/memories.ts";
 import type { MemoryTab } from "../../contracts/navigation.ts";
@@ -40,6 +42,7 @@ import {
   MemoryRemoval,
   memoryTypeLabel,
   memoryTypes,
+  topicLabel,
 } from "../components/memory-dialogs.tsx";
 import { useOrganizationRoute } from "../components/organization.tsx";
 import { MemoryFrame, MemoryLoading, memoryTitle } from "../components/page-pending.tsx";
@@ -158,18 +161,21 @@ function MemoryBrowser({
   const [search, setSearch] = useState("");
   const [type, setType] = useState<MemoryType>();
   const [agent, setAgent] = useState<string>();
+  const [topic, setTopic] = useState<string>();
   const [opened, setOpened] = useState<Opened>();
   const [failure, setFailure] = useState<Cause.Cause<HostedError>>();
   const review = useSettled(useAtomSet(reviewMemoryAtom(organization), { mode: "promiseExit" }));
   const reviewing = useAtomValue(reviewMemoryAtom(organization)).waiting;
   const shared = scope === "organization";
   const suggesting = shared && !reviewer;
-  const filtered = search !== "" || type !== undefined || agent !== undefined;
+  const filtered =
+    search !== "" || type !== undefined || agent !== undefined || topic !== undefined;
   const clear = () => {
     setTyped("");
     setSearch("");
     setType(undefined);
     setAgent(undefined);
+    setTopic(undefined);
   };
   const close = () => setOpened(undefined);
   const approve = async (memory: Memory) => {
@@ -181,9 +187,14 @@ function MemoryBrowser({
     });
     if (Exit.isFailure(result)) setFailure(result.cause);
   };
-  const query = { organization, scope, search, type, agent };
+  const query = { organization, scope, search, type, agent, topic, group: undefined };
   const open = (kind: "edit" | "history" | "delete" | "reject") => (memory: Memory) =>
     setOpened({ kind, memory });
+  const actions = {
+    edit: suggesting ? undefined : open("edit"),
+    history: open("history"),
+    remove: suggesting ? undefined : open("delete"),
+  };
   return (
     <div className="grid gap-5">
       <div className="flex flex-wrap items-center gap-2">
@@ -232,10 +243,20 @@ function MemoryBrowser({
           {suggesting ? "Suggest a memory" : "Add memory"}
         </Button>
       </div>
+      {topic !== undefined && (
+        <div className="flex items-center gap-2 text-sm">
+          <span>
+            Topic: <strong className="font-semibold">{topicLabel(topic)}</strong>
+          </span>
+          <Button variant="ghost" size="sm" onClick={() => setTopic(undefined)}>
+            Show all topics
+          </Button>
+        </div>
+      )}
       {failure && <HostedFailure cause={failure} />}
       {shared && (
         <MemoryList
-          key={`suggested:${search}:${type ?? ""}`}
+          key={`suggested:${search}:${type ?? ""}:${topic ?? ""}`}
           query={{ ...query, status: "suggested" }}
           title={reviewer ? "Waiting for approval" : "Your suggestions"}
           approve={reviewer ? approve : undefined}
@@ -245,15 +266,13 @@ function MemoryBrowser({
           remove={open(reviewer ? "reject" : "delete")}
         />
       )}
-      <MemoryList
-        key={`active:${search}:${type ?? ""}:${agent ?? ""}`}
-        query={{ ...query, status: "active" }}
-        title={shared ? "Shared with every member" : undefined}
-        edit={suggesting ? undefined : open("edit")}
-        history={open("history")}
-        remove={suggesting ? undefined : open("delete")}
-        empty={
-          filtered ? (
+      {filtered ? (
+        <MemoryList
+          key={`active:${search}:${type ?? ""}:${agent ?? ""}:${topic ?? ""}`}
+          query={{ ...query, status: "active" }}
+          title={shared ? "Shared with every member" : undefined}
+          {...actions}
+          empty={
             <EmptyState
               title="No matching memories"
               action={
@@ -264,11 +283,11 @@ function MemoryBrowser({
             >
               Search finds memories that contain any of the words.
             </EmptyState>
-          ) : (
-            <EmptyState title={emptyStates[scope].title}>{emptyStates[scope].text}</EmptyState>
-          )
-        }
-      />
+          }
+        />
+      ) : (
+        <MemoryGroups scope={scope} openTopic={setTopic} {...actions} />
+      )}
       {opened?.kind === "add" && (
         <MemoryEditor
           scope={scope}
@@ -300,6 +319,88 @@ function MemoryBrowser({
         />
       )}
     </div>
+  );
+}
+
+function MemoryGroups({
+  scope,
+  openTopic,
+  ...actions
+}: MemoryActions & {
+  readonly scope: MemoryScope;
+  readonly openTopic: (topic: string) => void;
+}) {
+  const { organization } = useOrganizationRoute();
+  const query = {
+    organization,
+    scope,
+    status: "active",
+    search: "",
+    type: undefined,
+    agent: undefined,
+    topic: undefined,
+    group: undefined,
+  } as const satisfies Omit<MemoriesQuery, "offset">;
+  const all = memoriesAtom({ ...query, offset: 0 });
+  const result = useAtomValue(all);
+  const retry = useAtomRefresh(all);
+  const found = AsyncResult.value(result);
+  if (Option.isNone(found))
+    return AsyncResult.isFailure(result) ? (
+      <HostedFailure cause={result.cause} retry={retry} />
+    ) : (
+      <MemoryLoading />
+    );
+  if (found.value.memories.length === 0)
+    return <EmptyState title={emptyStates[scope].title}>{emptyStates[scope].text}</EmptyState>;
+  return (
+    <>
+      {scope === "organization" && (
+        <p className="text-sm text-muted-foreground">Shared with every member.</p>
+      )}
+      <MemoryList query={{ ...query, group: "preferences" }} title="Preferences" {...actions} />
+      <MemoryList query={{ ...query, topic: profileTopic }} title="Profile" {...actions} />
+      <TopicList scope={scope} open={openTopic} />
+      <MemoryList query={{ ...query, group: "other" }} title="Other" {...actions} />
+    </>
+  );
+}
+
+function TopicList({
+  scope,
+  open,
+}: {
+  readonly scope: MemoryScope;
+  readonly open: (topic: string) => void;
+}) {
+  const { organization } = useOrganizationRoute();
+  const atom = memoryTopicsAtom({ organization, scope });
+  const result = useAtomValue(atom);
+  const retry = useAtomRefresh(atom);
+  const found = AsyncResult.value(result);
+  if (Option.isNone(found))
+    return AsyncResult.isFailure(result) ? (
+      <HostedFailure cause={result.cause} retry={retry} />
+    ) : null;
+  const topics = found.value.topics.filter((topic) => topic.name !== profileTopic);
+  if (topics.length === 0) return null;
+  return (
+    <Section title="Topics">
+      <ul aria-label="Topics" className="flex flex-wrap gap-2">
+        {topics.map((topic) => (
+          <li key={topic.name}>
+            <Button variant="outline" size="sm" onClick={() => open(topic.name)}>
+              {topicLabel(topic.name)} ({topic.memories})
+            </Button>
+          </li>
+        ))}
+      </ul>
+      {found.value.more && (
+        <p className="mt-2 text-xs text-muted-foreground">
+          Only the latest topics are listed. Search finds the others.
+        </p>
+      )}
+    </Section>
   );
 }
 
@@ -486,6 +587,7 @@ function MemoryRow({
   const name = memory.content.length > 60 ? `${memory.content.slice(0, 60)}…` : memory.content;
   const details = [
     memoryTypeLabel(memory.type),
+    ...(memory.topic === null ? [] : [`Topic: ${topicLabel(memory.topic)}`]),
     ...(memory.scope === "agent" && memory.agent !== null ? [`For ${memory.agent}`] : []),
     `Saved by ${savedBy(memory)}${memory.savedIn === null ? "" : ` in ${memory.savedIn.name}`}`,
     ...(memory.scope !== "organization" && memory.thisOrganizationOnly

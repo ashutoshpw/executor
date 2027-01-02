@@ -53,7 +53,8 @@
     - combobox "Filter by agent": All agents
     - button "Export"
     - button "Add memory"
-    - list "Memories":
+    - heading "Other" [level=2]
+    - list "Other":
       - listitem:
         - paragraph: Open the preview after a style change
         - paragraph:

@@ -39,8 +39,8 @@ Dashboard pages are under `/org/<slug>`, never bare `/apps/<id>`; prefer tool-re
 
 ## Remember
 
-On hosted Executor, `memories.search` finds what the user, you or the organization saved: search at
-the start of a task. Save lasting facts with `memories.save` and tell the user (`memory.md`).
+On hosted Executor, call `memories.brief` at the start of a task, then `memories.search` by topic or
+words for more. Save lasting facts with `memories.save` and tell the user (`memory.md`).
 
 ## Send feedback
 

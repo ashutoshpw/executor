@@ -166,15 +166,17 @@ The retired `e2e/` scenarios covered these fork behaviours; port them as journey
 - `reachable` in `implementation/memories.ts` is the only access rule. Every read and write
   goes through it.
 - `recordToolCall` (`usage.ts`) never records what `memories.*` tools are sent or answer, because
-  owners and admins read Tasks. It stores only how many memories a search returned
-  (`result_count`). Keep this if upstream starts storing arguments in its own log.
+  owners and admins read Tasks. It stores only how many memories a search or a brief
+  returned (`result_count`). Keep this if upstream starts storing arguments in its own log.
 - Migration step 30, `memories` (`memory-schema.ts`), belongs to the fork. Both hosted ledger
   planners run it after steps 28 and 29 (an upstream-origin ledger past step 15 has no 29). Like
   step 28 it ships in two releases: the first only accepts the row, the next adds the step.
   Deploy the first before the second, so the second can be rolled back. It also adds
-  `hosted_usage_tool_calls.result_count`, and the `topic` columns that nothing uses yet.
+  `hosted_usage_tool_calls.result_count`, and the `topic` columns that topics and the brief use.
 - The skill agents load (`SKILL.md`) has a Remember section, with the detail in `memory.md`.
   Expect a conflict there when upstream edits the skill, which has a 48-line limit.
+- A topic is a label on a memory, normalized like an agent's name, never a record of its own. The brief
+  and the page's groups are worked out from the memories on each read, through `reachable`.
 - The Memory page (`apps/hosted/web/src/implementation/pages/memory.tsx`, route
   `/org/<slug>/memory`), its sidebar link, and the admins' Memory tab in Settings. The link and the
   tab are in every dashboard recording, so expect those to conflict when upstream changes the

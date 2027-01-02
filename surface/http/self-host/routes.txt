@@ -1,5 +1,5 @@
-# Every HTTP route the self-hosted server serves to requests for its product host: 196 routes,
-# 167 of them typed endpoints described in the API group file of the same name.
+# Every HTTP route the self-hosted server serves to requests for its product host: 198 routes,
+# 169 of them typed endpoints described in the API group file of the same name.
 # Recorded from the router table of a real in-process boot on a fresh data directory, by `bun run surface`.
 # Who gets in: each route got one request with no credentials, cookies or Origin header (`anonymous`),
 # and each GET, HEAD or any-method route also got one request as each of these callers: signed-in member, organization API key.
@@ -468,6 +468,11 @@ GET /api/organizations/:organization/memories/agents  endpoint memories.agents
 GET /api/organizations/:organization/memories/agents  organization API key: rejected 403 Forbidden
 GET /api/organizations/:organization/memories/agents  router middleware layers 6
 GET /api/organizations/:organization/memories/agents  signed-in member: admitted 200
+GET /api/organizations/:organization/memories/brief  anonymous: rejected 401 Unauthorized
+GET /api/organizations/:organization/memories/brief  endpoint memories.brief
+GET /api/organizations/:organization/memories/brief  organization API key: admitted 200
+GET /api/organizations/:organization/memories/brief  router middleware layers 6
+GET /api/organizations/:organization/memories/brief  signed-in member: admitted 200
 GET /api/organizations/:organization/memories/export  anonymous: rejected 401 Unauthorized
 GET /api/organizations/:organization/memories/export  endpoint memories.export
 GET /api/organizations/:organization/memories/export  organization API key: admitted 200
@@ -478,6 +483,11 @@ GET /api/organizations/:organization/memories/settings  endpoint memories.settin
 GET /api/organizations/:organization/memories/settings  organization API key: admitted 200
 GET /api/organizations/:organization/memories/settings  router middleware layers 6
 GET /api/organizations/:organization/memories/settings  signed-in member: admitted 200
+GET /api/organizations/:organization/memories/topics  anonymous: rejected 401 Unauthorized
+GET /api/organizations/:organization/memories/topics  endpoint memories.topics
+GET /api/organizations/:organization/memories/topics  organization API key: admitted 200
+GET /api/organizations/:organization/memories/topics  router middleware layers 6
+GET /api/organizations/:organization/memories/topics  signed-in member: admitted 200
 GET /api/organizations/:organization/oauth-clients  anonymous: rejected 401 Unauthorized
 GET /api/organizations/:organization/oauth-clients  endpoint oauthClients.list
 GET /api/organizations/:organization/oauth-clients  organization API key: admitted 200

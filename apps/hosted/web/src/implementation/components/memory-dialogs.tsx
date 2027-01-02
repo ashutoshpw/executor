@@ -2,9 +2,11 @@ import { useAtomRefresh, useAtomSet, useAtomValue } from "@effect/atom-react";
 import {
   maxAgentNameLength,
   maxMemoryLength,
+  maxTopicNameLength,
   type Memory,
   type MemoryScope,
   type MemoryType,
+  profileTopic,
 } from "@executor-js/hosted-server/memories";
 import { Button } from "@executor-js/ui/components/button";
 import { Checkbox } from "@executor-js/ui/components/checkbox";
@@ -32,6 +34,7 @@ import { useId, useState } from "react";
 import type { HostedError } from "../../contracts/errors.ts";
 import {
   deleteMemoryAtom,
+  memoryTopicsAtom,
   memoryVersionsAtom,
   reviewMemoryAtom,
   saveMemoryAtom,
@@ -48,6 +51,11 @@ export const memoryTypes: ReadonlyArray<{ readonly id: MemoryType; readonly labe
 ];
 export const memoryTypeLabel = (type: MemoryType) =>
   memoryTypes.find((item) => item.id === type)?.label ?? type;
+
+export const topicLabel = (topic: string) => {
+  const words = topic.replaceAll("-", " ");
+  return `${words.charAt(0).toUpperCase()}${words.slice(1)}`;
+};
 
 const addTitles = {
   personal: "Add a personal memory",
@@ -83,6 +91,11 @@ export function MemoryEditor({
   const id = useId();
   const [content, setContent] = useState(memory?.content ?? "");
   const [type, setType] = useState<MemoryType>(memory?.type ?? "fact");
+  const [topic, setTopic] = useState(memory?.topic == null ? "" : topicLabel(memory.topic));
+  const topics = Option.match(
+    AsyncResult.value(useAtomValue(memoryTopicsAtom({ organization, scope }))),
+    { onNone: () => [], onSome: (value) => value.topics.map((item) => item.name) },
+  );
   const [agent, setAgent] = useState("");
   const [reviewOn, setReviewOn] = useState(memory?.reviewOn ?? "");
   const [only, setOnly] = useState(memory?.thisOrganizationOnly ?? false);
@@ -115,6 +128,7 @@ export function MemoryEditor({
             const fields = {
               content,
               type,
+              topic: topic.trim() === "" ? null : topic.trim(),
               reviewOn: reviewOn === "" ? null : reviewOn,
               ...(scope === "organization" ? {} : { thisOrganizationOnly: only }),
             };
@@ -193,6 +207,25 @@ export function MemoryEditor({
                 onChange={(event) => setReviewOn(event.target.value)}
               />
             </div>
+          </div>
+          <div className="grid gap-1.5">
+            <label htmlFor={`${id}-topic`} className="text-[13px] font-medium">
+              Topic (optional)
+            </label>
+            <Input
+              id={`${id}-topic`}
+              list={`${id}-topics`}
+              value={topic}
+              maxLength={maxTopicNameLength}
+              placeholder="Profile, or a subject such as Deploys"
+              disabled={pending}
+              onChange={(event) => setTopic(event.target.value)}
+            />
+            <datalist id={`${id}-topics`}>
+              {[...new Set([profileTopic, ...topics])].map((name) => (
+                <option key={name} value={topicLabel(name)} />
+              ))}
+            </datalist>
           </div>
           {scope !== "organization" && (
             <div className="flex items-center gap-2.5">
@@ -320,6 +353,7 @@ export function MemoryHistory({
                 <p className="text-xs text-muted-foreground">
                   {index === 0 ? "Current" : `Version ${version.version}`} ·{" "}
                   {memoryTypeLabel(version.type)} ·{" "}
+                  {version.topic === null ? "" : `${topicLabel(version.topic)} · `}
                   {version.source === "agent"
                     ? (version.sourceAgent ?? "An agent")
                     : version.editor?.name || "Dashboard"}{" "}

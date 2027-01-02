@@ -196,8 +196,10 @@ http cloud GET /api/organizations/:organization/mcp-connections  connections.for
 http cloud GET /api/organizations/:organization/memories  activity.fork-memory
 http cloud GET /api/organizations/:organization/memories/:memory/versions  activity.fork-memory
 http cloud GET /api/organizations/:organization/memories/agents  activity.fork-memory
+http cloud GET /api/organizations/:organization/memories/brief  activity.fork-memory
 http cloud GET /api/organizations/:organization/memories/export  activity.fork-memory
 http cloud GET /api/organizations/:organization/memories/settings  activity.fork-memory
+http cloud GET /api/organizations/:organization/memories/topics  activity.fork-memory
 http cloud GET /api/organizations/:organization/oauth-clients  accounts.oauth-clients
 http cloud GET /api/organizations/:organization/providers/:provider/oauth/:method/setup  accounts.connect-oauth
 http cloud GET /api/organizations/:organization/removal  organizations.delete-organization
@@ -744,8 +746,10 @@ http self-host GET /api/organizations/:organization/mcp-connections  connections
 http self-host GET /api/organizations/:organization/memories  activity.fork-memory
 http self-host GET /api/organizations/:organization/memories/:memory/versions  activity.fork-memory
 http self-host GET /api/organizations/:organization/memories/agents  activity.fork-memory
+http self-host GET /api/organizations/:organization/memories/brief  activity.fork-memory
 http self-host GET /api/organizations/:organization/memories/export  activity.fork-memory
 http self-host GET /api/organizations/:organization/memories/settings  activity.fork-memory
+http self-host GET /api/organizations/:organization/memories/topics  activity.fork-memory
 http self-host GET /api/organizations/:organization/oauth-clients  accounts.oauth-clients
 http self-host GET /api/organizations/:organization/providers/:provider/oauth/:method/setup  accounts.connect-oauth
 http self-host GET /api/organizations/:organization/resources  apps.app-access

@@ -96,3 +96,24 @@ export const organizationPage = onBoth({
     },
   ],
 });
+
+export const groupsPage = onBoth({
+  prefix: "fork-memory-web",
+  name: "groups",
+  feature: "activity.fork-memory",
+  title: (product) =>
+    `On ${product}, the Memory page groups a person's memories into Preferences, Profile, Topics and Other, and opens one topic`,
+  proves: ["activity.fork-memory/groups-page"],
+  checkpoints: [
+    {
+      id: "grouped",
+      behavior: "activity.fork-memory/groups-page",
+      caption: "Each memory in its group, and the topic with its number of memories",
+    },
+    {
+      id: "opened",
+      behavior: "activity.fork-memory/groups-page",
+      caption: "Only the memories of the chosen topic",
+    },
+  ],
+});

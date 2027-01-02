@@ -52,8 +52,8 @@ instructions 033: Dashboard pages are under `/org/<slug>`, never bare `/apps/<id
 instructions 034: 
 instructions 035: ## Remember
 instructions 036: 
-instructions 037: On hosted Executor, `memories.search` finds what the user, you or the organization saved: search at
-instructions 038: the start of a task. Save lasting facts with `memories.save` and tell the user (`memory.md`).
+instructions 037: On hosted Executor, call `memories.brief` at the start of a task, then `memories.search` by topic or
+instructions 038: words for more. Save lasting facts with `memories.save` and tell the user (`memory.md`).
 instructions 039: 
 instructions 040: ## Send feedback
 instructions 041: 

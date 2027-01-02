@@ -4,6 +4,7 @@ import { revalidated } from "@executor-js/ui/contracts/refresh";
 import { settles } from "@executor-js/ui/hooks/settle";
 import type {
   MemoryChange,
+  MemoryGroup,
   MemoryId,
   MemoryScope,
   MemorySettings,
@@ -30,6 +31,8 @@ class MemoriesKey extends Data.Class<{
   readonly search: string;
   readonly type: MemoryType | undefined;
   readonly agent: string | undefined;
+  readonly topic: string | undefined;
+  readonly group: MemoryGroup | undefined;
   readonly offset: number;
 }> {}
 
@@ -44,6 +47,8 @@ const pages = Atom.family((key: MemoriesKey) =>
         ...(key.search === "" ? {} : { search: key.search }),
         ...(key.type === undefined ? {} : { type: key.type }),
         ...(key.agent === undefined ? {} : { agent: key.agent }),
+        ...(key.topic === undefined ? {} : { topic: key.topic }),
+        ...(key.group === undefined ? {} : { group: key.group }),
       },
     }),
     reactivityKeys: memoryKeys(key.organization),
@@ -58,6 +63,19 @@ export const memoryAgentsAtom = Atom.family((organization: OrganizationReference
     reactivityKeys: memoryKeys(organization),
   }).pipe(revalidated, settles, acknowledgedQuery),
 );
+
+class TopicsKey extends Data.Class<{
+  readonly organization: OrganizationReference;
+  readonly scope: MemoryScope;
+}> {}
+const topics = Atom.family((key: TopicsKey) =>
+  HostedClient.query("memories", "topics", {
+    ...hydrated({ params: { organization: key.organization }, query: { scope: key.scope } }),
+    reactivityKeys: memoryKeys(key.organization),
+  }).pipe(revalidated, settles, acknowledgedQuery),
+);
+export const memoryTopicsAtom = (key: ConstructorParameters<typeof TopicsKey>[0]) =>
+  topics(new TopicsKey(key));
 
 class VersionsKey extends Data.Class<{
   readonly organization: OrganizationReference;

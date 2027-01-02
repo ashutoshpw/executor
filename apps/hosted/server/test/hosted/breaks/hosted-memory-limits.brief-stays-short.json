@@ -1,0 +1,4 @@
+{
+  "fails": "assertion",
+  "why": "The brief takes ten times the text it may, so the test finds a third long profile fact in it."
+}

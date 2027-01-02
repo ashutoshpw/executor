@@ -8,6 +8,7 @@
       "input": {
         "body": {
           "scope": "personal",
+          "type": "preference",
           "content": "The user's cat is called Biscuit"
         }
       }
@@ -27,7 +28,8 @@
           "scope": "personal",
           "agent": null,
           "status": "active",
-          "type": "fact",
+          "type": "preference",
+          "topic": null,
           "content": "The user's cat is called Biscuit",
           "reviewOn": null,
           "thisOrganizationOnly": false,
@@ -85,7 +87,8 @@
               "scope": "personal",
               "agent": null,
               "status": "active",
-              "type": "fact",
+              "type": "preference",
+              "topic": null,
               "content": "The user's cat is called Biscuit",
               "reviewOn": null,
               "thisOrganizationOnly": false,
@@ -110,6 +113,56 @@
       "toolCalls": [
         {
           "name": "tools.executor.memories.search",
+          "outcome": "success",
+          "durationMs": "<duration>"
+        }
+      ]
+    },
+    "unavailableApps": []
+  }
+
+→ tools/call call
+  {
+    "calls": {
+      "path": "tools.executor.memories.brief",
+      "input": {
+        "query": {
+          "agent": "claude-code"
+        }
+      }
+    },
+    "taskId": "REMEMBER-1"
+  }
+← ok
+  {
+    "status": "completed",
+    "execution": {
+      "ok": true,
+      "value": {
+        "path": "tools.executor.memories.brief",
+        "ok": true,
+        "value": {
+          "preferences": {
+            "memories": [
+              {
+                "scope": "personal",
+                "content": "The user's cat is called Biscuit"
+              }
+            ],
+            "more": false
+          },
+          "profile": {
+            "memories": [],
+            "more": false
+          },
+          "topics": [],
+          "moreTopics": false,
+          "otherMemories": 0
+        }
+      },
+      "toolCalls": [
+        {
+          "name": "tools.executor.memories.brief",
           "outcome": "success",
           "durationMs": "<duration>"
         }

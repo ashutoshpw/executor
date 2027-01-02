@@ -1,0 +1,309 @@
+→ POST /api/organizations/<organization>/memories
+  authorization: Bearer <this organization's token>
+  {
+    "scope": "personal",
+    "topic": "Team Deploys",
+    "content": "Deploys stop on Fridays"
+  }
+← 200
+(createdAt is shown as <unsettled>: when a memory was saved differs every run)
+(updatedAt is shown as <unsettled>: when a memory last changed differs every run)
+(id is shown as an <id:N>: memories, people and organizations get random IDs)
+  {
+    "id": "<id:1>",
+    "scope": "personal",
+    "agent": null,
+    "status": "active",
+    "type": "fact",
+    "topic": "team-deploys",
+    "content": "Deploys stop on Fridays",
+    "reviewOn": null,
+    "thisOrganizationOnly": false,
+    "savedIn": {
+      "id": "<id:2>",
+      "name": "<team>"
+    },
+    "source": "agent",
+    "sourceAgent": null,
+    "author": {
+      "id": "<id:3>",
+      "name": ""
+    },
+    "version": 1,
+    "createdAt": "<unsettled>",
+    "updatedAt": "<unsettled>"
+  }
+
+→ POST /api/organizations/<organization>/memories
+  authorization: Bearer <this organization's token>
+  {
+    "scope": "personal",
+    "topic": "team-deploys",
+    "content": "Deploys need a second reviewer"
+  }
+← 200
+(createdAt is shown as <unsettled>: when a memory was saved differs every run)
+(updatedAt is shown as <unsettled>: when a memory last changed differs every run)
+(id is shown as an <id:N>: memories, people and organizations get random IDs)
+  {
+    "id": "<id:4>",
+    "scope": "personal",
+    "agent": null,
+    "status": "active",
+    "type": "fact",
+    "topic": "team-deploys",
+    "content": "Deploys need a second reviewer",
+    "reviewOn": null,
+    "thisOrganizationOnly": false,
+    "savedIn": {
+      "id": "<id:2>",
+      "name": "<team>"
+    },
+    "source": "agent",
+    "sourceAgent": null,
+    "author": {
+      "id": "<id:3>",
+      "name": ""
+    },
+    "version": 1,
+    "createdAt": "<unsettled>",
+    "updatedAt": "<unsettled>"
+  }
+
+→ POST /api/organizations/<organization>/memories
+  authorization: Bearer <this organization's token>
+  {
+    "scope": "personal",
+    "content": "The office has a piano"
+  }
+← 200
+(createdAt is shown as <unsettled>: when a memory was saved differs every run)
+(updatedAt is shown as <unsettled>: when a memory last changed differs every run)
+(id is shown as an <id:N>: memories, people and organizations get random IDs)
+  {
+    "id": "<id:5>",
+    "scope": "personal",
+    "agent": null,
+    "status": "active",
+    "type": "fact",
+    "topic": null,
+    "content": "The office has a piano",
+    "reviewOn": null,
+    "thisOrganizationOnly": false,
+    "savedIn": {
+      "id": "<id:2>",
+      "name": "<team>"
+    },
+    "source": "agent",
+    "sourceAgent": null,
+    "author": {
+      "id": "<id:3>",
+      "name": ""
+    },
+    "version": 1,
+    "createdAt": "<unsettled>",
+    "updatedAt": "<unsettled>"
+  }
+
+→ GET /api/organizations/<organization>/memories/topics
+  authorization: Bearer <this organization's token>
+← 200
+(createdAt is shown as <unsettled>: when a memory was saved differs every run)
+(updatedAt is shown as <unsettled>: when a memory last changed differs every run)
+(id is shown as an <id:N>: memories, people and organizations get random IDs)
+  {
+    "topics": [
+      {
+        "name": "team-deploys",
+        "memories": 2
+      }
+    ],
+    "more": false
+  }
+
+→ GET /api/organizations/<organization>/memories?topic=TEAM%20deploys
+  authorization: Bearer <this organization's token>
+← 200
+(createdAt is shown as <unsettled>: when a memory was saved differs every run)
+(updatedAt is shown as <unsettled>: when a memory last changed differs every run)
+(id is shown as an <id:N>: memories, people and organizations get random IDs)
+  {
+    "memories": [
+      {
+        "id": "<id:4>",
+        "scope": "personal",
+        "agent": null,
+        "status": "active",
+        "type": "fact",
+        "topic": "team-deploys",
+        "content": "Deploys need a second reviewer",
+        "reviewOn": null,
+        "thisOrganizationOnly": false,
+        "savedIn": {
+          "id": "<id:2>",
+          "name": "<team>"
+        },
+        "source": "agent",
+        "sourceAgent": null,
+        "author": {
+          "id": "<id:3>",
+          "name": ""
+        },
+        "version": 1,
+        "createdAt": "<unsettled>",
+        "updatedAt": "<unsettled>"
+      },
+      {
+        "id": "<id:1>",
+        "scope": "personal",
+        "agent": null,
+        "status": "active",
+        "type": "fact",
+        "topic": "team-deploys",
+        "content": "Deploys stop on Fridays",
+        "reviewOn": null,
+        "thisOrganizationOnly": false,
+        "savedIn": {
+          "id": "<id:2>",
+          "name": "<team>"
+        },
+        "source": "agent",
+        "sourceAgent": null,
+        "author": {
+          "id": "<id:3>",
+          "name": ""
+        },
+        "version": 1,
+        "createdAt": "<unsettled>",
+        "updatedAt": "<unsettled>"
+      }
+    ],
+    "next": null
+  }
+
+→ GET /api/organizations/<organization>/memories?group=other
+  authorization: Bearer <this organization's token>
+← 200
+(createdAt is shown as <unsettled>: when a memory was saved differs every run)
+(updatedAt is shown as <unsettled>: when a memory last changed differs every run)
+(id is shown as an <id:N>: memories, people and organizations get random IDs)
+  {
+    "memories": [
+      {
+        "id": "<id:5>",
+        "scope": "personal",
+        "agent": null,
+        "status": "active",
+        "type": "fact",
+        "topic": null,
+        "content": "The office has a piano",
+        "reviewOn": null,
+        "thisOrganizationOnly": false,
+        "savedIn": {
+          "id": "<id:2>",
+          "name": "<team>"
+        },
+        "source": "agent",
+        "sourceAgent": null,
+        "author": {
+          "id": "<id:3>",
+          "name": ""
+        },
+        "version": 1,
+        "createdAt": "<unsettled>",
+        "updatedAt": "<unsettled>"
+      }
+    ],
+    "next": null
+  }
+
+→ PATCH /api/organizations/<organization>/memories/<id:1>
+  authorization: Bearer <this organization's token>
+  {
+    "version": 1,
+    "topic": null
+  }
+← 200
+(createdAt is shown as <unsettled>: when a memory was saved differs every run)
+(updatedAt is shown as <unsettled>: when a memory last changed differs every run)
+(id is shown as an <id:N>: memories, people and organizations get random IDs)
+  {
+    "id": "<id:1>",
+    "scope": "personal",
+    "agent": null,
+    "status": "active",
+    "type": "fact",
+    "topic": null,
+    "content": "Deploys stop on Fridays",
+    "reviewOn": null,
+    "thisOrganizationOnly": false,
+    "savedIn": {
+      "id": "<id:2>",
+      "name": "<team>"
+    },
+    "source": "agent",
+    "sourceAgent": null,
+    "author": {
+      "id": "<id:3>",
+      "name": ""
+    },
+    "version": 2,
+    "createdAt": "<unsettled>",
+    "updatedAt": "<unsettled>"
+  }
+
+→ GET /api/organizations/<organization>/memories/topics
+  authorization: Bearer <this organization's token>
+← 200
+(createdAt is shown as <unsettled>: when a memory was saved differs every run)
+(updatedAt is shown as <unsettled>: when a memory last changed differs every run)
+(id is shown as an <id:N>: memories, people and organizations get random IDs)
+  {
+    "topics": [
+      {
+        "name": "team-deploys",
+        "memories": 1
+      }
+    ],
+    "more": false
+  }
+
+→ GET /api/organizations/<organization>/memories/<id:1>/versions
+  authorization: Bearer <this organization's token>
+← 200
+(createdAt is shown as <unsettled>: when a memory was saved differs every run)
+(updatedAt is shown as <unsettled>: when a memory last changed differs every run)
+(id is shown as an <id:N>: memories, people and organizations get random IDs)
+  {
+    "versions": [
+      {
+        "version": 2,
+        "type": "fact",
+        "topic": null,
+        "content": "Deploys stop on Fridays",
+        "reviewOn": null,
+        "source": "agent",
+        "sourceAgent": null,
+        "editor": {
+          "id": "<id:3>",
+          "name": ""
+        },
+        "createdAt": "<unsettled>"
+      },
+      {
+        "version": 1,
+        "type": "fact",
+        "topic": "team-deploys",
+        "content": "Deploys stop on Fridays",
+        "reviewOn": null,
+        "source": "agent",
+        "sourceAgent": null,
+        "editor": {
+          "id": "<id:3>",
+          "name": ""
+        },
+        "createdAt": "<unsettled>"
+      }
+    ]
+  }
+

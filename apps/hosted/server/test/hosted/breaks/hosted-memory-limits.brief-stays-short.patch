@@ -1,0 +1,12 @@
+diff --git a/apps/hosted/server/src/contracts/memories.ts b/apps/hosted/server/src/contracts/memories.ts
+--- a/apps/hosted/server/src/contracts/memories.ts
++++ b/apps/hosted/server/src/contracts/memories.ts
+@@ -14,7 +14,7 @@
+ export const maxMemoriesPerOwner = 2000;
+ export const maxPendingSuggestions = 100;
+ export const profileTopic = "profile";
+-export const memoryBrief = { characters: 3000, memories: 25, topics: 30 } as const;
++export const memoryBrief = { characters: 30_000, memories: 25, topics: 30 } as const;
+ export const maxTopicsListed = 200;
+ export const memoryPage = { default: 20, maximum: 100 } as const;
+ 
