@@ -17,6 +17,8 @@
       - /url: /org/second/approvals
     - link "Files":
       - /url: /org/second/files
+    - link "Memory":
+      - /url: /org/second/memory
     - link "Groups":
       - /url: /org/second/groups
     - link "Activity":

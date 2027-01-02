@@ -26,6 +26,7 @@ import * as forkFilesWeb from "./fork-files-web.ts";
 import * as forkInsights from "./fork-insights.ts";
 import * as forkInsightsWeb from "./fork-insights-web.ts";
 import * as forkMemory from "./fork-memory.ts";
+import * as forkMemoryWeb from "./fork-memory-web.ts";
 import * as forkOrganizationArchive from "./fork-organization-archive.ts";
 import * as groups from "./groups.ts";
 import * as hostedApp from "./hosted-app.ts";
@@ -251,6 +252,7 @@ export const journeys: ReadonlyArray<Journey> = [
   workflows.terminate,
   ...Object.values(forkCatalogSkills),
   ...Object.values(forkMemory).flatMap(({ cloud, selfHost }) => [cloud, selfHost]),
+  ...Object.values(forkMemoryWeb).flatMap(({ cloud, selfHost }) => [cloud, selfHost]),
   ...Object.values(forkFiles),
   ...Object.values(forkInsights).flatMap((entry): ReadonlyArray<Journey> =>
     "selfHost" in entry ? [entry.selfHost, entry.cloud] : [entry],

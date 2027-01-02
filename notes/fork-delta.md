@@ -175,7 +175,11 @@ The retired `e2e/` scenarios covered these fork behaviours; port them as journey
   `hosted_usage_tool_calls.result_count`, and the `topic` columns that nothing uses yet.
 - The skill agents load (`SKILL.md`) has a Remember section, with the detail in `memory.md`.
   Expect a conflict there when upstream edits the skill, which has a 48-line limit.
-- Proven on Cloud and self-host by `fork-memory.*` and by the memory endpoints in both
+- The Memory page (`apps/hosted/web/src/implementation/pages/memory.tsx`, route
+  `/org/<slug>/memory`), its sidebar link, and the admins' Memory tab in Settings. The link and the
+  tab are in every dashboard recording, so expect those to conflict when upstream changes the
+  sidebar. Queries carry `memoryKeys`, and every change invalidates them, so lists refresh.
+- Proven on Cloud and self-host by `fork-memory.*`, `fork-memory-web.*` and the memory endpoints in both
   `hosted-api-conformance` snapshots.
 
 ## Test coverage status (2026-12-09)

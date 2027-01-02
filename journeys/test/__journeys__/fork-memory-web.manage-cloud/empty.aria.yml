@@ -1,0 +1,56 @@
+- link "Skip to content":
+  - /url: "#main"
+- complementary:
+  - link "executor":
+    - /url: /org/<team-slug>
+  - button "Search"
+  - navigation "Main navigation":
+    - link "Home":
+      - /url: /org/<team-slug>
+    - link "Apps":
+      - /url: /org/<team-slug>/apps
+    - link "Connections":
+      - /url: /org/<team-slug>/connect
+    - link "Accounts":
+      - /url: /org/<team-slug>/accounts
+    - link "Approvals":
+      - /url: /org/<team-slug>/approvals
+    - link "Files":
+      - /url: /org/<team-slug>/files
+    - link "Memory":
+      - /url: /org/<team-slug>/memory
+    - link "Groups":
+      - /url: /org/<team-slug>/groups
+    - link "Activity":
+      - /url: /org/<team-slug>/activity
+    - link "Tasks":
+      - /url: /org/<team-slug>/tasks
+    - link "Billing":
+      - /url: /org/<team-slug>/billing
+    - link "Settings":
+      - /url: /org/<team-slug>/settings
+  - link "Docs":
+    - /url: http://<loopback>/docs/
+  - link "Source repository":
+    - /url: https://github.com/ashutoshpw/executor
+  - link "Star on GitHub":
+    - /url: https://github.com/ashutoshpw/executor
+  - button "Get support"
+  - 'button "Organization: <team>"': <team>
+  - 'button "Account: <person>"': <person>
+- main:
+  - heading "Memory" [level=1]
+  - paragraph: Short facts your connected agents can find in later conversations.
+  - tablist "Memory":
+    - tab "Personal" [selected]
+    - tab "Agents"
+    - tab "Organization"
+  - tabpanel "Personal":
+    - search:
+      - searchbox "Search memories"
+      - button "Search"
+    - combobox "Filter by type": All types
+    - button "Export"
+    - button "Add memory"
+    - heading "No personal memories yet" [level=2]
+    - text: Ask a connected agent to remember something about you, or add it here. Only you can see it.

@@ -17,6 +17,8 @@
       - /url: /org/executor/approvals
     - link "Files":
       - /url: /org/executor/files
+    - link "Memory":
+      - /url: /org/executor/memory
     - link "Groups":
       - /url: /org/executor/groups
     - link "Activity":
@@ -40,6 +42,7 @@
     - tab "Members" [selected]
     - tab "Files"
     - tab "Task insights"
+    - tab "Memory"
   - tabpanel "Members":
     - region "Organization members":
       - heading "Members 1 · 1 invited" [level=2]

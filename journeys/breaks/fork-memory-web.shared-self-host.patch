@@ -1,0 +1,12 @@
+diff --git a/apps/hosted/web/src/implementation/pages/memory.tsx b/apps/hosted/web/src/implementation/pages/memory.tsx
+--- a/apps/hosted/web/src/implementation/pages/memory.tsx
++++ b/apps/hosted/web/src/implementation/pages/memory.tsx
+@@ -249,7 +249,7 @@
+         key={`active:${search}:${type ?? ""}:${agent ?? ""}`}
+         query={{ ...query, status: "active" }}
+         title={shared ? "Shared with every member" : undefined}
+-        edit={suggesting ? undefined : open("edit")}
++        edit={open("edit")}
+         history={open("history")}
+         remove={suggesting ? undefined : open("delete")}
+         empty={

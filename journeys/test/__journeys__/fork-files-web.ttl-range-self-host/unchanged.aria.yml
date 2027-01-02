@@ -17,6 +17,8 @@
       - /url: /org/executor/approvals
     - link "Files":
       - /url: /org/executor/files
+    - link "Memory":
+      - /url: /org/executor/memory
     - link "Groups":
       - /url: /org/executor/groups
     - link "Activity":
@@ -40,6 +42,7 @@
     - tab "Members"
     - tab "Files" [selected]
     - tab "Task insights"
+    - tab "Memory"
   - tabpanel "Files":
     - heading "Blob" [level=2]
     - text: How long files that apps store for this organization are kept. Expired files are deleted.

@@ -108,12 +108,22 @@ export function parseFilesSearch(search: Record<string, unknown>): {
   };
 }
 
+export const memoryTabs = ["personal", "agents", "organization"] as const;
+export type MemoryTab = (typeof memoryTabs)[number];
+
+export function parseMemorySearch(search: Record<string, unknown>): {
+  readonly tab?: MemoryTab | undefined;
+} {
+  return { tab: memoryTabs.find((id) => id === search.tab) };
+}
+
 export const organizationTabs = [
   "general",
   "members",
   "files",
   "import",
   "task-insights",
+  "memory",
   "billing",
   "security",
 ] as const;
@@ -166,6 +176,7 @@ export function hostedPageTitle(
   if (page === "groups") return item ? "Group" : "Groups";
   if (page === "activity") return "Activity";
   if (page === "files") return "Files";
+  if (page === "memory") return "Memory";
   if (page === "connect") return item ? "Connection" : "Connections";
   if (page === "webhooks") return "Webhook setup";
   if (page === "connections") return "Connect account";

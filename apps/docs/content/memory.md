@@ -24,12 +24,22 @@ Available on **Self-host** and **Cloud**. Local Executor has no memory.
 - **Tasks** lists an agent's memory calls without their text.
 - An agent tells Executor its own name, such as `claude-code`, and its notes are kept under that name. The name separates your agents from each other; it is not a security boundary between them. Other people's agents never see your notes, whatever name they use.
 
+## See and change your memories
+
+Open **Memory** in the sidebar (`/org/<slug>/memory`). It has three tabs:
+
+- **Personal**: what every agent of yours can find.
+- **Agents**: the private notes of each agent. Choose one under **Filter by agent**.
+- **Organization**: what every member shares, when it is turned on.
+
+On each tab you can search, filter by type, add, edit and delete memories. **Versions** shows what a changed memory said before. **Export** downloads the tab's memories as a JSON file, whatever the filters; suggestions are left out. **Check again on** is a reminder for you and your agents; nothing happens to the memory on that date.
+
 ## Organization memory
 
-An owner or admin turns it on. Then:
+An owner or admin turns it on in **Settings → Memory**. Then:
 
 - What a member or any agent saves is a **suggestion**. Only its author, and owners and admins in the dashboard, can see it.
-- An owner or admin approves it, which shows it to every member, or rejects it, which deletes it.
+- An owner or admin approves it, which shows it to every member, or rejects it, which deletes it. Both are on the **Organization** tab, under **Waiting for approval**.
 - Only an owner or admin signed in to the dashboard can change or delete an approved memory. An agent cannot, even an owner's.
 
 Turning it off hides organization memories and suggestions, and keeps them for when it is turned on again.

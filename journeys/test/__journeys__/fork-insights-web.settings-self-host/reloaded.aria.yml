@@ -17,6 +17,8 @@
       - /url: /org/executor/approvals
     - link "Files":
       - /url: /org/executor/files
+    - link "Memory":
+      - /url: /org/executor/memory
     - link "Groups":
       - /url: /org/executor/groups
     - link "Activity":
@@ -40,6 +42,7 @@
     - tab "Members"
     - tab "Files"
     - tab "Task insights" [selected]
+    - tab "Memory"
   - tabpanel "Task insights":
     - heading "Task insights" [level=2]
     - text: Whether the arguments of agents' tool calls are kept with each task, and for how long.

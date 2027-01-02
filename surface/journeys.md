@@ -5,8 +5,8 @@ Generated from `journeys/src/journeys` and the feature map by `bun run features`
 | Surface         | Behaviors | With a journey | Blocked | Without |
 | --------------- | --------- | -------------- | ------- | ------- |
 | `local-web`     | 137       | 107            | 23      | 7       |
-| `cloud-web`     | 258       | 157            | 93      | 8       |
-| `self-host-web` | 230       | 144            | 78      | 8       |
+| `cloud-web`     | 264       | 163            | 93      | 8       |
+| `self-host-web` | 236       | 150            | 78      | 8       |
 | `local-api`     | 32        | 22             | 9       | 1       |
 | `cloud-api`     | 65        | 41             | 10      | 14      |
 | `self-host-api` | 54        | 41             | 10      | 3       |
@@ -189,6 +189,12 @@ Generated from `journeys/src/journeys` and the feature map by `bun run features`
 - `accounts.oauth-clients/none-yet` (works): blocked: product defect: nobody can tell when a new organisation is ready: the OAuth clients dialog of an organization with no clients says to add an app that signs in with OAuth only while no app does, and the default Executor app, which signs in with OAuth (its provider's oauth sign-in discovers the instance's own /api), is installed in the background with no signal, so whether Register client is offered or disabled with that reason depends on how far provisioning has got
 - `accounts.oauth-clients/register` (works): journey `hosted-oauth-clients.register-cloud`
 - `accounts.oauth-clients/who-can-use` (works): journey `hosted-oauth-clients.who-can-use-cloud`
+- `activity.fork-memory/agents-page` (works): journey `fork-memory-web.agents-cloud`
+- `activity.fork-memory/export-page` (works): journey `fork-memory-web.manage-cloud`
+- `activity.fork-memory/manage-page` (works): journey `fork-memory-web.manage-cloud`
+- `activity.fork-memory/organization-page-off` (refuses): journey `fork-memory-web.shared-cloud`
+- `activity.fork-memory/organization-page-review` (works): journey `fork-memory-web.shared-cloud`
+- `activity.fork-memory/organization-page-settings` (works): journey `fork-memory-web.shared-cloud`
 - `activity.fork-task-insights/detail` (works): journey `fork-insights-web.tasks-cloud`
 - `activity.fork-task-insights/invalid-masked-names` (refuses): journey `fork-insights-web.settings-cloud`
 - `activity.fork-task-insights/linked-files` (works): blocked: not yet proven: a call that names a file shows it in the task's detail with a link to its preview on the Files page, and the link is marked expired or deleted after. fork-files.mcp-cloud proves a tool returns such a file, and fork-insights-web.tasks-cloud and fork-insights-web.tasks-self-host prove a task's detail; no journey yet follows a file link from a task, or deletes the file and opens the task again
@@ -450,6 +456,12 @@ Generated from `journeys/src/journeys` and the feature map by `bun run features`
 - `accounts.oauth-clients/none-yet` (works): blocked: product defect: nobody can tell when a new organisation is ready: the OAuth clients dialog of an organization with no clients says to add an app that signs in with OAuth only while no app does, and the default Executor app, which signs in with OAuth (its provider's oauth sign-in discovers the instance's own /api), is installed in the background with no signal, so whether Register client is offered or disabled with that reason depends on how far provisioning has got
 - `accounts.oauth-clients/register` (works): journey `hosted-oauth-clients.register-self-host`
 - `accounts.oauth-clients/who-can-use` (works): journey `hosted-oauth-clients.who-can-use-self-host`
+- `activity.fork-memory/agents-page` (works): journey `fork-memory-web.agents-self-host`
+- `activity.fork-memory/export-page` (works): journey `fork-memory-web.manage-self-host`
+- `activity.fork-memory/manage-page` (works): journey `fork-memory-web.manage-self-host`
+- `activity.fork-memory/organization-page-off` (refuses): journey `fork-memory-web.shared-self-host`
+- `activity.fork-memory/organization-page-review` (works): journey `fork-memory-web.shared-self-host`
+- `activity.fork-memory/organization-page-settings` (works): journey `fork-memory-web.shared-self-host`
 - `activity.fork-task-insights/detail` (works): journey `fork-insights-web.tasks-self-host`
 - `activity.fork-task-insights/invalid-masked-names` (refuses): journey `fork-insights-web.settings-self-host`
 - `activity.fork-task-insights/linked-files` (works): blocked: not yet proven: a call that names a file shows it in the task's detail with a link to its preview on the Files page, and the link is marked expired or deleted after. fork-files.mcp-cloud proves a tool returns such a file, and fork-insights-web.tasks-cloud and fork-insights-web.tasks-self-host prove a task's detail; no journey yet follows a file link from a task, or deletes the file and opens the task again

@@ -1,0 +1,67 @@
+- link "Skip to content":
+  - /url: "#main"
+- complementary:
+  - link "executor":
+    - /url: /org/executor
+  - button "Search"
+  - navigation "Main navigation":
+    - link "Home":
+      - /url: /org/executor
+    - link "Apps":
+      - /url: /org/executor/apps
+    - link "Connections":
+      - /url: /org/executor/connect
+    - link "Accounts":
+      - /url: /org/executor/accounts
+    - link "Approvals":
+      - /url: /org/executor/approvals
+    - link "Files":
+      - /url: /org/executor/files
+    - link "Memory":
+      - /url: /org/executor/memory
+    - link "Groups":
+      - /url: /org/executor/groups
+    - link "Activity":
+      - /url: /org/executor/activity
+    - link "Tasks":
+      - /url: /org/executor/tasks
+    - link "Settings":
+      - /url: /org/executor/settings
+  - link "Docs":
+    - /url: https://github.com/ashutoshpw/executor/tree/v2/apps/docs/
+  - link "Source repository":
+    - /url: https://github.com/ashutoshpw/executor
+  - link "Star on GitHub":
+    - /url: https://github.com/ashutoshpw/executor
+  - 'button "Organization: Lab"': Lab
+  - 'button "Account: Lab Administrator"': Lab Administrator
+- main:
+  - heading "Memory" [level=1]
+  - paragraph: Short facts your connected agents can find in later conversations.
+  - tablist "Memory":
+    - tab "Personal" [selected]
+    - tab "Agents"
+    - tab "Organization"
+  - tabpanel "Personal":
+    - search:
+      - searchbox "Search memories"
+      - button "Search"
+    - combobox "Filter by type": All types
+    - button "Export"
+    - button "Add memory"
+    - list "Memories":
+      - listitem:
+        - paragraph: Prefers black tea in the morning
+        - paragraph:
+          - text: Fact · Saved by you in Lab · Updated
+          - time: <time>
+        - button "Edit Prefers black tea in the morning": Edit
+        - button "Versions of Prefers black tea in the morning": Versions
+        - button "Delete Prefers black tea in the morning": Delete
+      - listitem:
+        - paragraph: The standup is at 9:30
+        - paragraph:
+          - text: Fact · Saved by you in Lab · Updated
+          - time: <time>
+        - button "Edit The standup is at 9:30": Edit
+        - button "Delete The standup is at 9:30": Delete

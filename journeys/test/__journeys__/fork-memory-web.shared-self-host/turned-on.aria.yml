@@ -1,0 +1,54 @@
+- link "Skip to content":
+  - /url: "#main"
+- complementary:
+  - link "executor":
+    - /url: /org/executor
+  - button "Search"
+  - navigation "Main navigation":
+    - link "Home":
+      - /url: /org/executor
+    - link "Apps":
+      - /url: /org/executor/apps
+    - link "Connections":
+      - /url: /org/executor/connect
+    - link "Accounts":
+      - /url: /org/executor/accounts
+    - link "Approvals":
+      - /url: /org/executor/approvals
+    - link "Files":
+      - /url: /org/executor/files
+    - link "Memory":
+      - /url: /org/executor/memory
+    - link "Groups":
+      - /url: /org/executor/groups
+    - link "Activity":
+      - /url: /org/executor/activity
+    - link "Tasks":
+      - /url: /org/executor/tasks
+    - link "Settings":
+      - /url: /org/executor/settings
+  - link "Docs":
+    - /url: https://github.com/ashutoshpw/executor/tree/v2/apps/docs/
+  - link "Source repository":
+    - /url: https://github.com/ashutoshpw/executor
+  - link "Star on GitHub":
+    - /url: https://github.com/ashutoshpw/executor
+  - 'button "Organization: Lab"': Lab
+  - 'button "Account: Lab Administrator"': Lab Administrator
+- main:
+  - heading "Lab" [level=1]
+  - tablist "Organization settings":
+    - tab "General"
+    - tab "Members"
+    - tab "Files"
+    - tab "Task insights"
+    - tab "Memory" [selected]
+  - tabpanel "Memory":
+    - heading "Memory" [level=2]
+    - text: Whether this organization keeps facts that every member's agents can find.
+    - checkbox "Organization memory" [checked]
+    - text: Organization memory
+    - paragraph: Off by default. What members and agents save waits for an owner or admin to approve it. Turning this off hides organization memories and keeps them.
+    - paragraph: Personal memories and agent notes stay private to each member.
+    - status: Saved
+    - button "Save" [disabled]

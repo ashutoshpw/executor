@@ -19,10 +19,10 @@ Generated from the feature map in `journeys/src/features` by `bun run features`.
 ## Counts
 
 - features: 83
-- behaviors: 456
+- behaviors: 462
 - features on `local-web`: 35
-- features on `cloud-web`: 61
-- features on `self-host-web`: 55
+- features on `cloud-web`: 62
+- features on `self-host-web`: 56
 - features on `local-api`: 29
 - features on `cloud-api`: 30
 - features on `self-host-api`: 31
@@ -32,8 +32,8 @@ Generated from the feature map in `journeys/src/features` by `bun run features`.
 - features on `docs`: 1
 - features on `marketing`: 2
 - claimed local web routes: 18
-- claimed Cloud web routes: 39
-- claimed self-host web routes: 35
+- claimed Cloud web routes: 40
+- claimed self-host web routes: 36
 - claimed docs routes: 2
 - claimed marketing routes: 7
 - claimed local HTTP endpoints: 226
@@ -436,7 +436,37 @@ Generated from the feature map in `journeys/src/features` by `bun run features`.
 
 - title: Memory
 - summary: Keep short facts for one person, for one of their agents or for the organization, so a later conversation with any connected agent can find them.
-- surfaces: `cloud-api`, `self-host-api`, `mcp`
+- surfaces: `cloud-web`, `self-host-web`, `cloud-api`, `self-host-api`, `mcp`
+- reach `cloud-web` 1: Sidebar › Memory › Personal, Agents or Organization
+- reach `cloud-web` 1 web-route: `/org/$organizationSlug/memory`
+- reach `cloud-web` 1 http: `DELETE /api/organizations/:organization/memories/:memory`
+- reach `cloud-web` 1 http: `GET /api/organizations/:organization/memories`
+- reach `cloud-web` 1 http: `GET /api/organizations/:organization/memories/:memory/versions`
+- reach `cloud-web` 1 http: `GET /api/organizations/:organization/memories/agents`
+- reach `cloud-web` 1 http: `GET /api/organizations/:organization/memories/export`
+- reach `cloud-web` 1 http: `GET /api/organizations/:organization/memories/settings`
+- reach `cloud-web` 1 http: `PATCH /api/organizations/:organization/memories/:memory`
+- reach `cloud-web` 1 http: `POST /api/organizations/:organization/memories`
+- reach `cloud-web` 1 http: `POST /api/organizations/:organization/memories/:memory/review`
+- reach `cloud-web` 2: Sidebar › Settings › Memory
+- reach `cloud-web` 2 web-route: `/org/$organizationSlug/settings`
+- reach `cloud-web` 2 http: `GET /api/organizations/:organization/memories/settings`
+- reach `cloud-web` 2 http: `PUT /api/organizations/:organization/memories/settings`
+- reach `self-host-web` 1: Sidebar › Memory › Personal, Agents or Organization
+- reach `self-host-web` 1 web-route: `/org/$organizationSlug/memory`
+- reach `self-host-web` 1 http: `DELETE /api/organizations/:organization/memories/:memory`
+- reach `self-host-web` 1 http: `GET /api/organizations/:organization/memories`
+- reach `self-host-web` 1 http: `GET /api/organizations/:organization/memories/:memory/versions`
+- reach `self-host-web` 1 http: `GET /api/organizations/:organization/memories/agents`
+- reach `self-host-web` 1 http: `GET /api/organizations/:organization/memories/export`
+- reach `self-host-web` 1 http: `GET /api/organizations/:organization/memories/settings`
+- reach `self-host-web` 1 http: `PATCH /api/organizations/:organization/memories/:memory`
+- reach `self-host-web` 1 http: `POST /api/organizations/:organization/memories`
+- reach `self-host-web` 1 http: `POST /api/organizations/:organization/memories/:memory/review`
+- reach `self-host-web` 2: Sidebar › Settings › Memory
+- reach `self-host-web` 2 web-route: `/org/$organizationSlug/settings`
+- reach `self-host-web` 2 http: `GET /api/organizations/:organization/memories/settings`
+- reach `self-host-web` 2 http: `PUT /api/organizations/:organization/memories/settings`
 - reach `cloud-api` 1: Call the organization's HTTP API
 - reach `cloud-api` 1 http: `DELETE /api/organizations/:organization/memories/:memory`
 - reach `cloud-api` 1 http: `GET /api/organizations/:organization/memories`
@@ -462,6 +492,24 @@ Generated from the feature map in `journeys/src/features` by `bun run features`.
 - reach `mcp` 1: Call the Executor app's memories tools
 - reach `mcp` 1 mcp-tool: `call`
 - reach `mcp` 1 mcp-tool: `execute`
+- behavior `manage-page` works: The Memory page's Personal tab adds a memory, finds it by a word, corrects it, shows what it said before and deletes it.
+- behavior `manage-page` proof: The list shows the new text after each change, Versions shows both texts, and the list no longer has the deleted memory.
+- behavior `manage-page` only on: `cloud-web`, `self-host-web`
+- behavior `export-page` works: Export downloads the tab's memories as a JSON file.
+- behavior `export-page` proof: The downloaded file holds the memory's text.
+- behavior `export-page` only on: `cloud-web`, `self-host-web`
+- behavior `agents-page` works: The Agents tab lists the private notes of each of the person's agents and filters them by agent.
+- behavior `agents-page` proof: With one agent chosen, the list has that agent's note and not the other's.
+- behavior `agents-page` only on: `cloud-web`, `self-host-web`
+- behavior `organization-page-off` refuses: While organization memory is off, a member's Organization tab says so and offers no way to add one.
+- behavior `organization-page-off` proof: The tab says an owner or admin can turn it on, and has no add button.
+- behavior `organization-page-off` only on: `cloud-web`, `self-host-web`
+- behavior `organization-page-settings` works: An owner or admin turns organization memory on in Settings, on the Memory tab.
+- behavior `organization-page-settings` proof: The tab shows Saved with the box checked.
+- behavior `organization-page-settings` only on: `cloud-web`, `self-host-web`
+- behavior `organization-page-review` works: A member's suggestion waits under Your suggestions, and an owner or admin approves it on the same tab.
+- behavior `organization-page-review` proof: After the approval the member sees it shared with every member, without Edit or Delete.
+- behavior `organization-page-review` only on: `cloud-web`, `self-host-web`
 - behavior `save-and-find` works: A person's memory is saved with its type, where it was saved and who saved it, and a search for any word in it finds it, best matches first.
 - behavior `save-and-find` proof: The search lists the memory with the saved text.
 - behavior `save-and-find` only on: `cloud-api`, `self-host-api`

@@ -17,6 +17,8 @@
       - /url: /org/<team-slug>/approvals
     - link "Files":
       - /url: /org/<team-slug>/files
+    - link "Memory":
+      - /url: /org/<team-slug>/memory
     - link "Groups":
       - /url: /org/<team-slug>/groups
     - link "Activity":
@@ -43,6 +45,7 @@
     - tab "Members"
     - tab "Files" [selected]
     - tab "Task insights"
+    - tab "Memory"
     - tab "Billing"
     - tab "Security"
   - tabpanel "Files":

@@ -1,0 +1,12 @@
+diff --git a/apps/hosted/web/src/implementation/pages/memory.tsx b/apps/hosted/web/src/implementation/pages/memory.tsx
+--- a/apps/hosted/web/src/implementation/pages/memory.tsx
++++ b/apps/hosted/web/src/implementation/pages/memory.tsx
+@@ -486,7 +486,7 @@
+   const name = memory.content.length > 60 ? `${memory.content.slice(0, 60)}…` : memory.content;
+   const details = [
+     memoryTypeLabel(memory.type),
+-    ...(memory.scope === "agent" && memory.agent !== null ? [`For ${memory.agent}`] : []),
++    ...(memory.scope === "agent" && memory.agent !== null ? ["For an agent"] : []),
+     `Saved by ${savedBy(memory)}${memory.savedIn === null ? "" : ` in ${memory.savedIn.name}`}`,
+     ...(memory.scope !== "organization" && memory.thisOrganizationOnly
+       ? ["Only in this organization"]

@@ -1,0 +1,12 @@
+diff --git a/apps/hosted/web/src/implementation/components/memory-dialogs.tsx b/apps/hosted/web/src/implementation/components/memory-dialogs.tsx
+--- a/apps/hosted/web/src/implementation/components/memory-dialogs.tsx
++++ b/apps/hosted/web/src/implementation/components/memory-dialogs.tsx
+@@ -314,7 +314,7 @@
+           )
+         ) : (
+           <ol aria-label="Versions" className="grid max-h-96 gap-4 overflow-y-auto">
+-            {found.value.versions.map((version, index) => (
++            {found.value.versions.toReversed().map((version, index) => (
+               <li key={version.version} className="grid gap-1">
+                 <p className="text-sm break-words whitespace-pre-wrap">{version.content}</p>
+                 <p className="text-xs text-muted-foreground">

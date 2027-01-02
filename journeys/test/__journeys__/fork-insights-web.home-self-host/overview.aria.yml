@@ -17,6 +17,8 @@
       - /url: /org/executor/approvals
     - link "Files":
       - /url: /org/executor/files
+    - link "Memory":
+      - /url: /org/executor/memory
     - link "Groups":
       - /url: /org/executor/groups
     - link "Activity":

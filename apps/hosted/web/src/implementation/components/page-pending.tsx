@@ -71,6 +71,32 @@ export function FilesLoading() {
   );
 }
 
+export const memoryTitle = "Memory";
+
+export function MemoryFrame({ children }: { readonly children: ReactNode }) {
+  return (
+    <PageFrame>
+      <PageHeader
+        title={memoryTitle}
+        description="Short facts your connected agents can find in later conversations."
+      />
+      {children}
+    </PageFrame>
+  );
+}
+
+export function MemoryLoading() {
+  return (
+    <div
+      role="status"
+      aria-label="Loading memories"
+      className="min-h-48 rounded-lg border bg-muted/30 p-5 text-sm text-muted-foreground"
+    >
+      Loading memories…
+    </div>
+  );
+}
+
 export function ScheduledApprovalFrame({
   organizationSlug,
   children,

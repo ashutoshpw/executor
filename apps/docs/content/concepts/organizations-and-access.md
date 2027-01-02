@@ -55,6 +55,7 @@ not its dashboard page.
 | A connection | `/connections/<connectionId>` |
 | Approvals | `/approvals`, and `/approvals/<runId>` for one run |
 | Files | `/files` |
+| Memory | `/memory` (`?tab=agents` or `?tab=organization` for the other tabs) |
 | Groups | `/groups`, and `/groups/<groupId>` for one group |
 | API keys | `/api-keys` |
 | Members and settings | `/settings` |
