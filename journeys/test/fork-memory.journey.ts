@@ -7,12 +7,15 @@ import {
   agent,
   brief,
   briefReach,
+  checks,
   organization,
   otherAgents,
   otherPeople,
   personal,
   secondOrganization,
   secrets,
+  similar,
+  similarReach,
   topics,
 } from "../src/journeys/fork-memory.ts";
 import { answers, decoded } from "./support/api-apps.ts";
@@ -31,6 +34,15 @@ const Memory = Schema.Struct({
   source: Schema.String,
   version: Schema.Number,
 });
+const SimilarMemory = Schema.Struct({
+  id: Schema.String,
+  version: Schema.Number,
+  content: Schema.String,
+});
+const Saved = Schema.Struct({ ...Memory.fields, similar: Schema.Array(SimilarMemory) });
+const Marked = Schema.Struct({
+  memories: Schema.Array(Schema.Struct({ content: Schema.String, needsChecking: Schema.Boolean })),
+});
 const Memories = Schema.Struct({ memories: Schema.Array(Memory) });
 const Versions = Schema.Struct({
   versions: Schema.Array(Schema.Struct({ version: Schema.Number, content: Schema.String })),
@@ -39,7 +51,13 @@ const Topics = Schema.Struct({
   topics: Schema.Array(Schema.Struct({ name: Schema.String, memories: Schema.Number })),
 });
 const BriefPart = Schema.Struct({
-  memories: Schema.Array(Schema.Struct({ scope: Schema.String, content: Schema.String })),
+  memories: Schema.Array(
+    Schema.Struct({
+      scope: Schema.String,
+      content: Schema.String,
+      needsChecking: Schema.Boolean,
+    }),
+  ),
   more: Schema.Boolean,
 });
 const Brief = Schema.Struct({
@@ -90,7 +108,7 @@ const save = (ask: Ask, base: string, body: Record<string, unknown>) =>
   Effect.gen(function* () {
     const saved = yield* ask("POST", memoriesIn(base), { body });
     yield* answers(saved, 200);
-    return yield* decoded(saved, Memory);
+    return yield* decoded(saved, Saved);
   });
 const found = (ask: Ask, base: string, query = "") =>
   Effect.gen(function* () {
@@ -379,10 +397,13 @@ for (const declaration of [brief.selfHost, brief.cloud])
         yield* save(ask, api.base, { scope: "personal", ...memory });
       expect(yield* briefIn(ask, api.base)).toEqual({
         preferences: {
-          memories: [{ scope: "personal", content: "Prefers short answers" }],
+          memories: [{ scope: "personal", content: "Prefers short answers", needsChecking: false }],
           more: false,
         },
-        profile: { memories: [{ scope: "personal", content: `Second: ${long}` }], more: true },
+        profile: {
+          memories: [{ scope: "personal", content: `Second: ${long}`, needsChecking: false }],
+          more: true,
+        },
         topics: [{ name: "deploys", memories: 1 }],
         moreTopics: false,
         otherMemories: 1,
@@ -457,8 +478,123 @@ for (const declaration of [briefReach.selfHost, briefReach.cloud])
       const elsewhere = yield* briefIn(owner, `/api/organizations/${second}`, "?agent=cursor");
       expect(elsewhere.topics).toEqual([]);
       expect(elsewhere.profile.memories).toEqual([
-        { scope: "personal", content: "Lives in Lisbon" },
+        { scope: "personal", content: "Lives in Lisbon", needsChecking: false },
       ]);
+    }),
+  );
+
+const markedIn = (ask: Ask, base: string, rest: string) =>
+  Effect.gen(function* () {
+    const listed = yield* ask("GET", `${memoriesIn(base)}${rest}`);
+    yield* answers(listed, 200);
+    return (yield* decoded(listed, Marked)).memories;
+  });
+
+for (const declaration of [checks.selfHost, checks.cloud])
+  journey(declaration, ({ api }) =>
+    Effect.gen(function* () {
+      const ask = withToken(api);
+      const office = yield* save(ask, api.base, {
+        scope: "personal",
+        content: "The office is on the third floor",
+        reviewOn: "2020-02-01",
+      });
+      yield* save(ask, api.base, {
+        scope: "personal",
+        type: "preference",
+        content: "Prefers short answers",
+        reviewOn: "2020-01-01",
+      });
+      yield* save(ask, api.base, {
+        scope: "personal",
+        content: "The lease ends in the spring",
+        reviewOn: "2999-01-01",
+      });
+      yield* save(ask, api.base, { scope: "personal", content: "Lives in Lisbon" });
+      const marks = [
+        { content: "Lives in Lisbon", needsChecking: false },
+        { content: "The lease ends in the spring", needsChecking: false },
+        { content: "Prefers short answers", needsChecking: true },
+        { content: "The office is on the third floor", needsChecking: true },
+      ];
+      expect(yield* markedIn(ask, api.base, "")).toEqual(marks);
+      expect(yield* markedIn(ask, api.base, "/export")).toEqual(marks.toReversed());
+      expect((yield* briefIn(ask, api.base)).preferences.memories).toEqual([
+        { scope: "personal", content: "Prefers short answers", needsChecking: true },
+      ]);
+      expect(yield* found(ask, api.base, "?group=needs-checking")).toEqual([
+        "Prefers short answers",
+        "The office is on the third floor",
+      ]);
+      yield* answers(
+        yield* ask("PATCH", `${memoriesIn(api.base)}/${office.id}`, {
+          body: { version: office.version, reviewOn: "2999-01-01" },
+        }),
+        200,
+      );
+      expect(yield* found(ask, api.base, "?group=needs-checking")).toEqual([
+        "Prefers short answers",
+      ]);
+    }),
+  );
+
+for (const declaration of [similar.selfHost, similar.cloud])
+  journey(declaration, ({ api }) =>
+    Effect.gen(function* () {
+      const ask = withToken(api);
+      const content = "The launch is planned for 14 September 2026";
+      const first = yield* save(ask, api.base, { scope: "personal", content });
+      expect(first.similar).toEqual([]);
+      const corrected = "The launch is planned for 2 October 2026";
+      const second = yield* save(ask, api.base, { scope: "personal", content: corrected });
+      expect(second.similar).toEqual([{ id: first.id, version: 1, content }]);
+      const unrelated = yield* save(ask, api.base, {
+        scope: "personal",
+        content: "The office has a piano",
+      });
+      expect(unrelated.similar).toEqual([]);
+
+      yield* answers(
+        yield* ask("PATCH", `${memoriesIn(api.base)}/${first.id}`, {
+          body: { version: first.version, content: corrected },
+        }),
+        200,
+      );
+      yield* answers(yield* ask("DELETE", `${memoriesIn(api.base)}/${second.id}`), 200);
+      expect(yield* found(ask, api.base, "?search=launch")).toEqual([corrected]);
+    }),
+  );
+
+for (const declaration of [similarReach.selfHost, similarReach.cloud])
+  journey(declaration, ({ api, hosted }) =>
+    Effect.gen(function* () {
+      const agents = withToken(api);
+      const owner = inDashboard(api, hosted, "the owner");
+      const member = inDashboard(api, yield* joined(hosted), "the member");
+      const content = "The launch is planned for 14 September 2026";
+      const similarOn = (ask: Ask, body: Record<string, unknown>, base = api.base) =>
+        Effect.map(save(ask, base, { content, ...body }), (saved) => saved.similar.length);
+      yield* answers(
+        yield* owner("PUT", `${memoriesIn(api.base)}/settings`, {
+          body: { organizationMemory: true },
+        }),
+        200,
+      );
+      expect(yield* similarOn(agents, { scope: "personal", thisOrganizationOnly: true })).toBe(0);
+      expect(yield* similarOn(member, { scope: "personal" })).toBe(0);
+      expect(yield* similarOn(agents, { scope: "agent", agent: "claude-code" })).toBe(0);
+      expect(yield* similarOn(agents, { scope: "agent", agent: "cursor" })).toBe(0);
+      expect(yield* similarOn(member, { scope: "organization" })).toBe(0);
+      expect(yield* similarOn(agents, { scope: "organization" })).toBe(0);
+
+      const second = declaration.instance === "cloud" ? `second-${hosted.unique}` : "second";
+      yield* createOrganization(hosted, "Second", second);
+      const elsewhere = `/api/organizations/${second}`;
+      expect(
+        yield* similarOn(owner, { scope: "personal", thisOrganizationOnly: true }, elsewhere),
+      ).toBe(0);
+
+      expect(yield* similarOn(agents, { scope: "personal" })).toBe(1);
     }),
   );
 
@@ -523,7 +659,9 @@ for (const declaration of [agent.selfHost, agent.cloud])
       });
       expect(loaded.ok).toBe(true);
       const start = yield* Schema.decodeUnknownEffect(Brief)(loaded.value);
-      expect(start.preferences.memories).toEqual([{ scope: "personal", content: remembered }]);
+      expect(start.preferences.memories).toEqual([
+        { scope: "personal", content: remembered, needsChecking: false },
+      ]);
 
       const client = yield* HttpClient.HttpClient;
       const read = <A, I>(path: string, schema: Schema.Codec<A, I>) =>

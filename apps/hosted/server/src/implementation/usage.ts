@@ -32,16 +32,27 @@ const withheldTools = new Set(
 
 const Found = Schema.Struct({ memories: Schema.Array(Schema.Unknown) });
 const Brief = Schema.Struct({ preferences: Found, profile: Found });
-const { brief, search } = HostedMemories.endpoints;
+const Saved = Schema.Struct({ similar: Schema.Array(Schema.Unknown) });
+const { brief, save, search } = HostedMemories.endpoints;
+const nameOf = (endpoint: { readonly identifier: string }) =>
+  `${HostedMemories.identifier}.${endpoint.identifier}`;
+const counting =
+  <A, I>(answer: Schema.Codec<A, I>, count: (value: A) => number) =>
+  (value: unknown) =>
+    Option.map(Schema.decodeUnknownOption(answer)(value), count);
+const resultCounts = new Map<string, (value: unknown) => Option.Option<number>>([
+  [nameOf(search), counting(Found, ({ memories }) => memories.length)],
+  [
+    nameOf(brief),
+    counting(
+      Brief,
+      ({ preferences, profile }) => preferences.memories.length + profile.memories.length,
+    ),
+  ],
+  [nameOf(save), counting(Saved, ({ similar }) => similar.length)],
+]);
 const resultCountOf = (toolName: string, value: unknown) =>
-  toolName === `${HostedMemories.identifier}.${search.identifier}`
-    ? Option.map(Schema.decodeUnknownOption(Found)(value), (found) => found.memories.length)
-    : toolName === `${HostedMemories.identifier}.${brief.identifier}`
-      ? Option.map(
-          Schema.decodeUnknownOption(Brief)(value),
-          ({ preferences, profile }) => preferences.memories.length + profile.memories.length,
-        )
-      : Option.none<number>();
+  resultCounts.get(toolName)?.(value) ?? Option.none<number>();
 
 export const recordToolCall = (call: {
   readonly appId: string | undefined;

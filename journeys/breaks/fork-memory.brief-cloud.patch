@@ -1,7 +1,7 @@
 diff --git a/apps/hosted/server/src/implementation/memories.ts b/apps/hosted/server/src/implementation/memories.ts
 --- a/apps/hosted/server/src/implementation/memories.ts
 +++ b/apps/hosted/server/src/implementation/memories.ts
-@@ -244,7 +244,7 @@
+@@ -259,7 +259,7 @@
  };
  
  const groups = ({ sql }: Caller) => ({
@@ -9,4 +9,4 @@ diff --git a/apps/hosted/server/src/implementation/memories.ts b/apps/hosted/ser
 +  preferences: sql`(m.type = 'preference')`,
    other: sql`(m.type <> 'preference' and m.topic is null)`,
    profile: sql`m.topic = ${profileTopic}`,
- });
+   "needs-checking": needsChecking(sql),

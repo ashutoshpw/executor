@@ -33,6 +33,7 @@
     "topic": null,
     "content": "Prefers short answers",
     "reviewOn": null,
+    "needsChecking": false,
     "thisOrganizationOnly": false,
     "savedIn": {
       "id": "<id:2>",
@@ -46,7 +47,8 @@
     },
     "version": 1,
     "createdAt": "<unsettled>",
-    "updatedAt": "<unsettled>"
+    "updatedAt": "<unsettled>",
+    "similar": []
   }
 
 → POST /api/organizations/<organization>/memories
@@ -69,6 +71,7 @@
     "topic": "profile",
     "content": "Lives in Lisbon",
     "reviewOn": null,
+    "needsChecking": false,
     "thisOrganizationOnly": false,
     "savedIn": {
       "id": "<id:2>",
@@ -82,7 +85,8 @@
     },
     "version": 1,
     "createdAt": "<unsettled>",
-    "updatedAt": "<unsettled>"
+    "updatedAt": "<unsettled>",
+    "similar": []
   }
 
 → POST /api/organizations/<organization>/memories
@@ -106,6 +110,7 @@
     "topic": "third-floor",
     "content": "Their desk is by the window",
     "reviewOn": null,
+    "needsChecking": false,
     "thisOrganizationOnly": true,
     "savedIn": {
       "id": "<id:2>",
@@ -119,7 +124,8 @@
     },
     "version": 1,
     "createdAt": "<unsettled>",
-    "updatedAt": "<unsettled>"
+    "updatedAt": "<unsettled>",
+    "similar": []
   }
 
 → POST /api/organizations/<organization>/memories
@@ -143,6 +149,7 @@
     "topic": "claude-setup",
     "content": "Tests need the network off",
     "reviewOn": null,
+    "needsChecking": false,
     "thisOrganizationOnly": false,
     "savedIn": {
       "id": "<id:2>",
@@ -156,7 +163,8 @@
     },
     "version": 1,
     "createdAt": "<unsettled>",
-    "updatedAt": "<unsettled>"
+    "updatedAt": "<unsettled>",
+    "similar": []
   }
 
 → POST /api/organizations/<organization>/memories
@@ -178,6 +186,7 @@
     "topic": null,
     "content": "Plans a surprise party",
     "reviewOn": null,
+    "needsChecking": false,
     "thisOrganizationOnly": false,
     "savedIn": {
       "id": "<id:2>",
@@ -191,7 +200,8 @@
     },
     "version": 1,
     "createdAt": "<unsettled>",
-    "updatedAt": "<unsettled>"
+    "updatedAt": "<unsettled>",
+    "similar": []
   }
 
 → POST /api/organizations/<organization>/memories
@@ -216,6 +226,7 @@
     "topic": "waiting-topic",
     "content": "Fridays are quiet",
     "reviewOn": null,
+    "needsChecking": false,
     "thisOrganizationOnly": true,
     "savedIn": {
       "id": "<id:2>",
@@ -229,7 +240,8 @@
     },
     "version": 1,
     "createdAt": "<unsettled>",
-    "updatedAt": "<unsettled>"
+    "updatedAt": "<unsettled>",
+    "similar": []
   }
 
 → GET /api/organizations/<organization>/memories/brief
@@ -278,7 +290,8 @@
       "memories": [
         {
           "scope": "personal",
-          "content": "Prefers short answers"
+          "content": "Prefers short answers",
+          "needsChecking": false
         }
       ],
       "more": false
@@ -287,7 +300,8 @@
       "memories": [
         {
           "scope": "personal",
-          "content": "Lives in Lisbon"
+          "content": "Lives in Lisbon",
+          "needsChecking": false
         }
       ],
       "more": false
@@ -348,6 +362,7 @@
     "topic": "releases",
     "content": "Releases go out on Tuesdays",
     "reviewOn": null,
+    "needsChecking": false,
     "thisOrganizationOnly": true,
     "savedIn": {
       "id": "<id:2>",
@@ -361,7 +376,8 @@
     },
     "version": 1,
     "createdAt": "<unsettled>",
-    "updatedAt": "<unsettled>"
+    "updatedAt": "<unsettled>",
+    "similar": []
   }
 
 → GET /api/organizations/<organization>/memories/brief
@@ -441,7 +457,8 @@
       "memories": [
         {
           "scope": "personal",
-          "content": "Prefers short answers"
+          "content": "Prefers short answers",
+          "needsChecking": false
         }
       ],
       "more": false
@@ -450,7 +467,8 @@
       "memories": [
         {
           "scope": "personal",
-          "content": "Lives in Lisbon"
+          "content": "Lives in Lisbon",
+          "needsChecking": false
         }
       ],
       "more": false

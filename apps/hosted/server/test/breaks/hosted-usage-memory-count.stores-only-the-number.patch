@@ -1,12 +1,12 @@
 diff --git a/apps/hosted/server/src/implementation/usage.ts b/apps/hosted/server/src/implementation/usage.ts
 --- a/apps/hosted/server/src/implementation/usage.ts
 +++ b/apps/hosted/server/src/implementation/usage.ts
-@@ -35,7 +35,7 @@
- const { brief, search } = HostedMemories.endpoints;
- const resultCountOf = (toolName: string, value: unknown) =>
-   toolName === `${HostedMemories.identifier}.${search.identifier}`
--    ? Option.map(Schema.decodeUnknownOption(Found)(value), (found) => found.memories.length)
-+    ? Option.map(Schema.decodeUnknownOption(Found)(value), (found) => found.memories.length || undefined)
-     : toolName === `${HostedMemories.identifier}.${brief.identifier}`
-       ? Option.map(
-           Schema.decodeUnknownOption(Brief)(value),
+@@ -39,7 +39,7 @@
+ const counting =
+   <A, I>(answer: Schema.Codec<A, I>, count: (value: A) => number) =>
+   (value: unknown) =>
+-    Option.map(Schema.decodeUnknownOption(answer)(value), count);
++    Option.map(Schema.decodeUnknownOption(answer)(value), (found) => count(found) || undefined);
+ const resultCounts = new Map<string, (value: unknown) => Option.Option<number>>([
+   [nameOf(search), counting(Found, ({ memories }) => memories.length)],
+   [

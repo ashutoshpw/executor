@@ -1,0 +1,11 @@
+diff --git a/apps/hosted/server/src/implementation/memories.ts b/apps/hosted/server/src/implementation/memories.ts
+--- a/apps/hosted/server/src/implementation/memories.ts
++++ b/apps/hosted/server/src/implementation/memories.ts
+@@ -299,7 +299,6 @@
+     : memoriesWhere(
+         who,
+         sql.and([
+-          reachable(who, saved.agent ?? undefined),
+           sql`m.id <> ${saved.id}`,
+           sql`m.scope = ${saved.scope}`,
+           sql`m.agent is not distinct from ${saved.agent}`,

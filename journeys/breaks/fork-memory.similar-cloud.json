@@ -1,0 +1,4 @@
+{
+  "fails": "transcript",
+  "why": "Only a nearly identical text counts as similar, so a fact with a new date is saved beside the old one without notice."
+}

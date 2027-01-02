@@ -8,6 +8,7 @@ import {
   agentKey,
   maxMemoriesPerOwner,
   maxPendingSuggestions,
+  maxSimilarMemories,
   maxTopicsListed,
   MemoryAgentRequired,
   memoryBrief,
@@ -29,13 +30,16 @@ import {
   type Memory,
   type MemoryBrief,
   type MemoryPage,
+  type SavedMemory,
   type MemoryVersion,
 } from "../contracts/memories.ts";
 import { CurrentOrganization, OrganizationForbidden } from "../contracts/organization.ts";
 import { browserOnly } from "./access.ts";
+import { mostSimilar, wordsToLookUp } from "./memory-similarity.ts";
 import { maskText } from "./task-arguments.ts";
 
 const maxSearchWords = 10;
+const maxSimilarCandidates = 50;
 
 interface Caller {
   readonly sql: SqlClient.SqlClient;
@@ -115,6 +119,7 @@ const MemoryRow = Schema.Struct({
   topic: Schema.NullOr(Schema.String),
   content: Schema.String,
   review_on: Schema.NullOr(Schema.String),
+  needs_checking: Schema.Boolean,
   only_here: Schema.Boolean,
   saved_id: Schema.NullOr(Schema.String),
   saved_name: Schema.NullOr(Schema.String),
@@ -151,6 +156,7 @@ const memoryOf = (row: typeof MemoryRow.Type): Memory => ({
   topic: row.topic,
   content: row.content,
   reviewOn: row.review_on,
+  needsChecking: row.needs_checking,
   thisOrganizationOnly: row.only_here,
   savedIn: person(row.saved_id, row.saved_name),
   source: row.source,
@@ -172,9 +178,12 @@ const versionOf = (row: typeof VersionRow.Type): MemoryVersion => ({
   createdAt: new Date(row.created_ms),
 });
 
+const needsChecking = (sql: SqlClient.SqlClient) =>
+  sql`coalesce(m.review_on <= (now() at time zone 'utc')::date, false)`;
+
 const memoriesWhere = ({ sql }: Caller, where: Statement.Fragment, rest: Statement.Fragment) =>
   sql`select m.id, m.scope, m.agent, m.status, m.type, m.topic, m.content, m.review_on::text as review_on,
-      m.only_organization_id is not null as only_here,
+      ${needsChecking(sql)} as needs_checking, m.only_organization_id is not null as only_here,
       saved.id as saved_id, saved.name as saved_name, m.source, m.source_agent,
       author.id as author_id, author.name as author_name, m.version,
       floor(extract(epoch from m.created_at) * 1000)::float8 as created_ms,
@@ -206,11 +215,17 @@ const mayChange = (who: Caller, memory: Memory) =>
 const refuseSecrets = (content: string) =>
   maskText(content) === content ? Effect.void : Effect.fail(new MemoryHasSecret());
 
+const containing = (word: string) =>
+  `%${word.replace(/[\\%_]/gu, (character) => `\\${character}`)}%`;
 const searchWords = (search: string | undefined) =>
   [...new Set((search ?? "").toLowerCase().split(/\s+/u))]
     .filter((word) => word !== "")
     .slice(0, maxSearchWords)
-    .map((word) => `%${word.replace(/[\\%_]/gu, (character) => `\\${character}`)}%`);
+    .map(containing);
+const wordsFound = ({ sql }: Caller, words: ReadonlyArray<string>) =>
+  sql`(${words
+    .map((word) => sql`(case when m.content ilike ${word} then 1 else 0 end)`)
+    .reduce((total, match) => sql`${total} + ${match}`)})`;
 
 const count = (sql: SqlClient.SqlClient, where: Statement.Fragment) =>
   sql`select count(*)::int as total from hosted_memories where ${where}`.pipe(
@@ -247,6 +262,7 @@ const groups = ({ sql }: Caller) => ({
   preferences: sql`(m.type = 'preference' and m.topic is null)`,
   other: sql`(m.type <> 'preference' and m.topic is null)`,
   profile: sql`m.topic = ${profileTopic}`,
+  "needs-checking": needsChecking(sql),
 });
 
 const topicsWhere = ({ sql }: Caller, where: Statement.Fragment, limit: number) =>
@@ -264,16 +280,41 @@ const briefPart = (who: Caller, where: Statement.Fragment) =>
     who.sql`order by m.updated_at desc, m.id limit ${memoryBrief.memories + 1}`,
   ).pipe(
     Effect.map((found) => {
-      const kept: Array<Pick<Memory, "scope" | "content">> = [];
+      const kept: Array<Pick<Memory, "scope" | "content" | "needsChecking">> = [];
       let characters = 0;
-      for (const { scope, content } of found.slice(0, memoryBrief.memories)) {
+      for (const { scope, content, needsChecking } of found.slice(0, memoryBrief.memories)) {
         characters += content.length;
         if (characters > memoryBrief.characters) break;
-        kept.push({ scope, content });
+        kept.push({ scope, content, needsChecking });
       }
       return { memories: kept, more: found.length > kept.length };
     }),
   );
+
+const similarTo = (who: Caller, saved: Memory) => {
+  const words = wordsToLookUp(saved.content).map(containing);
+  const { sql } = who;
+  return words.length === 0
+    ? Effect.succeed([])
+    : memoriesWhere(
+        who,
+        sql.and([
+          reachable(who, saved.agent ?? undefined),
+          sql`m.id <> ${saved.id}`,
+          sql`m.scope = ${saved.scope}`,
+          sql`m.agent is not distinct from ${saved.agent}`,
+          sql.or(words.map((word) => sql`m.content ilike ${word}`)),
+        ]),
+        sql`order by ${wordsFound(who, words)} desc, m.updated_at desc, m.id
+          limit ${maxSimilarCandidates}`,
+      ).pipe(
+        Effect.map((candidates) =>
+          mostSimilar(saved.content, candidates, maxSimilarMemories).map(
+            ({ id, version, content }) => ({ id, version, content }),
+          ),
+        ),
+      );
+};
 
 const newMemoryId = Effect.sync(() =>
   MemoryId.make(`mem_${crypto.randomUUID().replaceAll("-", "")}`),
@@ -286,9 +327,6 @@ export const hostedMemoryHandlers = HttpApiBuilder.group(HostedApi, "memories", 
         const who = yield* caller;
         const { sql } = who;
         const words = searchWords(query.search);
-        const matches = words.map(
-          (word) => sql`(case when m.content ilike ${word} then 1 else 0 end)`,
-        );
         const limit = query.limit ?? memoryPage.default;
         const offset = query.offset ?? 0;
         const found = yield* memoriesWhere(
@@ -304,10 +342,8 @@ export const hostedMemoryHandlers = HttpApiBuilder.group(HostedApi, "memories", 
               ? []
               : [sql.or(words.map((word) => sql`m.content ilike ${word}`))]),
           ]),
-          sql`order by ${
-            matches.length === 0
-              ? sql``
-              : sql`(${matches.reduce((total, match) => sql`${total} + ${match}`)}) desc,`
+          sql`order by ${words.length === 0 ? sql`` : sql`${wordsFound(who, words)} desc,`} ${
+            query.group === "needs-checking" ? sql`m.review_on,` : sql``
           } m.updated_at desc, m.id limit ${limit + 1} offset ${offset}`,
         );
         const page: MemoryPage = {
@@ -362,9 +398,11 @@ export const hostedMemoryHandlers = HttpApiBuilder.group(HostedApi, "memories", 
                 ${payload.reviewOn ?? null}::date, ${who.dashboard ? "dashboard" : "agent"},
                 ${agent ?? null}, ${user})`);
             yield* recordVersion(who, id, { agent: agent ?? null });
-            return yield* findMemory(who, id, agent).pipe(
+            const memory = yield* findMemory(who, id, agent).pipe(
               Effect.catchTag("MemoryNotFound", () => Effect.fail(new OrganizationMemoryOff())),
             );
+            const saved: SavedMemory = { ...memory, similar: yield* similarTo(who, memory) };
+            return saved;
           }),
         );
       }),

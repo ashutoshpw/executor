@@ -17,6 +17,7 @@
     "topic": null,
     "content": "The staging key is in the team vault",
     "reviewOn": null,
+    "needsChecking": false,
     "thisOrganizationOnly": false,
     "savedIn": {
       "id": "<id:2>",
@@ -30,7 +31,8 @@
     },
     "version": 1,
     "createdAt": "<unsettled>",
-    "updatedAt": "<unsettled>"
+    "updatedAt": "<unsettled>",
+    "similar": []
   }
 
 → POST /api/organizations/<organization>/memories
@@ -140,6 +142,7 @@
         "topic": null,
         "content": "The staging key is in the team vault",
         "reviewOn": null,
+        "needsChecking": false,
         "thisOrganizationOnly": false,
         "savedIn": {
           "id": "<id:2>",

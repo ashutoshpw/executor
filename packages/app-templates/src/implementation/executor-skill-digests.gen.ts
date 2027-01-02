@@ -21,5 +21,5 @@ export const executorSkillDigests: Readonly<Record<string, string>> = {
   "executor/dashboard.md": "f83ff38e33a402c1cb5584ae69414341a612905b4e9103ee28d9c9070c85c72a",
   "executor/feedback.md": "11397bd260917e5a21e92897a19368d0426bf5944a7c081adc2c061d1ea797cd",
   "executor/files.md": "0d5e6b1d35d942e1cb631aef97b5f8960933d74ee0ca07d7470fa152ac7ea411",
-  "executor/memory.md": "a7a220d6c4bf0bd375c3a006d86ab831c413c6d2baa28647204afc15ec91c0f5"
+  "executor/memory.md": "b7a3fe5d5a8165f803b00785b4c80ec7a8ae06a32ed5beb158f585270969ae26"
 };

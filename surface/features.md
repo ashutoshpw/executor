@@ -19,7 +19,7 @@ Generated from the feature map in `journeys/src/features` by `bun run features`.
 ## Counts
 
 - features: 83
-- behaviors: 467
+- behaviors: 472
 - features on `local-web`: 35
 - features on `cloud-web`: 62
 - features on `self-host-web`: 56
@@ -519,6 +519,21 @@ Generated from the feature map in `journeys/src/features` by `bun run features`.
 - behavior `groups-page` works: The Memory page groups memories into Preferences, Profile, Topics and Other, and choosing a topic lists only its memories.
 - behavior `groups-page` proof: Each memory is in one group, the topic shows its number of memories, and the opened topic has no other memory.
 - behavior `groups-page` only on: `cloud-web`, `self-host-web`
+- behavior `checks-page` works: The Memory page lists the memories whose check date has passed, oldest date first, and the person confirms one, corrects one or deletes it.
+- behavior `checks-page` proof: A confirmed memory leaves the list with the next date chosen, and a memory whose date is ahead is not in it.
+- behavior `checks-page` only on: `cloud-web`, `self-host-web`
+- behavior `checks-page-member` refuses: A member sees which organization memories need checking, and is not offered to confirm, edit or delete them.
+- behavior `checks-page-member` proof: The member's list marks the memory and has no buttons on it.
+- behavior `checks-page-member` only on: `cloud-web`, `self-host-web`
+- behavior `needs-checking` works: A memory whose check date has passed is marked in search, the brief and the export, and is listed on request, oldest date first, until it gets a later date.
+- behavior `needs-checking` proof: Memories with a date ahead or none are not marked, and one with a new date is no longer listed.
+- behavior `needs-checking` only on: `cloud-api`, `self-host-api`
+- behavior `similar` works: Saving a memory that says nearly the same as an earlier one succeeds and answers with the earlier one's ID, version and text.
+- behavior `similar` proof: The earlier memory is corrected with the answered version; an unrelated save has none.
+- behavior `similar` only on: `cloud-api`, `self-host-api`
+- behavior `similar-reach` refuses: A save never answers with, or hints at, a similar memory of another person, another agent, another scope or another organization, or another member's suggestion that waits.
+- behavior `similar-reach` proof: Each save of the same text answers with no similar memory while the other ones exist.
+- behavior `similar-reach` only on: `cloud-api`, `self-host-api`
 - behavior `topics` works: A memory can be filed under one topic, however the topic is written, moved to another or taken out of it, and the topics are listed with their number of memories.
 - behavior `topics` proof: Opening the topic lists the memories filed under both spellings, and the versions show the topic each one had.
 - behavior `topics` only on: `cloud-api`, `self-host-api`

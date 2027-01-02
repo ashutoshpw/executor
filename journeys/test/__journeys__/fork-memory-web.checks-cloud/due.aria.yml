@@ -1,0 +1,82 @@
+- link "Skip to content":
+  - /url: "#main"
+- complementary:
+  - link "executor":
+    - /url: /org/<team-slug>
+  - button "Search"
+  - navigation "Main navigation":
+    - link "Home":
+      - /url: /org/<team-slug>
+    - link "Apps":
+      - /url: /org/<team-slug>/apps
+    - link "Connections":
+      - /url: /org/<team-slug>/connect
+    - link "Accounts":
+      - /url: /org/<team-slug>/accounts
+    - link "Approvals":
+      - /url: /org/<team-slug>/approvals
+    - link "Files":
+      - /url: /org/<team-slug>/files
+    - link "Memory":
+      - /url: /org/<team-slug>/memory
+    - link "Groups":
+      - /url: /org/<team-slug>/groups
+    - link "Activity":
+      - /url: /org/<team-slug>/activity
+    - link "Tasks":
+      - /url: /org/<team-slug>/tasks
+    - link "Billing":
+      - /url: /org/<team-slug>/billing
+    - link "Settings":
+      - /url: /org/<team-slug>/settings
+  - link "Docs":
+    - /url: http://<loopback>/docs/
+  - link "Source repository":
+    - /url: https://github.com/ashutoshpw/executor
+  - link "Star on GitHub":
+    - /url: https://github.com/ashutoshpw/executor
+  - button "Get support"
+  - 'button "Organization: <team>"': <team>
+  - 'button "Account: <person>"': <person>
+- main:
+  - heading "Memory" [level=1]
+  - paragraph: Short facts your connected agents can find in later conversations.
+  - tablist "Memory":
+    - tab "Personal" [selected]
+    - tab "Agents"
+    - tab "Organization"
+  - tabpanel "Personal":
+    - search:
+      - searchbox "Search memories"
+      - button "Search"
+    - combobox "Filter by type": All types
+    - button "Export"
+    - button "Add memory"
+    - text: The date to check these memories has passed. Agents ask before relying on them.
+    - button "Show all memories"
+    - heading "Needs checking" [level=2]
+    - list "Needs checking":
+      - listitem:
+        - paragraph: The office is on the third floor
+        - paragraph:
+          - text: Fact · Saved by an agent in <team> · Needs checking since 2020-01-01 · Updated
+          - time: <time>
+        - 'button "Still correct: The office is on the third floor"': Still correct
+        - button "Edit The office is on the third floor": Edit
+        - button "Delete The office is on the third floor": Delete
+      - listitem:
+        - paragraph: The printer is broken
+        - paragraph:
+          - text: Fact · Saved by an agent in <team> · Needs checking since 2020-02-01 · Updated
+          - time: <time>
+        - 'button "Still correct: The printer is broken"': Still correct
+        - button "Edit The printer is broken": Edit
+        - button "Delete The printer is broken": Delete
+      - listitem:
+        - paragraph: Standup is at 9:30
+        - paragraph:
+          - text: Fact · Saved by an agent in <team> · Needs checking since 2020-03-01 · Updated
+          - time: <time>
+        - 'button "Still correct: Standup is at 9:30"': Still correct
+        - button "Edit Standup is at 9:30": Edit
+        - button "Delete Standup is at 9:30": Delete

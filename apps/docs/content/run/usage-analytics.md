@@ -62,7 +62,8 @@ insights settings record them (on by default), with credentials and the names yo
 hidden, and are deleted after the retention you choose: 7, 30 or 90 days. The rest of a record
 is deleted after 90 days. Records are never sent to PostHog or anywhere else.
 
-A `memories.search` or `memories.brief` record also holds how many memories it returned, as a number. The text of a
+A `memories.search` or `memories.brief` record also holds how many memories it returned, as a number,
+and a `memories.save` record how many similar ones. The text of a
 memory and the words searched for are never recorded.
 
 The record is kept whether or not the variables above are set, because usage insights are

@@ -1,0 +1,200 @@
+→ POST /api/organizations/<organization>/memories
+  authorization: Bearer <this organization's token>
+  {
+    "scope": "personal",
+    "content": "The launch is planned for 14 September 2026"
+  }
+← 200
+(createdAt is shown as <unsettled>: when a memory was saved differs every run)
+(updatedAt is shown as <unsettled>: when a memory last changed differs every run)
+(id is shown as an <id:N>: memories, people and organizations get random IDs)
+  {
+    "id": "<id:1>",
+    "scope": "personal",
+    "agent": null,
+    "status": "active",
+    "type": "fact",
+    "topic": null,
+    "content": "The launch is planned for 14 September 2026",
+    "reviewOn": null,
+    "needsChecking": false,
+    "thisOrganizationOnly": false,
+    "savedIn": {
+      "id": "<id:2>",
+      "name": "<team>"
+    },
+    "source": "agent",
+    "sourceAgent": null,
+    "author": {
+      "id": "<id:3>",
+      "name": ""
+    },
+    "version": 1,
+    "createdAt": "<unsettled>",
+    "updatedAt": "<unsettled>",
+    "similar": []
+  }
+
+→ POST /api/organizations/<organization>/memories
+  authorization: Bearer <this organization's token>
+  {
+    "scope": "personal",
+    "content": "The launch is planned for 2 October 2026"
+  }
+← 200
+(createdAt is shown as <unsettled>: when a memory was saved differs every run)
+(updatedAt is shown as <unsettled>: when a memory last changed differs every run)
+(id is shown as an <id:N>: memories, people and organizations get random IDs)
+  {
+    "id": "<id:4>",
+    "scope": "personal",
+    "agent": null,
+    "status": "active",
+    "type": "fact",
+    "topic": null,
+    "content": "The launch is planned for 2 October 2026",
+    "reviewOn": null,
+    "needsChecking": false,
+    "thisOrganizationOnly": false,
+    "savedIn": {
+      "id": "<id:2>",
+      "name": "<team>"
+    },
+    "source": "agent",
+    "sourceAgent": null,
+    "author": {
+      "id": "<id:3>",
+      "name": ""
+    },
+    "version": 1,
+    "createdAt": "<unsettled>",
+    "updatedAt": "<unsettled>",
+    "similar": [
+      {
+        "id": "<id:1>",
+        "version": 1,
+        "content": "The launch is planned for 14 September 2026"
+      }
+    ]
+  }
+
+→ POST /api/organizations/<organization>/memories
+  authorization: Bearer <this organization's token>
+  {
+    "scope": "personal",
+    "content": "The office has a piano"
+  }
+← 200
+(createdAt is shown as <unsettled>: when a memory was saved differs every run)
+(updatedAt is shown as <unsettled>: when a memory last changed differs every run)
+(id is shown as an <id:N>: memories, people and organizations get random IDs)
+  {
+    "id": "<id:5>",
+    "scope": "personal",
+    "agent": null,
+    "status": "active",
+    "type": "fact",
+    "topic": null,
+    "content": "The office has a piano",
+    "reviewOn": null,
+    "needsChecking": false,
+    "thisOrganizationOnly": false,
+    "savedIn": {
+      "id": "<id:2>",
+      "name": "<team>"
+    },
+    "source": "agent",
+    "sourceAgent": null,
+    "author": {
+      "id": "<id:3>",
+      "name": ""
+    },
+    "version": 1,
+    "createdAt": "<unsettled>",
+    "updatedAt": "<unsettled>",
+    "similar": []
+  }
+
+→ PATCH /api/organizations/<organization>/memories/<id:1>
+  authorization: Bearer <this organization's token>
+  {
+    "version": 1,
+    "content": "The launch is planned for 2 October 2026"
+  }
+← 200
+(createdAt is shown as <unsettled>: when a memory was saved differs every run)
+(updatedAt is shown as <unsettled>: when a memory last changed differs every run)
+(id is shown as an <id:N>: memories, people and organizations get random IDs)
+  {
+    "id": "<id:1>",
+    "scope": "personal",
+    "agent": null,
+    "status": "active",
+    "type": "fact",
+    "topic": null,
+    "content": "The launch is planned for 2 October 2026",
+    "reviewOn": null,
+    "needsChecking": false,
+    "thisOrganizationOnly": false,
+    "savedIn": {
+      "id": "<id:2>",
+      "name": "<team>"
+    },
+    "source": "agent",
+    "sourceAgent": null,
+    "author": {
+      "id": "<id:3>",
+      "name": ""
+    },
+    "version": 2,
+    "createdAt": "<unsettled>",
+    "updatedAt": "<unsettled>"
+  }
+
+→ DELETE /api/organizations/<organization>/memories/<id:4>
+  authorization: Bearer <this organization's token>
+← 200
+(createdAt is shown as <unsettled>: when a memory was saved differs every run)
+(updatedAt is shown as <unsettled>: when a memory last changed differs every run)
+(id is shown as an <id:N>: memories, people and organizations get random IDs)
+  {
+    "id": "<id:4>"
+  }
+
+→ GET /api/organizations/<organization>/memories?search=launch
+  authorization: Bearer <this organization's token>
+← 200
+(createdAt is shown as <unsettled>: when a memory was saved differs every run)
+(updatedAt is shown as <unsettled>: when a memory last changed differs every run)
+(id is shown as an <id:N>: memories, people and organizations get random IDs)
+  {
+    "memories": [
+      {
+        "id": "<id:1>",
+        "scope": "personal",
+        "agent": null,
+        "status": "active",
+        "type": "fact",
+        "topic": null,
+        "content": "The launch is planned for 2 October 2026",
+        "reviewOn": null,
+        "needsChecking": false,
+        "thisOrganizationOnly": false,
+        "savedIn": {
+          "id": "<id:2>",
+          "name": "<team>"
+        },
+        "source": "agent",
+        "sourceAgent": null,
+        "author": {
+          "id": "<id:3>",
+          "name": ""
+        },
+        "version": 2,
+        "createdAt": "<unsettled>",
+        "updatedAt": "<unsettled>"
+      }
+    ],
+    "next": null
+  }
+

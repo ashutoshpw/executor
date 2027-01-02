@@ -6,11 +6,13 @@ import { HttpClient, HttpClientRequest } from "effect/http";
 import { journey, type HostedVisitor } from "../src/implementation/harness.ts";
 import {
   agentsPage,
+  checksPage,
   groupsPage,
   managePage,
   organizationPage,
 } from "../src/journeys/fork-memory-web.ts";
 import { openSignedIn } from "./support/hosted.ts";
+import { cookieHeader } from "./support/fork-insights.ts";
 import { personToken } from "./support/people.ts";
 
 const pathIn = (person: HostedVisitor, rest: string) =>
@@ -133,6 +135,87 @@ for (const declaration of [groupsPage.selfHost, groupsPage.cloud])
       expect(opened).toContain("Deploys stop on Fridays");
       expect(opened).not.toContain("The office has a piano");
       expect(opened).not.toContain("Prefers short answers");
+    }),
+  );
+
+const asOwner = (person: HostedVisitor, method: "POST" | "PUT", rest: string, body: unknown) =>
+  Effect.gen(function* () {
+    const client = yield* HttpClient.HttpClient;
+    const answer = yield* client.execute(
+      HttpClientRequest.make(method)(
+        `${person.url}/api/organizations/${person.organization?.id ?? ""}/memories${rest}`,
+      ).pipe(
+        HttpClientRequest.setHeaders({
+          cookie: cookieHeader(person),
+          origin: new URL(person.url).origin,
+        }),
+        HttpClientRequest.bodyJsonUnsafe(body),
+      ),
+    );
+    expect(answer.status).toBe(200);
+  }).pipe(Effect.orDie);
+
+for (const declaration of [checksPage.selfHost, checksPage.cloud])
+  journey(declaration, ({ web, hosted }) =>
+    Effect.gen(function* () {
+      const office = "The office is on the third floor";
+      for (const memory of [
+        { content: "Standup is at 9:30", reviewOn: "2020-03-01" },
+        { content: "The printer is broken", reviewOn: "2020-02-01" },
+        { content: office, reviewOn: "2020-01-01" },
+        { content: "The lease ends in the spring", reviewOn: "2999-01-01" },
+      ])
+        yield* remember(hosted, { scope: "personal", ...memory });
+      yield* openSignedIn(web, hosted, pathIn(hosted, "/memory"));
+      yield* web.act("open what needs checking", async (page) => {
+        await page.getByRole("button", { name: "Needs checking (3)" }).click();
+        await page.getByRole("list", { name: "Needs checking" }).waitFor();
+      });
+      const due = yield* web.checkpoint("due");
+      expect(due).not.toContain("The lease ends in the spring");
+      expect(due.indexOf(office)).toBeLessThan(due.indexOf("The printer is broken"));
+      expect(due.indexOf("The printer is broken")).toBeLessThan(due.indexOf("Standup is at 9:30"));
+
+      yield* web.act("confirm one, delete one and correct one", async (page) => {
+        const gone = (content: string) =>
+          page.getByRole("listitem").filter({ hasText: content }).waitFor({ state: "detached" });
+        const dialog = page.getByRole("dialog");
+        await page.getByRole("button", { name: `Still correct: ${office}` }).click();
+        await dialog.getByLabel("Check again on (optional)").fill("2999-06-01");
+        await dialog.getByRole("button", { name: "Still correct" }).click();
+        await gone(office);
+        await page.getByRole("button", { name: "Delete The printer is broken" }).click();
+        await dialog.getByRole("button", { name: "Delete memory" }).click();
+        await gone("The printer is broken");
+        await page.getByRole("button", { name: "Edit Standup is at 9:30" }).click();
+        await dialog.getByRole("textbox", { name: "What to remember" }).fill("Standup is at 10:00");
+        await dialog.getByLabel("Check again on (optional)").fill("");
+        await dialog.getByRole("button", { name: "Save", exact: true }).click();
+        await page.getByRole("heading", { name: "Nothing needs checking" }).waitFor();
+        await page.getByRole("button", { name: "Show all memories" }).first().click();
+        await page.getByRole("list", { name: "Other" }).waitFor();
+      });
+      const checked = yield* web.checkpoint("checked");
+      expect(checked).toContain("Check again on 2999-06-01");
+      expect(checked).toContain("Standup is at 10:00");
+      expect(checked).not.toContain("The printer is broken");
+      expect(checked).not.toContain("Needs checking");
+
+      const member = yield* hosted.invitee(yield* hosted.invite("member"), { join: true });
+      yield* asOwner(hosted, "PUT", "/settings", { organizationMemory: true });
+      yield* asOwner(hosted, "POST", "", {
+        scope: "organization",
+        content: "Releases go out on Tuesdays",
+        reviewOn: "2020-01-01",
+      });
+      yield* openSignedIn(web, member, pathIn(member, "/memory?tab=organization"));
+      yield* web.act("open what needs checking", async (page) => {
+        await page.getByRole("button", { name: "Needs checking (1)" }).click();
+        await page.getByRole("list", { name: "Needs checking" }).waitFor();
+      });
+      const seen = yield* web.checkpoint("member");
+      expect(seen).toContain("Needs checking since 2020-01-01");
+      expect(seen).not.toMatch(/button "(?:Edit|Delete|Still correct)/u);
     }),
   );
 

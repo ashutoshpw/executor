@@ -18,6 +18,7 @@
     "topic": null,
     "content": "Prefers short answers",
     "reviewOn": null,
+    "needsChecking": false,
     "thisOrganizationOnly": false,
     "savedIn": {
       "id": "<id:2>",
@@ -31,7 +32,8 @@
     },
     "version": 1,
     "createdAt": "<unsettled>",
-    "updatedAt": "<unsettled>"
+    "updatedAt": "<unsettled>",
+    "similar": []
   }
 
 → POST /api/organizations/<organization>/memories
@@ -55,6 +57,7 @@
     "topic": "deploys",
     "content": "Prefers to deploy before noon",
     "reviewOn": null,
+    "needsChecking": false,
     "thisOrganizationOnly": false,
     "savedIn": {
       "id": "<id:2>",
@@ -68,7 +71,8 @@
     },
     "version": 1,
     "createdAt": "<unsettled>",
-    "updatedAt": "<unsettled>"
+    "updatedAt": "<unsettled>",
+    "similar": []
   }
 
 → POST /api/organizations/<organization>/memories
@@ -91,6 +95,7 @@
     "topic": "profile",
     "content": "First: The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned.",
     "reviewOn": null,
+    "needsChecking": false,
     "thisOrganizationOnly": false,
     "savedIn": {
       "id": "<id:2>",
@@ -104,7 +109,8 @@
     },
     "version": 1,
     "createdAt": "<unsettled>",
-    "updatedAt": "<unsettled>"
+    "updatedAt": "<unsettled>",
+    "similar": []
   }
 
 → POST /api/organizations/<organization>/memories
@@ -127,6 +133,7 @@
     "topic": "profile",
     "content": "Second: The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned.",
     "reviewOn": null,
+    "needsChecking": false,
     "thisOrganizationOnly": false,
     "savedIn": {
       "id": "<id:2>",
@@ -140,7 +147,14 @@
     },
     "version": 1,
     "createdAt": "<unsettled>",
-    "updatedAt": "<unsettled>"
+    "updatedAt": "<unsettled>",
+    "similar": [
+      {
+        "id": "<id:5>",
+        "version": 1,
+        "content": "First: The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned."
+      }
+    ]
   }
 
 → POST /api/organizations/<organization>/memories
@@ -162,6 +176,7 @@
     "topic": null,
     "content": "The office has a piano",
     "reviewOn": null,
+    "needsChecking": false,
     "thisOrganizationOnly": false,
     "savedIn": {
       "id": "<id:2>",
@@ -175,7 +190,8 @@
     },
     "version": 1,
     "createdAt": "<unsettled>",
-    "updatedAt": "<unsettled>"
+    "updatedAt": "<unsettled>",
+    "similar": []
   }
 
 → GET /api/organizations/<organization>/memories/brief
@@ -189,7 +205,8 @@
       "memories": [
         {
           "scope": "personal",
-          "content": "Prefers short answers"
+          "content": "Prefers short answers",
+          "needsChecking": false
         }
       ],
       "more": false
@@ -198,7 +215,8 @@
       "memories": [
         {
           "scope": "personal",
-          "content": "Second: The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned."
+          "content": "Second: The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned. The user keeps long notes about how their week is planned.",
+          "needsChecking": false
         }
       ],
       "more": true

@@ -89,6 +89,27 @@ export const briefReach = onBothApis({
   proves: ["activity.fork-memory/brief-reach"],
 });
 
+export const checks = onBothApis({
+  name: "checks",
+  title: (product) =>
+    `The ${product} API marks a memory whose check date has passed in search, the brief and the export, lists those oldest date first, and stops once it gets a later date`,
+  proves: ["activity.fork-memory/needs-checking"],
+});
+
+export const similar = onBothApis({
+  name: "similar",
+  title: (product) =>
+    `The ${product} API saves a memory and answers with the earlier one that says nearly the same, which can then be corrected`,
+  proves: ["activity.fork-memory/similar"],
+});
+
+export const similarReach = onBothApis({
+  name: "similar-to",
+  title: (product) =>
+    `On ${product}, saving the same text as a memory of another person, agent, scope or organization, or as another member's suggestion, answers with no similar memory`,
+  proves: ["activity.fork-memory/similar-reach"],
+});
+
 export const secrets = onBothApis({
   name: "secrets",
   title: (product) =>

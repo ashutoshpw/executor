@@ -1,0 +1,12 @@
+diff --git a/apps/hosted/server/src/implementation/memories.ts b/apps/hosted/server/src/implementation/memories.ts
+--- a/apps/hosted/server/src/implementation/memories.ts
++++ b/apps/hosted/server/src/implementation/memories.ts
+@@ -179,7 +179,7 @@
+ });
+ 
+ const needsChecking = (sql: SqlClient.SqlClient) =>
+-  sql`coalesce(m.review_on <= (now() at time zone 'utc')::date, false)`;
++  sql`(m.review_on is not null)`;
+ 
+ const memoriesWhere = ({ sql }: Caller, where: Statement.Fragment, rest: Statement.Fragment) =>
+   sql`select m.id, m.scope, m.agent, m.status, m.type, m.topic, m.content, m.review_on::text as review_on,

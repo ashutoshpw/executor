@@ -255,6 +255,75 @@ export function MemoryEditor({
   );
 }
 
+export function MemoryCheck({
+  memory,
+  close,
+}: {
+  readonly memory: Memory;
+  readonly close: () => void;
+}) {
+  const { organization } = useOrganizationRoute();
+  const update = useSettled(useAtomSet(updateMemoryAtom(organization), { mode: "promiseExit" }));
+  const pending = useAtomValue(updateMemoryAtom(organization)).waiting;
+  const id = useId();
+  const [reviewOn, setReviewOn] = useState("");
+  const [failure, setFailure] = useState<Cause.Cause<HostedError>>();
+  return (
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open && !pending) close();
+      }}
+    >
+      <DialogContent>
+        <DialogTitle>Is this still correct?</DialogTitle>
+        <DialogDescription>
+          Choose the next day to check it, or leave the date empty to never ask again.
+        </DialogDescription>
+        <blockquote className="max-h-48 overflow-y-auto border-l-2 pl-3 text-sm break-words whitespace-pre-wrap">
+          {memory.content}
+        </blockquote>
+        <form
+          className="grid gap-4"
+          onSubmit={async (event) => {
+            event.preventDefault();
+            if (pending) return;
+            setFailure(undefined);
+            const result = await update({
+              memory: memory.id,
+              change: { version: memory.version, reviewOn: reviewOn === "" ? null : reviewOn },
+            });
+            if (Exit.isFailure(result)) setFailure(result.cause);
+            else close();
+          }}
+        >
+          <div className="grid gap-1.5">
+            <label htmlFor={`${id}-review`} className="text-[13px] font-medium">
+              Check again on (optional)
+            </label>
+            <Input
+              id={`${id}-review`}
+              type="date"
+              value={reviewOn}
+              disabled={pending}
+              onChange={(event) => setReviewOn(event.target.value)}
+            />
+          </div>
+          {failure && <HostedFailure cause={failure} />}
+          <DialogFooter>
+            <Button type="button" variant="outline" disabled={pending} onClick={close}>
+              Cancel
+            </Button>
+            <Button type="submit" loading={pending}>
+              Still correct
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 export function MemoryRemoval({
   memory,
   rejecting,
